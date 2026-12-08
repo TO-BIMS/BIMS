@@ -1,0 +1,74 @@
+# 10. 커뮤니티 · 마이페이지 · 밴 · 탈퇴
+
+> 출처: 콘텐츠 기획서 5.6, 6.1(게시판 관리), 9장. 데이터: 01번 `board_posts`, `board_comments`, `user`, `students`.
+
+## 범위
+
+- 1차: 게시글·댓글 CRUD(읽기 공개, 쓰기 회원), 기수 뱃지, 관리자 숨김·삭제, 밴·해제, 마이페이지(프로필 이미지, 닉네임, 뱃지), 회원 탈퇴
+- 2차: 신고 접수·처리
+- 제외: 밴 해제 요청 창구(이메일·Discord 안내만)
+
+## 기수 뱃지
+
+- 조회 시 계산: 작성자 `userId`와 연동된 `students` 중 `status != DROPPED`인 기수 이름 목록(예: "FE 16기").
+- 저장하지 않는다. 목록 조회 시 N+1을 피하도록 작성자 id를 모아 한 번에 조회.
+
+## 작성자 표시
+
+| 상태 | 표시 |
+| --- | --- |
+| 정상 | 닉네임 + 뱃지 |
+| 탈퇴 (`authorWithdrawn`) | "탈퇴한 사용자", 뱃지 없음 (글·댓글 모두) |
+
+## 밴
+
+- `user.status = BANNED`, `ban { reason, bannedBy, bannedAt, expiresAt? }`.
+- 밴된 회원: 글·댓글 작성·수정 403, 읽기와 로그인은 가능, 화면 상단 안내 배너: "커뮤니티 이용이 제한된 계정입니다. 글과 댓글을 작성할 수 없습니다. 문의는 이메일 또는 Discord로 해 주세요." `expiresAt`이 있으면 `YYYY.MM.DD`(KST)까지로 표시. 만료일이 없으면 "해제 시까지".
+- `expiresAt`이 지나면 서버가 요청 시 ACTIVE로 간주(조회 시 계산) [제안].
+
+## 회원 탈퇴 (MUST, 순서대로)
+
+1. 회원이 작성한 글·댓글: `authorId = null`, `authorWithdrawn = true`. 문서는 남긴다.
+2. 회원의 프로필 이미지와 그 회원 글에 첨부된 `board/` 이미지 R2 삭제. 본문의 해당 이미지 자리는 "삭제된 이미지" 안내로 렌더링.
+3. 연동된 수강생: `userId`, `linkedAt` 제거(수강생·출결 기록은 유지).
+4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. 이메일 재가입 허용 여부 TBD.
+5. 화면은 홈으로 이동하고 "탈퇴가 완료되었습니다" 안내.
+
+## API (web)
+
+| 메서드 | 경로 | 인증 | 설명 |
+| --- | --- | --- | --- |
+| GET | `/api/board/posts?page=` | 없음 | 숨김·삭제 제외, 페이지당 10개 |
+| GET | `/api/board/posts/[id]` | 없음 | 댓글 포함 |
+| POST | `/api/board/posts` | 활성 회원 | `{ title, contentHtml, imageKeys[] }` sanitize |
+| PATCH/DELETE | `/api/board/posts/[id]` | 작성자(활성) | 수정 시 빠진 이미지 R2 삭제, 삭제는 soft + 이미지 삭제 |
+| POST | `/api/board/posts/[id]/comments` | 활성 회원 | |
+| PATCH/DELETE | `/api/board/comments/[id]` | 작성자(활성) | |
+| GET | `/api/me` | 회원 | `{ email, nickname, image, badges[], status, ban? }` — **phone, gender 없음** |
+| PATCH | `/api/me` | 회원 | `{ nickname?, image? }`. 이미지 교체 시 이전 파일 삭제 |
+| DELETE | `/api/me` | 회원 | 탈퇴 (비밀번호 재확인 [제안]) |
+
+## API (admin)
+
+| 메서드 | 경로 | 권한 | 설명 |
+| --- | --- | --- | --- |
+| GET | `/api/board/posts` | 전체 관리자 | 숨김 포함 |
+| POST | `/api/board/posts/[id]/hide` · `/unhide` | 전체 관리자 | |
+| DELETE | `/api/board/posts/[id]` | 전체 관리자 | soft 삭제 + 이미지 삭제 |
+| POST | `/api/board/comments/[id]/hide` · DELETE | 전체 관리자 | |
+| POST | `/api/members/[id]/ban` | 전체 관리자 | `{ reason, expiresAt? }` |
+| POST | `/api/members/[id]/unban` | 전체 관리자 | |
+
+## 완료 기준
+
+- [ ] 비로그인은 읽기만, 쓰기 API는 401.
+- [ ] 비로그인 사용자에게는 댓글 입력창 대신 "로그인 후 댓글을 작성할 수 있습니다" + 로그인 버튼.
+- [ ] 글 목록은 페이지당 10개, 글이 없으면 "아직 작성된 글이 없습니다."
+- [ ] 밴된 회원의 글쓰기는 403, 읽기는 가능.
+- [ ] 탈퇴 후 그 회원의 글·댓글은 "탈퇴한 사용자"로 보이고 이미지 파일은 R2에 없다.
+- [ ] DROP된 기수 뱃지는 표시되지 않는다.
+- [ ] `/api/me` 응답에 전화번호·성별이 없다.
+
+## TBD
+
+게시판 이미지 첨부 한도(장수·용량·형식), 게시판 카테고리 유무, 탈퇴 후 같은 이메일 재가입 허용 여부, 닉네임 변경 제한.

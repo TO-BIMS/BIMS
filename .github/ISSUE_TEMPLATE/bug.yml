@@ -1,0 +1,39 @@
+name: 버그 신고
+description: 동작이 기대와 다를 때
+labels: ['bug']
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법
+      description: 순서대로 적어 주세요.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 결과
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 결과
+      description: 에러 메시지나 스크린샷이 있으면 함께 붙여 주세요. 이름·이메일·전화번호 같은 개인정보는 가려 주세요.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: 환경
+      options:
+        - 로컬
+        - Preview
+        - Staging
+        - Production
+    validations:
+      required: true

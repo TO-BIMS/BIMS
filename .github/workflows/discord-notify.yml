@@ -1,0 +1,91 @@
+# PR 알림 (Discord Pull-Request 채널)
+# - Ready for review: ready_for_review, 또는 Draft가 아닌 opened → 지정된 리뷰어 멘션 (없으면 PM)
+# - Approve: PR 작성자 멘션 → 병합하세요
+# - Merge: PR 작성자에게 병합 완료 알림
+# 알림이 가지 않는 것: Draft PR 생성, 댓글, CI 실패, Preview 배포
+# 멘션은 .github/discord-users.json(GitHub ID → Discord ID)에서 찾는다. 비어 있으면 GitHub ID를 글자로 적는다.
+name: Discord Notify
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action == 'opened' && !github.event.pull_request.draft) ||
+      (github.event_name == 'pull_request' && github.event.action == 'ready_for_review') ||
+      (github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged) ||
+      (github.event_name == 'pull_request_review' && github.event.review.state == 'approved')
+    steps:
+      - name: Check secret
+        id: check
+        env:
+          DISCORD_WEBHOOK_PR: ${{ secrets.DISCORD_WEBHOOK_PR }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_PR" ]; then
+            echo "::warning title=PR 알림 건너뜀::Secret DISCORD_WEBHOOK_PR가 없습니다."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/discord-users.json
+          sparse-checkout-cone-mode: false
+      - name: Send
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/github-script@v9
+        env:
+          DISCORD_WEBHOOK_PR: ${{ secrets.DISCORD_WEBHOOK_PR }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const config = JSON.parse(fs.readFileSync('.github/discord-users.json', 'utf8'));
+            const users = config.users ?? {};
+
+            const discordIds = [];
+            const mention = (login) => {
+              const id = users[login];
+              if (id) {
+                discordIds.push(id);
+                return `<@${id}>`;
+              }
+              return `@${login}`;
+            };
+
+            const pr = context.payload.pull_request;
+            const link = `[#${pr.number} ${pr.title}](${pr.html_url})`;
+            const author = pr.user.login;
+            let content;
+
+            if (context.eventName === 'pull_request_review') {
+              content = `✅ ${mention(author)} ${link} 이 승인됐어요. 병합해 주세요! (승인: ${context.payload.review.user.login})`;
+            } else if (context.payload.action === 'closed') {
+              content = `🎉 ${mention(author)} ${link} 이 \`${pr.base.ref}\`에 병합됐어요.`;
+            } else {
+              const reviewers = (pr.requested_reviewers ?? []).map((r) => r.login);
+              const targets = reviewers.length > 0 ? reviewers : [config.pm].filter(Boolean);
+              const note = reviewers.length > 0 ? '' : ' (리뷰어 미지정 → PM)';
+              content = `👀 ${targets.map(mention).join(' ')} 리뷰해 주세요${note}: ${link} by ${author}`;
+            }
+
+            const res = await fetch(process.env.DISCORD_WEBHOOK_PR, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                username: 'BIMS PR',
+                content,
+                allowed_mentions: { parse: [], users: [...new Set(discordIds)] },
+              }),
+            });
+            if (!res.ok) {
+              core.setFailed(`Discord 전송 실패: ${res.status} ${await res.text()}`);
+            }

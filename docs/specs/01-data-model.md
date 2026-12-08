@@ -1,0 +1,206 @@
+# 01. 데이터 모델
+
+> 출처: 콘텐츠 기획서 4~9장, 개발 가이드 11·13장. 모델은 `packages/db`에 Mongoose 모델 + Zod 스키마로 둔다.
+
+모든 컬렉션은 `createdAt`, `updatedAt`(Mongoose timestamps)을 가진다. `_id`는 ObjectId. 시간은 UTC `Date`.
+
+## 회원·관리자 (Better Auth)
+
+Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimit` 컬렉션을 쓴다. 회원 인스턴스와 관리자 인스턴스는 **컬렉션 이름을 분리**한다(예: 관리자는 `admin_user`, `admin_session`, `admin_account`). 구체 방법은 Better Auth 설정 시 확인.
+
+### 회원 user 추가 필드
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `email` | string | 아이디. 소문자 정규화 |
+| `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용 |
+| `image` | string? | 프로필 이미지 정식 URL (`profile/`) |
+| `status` | `'ACTIVE' \| 'BANNED'` | 기본 ACTIVE |
+| `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보 |
+| `withdrawnAt` | Date? | 탈퇴 시각. 탈퇴 시 로그인 불가 처리 |
+| `consents` | `Consent[]` | 가입 동의 기록 (16번 명세) |
+
+### 관리자 admin_user 추가 필드
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `role` | `'super_admin' \| 'admin' \| 'manager'` | |
+| `isDemo` | boolean | 데모 계정. **역할과 관계없이** 비밀번호 변경·삭제 불가 |
+
+### admin_login_failures
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `ip` | string | unique |
+| `count` | number | 연속 실패 횟수 |
+| `blockedUntil` | Date? | 차단 해제 시각 |
+| `purgeAt` | Date | TTL 인덱스 (마지막 실패 + 1일) |
+
+## 과정·기수·일정
+
+### courses
+
+`code`(예: FE, unique), `name`, `slug`(관리자 입력, unique, `/^[a-z0-9-]+$/`, 수정 가능. 기수는 `courseId`로만 연결되므로 slug를 바꾸면 모든 기수 주소가 함께 바뀜. 이전 slug는 저장하지 않음), `templateKey`(Mongoose enum `'fe' | 'be' | 'ai'`, 여러 과정이 같은 템플릿을 써도 됨), `summary`, `order`, `isVisible`(비공개 처리). 기수가 있으면 삭제 불가.
+
+### cohorts
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `courseId` | ObjectId | |
+| `number` | number | 기수 번호 (16) |
+| `name` | string | 표시명 (예: "FE 16기", 야간반이면 "FE 16기 야간") |
+| `capacity` | number | 정원 |
+| `recruitStartAt`, `recruitEndAt` | Date | 모집 기간 |
+| `startDate`, `endDate` | Date | 교육 기간 |
+| `status` | `'RECRUITING' \| 'IN_PROGRESS' \| 'ENDED'` | 운영 상태 (관리자가 변경) |
+| `classTime` | `{ days: ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN')[], start: 'HH:mm', end: 'HH:mm' }` | 상세 페이지 표시용 수업 시간 (KST). 출결 판정은 `schedules` 기준 |
+| `instructors` | `{ name: string, imageUrl: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 대체 텍스트는 `강사 {name} 소개` |
+| `options.portfolio` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
+| `options.essay` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
+| `optionsLockedAt` | Date? | 첫 신청 시각. 이후 옵션 변경 불가 |
+
+사용자 화면의 모집 표시(예정 / 모집 중 / 마감)는 저장하지 않고 **서버 시각과 모집 기간으로 계산**한다.
+
+### schedules (캘린더)
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `cohortId` | ObjectId? | 기수 일정. 공통 일정이면 null |
+| `type` | `'CLASS' \| 'SPECIAL' \| 'PROJECT' \| 'HOLIDAY'` | QR은 CLASS만 |
+| `title` | string | |
+| `startAt`, `endAt` | Date | 수업 시작·종료 (UTC) |
+| `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) [제안] |
+| `canceledAt` | Date? | 휴강 처리 |
+
+## 신청·수강생·초대
+
+### applications
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `cohortId` | ObjectId | |
+| `name` | string | |
+| `email` | string | 소문자 정규화. `(cohortId, email)` unique |
+| `portfolio` | `{ key, fileName, size, mime, deletedAt?, deleteError? }`? | R2 `applications/` |
+| `essay` | string? | ≤ 1000자 |
+| `status` | `'SUBMITTED' \| 'ACCEPTED' \| 'REJECTED'` | |
+| `decidedBy`, `decidedAt` | ObjectId?, Date? | |
+| `studentId` | ObjectId? | 승인 시 생성된 수강생 |
+| `consent` | `Consent` | 신청 동의 |
+
+삭제하지 않는다(통계용).
+
+### students
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `cohortId` | ObjectId | |
+| `applicationId` | ObjectId | |
+| `name`, `email` | string | 신청서 값 |
+| `phone` | string? | 계정 연동 시 입력. 수강생 API에 노출 금지 |
+| `gender` | `'MALE' \| 'FEMALE'`? | 계정 연동 시 입력(남 / 여). 관리자 수정 가능(경고 확인 후) |
+| `userId` | ObjectId? | 연동된 회원. 미연동이면 null |
+| `linkedAt` | Date? | |
+| `status` | `'ENROLLED' \| 'ON_LEAVE' \| 'COMPLETED' \| 'DROPPED'` | 재적, 휴학, 수료, DROP |
+| `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt }`? | |
+| `statusHistory` | `{ from, to, by, at, reason? }[]` | |
+| `linkConsent` | `Consent`? | 연동 시 개인정보 동의 |
+
+인증 수강생 = `userId != null && status != 'DROPPED'`.
+
+### invite_codes
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `code` | string | unique, 추측 불가한 임의 문자열(예: 24자 이상 base62) |
+| `studentId`, `cohortId` | ObjectId | |
+| `expiresAt` | Date | 발급 + 30일 |
+| `usedAt`, `usedBy` | Date?, ObjectId? | |
+| `revokedAt` | Date? | 재발급·DROP·연결 해제 시 |
+
+TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함). 상태는 계산: 사용됨 > 무효 > 만료 > 유효.
+
+## 출결
+
+### cohort_qr
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `cohortId` | ObjectId | unique. 기수마다 1개 |
+| `token` | string | unique, 추측 불가. 시간 제한 없음 |
+| `rotatedAt`, `rotatedBy` | Date?, ObjectId? | 재발급 기록 (제안 기능용, 1차는 비워 둠) |
+
+### attendances
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `scheduleId`, `cohortId`, `studentId` | ObjectId | `(scheduleId, studentId)` unique |
+| `checkInAt` | Date? | 입실 스캔 서버 시각 |
+| `entryResult` | `'PRESENT' \| 'LATE'`? | |
+| `checkOutAt` | Date? | 퇴실·조퇴 스캔 서버 시각 |
+| `exitResult` | `'CHECKED_OUT' \| 'EARLY_LEAVE'`? | |
+| `finalStatus` | `'PRESENT' \| 'LATE' \| 'EARLY_LEAVE' \| 'ABSENT' \| 'EXCUSED' \| 'UNCONFIRMED'` | 아래 계산 규칙 |
+| `source` | `'QR' \| 'ADMIN' \| 'EXTERNAL'` | 마지막 변경 출처 |
+| `history` | `{ field, from, to, by, at, reason? }[]` | 관리자 수정 이력 |
+
+삭제하지 않는다. 계산 규칙은 08번 명세.
+
+## CMS
+
+### banners
+
+`imageUrl`(정식 `cms/`), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개 [제안]).
+
+### cms_posts
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `type` | `'NEWS' \| 'INTERVIEW'` | 뉴스, 수강생 인터뷰(후기) |
+| `title` | string | |
+| `contentHtml` | string | sanitize된 HTML |
+| `thumbnailUrl` | string? | |
+| `status` | `'DRAFT' \| 'PUBLISHED' \| 'HIDDEN'` | |
+| `publishedAt` | Date? | 처음 게시한 시각 (정렬 기준) |
+| `authorId` | ObjectId | 관리자 |
+
+## 커뮤니티
+
+### board_posts / board_comments
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `authorId` | ObjectId? | 탈퇴 시 null |
+| `authorWithdrawn` | boolean | 탈퇴 시 true → "탈퇴한 사용자" 표시 |
+| `title`(글만), `contentHtml` | string | sanitize |
+| `imageKeys` | string[] | 본문 이미지 (`board/`) |
+| `postId`(댓글만) | ObjectId | |
+| `hiddenAt`, `hiddenBy` | Date?, ObjectId? | 관리자 숨김 |
+| `deletedAt` | Date? | 삭제(soft) |
+
+작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다.
+
+## 문의
+
+### inquiries
+
+`name`, `email`, `type`(`'APPLY' | 'CURRICULUM' | 'COST' | 'ETC'`), `courseId?`, `content`, `status`(`'OPEN' | 'IN_PROGRESS' | 'ANSWERED'`), `consent`, `statusHistory[]`. `reply { body, sentBy, sentAt }`?(답변 메일 발송 후).
+
+## 기타
+
+### report_exports
+
+`type`, `cohortId`, `format`(`'PDF' | 'DOCX' | 'XLSX'`), `periodFrom`, `periodTo`, `exportedBy`, `exportedAt`.
+
+### Consent (임베디드)
+
+`{ kind: 'TERMS' | 'PRIVACY' | 'AGE_14' | 'APPLICATION' | 'LINK' | 'INQUIRY', version: string, agreedAt: Date }`
+
+## 인덱스 요약
+
+- `applications (cohortId, email)` unique
+- `students (cohortId)`, `students (userId)`
+- `invite_codes (code)` unique
+- `cohort_qr (cohortId)` unique, `(token)` unique
+- `attendances (scheduleId, studentId)` unique
+- `admin_login_failures (ip)` unique, `purgeAt` TTL
+- `schedules (cohortId, startAt)`

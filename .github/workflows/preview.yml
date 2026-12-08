@@ -1,0 +1,159 @@
+# dev 대상 PR: 바뀐 앱만 Vercel Preview 배포 + PR 봇 댓글 하나를 갱신
+# Secret(VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_<APP>)이 없으면 경고만 남기고 건너뛴다.
+name: Preview
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.affected.outputs.matrix }}
+      has_apps: ${{ steps.affected.outputs.has_apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Affected apps
+        id: affected
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          apps="$(bash .github/scripts/affected-apps.sh "$BASE_SHA" web admin qr advertise)"
+          echo "바뀐 앱: $apps"
+          echo "matrix=$(echo "$apps" | jq -c 'map({app: ., key: ascii_upcase})')" >> "$GITHUB_OUTPUT"
+          echo "has_apps=$(echo "$apps" | jq 'length > 0')" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: detect
+    if: needs.detect.outputs.has_apps == 'true'
+    runs-on: ubuntu-latest
+    environment: development
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.matrix) }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[format('VERCEL_PROJECT_ID_{0}', matrix.key)] }}
+      # 앱 환경 변수 (GitHub Environment: development). 앱별 사용 여부는 .env.example 기준
+      BIMS_ALL_ENV_NAMES: >-
+        MONGODB_URI R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET R2_PUBLIC_URL
+        BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN APP_BASE_URL QR_BASE_URL
+        RESEND_API_KEY EMAIL_FROM NEXT_PUBLIC_GTM_ID NEXT_PUBLIC_SENTRY_DSN
+        SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+      AUTH_COOKIE_DOMAIN: ${{ secrets.AUTH_COOKIE_DOMAIN }}
+      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+      QR_BASE_URL: ${{ secrets.QR_BASE_URL }}
+    steps:
+      - name: Check secrets
+        id: check
+        env:
+          PROJECT_SECRET_NAME: VERCEL_PROJECT_ID_${{ matrix.key }}
+        run: |
+          missing=()
+          [ -n "$VERCEL_TOKEN" ] || missing+=(VERCEL_TOKEN)
+          [ -n "$VERCEL_ORG_ID" ] || missing+=(VERCEL_ORG_ID)
+          [ -n "$VERCEL_PROJECT_ID" ] || missing+=("$PROJECT_SECRET_NAME")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning title=${{ matrix.app }} Preview 건너뜀::Secret 없음: ${missing[*]}"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+      - if: steps.check.outputs.enabled == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.check.outputs.enabled == 'true'
+        run: npm install --global vercel@latest
+      - name: Deploy preview
+        id: deploy
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          bash .github/scripts/vercel-deploy.sh "${{ matrix.app }}" preview \
+            --meta pr=${{ github.event.pull_request.number }} \
+            --meta app=${{ matrix.app }}
+      - name: Save result
+        if: always()
+        env:
+          ENABLED: ${{ steps.check.outputs.enabled }}
+          OUTCOME: ${{ steps.deploy.outcome }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          mkdir -p result
+          if [ "$ENABLED" != "true" ]; then
+            status="⏭️ 건너뜀 (Secret 없음)"
+          elif [ "$OUTCOME" = "success" ]; then
+            status="✅ $URL"
+          else
+            status="❌ 실패 (Actions 로그 확인)"
+          fi
+          echo "| ${{ matrix.app }} | $status |" > "result/${{ matrix.app }}.md"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: preview-${{ matrix.app }}
+          path: result/${{ matrix.app }}.md
+          retention-days: 1
+
+  comment:
+    needs: [detect, deploy]
+    if: always() && needs.detect.outputs.has_apps == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: preview-*
+          path: result
+          merge-multiple: true
+      - name: Update bot comment
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- bims-preview -->';
+            const rows = fs.existsSync('result')
+              ? fs.readdirSync('result').sort().map((f) => fs.readFileSync(`result/${f}`, 'utf8').trim())
+              : [];
+            const body = [
+              marker,
+              '### 🔍 Preview',
+              '',
+              '| 앱 | 상태 |',
+              '| --- | --- |',
+              ...rows,
+              '',
+              `커밋 ${context.payload.pull_request.head.sha.slice(0, 7)} 기준 · push할 때마다 이 댓글이 갱신돼요.`,
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

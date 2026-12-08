@@ -1,0 +1,2 @@
+/* Storybook 전역 스타일: 앱과 같은 Tailwind 설정(@repo/tailwind-config)을 불러온다 */
+@import '@repo/tailwind-config';

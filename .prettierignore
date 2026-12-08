@@ -1,0 +1,24 @@
+# 빌드·도구 산출물
+node_modules/
+.next/
+dist/
+out/
+storybook-static/
+coverage/
+playwright-report/
+test-results/
+.turbo/
+.vercel/
+next-env.d.ts
+**/public/mockServiceWorker.js
+
+# lockfile
+pnpm-lock.yaml
+
+# 사람용 원본 문서 (서식 유지)
+docs/planning/**
+
+# 기존 기획·지침 문서 (서식 유지, Prettier로 다시 쓰지 않음)
+AGENTS.md
+.claude/**
+docs/**

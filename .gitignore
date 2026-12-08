@@ -1,0 +1,58 @@
+# 환경 변수: 모든 .env 파일 업로드 금지 (.env, .env.local, .env.production 등)
+.env
+.env.*
+*.env
+# 변수 이름만 적는 예시 파일은 공유
+!.env.example
+
+# macOS 캐시
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+
+# Windows 캐시
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# 코드 에디터 (VS Code): 개인 캐시는 제외, 팀 공용 설정은 공유
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.history/
+
+# 의존성
+node_modules/
+
+# 빌드 결과물
+dist/
+.next/
+out/
+storybook-static/
+*.tsbuildinfo
+next-env.d.ts
+
+# 모노레포·배포 도구 캐시
+.turbo/
+.vercel/
+
+# 테스트 결과물
+coverage/
+playwright-report/
+test-results/
+
+# 린트 캐시
+.eslintcache
+
+# 로그
+npm-debug.log*
+pnpm-debug.log*

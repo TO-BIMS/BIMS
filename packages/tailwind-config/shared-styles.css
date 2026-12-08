@@ -1,0 +1,10 @@
+/* @repo/tailwind-config: 모든 앱이 공유하는 Tailwind 진입 파일 */
+
+/* 1. Tailwind v4 */
+@import 'tailwindcss';
+
+/* 2. px 확장 JS 설정 (이 파일과 같은 폴더) */
+@config './tailwind.config.js';
+
+/* 3. 앱 밖의 공통 컴포넌트도 클래스 스캔 */
+@source '../ui/src';

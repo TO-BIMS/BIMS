@@ -1,0 +1,49 @@
+# PR이 닫히면(병합 포함) 그 PR의 Preview 배포를 삭제한다. 배포 때 붙인 --meta pr=<번호>로 찾는다.
+name: Preview Cleanup
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        key: [WEB, ADMIN, QR, ADVERTISE]
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[format('VERCEL_PROJECT_ID_{0}', matrix.key)] }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Check secrets
+        id: check
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::warning title=Preview 삭제 건너뜀 (${{ matrix.key }})::Vercel Secret이 없습니다."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        run: npm install --global vercel@latest
+      - name: Remove preview deployments
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          # vercel list는 배포 URL만 stdout으로 출력한다
+          urls="$(vercel list --meta pr="$PR_NUMBER" --environment preview --token="$VERCEL_TOKEN" 2>/dev/null || true)"
+          if [ -z "$urls" ]; then
+            echo "삭제할 Preview가 없습니다."
+            exit 0
+          fi
+          echo "$urls" | while read -r url; do
+            [ -n "$url" ] || continue
+            echo "삭제: $url"
+            vercel remove "$url" --yes --token="$VERCEL_TOKEN"
+          done

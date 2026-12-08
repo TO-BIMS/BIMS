@@ -1,0 +1,170 @@
+# dev push(병합): web Staging 배포(STAGING_WEB_URL에 alias) + Storybook 배포 + 배포 채널 알림
+# 바뀐 부분만 배포한다(Vercel Hobby 하루 100회 한도). Secret이 없으면 경고만 남기고 건너뛴다.
+name: Deploy Staging
+
+on:
+  push:
+    branches: [dev]
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.affected.outputs.web }}
+      storybook: ${{ steps.affected.outputs.storybook }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Affected
+        id: affected
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          apps="$(bash .github/scripts/affected-apps.sh "$BASE_SHA" web storybook)"
+          echo "바뀐 대상: $apps"
+          echo "web=$(echo "$apps" | jq 'index("web") != null')" >> "$GITHUB_OUTPUT"
+          echo "storybook=$(echo "$apps" | jq 'index("storybook") != null')" >> "$GITHUB_OUTPUT"
+
+  staging-web:
+    needs: detect
+    if: needs.detect.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    environment: development
+    outputs:
+      status: ${{ steps.result.outputs.status }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+      STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+      BIMS_ALL_ENV_NAMES: >-
+        MONGODB_URI R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET R2_PUBLIC_URL
+        BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN APP_BASE_URL QR_BASE_URL
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+      AUTH_COOKIE_DOMAIN: ${{ secrets.AUTH_COOKIE_DOMAIN }}
+      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+      QR_BASE_URL: ${{ secrets.QR_BASE_URL }}
+    steps:
+      - name: Check secrets
+        id: check
+        run: |
+          missing=()
+          [ -n "$VERCEL_TOKEN" ] || missing+=(VERCEL_TOKEN)
+          [ -n "$VERCEL_ORG_ID" ] || missing+=(VERCEL_ORG_ID)
+          [ -n "$VERCEL_PROJECT_ID" ] || missing+=(VERCEL_PROJECT_ID_WEB)
+          [ -n "$STAGING_WEB_URL" ] || missing+=("STAGING_WEB_URL(variable)")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning title=web Staging 건너뜀::없음: ${missing[*]}"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+      - if: steps.check.outputs.enabled == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.check.outputs.enabled == 'true'
+        run: npm install --global vercel@latest
+      - name: Deploy
+        id: deploy
+        if: steps.check.outputs.enabled == 'true'
+        run: bash .github/scripts/vercel-deploy.sh web preview --meta staging=true
+      - name: Alias to Staging
+        id: alias
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          host="${STAGING_WEB_URL#https://}"
+          host="${host#http://}"
+          host="${host%%/*}"
+          vercel alias set "$URL" "$host" --token="$VERCEL_TOKEN"
+      - name: Result
+        id: result
+        if: always()
+        env:
+          ENABLED: ${{ steps.check.outputs.enabled }}
+          OUTCOME: ${{ steps.alias.outcome }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then echo "status=skipped" >> "$GITHUB_OUTPUT"
+          elif [ "$OUTCOME" = "success" ]; then echo "status=success" >> "$GITHUB_OUTPUT"
+          else echo "status=failure" >> "$GITHUB_OUTPUT"; fi
+
+  storybook:
+    needs: detect
+    if: needs.detect.outputs.storybook == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.result.outputs.status }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_STORYBOOK }}
+    steps:
+      - name: Check secrets
+        id: check
+        run: |
+          missing=()
+          [ -n "$VERCEL_TOKEN" ] || missing+=(VERCEL_TOKEN)
+          [ -n "$VERCEL_ORG_ID" ] || missing+=(VERCEL_ORG_ID)
+          [ -n "$VERCEL_PROJECT_ID" ] || missing+=(VERCEL_PROJECT_ID_STORYBOOK)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning title=Storybook 배포 건너뜀::Secret 없음: ${missing[*]}"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+      - if: steps.check.outputs.enabled == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.check.outputs.enabled == 'true'
+        run: npm install --global vercel@latest
+      - name: Deploy
+        id: deploy
+        if: steps.check.outputs.enabled == 'true'
+        run: bash .github/scripts/vercel-deploy.sh storybook production
+      - name: Result
+        id: result
+        if: always()
+        env:
+          ENABLED: ${{ steps.check.outputs.enabled }}
+          OUTCOME: ${{ steps.deploy.outcome }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then echo "status=skipped" >> "$GITHUB_OUTPUT"
+          elif [ "$OUTCOME" = "success" ]; then echo "status=success" >> "$GITHUB_OUTPUT"
+          else echo "status=failure" >> "$GITHUB_OUTPUT"; fi
+
+  notify:
+    needs: [detect, staging-web, storybook]
+    if: always() && (needs.detect.outputs.web == 'true' || needs.detect.outputs.storybook == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Discord
+        env:
+          DISCORD_WEBHOOK_DEPLOY: ${{ secrets.DISCORD_WEBHOOK_DEPLOY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LINES: |
+            web Staging|${{ needs.staging-web.outputs.status || 'none' }}|${{ vars.STAGING_WEB_URL }}
+            Storybook|${{ needs.storybook.outputs.status || 'none' }}|${{ needs.storybook.outputs.url }}
+        run: bash .github/scripts/discord-deploy.sh "dev 배포 (Staging)"

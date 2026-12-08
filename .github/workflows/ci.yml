@@ -1,0 +1,70 @@
+# PR 검사 (dev, main 대상). job 이름(lint, typecheck, test, storybook)은 필수 검사로 등록하므로 바꾸지 않는다.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+      - run: pnpm format:check
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm test
+
+  # 공통 UI·스토리가 바뀌지 않았으면 빌드만 건너뛰고 job은 성공으로 끝낸다(필수 검사가 skipped로 남지 않게).
+  storybook:
+    name: storybook
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Detect changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" \
+            | grep -Eq '^packages/ui/|\.stories\.tsx$|^apps/storybook/|^packages/tailwind-config/'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "공통 UI·스토리 변경 없음: Storybook 빌드를 건너뜁니다."
+          fi
+      - if: steps.changes.outputs.changed == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.changes.outputs.changed == 'true'
+        run: pnpm --filter storybook build

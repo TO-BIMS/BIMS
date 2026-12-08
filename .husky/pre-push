@@ -1,0 +1,34 @@
+# BIMS pre-push 검사 (dev-guide 6장)
+# 1) ESLint: 로컬은 console.log가 경고라 오류만 push를 막는다
+# 2) Vitest: origin/dev 대비 바뀐 패키지와 그것을 쓰는 앱만
+# 3) Storybook 빌드: packages/ui 또는 *.stories.tsx가 바뀌었을 때만
+
+set -e
+
+echo "▶ [1/3] ESLint"
+pnpm lint
+
+BASE=""
+if git rev-parse --verify --quiet origin/dev > /dev/null; then
+  BASE="$(git merge-base HEAD origin/dev)"
+fi
+
+echo "▶ [2/3] Vitest (바뀐 부분만)"
+if [ -n "$BASE" ]; then
+  pnpm turbo run test --filter="...[$BASE]"
+else
+  echo "  origin/dev가 없어 전체 테스트를 실행합니다."
+  pnpm test
+fi
+
+echo "▶ [3/3] Storybook 빌드 (공통 UI·스토리 변경 시만)"
+if [ -n "$BASE" ]; then
+  CHANGED="$(git diff --name-only "$BASE" HEAD)"
+else
+  CHANGED="$(git ls-files)"
+fi
+if echo "$CHANGED" | grep -Eq '^packages/ui/|\.stories\.tsx$'; then
+  pnpm --filter storybook build
+else
+  echo "  변경 없음, 건너뜁니다."
+fi

@@ -1,0 +1,107 @@
+// @repo/eslint-config/base
+// 출처: docs/conventions/templates/eslint.config.original.js (규칙은 그대로 옮김)
+// 보완(dev-guide 10장): ① TS 파일까지 검사 ② typescript-eslint 추가 ③ Node globals ④ ignores 추가
+import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
+import prettier from 'eslint-config-prettier';
+import unicorn from 'eslint-plugin-unicorn';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+const unusedVarsOptions = { argsIgnorePattern: '^_' };
+
+export const base = [
+  // 검사 제외 대상
+  {
+    ignores: [
+      'node_modules/**',
+      'tailwind.config.js',
+      '.next/**',
+      'dist/**',
+      'storybook-static/**',
+      'coverage/**',
+      // 자동 생성 파일
+      '**/next-env.d.ts',
+      '**/public/mockServiceWorker.js',
+    ],
+  },
+
+  // ESLint 기본 추천 규칙
+  js.configs.recommended,
+
+  // TypeScript 추천 규칙 (.ts/.tsx에만 적용)
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['**/*.{ts,tsx}'],
+  })),
+
+  // 소스 코드 (JS + TS)
+  {
+    files: ['**/*.{js,mjs,ts,tsx}'],
+    plugins: { unicorn, '@stylistic': stylistic },
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.browser,
+      },
+    },
+    rules: {
+      // 파일명은 케밥케이스만 허용 (sign-in.ts ✅ / signIn.ts ⚠️)
+      'unicorn/filename-case': ['warn', { case: 'kebabCase' }],
+
+      // 문자열은 작은따옴표만 허용 (안에 '가 들어가면 큰따옴표 허용)
+      '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
+
+      // 매개변수 재할당 금지 (props: true → 매개변수의 프로퍼티 변경도 금지)
+      'no-param-reassign': [
+        'error',
+        {
+          props: true,
+          // DOM 요소·reduce 누산기처럼 프로퍼티 변경이 흔한 이름은 예외
+          ignorePropertyModificationsFor: ['acc', 'el', 'form', 'element'],
+        },
+      ],
+
+      // 단골 규칙
+      'no-unused-vars': ['warn', unusedVarsOptions],
+      'no-var': 'error',
+      'prefer-const': 'error',
+      eqeqeq: ['error', 'always'],
+      // 로컬은 경고, CI(CI=true)는 오류 (dev-guide 10장 권장 설정)
+      'no-console': [process.env.CI ? 'error' : 'warn', { allow: ['warn', 'error'] }],
+    },
+  },
+
+  // TS 파일: no-unused-vars 대신 @typescript-eslint/no-unused-vars (같은 옵션)
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['warn', unusedVarsOptions],
+    },
+  },
+
+  // Node 환경에서 실행되는 설정·서버 파일
+  {
+    files: [
+      '**/*.config.{js,mjs,ts}',
+      'eslint.config.{js,mjs}',
+      '.storybook/**/*.{js,ts}',
+      '**/src/app/api/**/*.ts',
+      '**/src/proxy.ts',
+      '**/src/mocks/server.ts',
+      '**/e2e/**/*.ts',
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+
+  // Prettier와 충돌하는 규칙 끄기 (항상 마지막)
+  prettier,
+];
+
+export default base;

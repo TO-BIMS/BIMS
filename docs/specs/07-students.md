@@ -1,0 +1,59 @@
+# 07. 수강생 관리 · DROP
+
+> 출처: 콘텐츠 기획서 6.4, 4.3. 데이터: 01번 `students`, `invite_codes`.
+
+## 범위
+
+- 1차: 기수별 수강생 목록·상세, 인증/미인증 표시, 코드 상태·재발급·연결 해제(06번), 상태 변경(재적·휴학·수료), DROP, 관리자에 의한 정보 수정
+- 2차: 특이사항·상담 메모
+- 3차: 감사 로그, 개인정보 파기 기능(super_admin 전용, 상세 TBD)
+
+## 수강생 정보
+
+| 항목 | 출처 | 수정 |
+| --- | --- | --- |
+| 이름 | 신청서 | 관리자만 |
+| 이메일 | 신청서 | 관리자만 |
+| 전화번호 | 계정 연동 페이지 | 관리자만 |
+| 성별 | 계정 연동 페이지 | 관리자만 |
+
+주소는 받지 않는다. 수강생 본인은 연동 이후 어떤 정보도 바꿀 수 없다. 정정은 관리자가 외부 연락으로 확인 후 수정한다.
+
+## 목록 표시
+
+- 인증 / 미인증 (`userId` 유무)
+- 코드 상태: 유효(만료일) / 만료 / 사용됨 / 무효 — 최신 코드 기준으로 계산
+- 상태: 재적 / 휴학 / 수료 / DROP
+- 필터: 상태, 인증 여부. 검색: 이름·이메일
+
+## API (admin)
+
+| 메서드 | 경로 | 권한 | 설명 |
+| --- | --- | --- | --- |
+| GET | `/api/students` | admin+ | `?cohortId=&status=&linked=&q=` |
+| GET | `/api/students/[id]` | admin+ | 상세 + 코드 이력 + 상태 이력 |
+| PATCH | `/api/students/[id]` | admin+ | `{ name?, email?, phone?, gender? }`. 성별 변경은 화면에서 경고창 확인 후 전송, `statusHistory`와 별도로 변경 이력 기록 |
+| POST | `/api/students/[id]/status` | admin+ | `{ to: 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED', reason? }` |
+| POST | `/api/students/[id]/drop` | admin+ | `{ type: 'PRE_START' | 'DROP_OUT', reason }` |
+| POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다" |
+| POST | `/api/students/[id]/unlink` | admin+ | 06번 |
+
+## DROP 처리 (MUST)
+
+1. `status: DROPPED`, `drop { type, reason, droppedBy, droppedAt }`, `statusHistory` 추가.
+2. 유효한 초대 코드 `revokedAt`.
+3. 연동된 회원의 기수 뱃지가 사라진다(뱃지는 조회 시 계산하므로 별도 처리 없음).
+4. 이후 출결 대상·보고서 대상에서 제외(08, 14번에서 `status != DROPPED` 필터).
+5. `PRE_START`(개강 전 취소)는 하차율 집계에서 제외.
+6. 문서는 삭제하지 않는다. DROP 해제 기능은 TBD.
+
+## 완료 기준
+
+- [ ] DROP하면 해당 회원의 게시판 닉네임 옆 뱃지가 사라지고 QR 화면에 그 기수 QR이 안 보인다.
+- [ ] DROP된 수강생의 초대 코드는 410.
+- [ ] 개강 전 취소는 하차율 계산에서 빠진다.
+- [ ] 상태 변경마다 `statusHistory`가 남는다.
+
+## TBD
+
+DROP 해제(복귀) 기능, 개인정보 파기 기능 상세. 권한은 콘텐츠 기획서 4.3(초안)을 따르며 manager는 수강생 관리 API를 쓰지 않는다(출결 화면에서는 08번 API가 수강생 이름만 제공).

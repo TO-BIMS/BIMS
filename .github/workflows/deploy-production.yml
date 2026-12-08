@@ -1,0 +1,137 @@
+# main push(PM 병합): 바뀐 앱만 Production 배포(@repo/ui가 바뀌면 쓰는 앱 전부) + 배포 채널 알림
+# environment: production (main 브랜치만, PM 승인). Secret이 없으면 경고만 남기고 건너뛴다.
+name: Deploy Production
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.affected.outputs.matrix }}
+      has_apps: ${{ steps.affected.outputs.has_apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Affected apps
+        id: affected
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          apps="$(bash .github/scripts/affected-apps.sh "$BASE_SHA" web admin qr advertise)"
+          echo "바뀐 앱: $apps"
+          echo "matrix=$(echo "$apps" | jq -c 'map({app: ., key: ascii_upcase})')" >> "$GITHUB_OUTPUT"
+          echo "has_apps=$(echo "$apps" | jq 'length > 0')" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: detect
+    if: needs.detect.outputs.has_apps == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.matrix) }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[format('VERCEL_PROJECT_ID_{0}', matrix.key)] }}
+      # 앱 환경 변수 (GitHub Environment: production). 앱별 사용 여부는 .env.example 기준
+      BIMS_ALL_ENV_NAMES: >-
+        MONGODB_URI R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET R2_PUBLIC_URL
+        BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN APP_BASE_URL QR_BASE_URL
+        RESEND_API_KEY EMAIL_FROM NEXT_PUBLIC_GTM_ID NEXT_PUBLIC_SENTRY_DSN
+        SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+      AUTH_COOKIE_DOMAIN: ${{ secrets.AUTH_COOKIE_DOMAIN }}
+      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+      QR_BASE_URL: ${{ secrets.QR_BASE_URL }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+      NEXT_PUBLIC_GTM_ID: ${{ secrets.NEXT_PUBLIC_GTM_ID }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+    steps:
+      - name: Check secrets
+        id: check
+        env:
+          PROJECT_SECRET_NAME: VERCEL_PROJECT_ID_${{ matrix.key }}
+        run: |
+          missing=()
+          [ -n "$VERCEL_TOKEN" ] || missing+=(VERCEL_TOKEN)
+          [ -n "$VERCEL_ORG_ID" ] || missing+=(VERCEL_ORG_ID)
+          [ -n "$VERCEL_PROJECT_ID" ] || missing+=("$PROJECT_SECRET_NAME")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning title=${{ matrix.app }} Production 건너뜀::Secret 없음: ${missing[*]}"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+      - if: steps.check.outputs.enabled == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.check.outputs.enabled == 'true'
+        run: npm install --global vercel@latest
+      - name: Deploy production
+        id: deploy
+        if: steps.check.outputs.enabled == 'true'
+        run: bash .github/scripts/vercel-deploy.sh "${{ matrix.app }}" production
+      - name: Save result
+        if: always()
+        env:
+          ENABLED: ${{ steps.check.outputs.enabled }}
+          OUTCOME: ${{ steps.deploy.outcome }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          mkdir -p result
+          if [ "$ENABLED" != "true" ]; then status=skipped
+          elif [ "$OUTCOME" = "success" ]; then status=success
+          else status=failure; fi
+          echo "${{ matrix.app }} Production|${status}|${URL}" > "result/${{ matrix.app }}.txt"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-${{ matrix.app }}
+          path: result/${{ matrix.app }}.txt
+          retention-days: 1
+
+  notify:
+    needs: [detect, deploy]
+    if: always() && needs.detect.outputs.has_apps == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: production-*
+          path: result
+          merge-multiple: true
+      - name: Discord
+        env:
+          DISCORD_WEBHOOK_DEPLOY: ${{ secrets.DISCORD_WEBHOOK_DEPLOY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          LINES="$(cat result/*.txt 2>/dev/null || true)" bash .github/scripts/discord-deploy.sh "main 배포 (Production)"

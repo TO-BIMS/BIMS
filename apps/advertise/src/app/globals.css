@@ -1,0 +1,4 @@
+/* apps/<app>/src/app/globals.css (web, admin, qr, advertise 공통) */
+@import '@repo/tailwind-config';
+
+/* 이 아래에 앱 전용 전역 스타일 */
