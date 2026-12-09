@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.5 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간</p>
+<p class="meta">v2.6 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙</p>
 
 <div class="cover-box" markdown="1">
 
@@ -910,7 +910,8 @@ packages/tailwind-config/
 
 - 회원 쿠키는 `.bims.kr` 전체에서 공유돼서 www와 qr이 같은 로그인을 써요.
 - admin 코드에서는 `web.`으로 시작하는 쿠키를 절대 쓰지 않아요. 브라우저가 이 쿠키를 admin에도 보내기 때문이에요.
-- Preview 주소(`*.vercel.app`)에서는 web ↔ qr 로그인 공유가 동작하지 않아요. 고장이 아니에요. 로컬에서 확인하려면 `web.localhost`, `qr.localhost`처럼 서브도메인으로 띄워요.
+- **쿠키 이름은 환경마다 달라요**: 배포에서는 `__Secure-web.session_token`, 로컬에서는 `web.session_token`이에요. 쿠키 이름을 직접 읽는 코드를 쓰지 말고 Better Auth의 `getSession`으로만 세션을 확인해요.
+- Preview 주소(`*.vercel.app`)에서는 web ↔ qr 로그인 공유가 동작하지 않아요. 고장이 아니에요. 로컬은 `localhost:3000`(web)과 `localhost:3002`(qr)로 띄우면 로그인이 공유돼요(쿠키는 포트를 구분하지 않아요). `web.localhost`·`qr.localhost`는 브라우저가 `Domain=localhost` 쿠키를 거부해서 공유되지 않아요.
 
 </div>
 
@@ -1181,7 +1182,7 @@ packages/tailwind-config/
 
 - QR은 주기적으로 바뀌지 않아요. QR이 외부로 퍼지는 문제는 실제 운영 단계의 예외 상황으로 보고, 기수 QR 재발급은 **제안으로만** 남겨 두었어요(1차에 만들지 않음). QR 기능에는 힘을 덜 들이고 다른 기능에 집중해요.
 - 데모 기수는 주말 포함 매일 수업이 있어서 언제 들어와도 체험할 수 있어요(16장 시드).
-- 로컬에서 web ↔ qr 로그인 공유까지 확인하려면 `web.localhost`, `qr.localhost`처럼 서브도메인으로 띄워요. Preview에서는 로그인 공유가 안 돼요.
+- 로컬에서 web ↔ qr 로그인 공유는 `localhost:3000`(web)과 `localhost:3002`(qr)로 확인해요. Preview에서는 로그인 공유가 안 돼요.
 
 ## 16. 데모 운영
 
@@ -1436,7 +1437,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - **데모 초기화**: prod 프로젝트에 `bims_seed` DB + Scheduled Trigger(하루 1회) + Atlas Function. 1차 기능, 프로젝트 후반에 적용
 - **Cloudflare R2**: dev, prod × 공개, 비공개 버킷 4개(`bims-{dev,prod}-{public,private}`, 위치 APAC). 공개 버킷은 `board/`, `profile/`, `cms/`, `seed/`, 커스텀 도메인 `cdn.bims.kr`(prod)·`cdn-dev.bims.kr`(dev). 비공개 버킷은 `applications/`만, 공개 주소 없음(GET presigned URL). DB에는 키(경로)만 저장하고 `R2_PUBLIC_URL`로 주소를 만들어요. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 커스텀 도메인을 위해 `bims.kr` DNS(네임서버)는 Cloudflare에 두고, 배포는 Vercel 그대로
 - **R2 수명 주기 규칙**: `temp/`만 1일 후 삭제 (dev, prod 모두). 정식 경로에는 적용 금지
-- **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 1차에 끔), `useSecureCookies: true`
+- **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 1차에 끔), `useSecureCookies`는 배포(production 빌드: Preview·Staging·Production)에서만 켬(`NODE_ENV === 'production'`). 쿠키 이름은 배포 `__Secure-web.session_token`·`__Secure-admin.session_token`, 로컬 `web.session_token`·`admin.session_token`
 - **관리자 계정**: admin 회원가입 비활성화(`disableSignUp`). super_admin은 시드 스크립트(Better Auth 서버 API)로 dev·prod DB에 각각 생성, 하위 계정은 super_admin이 admin 페이지에서 생성(admin 플러그인)
 - **Resend**: 발신 도메인 등록과 DNS(SPF·DKIM) 설정(Cloudflare DNS에 추가, 호스팅KR 아님), 무료 플랜 하루 100통·월 3,000통
 
