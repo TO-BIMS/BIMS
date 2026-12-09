@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.1 · 2026-12-07 · 콘텐츠 기획서 v0.9 기준</p>
+<p class="meta">v2.2 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · MSW는 web만</p>
 
 <div class="cover-box" markdown="1">
 
@@ -628,7 +628,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 파일 | Cloudflare R2 | 이미지·포트폴리오 파일 저장 (S3 호환) |
 | 이메일 | Resend (+ React Email) | 신청 완료·합격·불합격·문의 답변 메일 (14장) |
 | 운영 | GA4 + GTM, Sentry | 방문 분석, 실제 사용자 에러 수집 (17장) |
-| 개발 도구 | MSW, Storybook, Vitest, Playwright | 가짜 API, 컴포넌트 카탈로그, 단위·E2E 테스트 |
+| 개발 도구 | MSW(web만), Storybook, Vitest, Playwright | 가짜 API(사용자 홈페이지에서만), 컴포넌트 카탈로그, 단위·E2E 테스트 |
 
 <div class="wwh" markdown="1">
 
@@ -661,7 +661,7 @@ web, admin, qr 공통 구조예요.
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
 | `src/hooks/` | 커스텀 훅, 도메인별 폴더 (예: `use-users/use-user.ts`) |
 | `src/lib/` | auth, constants, metadata, query-key, schema, storage, email, analytics, utils, query-client.ts |
-| `src/mocks/` | MSW 가짜 API 응답 |
+| `src/mocks/` | MSW 가짜 API 응답. **web에만** 있어요. admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
 | `src/providers/` | QueryClient, Zustand store Provider 등 |
 | `src/stores/` | Zustand store |
 | `src/styles/`, `src/types/` | 스타일, 타입 |

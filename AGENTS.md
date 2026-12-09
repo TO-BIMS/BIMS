@@ -69,7 +69,7 @@ pnpm seed                    # development DB 시드
 
 ## 기술 스택
 
-Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL), MSW, Vitest, Playwright(web만), Storybook, Resend(이메일).
+Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL), MSW(web만), Vitest, Playwright(web만), Storybook, Resend(이메일).
 
 ## 절대 규칙
 
@@ -104,7 +104,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 ## 앱 내부 구조 (web, admin, qr 공통)
 
-`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/components/pages|common/`, `src/hooks/use-<domain>/`, `src/lib/`(auth, constants, query-key, schema, storage, email, analytics, utils), `src/mocks/`, `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
+`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/components/pages|common/`, `src/hooks/use-<domain>/`, `src/lib/`(auth, constants, query-key, schema, storage, email, analytics, utils), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
 
 ## Git
 

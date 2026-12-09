@@ -53,11 +53,11 @@ Next.js 앱 4개 공통:
 
 - `create-next-app`의 기본 ESLint·Tailwind 설정 대신 `@repo/eslint-config/next`, `@repo/tailwind-config`를 쓴다. `src/app/globals.css`는 `docs/conventions/templates/globals.css` 그대로.
 - `tsconfig.json`은 `@repo/typescript-config/nextjs.json` 확장 + `"paths": { "@/*": ["./src/*"] }`.
-- web·admin·qr은 AGENTS.md "앱 내부 구조"의 폴더를 만든다(빈 폴더는 `.gitkeep`). advertise는 `src/app`, `src/components`만.
+- web·admin·qr은 AGENTS.md "앱 내부 구조"의 폴더를 만든다(빈 폴더는 `.gitkeep`, `src/mocks/`는 web만). advertise는 `src/app`, `src/components`만.
 - `src/proxy.ts`: 아무것도 막지 않고 통과시키는 골격(접근 규칙은 `docs/specs/03-proxy-access.md` 작업에서).
 - `src/api/core/axios-instance.ts`: baseURL은 같은 출처 `/api`, 에러 응답을 `docs/specs/00-conventions.md`의 `{ error: { code, message } }` 형식으로 다루는 인터셉터 골격.
 - `src/providers/`: TanStack Query `QueryClientProvider`(+ Devtools는 개발 모드만). Zustand는 설치만.
-- MSW: `src/mocks/handlers.ts`(빈 배열), `browser.ts`, `server.ts`. `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 개발 모드에서 켠다. `public/mockServiceWorker.js` 생성.
+- MSW는 **web에만** 설치한다(admin·qr·advertise에는 설치하지 않고 `src/mocks/`도 만들지 않는다). web: `src/mocks/handlers.ts`(빈 배열), `browser.ts`, `server.ts`. `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 개발 모드에서 켠다. `public/mockServiceWorker.js` 생성.
 - `src/app/page.tsx`: 앱 이름과 **`h-100 w-100` 박스**(개발자 도구에서 100px인지 확인용) + `@repo/ui` Button 하나.
 - `.env.example`: dev-guide 부록 B의 환경 변수 중 그 앱이 쓰는 이름만(값 없음).
 - `vercel.json`: `{ "git": { "deploymentEnabled": false } }`.
