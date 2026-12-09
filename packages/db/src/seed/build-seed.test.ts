@@ -22,6 +22,14 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(seed.memberUsers.filter((u) => u.status === 'BANNED')).toHaveLength(1);
   });
 
+  it('데모 super_admin은 super_admin@example.com, isDemo 회원은 공개 계정 2개뿐', () => {
+    expect(seed.adminUsers[0]?.email).toBe('super_admin@example.com');
+    expect(seed.memberUsers.filter((u) => u.isDemo).map((u) => u.email)).toEqual([
+      'demo-student@example.com',
+      'member@example.com',
+    ]);
+  });
+
   it('과정 3, 기수 5, 배너 4, 보고서 2, 문의 8', () => {
     expect(c.courses).toHaveLength(3);
     expect(c.cohorts).toHaveLength(5);

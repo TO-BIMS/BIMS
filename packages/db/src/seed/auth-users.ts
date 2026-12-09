@@ -39,40 +39,45 @@ const toUserDoc = (user: SeedAuthUser, now: Date) => {
 };
 
 /**
- * 관리자 데모 계정은 초기화 대상이 아니다(17번). _id 기준 upsert로 정보와 비밀번호만 맞추고
- * 세션은 건드리지 않는다.
+ * 관리자 계정을 시드 상태로 되돌린다(17번 초기화와 같은 동작).
+ * 1. 시드 데모 계정이 아닌 admin_user(방문자가 만든 관리자 등)는 계정·세션째 삭제한다.
+ * 2. 데모 계정은 지우지 않고 _id 기준으로 원래 상태로 덮어쓴다
+ *    (이메일·이름·역할·isDemo·활성 상태(banned false)·비밀번호 해시). 세션은 건드리지 않는다.
  */
-export const upsertAdminUsers = async (
+export const resetAdminUsers = async (
   db: Db,
   users: SeedAuthUser[],
-  password: string,
+  passwordFor: (user: SeedAuthUser) => string,
   now: Date,
-): Promise<number> => {
+): Promise<{ kept: number; removed: number }> => {
   const c = ADMIN_COLLECTIONS;
+  const seedIds = users.map((u) => u._id);
+  const others = await db
+    .collection(c.user)
+    .find({ _id: { $nin: seedIds } }, { projection: { _id: 1 } })
+    .toArray();
+  const otherIds = others.map((u) => u._id);
+  if (otherIds.length > 0) {
+    await db.collection(c.session).deleteMany({ userId: { $in: otherIds } });
+    await db.collection(c.account).deleteMany({ userId: { $in: otherIds } });
+    await db.collection(c.user).deleteMany({ _id: { $in: otherIds } });
+  }
+
   for (const user of users) {
     const doc = toUserDoc(user, now);
-    // 같은 이메일의 다른 계정이 있으면 unique 충돌이 나므로 먼저 지운다
-    const conflict = await db
-      .collection(c.user)
-      .findOne({ email: doc.email, _id: { $ne: doc._id } });
-    if (conflict) {
-      await db.collection(c.account).deleteMany({ userId: conflict._id });
-      await db.collection(c.session).deleteMany({ userId: conflict._id });
-      await db.collection(c.user).deleteOne({ _id: conflict._id });
-    }
     await db
       .collection(c.user)
       .replaceOne({ _id: doc._id }, { ...doc, banned: false }, { upsert: true });
     await db.collection(c.account).updateOne(
       { userId: doc._id, providerId: 'credential' },
       {
-        $set: { password: await hashPassword(password), updatedAt: now },
+        $set: { password: await hashPassword(passwordFor(user)), updatedAt: now },
         $setOnInsert: { accountId: String(doc._id), createdAt: now },
       },
       { upsert: true },
     );
   }
-  return users.length;
+  return { kept: users.length, removed: otherIds.length };
 };
 
 /** 시드 회원은 지우고 다시 넣는다(세션 포함). 시드가 아닌 회원은 건드리지 않는다 */

@@ -58,9 +58,11 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 
 `super_admin` / `admin` / `manager`. 권한 표는 각 기능 명세에 있으며 출처는 콘텐츠 기획서 4.3(초안).
 
-## 공용 상수 (`@repo/db`에서 export)
+## 공용 상수 (`@repo/db/constants`에서 export)
 
-여러 앱이 함께 쓰는 상수만 `@repo/db`에 둔다. 한 앱만 쓰는 상수는 그 앱의 `src/lib/constants/`, 인증 인스턴스 설정값은 인스턴스가 있는 곳(`MEMBER_SESSION_DAYS`는 `packages/auth`, `ADMIN_SESSION_HOURS`는 admin)에 둔다.
+여러 앱이 함께 쓰는 상수·enum은 `packages/db/src/constants/`에 두고 진입점 `@repo/db/constants`로 가져온다. 이 진입점은 mongoose·DB 연결을 포함하지 않아 `"use client"` 컴포넌트에서도 import할 수 있다(`@repo/db` 본체는 서버 전용이며 같은 상수를 다시 export한다). enum(`ADMIN_ROLES`, `APPLICATION_STATUSES` 등)과 약관 버전 `LEGAL_VERSIONS`(16번)도 여기 있다. 요청 Zod 스키마는 기능별로 각 앱에 둔다.
+
+여러 앱이 함께 쓰는 상수만 여기에 둔다. 한 앱만 쓰는 상수는 그 앱의 `src/lib/constants/`, 인증 인스턴스 설정값은 인스턴스가 있는 곳(`MEMBER_SESSION_DAYS`는 `packages/auth`, `ADMIN_SESSION_HOURS`는 admin)에 둔다.
 
 ```ts
 INVITE_CODE_EXPIRE_DAYS = 30

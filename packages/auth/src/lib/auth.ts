@@ -1,7 +1,7 @@
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { getMongoClient, getMongoDb } from '@repo/db';
 import { betterAuth } from 'better-auth';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { nextCookies, toNextJsHandler } from 'better-auth/next-js';
 
 import {
@@ -10,6 +10,7 @@ import {
   MEMBER_SESSION_UPDATE_AGE,
 } from './constants';
 import { buildMemberCookieOptions } from './cookie-options';
+import { demoAccountLocked, isDemoSelfLockedRequest } from './demo-guard';
 
 // 회원 Better Auth 인스턴스 (web·qr 공용). docs/specs/02-auth-accounts.md
 // - 핸들러는 web(`/api/auth/*`)에만 있다. qr은 세션 읽기만 한다.
@@ -46,6 +47,8 @@ export const auth = betterAuth({
     additionalFields: {
       status: { type: 'string', required: false, defaultValue: 'ACTIVE', input: false },
       withdrawnAt: { type: 'date', required: false, input: false },
+      // 데모 계정(접속 정보 공개). 값은 시드만 쓴다. 바꾸는 API는 두지 않는다(02번)
+      isDemo: { type: 'boolean', required: false, defaultValue: false, input: false },
     },
   },
   advanced: buildMemberCookieOptions({
@@ -58,6 +61,13 @@ export const auth = betterAuth({
       // 회원가입은 필수 동의·닉네임 중복 검사를 붙이는 회원가입 작업 전까지 막는다.
       if (ctx.path === '/sign-up/email') {
         throw new APIError('FORBIDDEN', { message: '회원가입은 아직 준비 중입니다.' });
+      }
+      // MUST: isDemo 회원은 비밀번호·이메일 변경, 탈퇴 불가
+      if (isDemoSelfLockedRequest(ctx.path, ctx.body)) {
+        const session = await getSessionFromCtx(ctx);
+        if ((session?.user as { isDemo?: boolean } | undefined)?.isDemo) {
+          throw demoAccountLocked();
+        }
       }
     }),
   },

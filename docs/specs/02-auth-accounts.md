@@ -4,7 +4,7 @@
 
 ## 범위
 
-- 1차: 회원가입·로그인·로그아웃(web), web↔qr 로그인 공유, 관리자 로그인(admin), super_admin 시드, 하위 관리자 생성, 관리자 로그인 보호, 회원 탈퇴(10번 명세)
+- 1차: 회원가입·로그인·로그아웃(web), web↔qr 로그인 공유, 관리자 로그인(admin), 데모 관리자 계정 시드, 데모 계정 보호, 하위 관리자 생성, 관리자 로그인 보호, 회원 탈퇴(10번 명세)
 - 2차: 비밀번호 찾기(재설정)
 - 제외: 이메일 인증, 소셜 로그인, 관리자 2단계 인증
 
@@ -12,8 +12,8 @@
 
 | 인스턴스 | 위치 | 쓰는 앱 | 설정 |
 | --- | --- | --- | --- |
-| 회원 | `packages/auth/src/lib/auth.ts` | web, qr | `cookiePrefix: AUTH_COOKIE_PREFIX`(기본 `"web"`, Staging은 `"web-staging"`), `crossSubDomainCookies` (도메인 `AUTH_COOKIE_DOMAIN`: 운영 `bims.kr`, Staging `dev.bims.kr`), DB 세션, **cookieCache 끔(1차)**, `useSecureCookies: NODE_ENV === 'production'`(배포에서만 Secure), 세션 7일(`expiresIn` 7일, `updateAge` 1일로 활동 시 연장), rateLimit `storage: "database"` |
-| 관리자 | `apps/admin/src/lib/auth/auth.ts` | admin | `cookiePrefix: "admin"`, 서브도메인 공유 없음, `disableSignUp`, admin 플러그인(역할), 세션 12시간(`ADMIN_SESSION_HOURS=12`, `expiresIn`), rateLimit `storage: "database"` |
+| 회원 | `packages/auth/src/lib/auth.ts` | web, qr | `cookiePrefix: AUTH_COOKIE_PREFIX`(기본 `"web"`, Staging은 `"web-staging"`), `crossSubDomainCookies` (도메인 `AUTH_COOKIE_DOMAIN`: 운영 `bims.kr`, Staging `dev.bims.kr`), DB 세션, **cookieCache 끔(1차)**, `useSecureCookies: NODE_ENV === 'production'`(배포에서만 Secure), 세션 7일(`expiresIn` 7일, `updateAge` 1일로 활동 시 연장), rateLimit `storage: "database"`, `user.additionalFields`: `status`, `withdrawnAt`, `isDemo`(모두 `input: false`) |
+| 관리자 | `apps/admin/src/lib/auth/auth.ts` | admin | `cookiePrefix: "admin"`, 서브도메인 공유 없음, `disableSignUp`, admin 플러그인(역할), `user.additionalFields.isDemo`(`input: false`), 세션 12시간(`ADMIN_SESSION_HOURS=12`, `expiresIn`), rateLimit `storage: "database"` |
 
 - 두 인스턴스는 `BETTER_AUTH_SECRET`이 다르다(web·qr 공용 값 1개, admin 별도). 배포에서는 GitHub secret `BETTER_AUTH_SECRET`(web·qr)과 `BETTER_AUTH_SECRET_ADMIN`(admin)으로 나눠 등록하고, 앱에는 둘 다 `BETTER_AUTH_SECRET` 이름으로 들어간다.
 - Preview(`*.vercel.app` 랜덤 URL)에는 `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN`, `AUTH_COOKIE_PREFIX`가 없다. `baseURL`은 요청 주소로 추론되게 두고, 쿠키 도메인이 없으면 `crossSubDomainCookies`를 끈다(host-only).
@@ -42,11 +42,12 @@
 
 ## 관리자 계정
 
-- super_admin: 시드 스크립트(Better Auth 서버 API)로 환경별 DB에 1개 생성.
+- 관리자 계정은 **데모 계정 3개(super_admin·admin·manager)뿐**이다. prod에도 비공개 super_admin을 두지 않는다. 셋 다 접속 정보를 공개한다(super_admin 아이디 `super_admin@example.com`, 값은 `packages/db/src/seed/data/accounts.ts`).
+- dev는 `pnpm seed`, prod는 24시간 초기화(17번)가 만들고, 매번 원래 상태로 덮어쓴다.
 - **최초 로그인 비밀번호 강제 변경은 없다.** 여러 사람이 같은 데모 계정을 쓰기 때문(콘텐츠 기획서 4.2).
-- admin·manager 계정 생성과 역할 부여는 super_admin만.
+- admin·manager 계정 생성과 역할 부여는 super_admin만. 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
 - **관리자 비밀번호 규칙 (MUST)**: 10자 이상, 대문자·숫자·특수문자 각 1개 이상. Zod: `z.string().min(10).regex(/[A-Z]/).regex(/\d/).regex(/[^A-Za-z0-9]/)`. 생성·변경 화면의 비밀번호 필드 아래에 항상 "10자 이상, 대문자·숫자·특수문자를 각각 1개 이상 포함해 주세요." 표시. 서버에서도 같은 스키마로 검증. super_admin은 삭제·비활성화 불가.
-- 데모: `isDemo` 계정(super_admin·admin·manager 모두)은 비밀번호 변경·삭제 불가 → 403 `DEMO_ACCOUNT_LOCKED`.
+- 데모 계정 제한은 아래 "데모 계정 보호"를 따른다.
 
 ### API (admin)
 
@@ -54,8 +55,26 @@
 | --- | --- | --- | --- |
 | GET | `/api/admin-users` | super_admin | 관리자 목록 |
 | POST | `/api/admin-users` | super_admin | `{ email, name, role, tempPassword }` 생성. 초기 비밀번호는 SA가 담당자에게 직접 전달(메일 발송 없음) |
-| PATCH | `/api/admin-users/[id]` | super_admin | 역할·활성 변경 (super_admin 대상 불가) |
+| PATCH | `/api/admin-users/[id]` | super_admin | 역할·활성 변경 (super_admin 대상 불가, `isDemo` 대상이면 403 `DEMO_ACCOUNT_LOCKED`) |
 | POST | `/api/admin-users/me/password` | 본인 | 비밀번호 변경. `isDemo`면 403 |
+
+## 데모 계정 보호 (MUST)
+
+데모 계정(관리자 3개, 공개 회원 `demo-student`·`member`)은 접속 정보를 공개하므로, 누가 로그인해도 계정을 망가뜨릴 수 없게 **서버에서** 막는다. 우리 API뿐 아니라 Better Auth 기본 경로를 직접 호출해도 막혀야 한다.
+
+- MUST: `isDemo` 계정은 비밀번호 변경·이메일 변경·삭제(탈퇴)가 불가하다 → 403 `DEMO_ACCOUNT_LOCKED` "데모 계정은 변경하거나 삭제할 수 없습니다."
+- MUST: 데모 super_admin을 포함해 누구도 다른 `isDemo` 계정의 역할 변경·비활성화(밴)·비밀번호 설정·정보 수정·삭제를 할 수 없다(403). 방문자가 만든 관리자 계정(`isDemo: false`)은 관리할 수 있다.
+- MUST: `isDemo` 값을 바꾸는 API는 만들지 않는다. 값은 시드(`pnpm seed`, 24시간 초기화)만 쓴다. `POST /api/admin-users`로 만든 계정은 항상 `isDemo: false`.
+- 구현: 두 인스턴스의 `hooks.before`에서 막는다. 경로 판정은 `demo-guard.ts`(회원 `packages/auth/src/lib/`, 관리자 `apps/admin/src/lib/auth/`).
+
+| 구분 | 경로 | 판정 |
+| --- | --- | --- |
+| 본인 (회원·관리자) | `/change-password`, `/change-email`, `/delete-user`, `/unlink-account` | 세션 사용자가 `isDemo`면 403 |
+| 본인 (회원·관리자) | `/update-user` | body에 `email`이 있을 때만 403(이름 변경은 허용) |
+| 대상 (관리자 admin 플러그인) | `/admin/set-user-password`, `/admin/remove-user`, `/admin/set-role`, `/admin/ban-user`, `/admin/update-user` | `body.userId` 대상이 `isDemo`면 403 |
+| 우리 API | `POST /api/admin-users/me/password`, `PATCH /api/admin-users/[id]`, `DELETE /api/me`, 닉네임 외 프로필 이메일 변경 | Route Handler에서도 같은 검사 |
+
+- 비밀번호 재설정(`/request-password-reset`, `/reset-password`)은 `sendResetPassword`를 설정하지 않아 1차에서는 쓸 수 없다. 2차에서 비밀번호 찾기를 만들 때 데모 계정 차단을 같이 넣는다.
 
 ## 관리자 로그인 보호
 
@@ -83,6 +102,8 @@ MUST, 두 단계:
 - [ ] 관리자 비밀번호 3회 연속 실패 시 4번째 시도부터 15분간 429, 15분 뒤 정상.
 - [ ] 로그인 성공 시 실패 횟수 초기화.
 - [ ] 데모 계정은 비밀번호 변경·삭제 시도 시 403, 최초 로그인 후 바로 모든 메뉴 사용 가능.
+- [ ] 데모 계정으로 Better Auth `/change-password`를 직접 호출하면 403 `DEMO_ACCOUNT_LOCKED`.
+- [ ] 데모 super_admin이 다른 데모 계정에 `/admin/set-role`·`/admin/ban-user`를 호출하면 403, 방문자가 만든 관리자 계정에는 200.
 - [ ] 회원가입에 필수 동의 3개가 없으면 400.
 - [ ] 비밀번호 `abcdefg1`(8자)은 통과, `abcdefgh`·`12345678`·`abc1`은 400.
 - [ ] 이미 있는 닉네임으로 가입·변경하면 409.

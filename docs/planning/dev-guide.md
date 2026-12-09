@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.6 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙</p>
+<p class="meta">v2.7 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙</p>
 
 <div class="cover-box" markdown="1">
 
@@ -144,7 +144,7 @@ pnpm dev         # 전체 앱 개발 서버 실행
 | Lint 검사 | `pnpm lint` |
 | 테스트 | `pnpm test` |
 | Storybook 실행 | `pnpm --filter storybook dev` |
-| 개발 DB에 테스트 데이터 채우기 | `pnpm seed` |
+| 개발 DB에 테스트 데이터 채우기 (development 클러스터 전용, 실행 전 팀에 알리기) | `pnpm seed` |
 
 `--filter`가 왜 붙는지는 8장에서 설명해요.
 
@@ -920,7 +920,7 @@ packages/tailwind-config/
 | 회원 (수강생 포함) | 7일 안에 한 번이라도 접속하면 계속 유지. "로그인 유지"는 기본 해제이고, 체크하지 않으면 브라우저를 닫을 때 로그아웃 |
 | 관리자 | 12시간 (`ADMIN_SESSION_HOURS=12`). 지나면 다시 로그인 |
 
-관리자 계정은 회원가입이 없어요. super_admin은 시드 스크립트로 만들고, admin·manager는 super_admin이 관리자 화면에서 만들어요. 최초 로그인 때 비밀번호를 강제로 바꾸게 하지 않고, **데모 계정은 역할과 관계없이 비밀번호 변경·삭제를 막아요.** 여러 회사 담당자가 같은 날 같은 데모 계정으로 들어오는데, 한 사람이 비밀번호를 바꾸면 다른 사람이 로그인할 수 없기 때문이에요.
+관리자 계정은 회원가입이 없어요. **관리자 계정은 데모 3개(super_admin·admin·manager)뿐이에요.** dev는 `pnpm seed`, prod는 24시간 초기화가 만들고 매번 원래 상태로 덮어써요. 방문자가 데모 super_admin으로 만든 계정은 다음 초기화 때 지워져요. 최초 로그인 때 비밀번호를 강제로 바꾸게 하지 않고, **데모 계정은 역할과 관계없이 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제를 막아요**(Better Auth 기본 경로를 직접 호출해도 403). 여러 회사 담당자가 같은 날 같은 데모 계정으로 들어오는데, 한 사람이 비밀번호를 바꾸면 다른 사람이 로그인할 수 없기 때문이에요.
 
 <div class="wwh" markdown="1">
 
@@ -1209,13 +1209,26 @@ packages/tailwind-config/
 1. 같은 클러스터에 초기 데이터 보관용 DB(예: `bims_seed`)를 만들고, 데모 첫 화면에 필요한 더미 데이터(과정·기수, 수강생, 출결, 게시글, 뉴스·후기 등)를 넣어 둬요.
 2. Atlas Function이 운영 DB(예: `bims`)의 데모 데이터 컬렉션을 비우고, `bims_seed`의 내용을 복사해 다시 채워요.
 3. Atlas 화면의 Triggers에서 Scheduled Trigger를 만들고 하루 1회(예: 매일 새벽 4시, `0 19 * * *` UTC) 이 함수를 실행해요.
-4. 관리자 데모 계정(super_admin, admin, manager)과 로그인 세션 정보는 지우지 않거나 시드에서 함께 되돌려요. 데모 계정은 역할과 관계없이 비밀번호 변경·삭제를 막아요.
+4. 관리자 데모 계정(super_admin, admin, manager)은 지우지 않고 원래 상태(비밀번호·이메일·역할·활성 상태)로 덮어써요. 방문자가 만든 관리자 계정은 지워요. 데모 계정은 평소에도 비밀번호·이메일 변경·삭제를 막아요.
 
 </div>
 
 <div class="callout warn" markdown="1">
 
 **R2 파일은 따로 생각해야 해요** · Atlas 트리거는 DB만 되돌려요. 방문자가 데모에서 올린 게시글·프로필 이미지는 DB가 초기화되면 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오 예시는 공개 버킷 `seed/`에서 비공개 버킷 `applications/`로 복사), 방문자가 올린 파일의 정리 방법은 적용 시점에 정해요(예: 트리거 함수가 우리 API를 호출해 정리). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
+
+</div>
+
+<div class="callout" markdown="1">
+
+**`pnpm seed` 쓰는 법 (개발 DB)**
+
+- `apps/admin/.env.local`의 `MONGODB_URI`만 써요. 따로 넣을 환경 변수는 없어요.
+- **development 클러스터에서만 실행돼요.** 접속 주소 호스트에 `-dev`가 없으면 거부해요. prod에는 쓰지 않아요.
+- dev DB는 팀 공용이라 시드를 돌리면 14개 컬렉션이 통째로 다시 깔려요(팀원 테스트 데이터, Preview·Staging 화면도 함께 바뀌어요). 시드가 아닌 회원 계정은 남지만 그 계정의 글·연결은 사라지고, 데모가 아닌 관리자 계정은 지워져요. **실행 전에 팀에 알려 주세요.**
+- 한 명이 시드하면 다른 팀원은 다시 돌릴 필요 없이 데모 계정(`packages/db/src/seed/data/accounts.ts`)으로 바로 로그인할 수 있어요.
+- 두 명이 동시에 실행하면 중복 키 오류로 중간에 멈출 수 있어요. 한 번 더 실행하면 정상이에요.
+- 초대 코드·QR 토큰은 실행할 때마다 새로 만들어져요. 출력해 둔 QR과 적어 둔 초대 코드는 시드 후 다시 확인해요.
 
 </div>
 
@@ -1438,7 +1451,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - **Cloudflare R2**: dev, prod × 공개, 비공개 버킷 4개(`bims-{dev,prod}-{public,private}`, 위치 APAC). 공개 버킷은 `board/`, `profile/`, `cms/`, `seed/`, 커스텀 도메인 `cdn.bims.kr`(prod)·`cdn-dev.bims.kr`(dev). 비공개 버킷은 `applications/`만, 공개 주소 없음(GET presigned URL). DB에는 키(경로)만 저장하고 `R2_PUBLIC_URL`로 주소를 만들어요. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 커스텀 도메인을 위해 `bims.kr` DNS(네임서버)는 Cloudflare에 두고, 배포는 Vercel 그대로
 - **R2 수명 주기 규칙**: `temp/`만 1일 후 삭제 (dev, prod 모두). 정식 경로에는 적용 금지
 - **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 1차에 끔), `useSecureCookies`는 배포(production 빌드: Preview·Staging·Production)에서만 켬(`NODE_ENV === 'production'`). 쿠키 이름은 배포 `__Secure-web.session_token`·`__Secure-admin.session_token`, 로컬 `web.session_token`·`admin.session_token`
-- **관리자 계정**: admin 회원가입 비활성화(`disableSignUp`). super_admin은 시드 스크립트(Better Auth 서버 API)로 dev·prod DB에 각각 생성, 하위 계정은 super_admin이 admin 페이지에서 생성(admin 플러그인)
+- **관리자 계정**: admin 회원가입 비활성화(`disableSignUp`). 관리자 계정은 데모 3개뿐. dev는 `pnpm seed`, prod는 24시간 초기화가 만들고 매번 원래 상태로 덮어씀. 방문자용 하위 계정은 데모 super_admin이 admin 페이지에서 생성(admin 플러그인, `isDemo: false`, 초기화 때 삭제)
 - **Resend**: 발신 도메인 등록과 DNS(SPF·DKIM) 설정(Cloudflare DNS에 추가, 호스팅KR 아님), 무료 플랜 하루 100통·월 3,000통
 
 ### Discord · 모니터링

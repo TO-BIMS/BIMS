@@ -101,7 +101,7 @@ export const buildSeed = (
   const random = createRandom(RANDOM_SEED);
   const at = (dayOffset: number, hour = 0, minute = 0) => kstAt(resetAt, dayOffset, hour, minute);
 
-  // ── 관리자 데모 계정 (초기화 대상 아님) ─────────────────────────────
+  // ── 관리자 데모 계정 (지우지 않고 초기화 때 원래 상태로 덮어씀) ─────────
   const adminUsers: SeedAuthUser[] = SEED_ADMIN_ACCOUNTS.map(
     ({ role, email: adminEmail, name }) => ({
       _id: seedId(`admin:${role}`),
@@ -118,18 +118,26 @@ export const buildSeed = (
   // ── 회원 ──────────────────────────────────────────────────────────
   const memberConsents = (agreedAt: Date) =>
     (['TERMS', 'PRIVACY', 'AGE_14'] as const).map((kind) => consent(kind, agreedAt));
-  const member = (label: string, memberEmail: string, name: string, joinedDay: number) => ({
+  // isDemo: 접속 정보를 공개하는 회원 계정(demo-student, member)만 true. 변경·탈퇴가 막힌다(02·10번).
+  const member = (
+    label: string,
+    memberEmail: string,
+    name: string,
+    joinedDay: number,
+    isDemo = false,
+  ) => ({
     _id: seedId(`member:${label}`),
     email: memberEmail,
     name,
+    isDemo,
     status: 'ACTIVE' as const,
     consents: memberConsents(at(joinedDay)),
     createdAt: at(joinedDay),
   });
 
   const { demoStudent, general, banned } = SEED_MEMBER_ACCOUNTS;
-  const demoStudentUser = member('demo-student', demoStudent.email, demoStudent.name, -40);
-  const generalUser = member('general', general.email, general.name, -20);
+  const demoStudentUser = member('demo-student', demoStudent.email, demoStudent.name, -40, true);
+  const generalUser = member('general', general.email, general.name, -20, true);
   const authorUsers = AUTHOR_NICKNAMES.map((nickname, i) =>
     member(`author-${i}`, email(`author${String(i + 1).padStart(2, '0')}`), nickname, -38 + i),
   );
