@@ -96,6 +96,8 @@ jobs:
       - name: Deploy production
         id: deploy
         if: steps.check.outputs.enabled == 'true'
+        env:
+          DEPLOY_BRANCH: ${{ github.ref_name }}
         run: bash .github/scripts/vercel-deploy.sh "${{ matrix.app }}" production
       - name: Save result
         if: always()

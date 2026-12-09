@@ -84,6 +84,8 @@ jobs:
       - name: Deploy
         id: deploy
         if: steps.check.outputs.enabled == 'true'
+        env:
+          DEPLOY_BRANCH: ${{ github.ref_name }}
         run: bash .github/scripts/vercel-deploy.sh web preview --meta staging=true
       - name: Alias to Staging
         id: alias
@@ -140,6 +142,8 @@ jobs:
       - name: Deploy
         id: deploy
         if: steps.check.outputs.enabled == 'true'
+        env:
+          DEPLOY_BRANCH: ${{ github.ref_name }}
         run: bash .github/scripts/vercel-deploy.sh storybook production
       - name: Result
         id: result

@@ -81,8 +81,11 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
+      # 머지 커밋(refs/pull/N/merge) 대신 PR 브랜치의 실제 커밋을 배포한다
       - if: steps.check.outputs.enabled == 'true'
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - if: steps.check.outputs.enabled == 'true'
         uses: ./.github/actions/setup
       - if: steps.check.outputs.enabled == 'true'
@@ -90,6 +93,8 @@ jobs:
       - name: Deploy preview
         id: deploy
         if: steps.check.outputs.enabled == 'true'
+        env:
+          DEPLOY_BRANCH: ${{ github.head_ref }}
         run: |
           bash .github/scripts/vercel-deploy.sh "${{ matrix.app }}" preview \
             --meta pr=${{ github.event.pull_request.number }} \
