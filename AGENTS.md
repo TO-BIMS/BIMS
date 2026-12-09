@@ -76,7 +76,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **시간 판단은 서버 시간으로만** 한다. 클라이언트가 보낸 시각 값을 받거나 쓰지 않는다. DB에는 UTC `Date`로 저장하고, 표시할 때만 `Asia/Seoul`로 바꾼다.
 - **권한 확인은 Route Handler마다** 한다. `proxy.ts`는 1차 관문일 뿐이다.
 - 로그인 확인은 `auth.api.getSession({ headers })`. 토큰을 localStorage나 Authorization 헤더에 두지 않는다.
-- admin 코드에서 `web.`으로 시작하는 쿠키를 쓰지 않는다. admin은 별도 Better Auth 인스턴스(`cookiePrefix: "admin"`).
+- admin 코드에서 회원 쿠키(`web.*`, 배포 환경에서는 `__Secure-web.*`)를 쓰지 않는다. admin은 별도 Better Auth 인스턴스(`cookiePrefix: "admin"`).
 - **회원(users)과 수강생(students)은 다른 데이터**다. 수강생은 신청 승인으로 생기고, 초대 코드 연동으로 회원과 연결된다.
 - 수강생의 전화번호·성별은 **수강생용 API로 조회·수정할 수 없다.** 입력은 계정 연동 POST에서 한 번뿐이다.
 - 신청 이력, 수강생(DROP 포함), 출결 기록은 **삭제하지 않는다.** 상태로 표현한다.
