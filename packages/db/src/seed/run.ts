@@ -1,0 +1,85 @@
+import { connectDB, getMongoClient, getMongoDb } from '../lib/connect';
+import * as models from '../models';
+import { replaceMemberUsers, upsertAdminUsers } from './auth-users';
+import { buildSeed, type SeedData } from './build-seed';
+import { SEED_ADMIN_PASSWORD, SEED_MEMBER_PASSWORD } from './data/accounts';
+
+// pnpm seed: development DB를 17번 명세의 시드 상태로 채운다.
+// 실행: 루트에서 `pnpm seed` (apps/admin/.env.local의 MONGODB_URI 사용)
+// 데모 계정 아이디·비밀번호는 data/accounts.ts 상수다(팀 공용, 누가 실행해도 바뀌지 않음).
+
+const write = (line: string) => process.stdout.write(`${line}\n`);
+
+const fail = (message: string): never => {
+  process.stderr.write(`[seed] ${message}\n`);
+  process.exit(1);
+};
+
+/** prod에 실수로 시드하지 않도록 dev 클러스터(호스트에 `-dev`)만 허용한다 */
+const assertDevDatabase = () => {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    fail('MONGODB_URI가 없습니다. apps/admin/.env.local을 확인해 주세요.');
+  }
+  const host = new URL(uri as string).hostname;
+  if (!host.includes('-dev')) {
+    fail(`development 클러스터가 아니라서 중단합니다(host: ${host}).`);
+  }
+};
+
+const MODEL_BY_COLLECTION: Record<keyof SeedData['collections'], { syncIndexes: () => unknown }> = {
+  courses: models.Course,
+  cohorts: models.Cohort,
+  schedules: models.Schedule,
+  applications: models.Application,
+  students: models.Student,
+  invite_codes: models.InviteCode,
+  cohort_qr: models.CohortQr,
+  attendances: models.Attendance,
+  banners: models.Banner,
+  cms_posts: models.CmsPost,
+  board_posts: models.BoardPost,
+  board_comments: models.BoardComment,
+  inquiries: models.Inquiry,
+  report_exports: models.ReportExport,
+};
+
+const main = async () => {
+  assertDevDatabase();
+
+  const now = new Date();
+  const seed = buildSeed(now);
+  await connectDB();
+  const db = getMongoDb();
+
+  write(`[seed] ${db.databaseName} 시드 시작 (resetAt ${now.toISOString()})`);
+
+  for (const [name, docs] of Object.entries(seed.collections)) {
+    const collection = name as keyof SeedData['collections'];
+    await db.collection(collection).deleteMany({});
+    if (docs.length > 0) {
+      await db
+        .collection(collection)
+        .insertMany(docs.map((doc) => ({ createdAt: now, ...doc, updatedAt: now })));
+    }
+    await MODEL_BY_COLLECTION[collection].syncIndexes();
+    write(`  ${collection.padEnd(16)} ${docs.length}`);
+  }
+
+  await db.collection('admin_login_failures').deleteMany({});
+  await models.AdminLoginFailure.syncIndexes();
+  await db.collection('rateLimit').deleteMany({});
+
+  const memberCount = await replaceMemberUsers(db, seed.memberUsers, SEED_MEMBER_PASSWORD, now);
+  write(`  ${'user (회원)'.padEnd(16)} ${memberCount}`);
+  const adminCount = await upsertAdminUsers(db, seed.adminUsers, SEED_ADMIN_PASSWORD, now);
+  write(`  ${'admin_user'.padEnd(16)} ${adminCount}`);
+
+  write('[seed] 완료');
+};
+
+main()
+  .catch((error: unknown) => {
+    fail(error instanceof Error ? error.message : String(error));
+  })
+  .finally(() => getMongoClient().close());

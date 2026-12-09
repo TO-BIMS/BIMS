@@ -1,0 +1,21 @@
+import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
+
+// TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함). 상태는 계산: 사용됨 > 무효 > 만료 > 유효.
+const inviteCodeSchema = new Schema(
+  {
+    code: { type: String, required: true, unique: true },
+    studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
+    cohortId: { type: Schema.Types.ObjectId, ref: 'Cohort', required: true },
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date },
+    usedBy: { type: Schema.Types.ObjectId },
+    /** 재발급·DROP·연결 해제 시 */
+    revokedAt: { type: Date },
+  },
+  { timestamps: true, collection: 'invite_codes' },
+);
+
+export type InviteCodeDoc = InferSchemaType<typeof inviteCodeSchema>;
+export const InviteCode =
+  (mongoose.models.InviteCode as Model<InviteCodeDoc>) ??
+  mongoose.model('InviteCode', inviteCodeSchema);

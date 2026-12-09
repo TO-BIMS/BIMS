@@ -1,0 +1,86 @@
+// 01번 데이터 모델의 상태값. Mongoose `enum:`과 Zod `z.enum()`이 같은 배열을 쓴다.
+
+export const ADMIN_ROLES = ['super_admin', 'admin', 'manager'] as const;
+export type AdminRole = (typeof ADMIN_ROLES)[number];
+
+export const MEMBER_STATUSES = ['ACTIVE', 'BANNED'] as const;
+export type MemberStatus = (typeof MEMBER_STATUSES)[number];
+
+export const CONSENT_KINDS = [
+  'TERMS',
+  'PRIVACY',
+  'AGE_14',
+  'APPLICATION',
+  'LINK',
+  'INQUIRY',
+] as const;
+export type ConsentKind = (typeof CONSENT_KINDS)[number];
+
+export const COURSE_TEMPLATE_KEYS = ['fe', 'be', 'ai'] as const;
+export type CourseTemplateKey = (typeof COURSE_TEMPLATE_KEYS)[number];
+
+export const COHORT_STATUSES = ['RECRUITING', 'IN_PROGRESS', 'ENDED'] as const;
+export type CohortStatus = (typeof COHORT_STATUSES)[number];
+
+export const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+export const RECRUIT_OPTIONS = ['OFF', 'OPTIONAL', 'REQUIRED'] as const;
+export type RecruitOption = (typeof RECRUIT_OPTIONS)[number];
+
+export const SCHEDULE_TYPES = ['CLASS', 'SPECIAL', 'PROJECT', 'HOLIDAY'] as const;
+export type ScheduleType = (typeof SCHEDULE_TYPES)[number];
+
+export const APPLICATION_STATUSES = ['SUBMITTED', 'ACCEPTED', 'REJECTED'] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export const STUDENT_STATUSES = ['ENROLLED', 'ON_LEAVE', 'COMPLETED', 'DROPPED'] as const;
+export type StudentStatus = (typeof STUDENT_STATUSES)[number];
+
+export const STUDENT_GENDERS = ['MALE', 'FEMALE'] as const;
+export type StudentGender = (typeof STUDENT_GENDERS)[number];
+
+export const DROP_TYPES = ['PRE_START', 'DROP_OUT'] as const;
+export type DropType = (typeof DROP_TYPES)[number];
+
+export const ENTRY_RESULTS = ['PRESENT', 'LATE'] as const;
+export type EntryResult = (typeof ENTRY_RESULTS)[number];
+
+export const EXIT_RESULTS = ['CHECKED_OUT', 'EARLY_LEAVE'] as const;
+export type ExitResult = (typeof EXIT_RESULTS)[number];
+
+export const ATTENDANCE_FINAL_STATUSES = [
+  'PRESENT',
+  'LATE',
+  'EARLY_LEAVE',
+  'ABSENT',
+  'EXCUSED',
+  'UNCONFIRMED',
+] as const;
+export type AttendanceFinalStatus = (typeof ATTENDANCE_FINAL_STATUSES)[number];
+
+export const ATTENDANCE_SOURCES = ['QR', 'ADMIN', 'EXTERNAL'] as const;
+export type AttendanceSource = (typeof ATTENDANCE_SOURCES)[number];
+
+export const CMS_POST_TYPES = ['NEWS', 'INTERVIEW'] as const;
+export type CmsPostType = (typeof CMS_POST_TYPES)[number];
+
+export const CMS_POST_STATUSES = ['DRAFT', 'PUBLISHED', 'HIDDEN'] as const;
+export type CmsPostStatus = (typeof CMS_POST_STATUSES)[number];
+
+export const INQUIRY_TYPES = ['APPLY', 'CURRICULUM', 'COST', 'ETC'] as const;
+export type InquiryType = (typeof INQUIRY_TYPES)[number];
+
+export const INQUIRY_STATUSES = ['OPEN', 'IN_PROGRESS', 'ANSWERED'] as const;
+export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
+
+export const REPORT_FORMATS = ['PDF', 'DOCX', 'XLSX'] as const;
+export type ReportFormat = (typeof REPORT_FORMATS)[number];
+
+export const REPORT_TYPES = [
+  'MONTHLY_ATTENDANCE',
+  'ATTENDANCE_RATE',
+  'DROPOUTS',
+  'ROSTER',
+] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];

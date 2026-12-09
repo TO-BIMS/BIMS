@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildSeed, type SeedDoc } from './build-seed';
+import { kstAt } from './helpers';
+
+// 2026-12-09 13:00 KST
+const resetAt = new Date('2026-12-09T04:00:00.000Z');
+const seed = buildSeed(resetAt);
+const c = seed.collections;
+const day = (offset: number, hour = 0, minute = 0) => kstAt(resetAt, offset, hour, minute);
+const byId = (docs: SeedDoc[]) => new Set(docs.map((d) => String(d._id)));
+const count = (docs: SeedDoc[], key: string, value: unknown) =>
+  docs.filter((d) => d[key] === value).length;
+
+const [c1, c2, c3, c4, c5] = c.cohorts as [SeedDoc, SeedDoc, SeedDoc, SeedDoc, SeedDoc];
+
+describe('buildSeed 개수 (17번 명세)', () => {
+  it('관리자 데모 3, 회원 16', () => {
+    expect(seed.adminUsers.map((u) => u.role)).toEqual(['super_admin', 'admin', 'manager']);
+    expect(seed.adminUsers.every((u) => u.isDemo)).toBe(true);
+    expect(seed.memberUsers).toHaveLength(16);
+    expect(seed.memberUsers.filter((u) => u.status === 'BANNED')).toHaveLength(1);
+  });
+
+  it('과정 3, 기수 5, 배너 4, 보고서 2, 문의 8', () => {
+    expect(c.courses).toHaveLength(3);
+    expect(c.cohorts).toHaveLength(5);
+    expect(c.banners).toHaveLength(4);
+    expect(c.report_exports).toHaveLength(2);
+    expect(c.inquiries).toHaveLength(8);
+    expect(count(c.inquiries, 'status', 'OPEN')).toBe(4);
+    expect(count(c.inquiries, 'status', 'IN_PROGRESS')).toBe(2);
+    expect(count(c.inquiries, 'status', 'ANSWERED')).toBe(2);
+  });
+
+  it('① 신청: SUBMITTED 8, ACCEPTED 2, REJECTED 2', () => {
+    const apps = c.applications.filter((a) => a.cohortId === c1._id);
+    expect(count(apps, 'status', 'SUBMITTED')).toBe(8);
+    expect(count(apps, 'status', 'ACCEPTED')).toBe(2);
+    expect(count(apps, 'status', 'REJECTED')).toBe(2);
+    expect(c.applications.some((a) => a.cohortId === c2._id)).toBe(false);
+  });
+
+  it('③ 수강생 20 (인증 14, DROP 2), ⑤ COMPLETED 15', () => {
+    const c3Students = c.students.filter((s) => s.cohortId === c3._id);
+    expect(c3Students).toHaveLength(20);
+    expect(c3Students.filter((s) => s.userId !== null)).toHaveLength(14);
+    expect(
+      c3Students.map((s) => (s.drop as { type: string } | undefined)?.type).filter(Boolean),
+    ).toEqual(['DROP_OUT', 'PRE_START']);
+    const c5Students = c.students.filter((s) => s.cohortId === c5._id);
+    expect(c5Students).toHaveLength(15);
+    expect(c5Students.every((s) => s.status === 'COMPLETED')).toBe(true);
+  });
+
+  it('초대 코드: 유효 3, 만료 1, 사용됨 14', () => {
+    const now = resetAt.getTime();
+    const used = c.invite_codes.filter((i) => i.usedAt);
+    const unused = c.invite_codes.filter((i) => !i.usedAt);
+    expect(used).toHaveLength(14);
+    expect(unused.filter((i) => (i.expiresAt as Date).getTime() > now)).toHaveLength(3);
+    expect(unused.filter((i) => (i.expiresAt as Date).getTime() <= now)).toHaveLength(1);
+  });
+
+  it('CMS: NEWS 게시 6·임시 1·숨김 1, INTERVIEW 게시 4·임시 1', () => {
+    const of = (type: string, status: string) =>
+      c.cms_posts.filter((p) => p.type === type && p.status === status).length;
+    expect([of('NEWS', 'PUBLISHED'), of('NEWS', 'DRAFT'), of('NEWS', 'HIDDEN')]).toEqual([6, 1, 1]);
+    expect([of('INTERVIEW', 'PUBLISHED'), of('INTERVIEW', 'DRAFT')]).toEqual([4, 1]);
+  });
+
+  it('게시판: 글 15, 탈퇴 작성자 글 1, 숨김 글 1, 댓글 있음', () => {
+    expect(c.board_posts).toHaveLength(15);
+    expect(count(c.board_posts, 'authorWithdrawn', true)).toBe(1);
+    expect(c.board_posts.filter((p) => p.hiddenAt)).toHaveLength(1);
+    expect(c.board_comments.length).toBeGreaterThan(20);
+  });
+});
+
+describe('buildSeed 날짜 규칙', () => {
+  it('①② 모집: reset−14d ~ reset+90d, 개강 reset+100d', () => {
+    for (const cohort of [c1, c2]) {
+      expect(cohort.recruitStartAt).toEqual(day(-14));
+      expect(cohort.recruitEndAt).toEqual(day(90, 23, 59));
+      expect(cohort.startDate).toEqual(day(100));
+    }
+    expect(c1.optionsLockedAt).toBeInstanceOf(Date);
+    expect(c2.optionsLockedAt).toBeUndefined();
+  });
+
+  it('③ 개강 reset−28d, 종료 reset+120d / ④ 모집 시작 reset+30d / ⑤ 종료 reset−30d', () => {
+    expect(c3.startDate).toEqual(day(-28));
+    expect(c3.endDate).toEqual(day(120));
+    expect(c4.recruitStartAt).toEqual(day(30));
+    expect(c5.endDate).toEqual(day(-30));
+  });
+
+  it('③ CLASS 09:00~18:00 KST가 개강~종료 매일(주말 포함), 휴강 1일', () => {
+    const classes = c.schedules.filter((s) => s.type === 'CLASS' && s.cohortId === c3._id);
+    expect(classes).toHaveLength(149);
+    expect(classes[0]?.startAt).toEqual(day(-28, 9));
+    expect(classes[0]?.endAt).toEqual(day(-28, 18));
+    expect(classes.filter((s) => s.canceledAt)).toHaveLength(1);
+    expect(classes.find((s) => s.canceledAt)?.startAt).toEqual(day(-7, 9));
+    expect(c.schedules.filter((s) => s.cohortId === null).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('유효 초대 코드는 reset+30d에 만료', () => {
+    const valid = c.invite_codes.filter((i) => !i.usedAt && (i.expiresAt as Date) > resetAt);
+    expect(valid.every((i) => (i.expiresAt as Date).getTime() === day(30).getTime())).toBe(true);
+  });
+});
+
+describe('buildSeed 출결', () => {
+  const statuses = c.attendances.map((a) => a.finalStatus);
+  const ratio = (status: string) => statuses.filter((s) => s === status).length / statuses.length;
+
+  it('비율이 대략 맞다 (출석 ~85%, 지각 ~8%)', () => {
+    expect(ratio('PRESENT') + ratio('UNCONFIRMED')).toBeGreaterThan(0.78);
+    expect(ratio('LATE')).toBeGreaterThan(0.04);
+    expect(ratio('LATE')).toBeLessThan(0.13);
+    for (const s of ['EARLY_LEAVE', 'ABSENT', 'EXCUSED', 'UNCONFIRMED']) {
+      expect(statuses).toContain(s);
+    }
+  });
+
+  it('오늘 출결과 휴강일·DROP 이후 출결이 없다', () => {
+    const schedules = new Map(c.schedules.map((s) => [String(s._id), s]));
+    const today = day(0).getTime();
+    for (const a of c.attendances) {
+      const schedule = schedules.get(String(a.scheduleId));
+      expect(schedule?.canceledAt).toBeUndefined();
+      expect((schedule?.startAt as Date).getTime()).toBeLessThan(today);
+    }
+    const preStart = c.students.find(
+      (s) => (s.drop as { type: string } | undefined)?.type === 'PRE_START',
+    );
+    expect(c.attendances.some((a) => a.studentId === preStart?._id)).toBe(false);
+  });
+
+  it('UNCONFIRMED는 최근 3일에만 있다', () => {
+    const schedules = new Map(c.schedules.map((s) => [String(s._id), s]));
+    for (const a of c.attendances.filter((x) => x.finalStatus === 'UNCONFIRMED')) {
+      const startAt = schedules.get(String(a.scheduleId))?.startAt as Date;
+      expect(startAt.getTime()).toBeGreaterThanOrEqual(day(-3).getTime());
+      expect(a.checkInAt).toBeInstanceOf(Date);
+      expect(a.checkOutAt).toBeUndefined();
+    }
+  });
+});
+
+describe('buildSeed 무결성', () => {
+  it('참조 ID가 모두 실제 문서를 가리킨다', () => {
+    const ids = {
+      course: byId(c.courses),
+      cohort: byId(c.cohorts),
+      schedule: byId(c.schedules),
+      application: byId(c.applications),
+      student: byId(c.students),
+      post: byId(c.board_posts),
+      member: new Set(seed.memberUsers.map((u) => String(u._id))),
+      admin: new Set(seed.adminUsers.map((u) => String(u._id))),
+    };
+    const expectIn = (set: Set<string>, value: unknown) =>
+      expect(set.has(String(value))).toBe(true);
+
+    c.cohorts.forEach((d) => expectIn(ids.course, d.courseId));
+    c.applications.forEach((d) => {
+      expectIn(ids.cohort, d.cohortId);
+      if (d.studentId) expectIn(ids.student, d.studentId);
+    });
+    c.students.forEach((d) => {
+      expectIn(ids.cohort, d.cohortId);
+      expectIn(ids.application, d.applicationId);
+      if (d.userId) expectIn(ids.member, d.userId);
+    });
+    c.invite_codes.forEach((d) => expectIn(ids.student, d.studentId));
+    c.attendances.forEach((d) => {
+      expectIn(ids.schedule, d.scheduleId);
+      expectIn(ids.student, d.studentId);
+    });
+    c.cms_posts.forEach((d) => expectIn(ids.admin, d.authorId));
+    c.board_posts.forEach((d) => d.authorId && expectIn(ids.member, d.authorId));
+    c.board_comments.forEach((d) => {
+      expectIn(ids.post, d.postId);
+      expectIn(ids.member, d.authorId);
+    });
+  });
+
+  it('unique 키와 닉네임이 겹치지 않는다', () => {
+    const unique = (values: unknown[]) => new Set(values.map(String)).size === values.length;
+    expect(unique(c.applications.map((a) => `${String(a.cohortId)}:${String(a.email)}`))).toBe(
+      true,
+    );
+    expect(unique(c.invite_codes.map((i) => i.code))).toBe(true);
+    expect(unique(c.cohort_qr.map((q) => q.token))).toBe(true);
+    expect(unique(c.attendances.map((a) => `${String(a.scheduleId)}:${String(a.studentId)}`))).toBe(
+      true,
+    );
+    expect(unique(seed.memberUsers.map((u) => u.name))).toBe(true);
+    expect(unique(seed.memberUsers.map((u) => u.email))).toBe(true);
+    expect(
+      unique(
+        Object.values(c)
+          .flat()
+          .map((d) => d._id),
+      ),
+    ).toBe(true);
+  });
+
+  it('이메일은 전부 @example.com이다', () => {
+    const emails = [
+      ...seed.adminUsers.map((u) => u.email),
+      ...seed.memberUsers.map((u) => u.email),
+      ...c.applications.map((a) => a.email),
+      ...c.students.map((s) => s.email),
+      ...c.inquiries.map((i) => i.email),
+    ];
+    expect(emails.every((e) => String(e).endsWith('@example.com'))).toBe(true);
+  });
+
+  it('같은 resetAt이면 결과가 같다', () => {
+    expect(JSON.stringify(buildSeed(resetAt))).toBe(JSON.stringify(seed));
+  });
+});

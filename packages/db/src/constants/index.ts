@@ -1,0 +1,4 @@
+// 클라이언트에서도 import할 수 있는 진입점(`@repo/db/constants`). mongoose를 import하지 않는다.
+export * from './enums';
+export * from './legal';
+export * from './limits';

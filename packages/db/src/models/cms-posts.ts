@@ -1,0 +1,24 @@
+import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
+
+import { CMS_POST_STATUSES, CMS_POST_TYPES } from '../constants/enums';
+
+const cmsPostSchema = new Schema(
+  {
+    type: { type: String, enum: CMS_POST_TYPES, required: true },
+    title: { type: String, required: true },
+    /** sanitize된 HTML */
+    contentHtml: { type: String, required: true },
+    /** 썸네일 이미지 키 (`cms/`, 공개 버킷) */
+    thumbnailKey: { type: String },
+    status: { type: String, enum: CMS_POST_STATUSES, default: 'DRAFT' },
+    /** 처음 게시한 시각 (정렬 기준) */
+    publishedAt: { type: Date },
+    /** 관리자(admin_user._id) */
+    authorId: { type: Schema.Types.ObjectId, required: true },
+  },
+  { timestamps: true, collection: 'cms_posts' },
+);
+
+export type CmsPostDoc = InferSchemaType<typeof cmsPostSchema>;
+export const CmsPost =
+  (mongoose.models.CmsPost as Model<CmsPostDoc>) ?? mongoose.model('CmsPost', cmsPostSchema);

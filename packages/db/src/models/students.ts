@@ -1,0 +1,50 @@
+import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
+
+import { DROP_TYPES, STUDENT_GENDERS, STUDENT_STATUSES } from '../constants/enums';
+import { consentSchema } from './consent';
+
+const studentSchema = new Schema(
+  {
+    cohortId: { type: Schema.Types.ObjectId, ref: 'Cohort', required: true, index: true },
+    applicationId: { type: Schema.Types.ObjectId, ref: 'Application', required: true },
+    name: { type: String, required: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    /** 계정 연동 시 입력. 수강생 API에 노출 금지 */
+    phone: { type: String },
+    gender: { type: String, enum: STUDENT_GENDERS },
+    /** 연동된 회원(user._id). 미연동이면 null */
+    userId: { type: Schema.Types.ObjectId, default: null, index: true },
+    linkedAt: { type: Date },
+    status: { type: String, enum: STUDENT_STATUSES, default: 'ENROLLED' },
+    drop: {
+      type: new Schema(
+        {
+          type: { type: String, enum: DROP_TYPES, required: true },
+          reason: { type: String, required: true },
+          droppedBy: { type: Schema.Types.ObjectId, required: true },
+          droppedAt: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
+    statusHistory: [
+      new Schema(
+        {
+          from: { type: String, enum: STUDENT_STATUSES, required: true },
+          to: { type: String, enum: STUDENT_STATUSES, required: true },
+          by: { type: Schema.Types.ObjectId, required: true },
+          at: { type: Date, required: true },
+          reason: { type: String },
+        },
+        { _id: false },
+      ),
+    ],
+    linkConsent: { type: consentSchema, default: undefined },
+  },
+  { timestamps: true, collection: 'students' },
+);
+
+export type StudentDoc = InferSchemaType<typeof studentSchema>;
+export const Student =
+  (mongoose.models.Student as Model<StudentDoc>) ?? mongoose.model('Student', studentSchema);
