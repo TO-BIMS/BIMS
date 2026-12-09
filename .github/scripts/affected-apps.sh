@@ -3,7 +3,7 @@
 # @repo/ui 같은 패키지가 바뀌면 그것을 쓰는 앱도 함께 포함된다(turbo 의존 그래프).
 #
 # 사용: affected-apps.sh <base-sha> <앱 이름...>
-# 예:   affected-apps.sh "$BASE_SHA" web admin qr advertise  →  ["web","qr"]
+# 예:   affected-apps.sh "$BASE_SHA" web admin qr about  →  ["web","qr"]
 # base가 비었거나 0000…이면(새 브랜치 등) 주어진 앱 전부를 출력한다.
 set -euo pipefail
 
