@@ -16,7 +16,7 @@
     "test:e2e": "turbo run test:e2e --filter=web",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed": "node -e \"console.warn('pnpm seed: 아직 없습니다. docs/specs/01-data-model.md 작업 후 추가됩니다.')\""
+    "seed": "pnpm --filter @repo/db seed"
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
