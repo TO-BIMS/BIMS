@@ -12,8 +12,8 @@
 
 | 인스턴스 | 위치 | 쓰는 앱 | 설정 |
 | --- | --- | --- | --- |
-| 회원 | `packages/auth` | web, qr | `cookiePrefix: AUTH_COOKIE_PREFIX`(기본 `"web"`, Staging은 `"web-staging"`), `crossSubDomainCookies` (도메인 `AUTH_COOKIE_DOMAIN`: 운영 `bims.kr`, Staging `dev.bims.kr`), DB 세션, **cookieCache 끔(1차)**, `useSecureCookies: true`, 세션 7일(`expiresIn` 7일, `updateAge` 1일로 활동 시 연장), rateLimit `storage: "database"` |
-| 관리자 | `apps/admin/src/lib/auth.ts` | admin | `cookiePrefix: "admin"`, 서브도메인 공유 없음, `disableSignUp`, admin 플러그인(역할), 세션 12시간(`ADMIN_SESSION_HOURS=12`, `expiresIn`), rateLimit `storage: "database"` |
+| 회원 | `packages/auth/src/lib/auth.ts` | web, qr | `cookiePrefix: AUTH_COOKIE_PREFIX`(기본 `"web"`, Staging은 `"web-staging"`), `crossSubDomainCookies` (도메인 `AUTH_COOKIE_DOMAIN`: 운영 `bims.kr`, Staging `dev.bims.kr`), DB 세션, **cookieCache 끔(1차)**, `useSecureCookies: NODE_ENV === 'production'`(배포에서만 Secure), 세션 7일(`expiresIn` 7일, `updateAge` 1일로 활동 시 연장), rateLimit `storage: "database"` |
+| 관리자 | `apps/admin/src/lib/auth/auth.ts` | admin | `cookiePrefix: "admin"`, 서브도메인 공유 없음, `disableSignUp`, admin 플러그인(역할), 세션 12시간(`ADMIN_SESSION_HOURS=12`, `expiresIn`), rateLimit `storage: "database"` |
 
 - 두 인스턴스는 `BETTER_AUTH_SECRET`이 다르다(web·qr 공용 값 1개, admin 별도). 배포에서는 GitHub secret `BETTER_AUTH_SECRET`(web·qr)과 `BETTER_AUTH_SECRET_ADMIN`(admin)으로 나눠 등록하고, 앱에는 둘 다 `BETTER_AUTH_SECRET` 이름으로 들어간다.
 - Preview(`*.vercel.app` 랜덤 URL)에는 `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN`, `AUTH_COOKIE_PREFIX`가 없다. `baseURL`은 요청 주소로 추론되게 두고, 쿠키 도메인이 없으면 `crossSubDomainCookies`를 끈다(host-only).
@@ -22,12 +22,20 @@
 - 관리자 인스턴스는 컬렉션 이름을 `admin_user`, `admin_session`, `admin_account`, `admin_verification`으로 분리한다(Better Auth `user.modelName` 등). rateLimit 컬렉션도 `admin_rate_limit`로 분리.
 - 이메일 인증(`requireEmailVerification`)은 끈다. 소셜 로그인 없음. 로그인 화면은 web에 있다.
 
+### 구현 메모 (Better Auth 1.7.x)
+
+- DB 어댑터는 `@better-auth/mongo-adapter`. `@repo/db`의 `getMongoClient()`/`getMongoDb()`로 mongoose와 MongoClient(커넥션 풀) 하나를 공유한다.
+- 회원 인스턴스의 rateLimit 컬렉션은 Better Auth 기본 이름 `rateLimit`이다(관리자는 `admin_rate_limit`).
+- 서버에서 `auth.api`를 직접 호출하면 내장 rateLimit이 적용되지 않는다(HTTP 요청에만 적용).
+- `useSecureCookies`는 두 인스턴스 모두 `process.env.NODE_ENV === 'production'`일 때만 켠다. Vercel 배포(Preview·Staging·Production)는 production 빌드라 Secure 쿠키이고 이름에 `__Secure-` 접두사가 붙는다(예: `__Secure-web.session_token`, `__Secure-admin.session_token`). 로컬 `pnpm dev`는 Secure를 끄고 접두사 없이 `web.session_token`이다. 로컬 http(특히 Safari)에서 Secure 쿠키가 저장되지 않는 문제를 피하기 위해서다.
+- `rememberMe`는 인스턴스 설정이 아니라 로그인 요청 값이고 기본값은 `true`다. "기본 해제"는 로그인 UI의 체크박스 기본값을 `false`로 두어 구현한다. `false`면 브라우저 세션 쿠키가 되고, DB 세션은 1일 뒤 만료된다.
+
 ## 회원가입 (web)
 
 - 입력: `email`(아이디), `password`, `passwordConfirm`, `nickname`. 다른 필드 받지 않음.
 - 필수 동의: 이용약관(`TERMS`), 개인정보 수집·이용(`PRIVACY`), 만 14세 이상(`AGE_14`). 버전·시각을 `user.consents`에 저장.
 - **회원 비밀번호 규칙 (MUST)**: 8자 이상, 영문·숫자 모두 포함. Zod `z.string().min(8).regex(/[A-Za-z]/).regex(/\d/)`. 최대 길이는 Better Auth 기본(128). 필드 아래 "8자 이상, 영문과 숫자를 모두 포함해 주세요." 표시. Better Auth `emailAndPassword.minPasswordLength: 8`도 함께 설정하고, 서버에서 같은 Zod 스키마로 검증.
-- **닉네임 규칙 (MUST)**: 2~12자(앞뒤 공백 제거 후), 한글·영문·숫자만 [제안], **중복 불가**(`user.name` unique 인덱스, 탈퇴 계정 제외), 변경 횟수 제한 없음. 중복이면 409 `NICKNAME_TAKEN` "이미 사용 중인 닉네임입니다."
+- **닉네임 규칙 (MUST)**: 2~12자(앞뒤 공백 제거 후), 한글·영문·숫자만 [제안], **중복 불가**(`user.name` unique 인덱스. 탈퇴 계정은 `withdrawn-<userId>`라 충돌하지 않음), 변경 횟수 제한 없음. 중복이면 409 `NICKNAME_TAKEN` "이미 사용 중인 닉네임입니다."
 - 이메일은 소문자로 정규화해 저장·비교한다.
 - 가입 성공 시 자동 로그인. `returnTo`가 있으면 그 주소로 이동(03번 명세의 허용 목록 검사).
 - 로그인 화면의 "로그인 유지" 체크박스는 **기본 해제**. 해제 상태로 로그인하면 브라우저 세션 쿠키(Better Auth `rememberMe: false`, 브라우저 닫으면 로그아웃), 체크하면 7일.
@@ -64,13 +72,13 @@ MUST, 두 단계:
 ## 규칙
 
 - MUST: 토큰을 localStorage·Authorization 헤더로 다루지 않는다.
-- MUST: admin 코드는 `web.*` 쿠키를 읽지 않는다.
+- MUST: admin 코드는 회원 쿠키(`web.*`, 배포 환경에서는 `__Secure-web.*`)를 읽지 않는다.
 - MUST: 탈퇴(`withdrawnAt`)한 회원은 로그인 불가.
-- SHOULD: 로그인 실패 메시지는 "이메일 또는 비밀번호가 올바르지 않습니다"로 통일(계정 존재 여부 노출 금지).
+- SHOULD: 로그인 실패 메시지는 "이메일 또는 비밀번호가 올바르지 않습니다"로 통일(계정 존재 여부 노출 금지). Better Auth 응답은 영어이므로 화면에서 `code`(`INVALID_EMAIL_OR_PASSWORD` 등)를 한국어 문구로 바꿔 표시한다.
 
 ## 완료 기준
 
-- [ ] web에서 로그인하면 qr.도메인에서도 같은 세션이 읽힌다(로컬은 `web.localhost`/`qr.localhost`로 확인).
+- [ ] web에서 로그인하면 qr.도메인에서도 같은 세션이 읽힌다(로컬은 `localhost:3000`/`localhost:3002`로 확인. 브라우저가 `Domain=localhost` 쿠키를 거부해 `web.localhost`/`qr.localhost` 사이 공유는 로컬에서 재현할 수 없다).
 - [ ] admin 세션으로 web API를 호출하면 401, 회원 세션으로 admin API를 호출하면 401.
 - [ ] 관리자 비밀번호 3회 연속 실패 시 4번째 시도부터 15분간 429, 15분 뒤 정상.
 - [ ] 로그인 성공 시 실패 횟수 초기화.

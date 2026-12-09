@@ -13,7 +13,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `email` | string | 아이디. 소문자 정규화. 탈퇴 시 `withdrawn+<userId>@deleted.local`로 바꿔 같은 이메일 재가입 허용 |
-| `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용. 2~12자, unique, 탈퇴 시 비움 |
+| `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용. 2~12자, unique, 탈퇴 시 `withdrawn-<userId>` |
 | `image` | string? | 프로필 이미지 키 (`profile/<uuid>.webp`, 공개 버킷) |
 | `status` | `'ACTIVE' \| 'BANNED'` | 기본 ACTIVE |
 | `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보 |
