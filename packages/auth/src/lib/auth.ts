@@ -49,6 +49,7 @@ export const auth = betterAuth({
     },
   },
   advanced: buildMemberCookieOptions({
+    NODE_ENV: process.env.NODE_ENV,
     AUTH_COOKIE_PREFIX: process.env.AUTH_COOKIE_PREFIX,
     AUTH_COOKIE_DOMAIN: process.env.AUTH_COOKIE_DOMAIN,
   }),

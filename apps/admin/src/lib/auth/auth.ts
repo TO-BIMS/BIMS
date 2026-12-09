@@ -48,7 +48,8 @@ export const auth = betterAuth({
   },
   advanced: {
     cookiePrefix: 'admin',
-    useSecureCookies: true,
+    // Secure 쿠키는 production 빌드(Vercel 배포)에서만. 로컬 http(특히 Safari)에서는 끈다.
+    useSecureCookies: process.env.NODE_ENV === 'production',
   },
   // nextCookies는 마지막 플러그인이어야 한다.
   plugins: [
