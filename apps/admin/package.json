@@ -15,13 +15,18 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.30",
     "@repo/db": "workspace:*",
     "@repo/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.6",
     "axios": "^1.22.0",
+    "better-auth": "^1.7.30",
+    "mongodb": "~7.9.1",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
