@@ -43,7 +43,13 @@ if [ "$target" = "production" ]; then
   prod_flag=(--prod)
 fi
 
-vercel pull --yes --environment="$vercel_env" --git-branch="$branch" --token="$VERCEL_TOKEN"
+# --git-branch(브랜치별 환경 변수 덮어쓰기)는 Vercel이 preview에서만 받는다. production에 넘기면
+# "`target` must be "preview" when specifying a `gitBranch`" 오류가 난다.
+branch_flag=()
+if [ "$vercel_env" = "preview" ]; then
+  branch_flag=(--git-branch="$branch")
+fi
+vercel pull --yes --environment="$vercel_env" "${branch_flag[@]}" --token="$VERCEL_TOKEN"
 vercel build "${prod_flag[@]}" --token="$VERCEL_TOKEN"
 
 runtime_env=()
