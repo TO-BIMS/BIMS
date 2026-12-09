@@ -6,5 +6,5 @@ export const proxy = (_request: NextRequest) => NextResponse.next();
 
 export const config = {
   // 정적 파일과 Next 내부 경로는 제외
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|mockServiceWorker.js).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
