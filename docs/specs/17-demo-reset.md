@@ -7,7 +7,10 @@
 - 하루 1회(예: KST 04:00 = `0 19 * * *` UTC) **시드 상태로 복원**한다. 비우고 끝내지 않는다.
 - 방문자가 만든 문서는 삭제, 방문자가 지우거나 고친 시드 문서는 원래 값으로 복원.
 - 시드의 날짜는 **초기화 시각(`resetAt`) 기준 상대값**으로 매번 다시 계산해 넣는다(예: `recruitEndAt = resetAt + 90일`).
-- 관리자 데모 계정은 초기화 대상이 아니다. `isDemo` 계정은 역할과 관계없이 비밀번호 변경·삭제 불가(02번).
+- **데모 계정은 지우지 않고 원래 상태로 덮어쓴다**: 관리자 데모 3개와 공개 회원 데모 계정(`demo-student`, `member`)의 비밀번호 해시·이메일·이름·역할·활성 상태(`banned: false`/`status: ACTIVE`)·`isDemo`를 시드 값으로 재설정한다. 고정 `_id` 기준이라 같은 문서가 갱신된다.
+- **방문자가 만든 관리자 계정**(`isDemo`가 아닌 `admin_user`)은 `admin_account`·`admin_session`과 함께 삭제한다.
+- `isDemo` 계정은 평소에도 비밀번호·이메일 변경·삭제가 막혀 있다(02번 "데모 계정 보호"). 덮어쓰기는 막히지 않은 경로로 바뀐 값까지 되돌리기 위한 것이다.
+- 관리자 데모 계정 3개(super_admin·admin·manager)와 공개 회원 계정의 접속 정보는 **모두 공개**한다. prod에도 비공개 super_admin은 두지 않는다.
 - 더미 개인정보는 가짜만: 이메일 `@example.com`, 전화번호 가상 번호, 이름은 흔한 가명.
 
 ## 방식: MongoDB Atlas Scheduled Trigger
@@ -18,14 +21,14 @@
 
 ## 대상 컬렉션
 
-applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, inquiries, report_exports, admin_login_failures(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원).
+applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, inquiries, report_exports, admin_login_failures(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
 
 ## 시드 데이터 목록 [제안 개수]
 
 | # | 컬렉션 | 내용 | 날짜 규칙 |
 | --- | --- | --- | --- |
-| 1 | admin_user | SA, A, M 데모 각 1 (`isDemo: true`). 초기화 대상 아님 | - |
-| 2 | user (회원) | 데모 수강생 회원 1(진행 중 기수 연동, 로그인 정보 공개), 일반 회원 1, 게시판 작성자용 10명 내외, 밴 회원 1(`status: BANNED`) | - |
+| 1 | admin_user | SA(`super_admin@example.com`), A, M 데모 각 1 (`isDemo: true`). 접속 정보 3개 모두 공개. 초기화 때 덮어쓰기 | - |
+| 2 | user (회원) | 데모 수강생 회원 1(진행 중 기수 연동, 로그인 정보 공개, `isDemo: true`), 일반 회원 1(로그인 정보 공개, `isDemo: true`), 게시판 작성자용 13명, 밴 회원 1(`status: BANNED`) | - |
 | 3 | courses | 3개 (FE, BE, 1개 추가) | - |
 | 4 | cohorts | 모든 기수에 `classTime`과 강사진 1~2명(`seed/instructors/` 예시 이미지). ① 모집 중: capacity 100, 포트폴리오 REQUIRED·자소서 OPTIONAL, `optionsLockedAt` 있음 ② 모집 중: 신청 없음(옵션 잠기지 않음) ③ 진행 중 ④ 모집 예정 ⑤ 종료 | ①② recruitStart = reset−14d, recruitEnd = reset+90d, start = reset+100d / ③ start = reset−28d, end = reset+120d / ④ recruitStart = reset+30d / ⑤ end = reset−30d |
 | 5 | schedules | ③의 CLASS 09:00~18:00 KST를 **주말 포함 매일**(개강~종료, 언제 스캔해도 판정 결과가 나오도록), 특강·프로젝트 몇 개, 휴강 1일(`canceledAt`), 공통 일정 1~2 | ③ 기간 전체, 휴강은 reset−7d 근처 |
@@ -38,6 +41,22 @@ applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), att
 | 12 | board_posts / comments | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1 | createdAt = reset−1~30d |
 | 13 | inquiries | 8 내외: APPLY·CURRICULUM·COST·ETC 골고루, OPEN 4·IN_PROGRESS 2·ANSWERED 2 | createdAt = reset−1~7d |
 | 14 | report_exports | 2건 | reset−3d, reset−20d |
+
+## 시드 구현 메모 (`pnpm seed`, PR #10 기준)
+
+- **계정 상수**: 데모 계정 아이디·비밀번호는 팀 공용 코드 상수 `packages/db/src/seed/data/accounts.ts`에 있다. 누가 시드를 돌려도 비밀번호가 바뀌지 않는다.
+  - 관리자: `super_admin@example.com`(비밀번호 별도), `demo-admin@example.com`·`demo-manager@example.com`(같은 비밀번호)
+  - 회원: `demo-student`(FE 16기 연동), `member`(일반), `banned`(밴), `author01`~`author13` @example.com, 비밀번호 1종
+- **고정 `_id`**: 문서 `_id`는 라벨 기반 고정값(`seedId`)이라 몇 번 실행해도 중복이 생기지 않는다. 관리자 데모 3개는 `_id` 기준 덮어쓰기(세션 유지), 그 외 `admin_user`는 삭제.
+- **초대 코드·QR 토큰은 실행마다 `crypto.randomBytes`로 새로 만든다**(코드만 보고 유효한 값을 계산할 수 없게). 시드·초기화 후에는 출력해 둔 QR과 적어 둔 초대 코드가 바뀐다.
+- **개수가 표와 다른 점**
+  - 수강생마다 `applicationId`가 필요해 ③·⑤ 기수 승인 신청 35건을 추가했다 → 신청 총 47건(①은 표대로 12건).
+  - ③ 인증 수강생 14명을 맞추려고 게시판 작성자 회원을 13명으로 했다 → 회원 총 16명.
+  - ① ACCEPTED 2건은 ① 기수 수강생 2명(미연동, 초대 코드 없음)으로 만든다.
+- **날짜 보충**(표에 없던 값): ③ 모집 reset−90d~−40d / ①② 종료 reset+280d / ④ 모집 마감 reset+120d·개강 +130d·종료 +310d / ⑤ 개강 reset−210d.
+- **R2 키**: 포트폴리오는 정식 경로 `applications/seed-portfolio-N.pdf`(파일 복사는 초기화 작업 때). 배너·강사·썸네일은 `seed/...` 키만 넣는다(파일 미업로드 상태라 화면에서 이미지가 깨진다).
+- **문구**: 시드 문구는 `packages/db/src/seed/data/texts.ts` 한 파일에 모았다. 문구가 확정되면 이 파일만 고친다.
+- **재사용**: `buildSeed(resetAt)`는 DB에 접근하지 않는 순수 함수라 초기화 때 재사용할 수 있다. 다만 Atlas Function은 TS 패키지를 바로 불러올 수 없어 실행 방식은 TBD.
 
 ## QR 체험
 
@@ -53,7 +72,8 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
 - [ ] 방문자가 만든 신청·글·문의는 사라지고, 방문자가 삭제한 시드 글은 돌아온다.
 - [ ] 모집 중 기수의 마감일이 항상 초기화일 + 약 90일이다.
 - [ ] 관리자 데모 계정으로 바로 로그인된다(비밀번호 그대로).
+- [ ] 방문자가 만든 관리자 계정은 초기화 후 사라지고, 데모 계정의 이메일·역할·활성 상태·비밀번호는 시드 값으로 돌아온다.
 
 ## TBD
 
-시드 개수·문구 확정, R2 정리 실행 방법, 데모 회원 계정 로그인 정보 공개 범위.
+시드 개수·문구 확정, R2 정리 실행 방법, Atlas Function에서 시드(`buildSeed`)를 실행하는 방식.

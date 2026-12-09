@@ -19,13 +19,14 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보 |
 | `withdrawnAt` | Date? | 탈퇴 시각. 탈퇴 시 로그인 불가 처리 |
 | `consents` | `Consent[]` | 가입 동의 기록 (16번 명세) |
+| `isDemo` | boolean | 기본 false. 공개 데모 회원 계정(`demo-student`, `member`)만 true. 비밀번호·이메일 변경·탈퇴 불가(02·10번). 값은 시드만 쓴다 |
 
 ### 관리자 admin_user 추가 필드
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `role` | `'super_admin' \| 'admin' \| 'manager'` | |
-| `isDemo` | boolean | 데모 계정. **역할과 관계없이** 비밀번호 변경·삭제 불가 |
+| `isDemo` | boolean | 데모 계정(3개). **역할과 관계없이** 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제 불가(02번). 초기화 때 원래 상태로 덮어쓴다. 값은 시드만 쓰고 `POST /api/admin-users`로 만든 계정은 항상 false |
 
 ### admin_login_failures
 
@@ -189,7 +190,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### report_exports
 
-`type`, `cohortId`, `format`(`'PDF' | 'DOCX' | 'XLSX'`), `periodFrom`, `periodTo`, `exportedBy`, `exportedAt`.
+`type`(`'MONTHLY_ATTENDANCE' | 'ATTENDANCE_RATE' | 'DROPOUTS' | 'ROSTER'`, 14번 보고서 4종), `cohortId`, `format`(`'PDF' | 'DOCX' | 'XLSX'`), `periodFrom`, `periodTo`, `exportedBy`, `exportedAt`.
 
 ### Consent (임베디드)
 
@@ -204,3 +205,6 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `attendances (scheduleId, studentId)` unique
 - `admin_login_failures (ip)` unique, `purgeAt` TTL
 - `schedules (cohortId, startAt)`
+- `courses (code)` unique, `courses (slug)` unique
+- `cohorts (courseId)`
+- `board_comments (postId)`

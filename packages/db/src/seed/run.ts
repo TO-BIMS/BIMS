@@ -1,8 +1,8 @@
 import { connectDB, getMongoClient, getMongoDb } from '../lib/connect';
 import * as models from '../models';
-import { replaceMemberUsers, upsertAdminUsers } from './auth-users';
+import { replaceMemberUsers, resetAdminUsers } from './auth-users';
 import { buildSeed, type SeedData } from './build-seed';
-import { SEED_ADMIN_PASSWORD, SEED_MEMBER_PASSWORD } from './data/accounts';
+import { SEED_MEMBER_PASSWORD, seedAdminPassword } from './data/accounts';
 
 // pnpm seed: development DB를 17번 명세의 시드 상태로 채운다.
 // 실행: 루트에서 `pnpm seed` (apps/admin/.env.local의 MONGODB_URI 사용)
@@ -72,8 +72,8 @@ const main = async () => {
 
   const memberCount = await replaceMemberUsers(db, seed.memberUsers, SEED_MEMBER_PASSWORD, now);
   write(`  ${'user (회원)'.padEnd(16)} ${memberCount}`);
-  const adminCount = await upsertAdminUsers(db, seed.adminUsers, SEED_ADMIN_PASSWORD, now);
-  write(`  ${'admin_user'.padEnd(16)} ${adminCount}`);
+  const admins = await resetAdminUsers(db, seed.adminUsers, (u) => seedAdminPassword(u.email), now);
+  write(`  ${'admin_user'.padEnd(16)} ${admins.kept} (데모 외 관리자 ${admins.removed}개 삭제)`);
 
   write('[seed] 완료');
 };

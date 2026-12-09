@@ -25,6 +25,7 @@
 
 - 화면에는 현재 버전과 시행일만 보여 준다(이전 버전 보기 없음). 동의 기록에는 동의한 버전이 남는다.
 - 약관 문서는 버전 관리한다: `src/content/legal/<kind>/<version>.md` [제안], 현재 버전 상수 `LEGAL_VERSIONS`.
+- `LEGAL_VERSIONS`는 `packages/db/src/constants/legal.ts`(`@repo/db/constants`)에 둔다. 모든 kind를 `'1.0'`으로 시작한다 [제안]. 약관을 고치면 **바뀐 kind의 버전만** 올린다.
 - 동의 저장: `{ kind, version, agreedAt: now }`를 해당 문서(`user.consents`, `applications.consent`, `students.linkConsent`, `inquiries.consent`)에 저장.
 - MUST: 서버에서 필수 동의 누락 시 400. 클라이언트 체크만 믿지 않는다.
 - 체크박스는 기본 해제, "(필수)" 표시, 필수가 모두 체크돼야 제출 버튼 활성.
