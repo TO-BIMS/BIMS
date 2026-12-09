@@ -14,7 +14,7 @@
 
 - prod Atlas 프로젝트에 시드 보관용 DB `bims_seed`를 둔다. 문서의 날짜는 "상대값"으로 저장(예: `{ $rel: 'reset+90d' }`)하거나, Function이 생성 규칙으로 만든다 [제안: 생성 규칙 함수가 단순].
 - Atlas Function이 운영 DB(`bims`)의 대상 컬렉션을 비우고 시드를 다시 넣는다.
-- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체 삭제 후, `seed/`의 예시 파일을 정식 경로로 다시 복사(포트폴리오 예시는 승인·불합격 시 삭제되므로 매번 복사). 실행 방법 TBD(예: 트리거 함수가 보호된 API 호출).
+- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체 삭제 후, 공개 버킷 `seed/`의 예시 파일을 정식 경로로 다시 복사(포트폴리오 예시는 승인·불합격 시 삭제되므로 매번 공개 버킷 `seed/` → 비공개 버킷 `applications/`로 복사). 실행 방법 TBD(예: 트리거 함수가 보호된 API 호출).
 
 ## 대상 컬렉션
 

@@ -40,12 +40,12 @@
 | --- | --- | --- | --- |
 | GET | `/api/board/posts?page=` | 없음 | 숨김·삭제 제외, 페이지당 10개 |
 | GET | `/api/board/posts/[id]` | 없음 | 댓글 포함 |
-| POST | `/api/board/posts` | 활성 회원 | `{ title, contentHtml, imageKeys[] }` sanitize |
+| POST | `/api/board/posts` | 활성 회원 | `{ title, contentHtml, imageKeys[] }` sanitize. 본문 이미지는 12번 `toStorageHtml`로 키로 바꿔 저장 |
 | PATCH/DELETE | `/api/board/posts/[id]` | 작성자(활성) | 수정 시 빠진 이미지 R2 삭제, 삭제는 soft + 이미지 삭제 |
 | POST | `/api/board/posts/[id]/comments` | 활성 회원 | |
 | PATCH/DELETE | `/api/board/comments/[id]` | 작성자(활성) | |
 | GET | `/api/me` | 회원 | `{ email, nickname, image, badges[], status, ban? }` — **phone, gender 없음** |
-| PATCH | `/api/me` | 회원 | `{ nickname?, image? }`. 이미지 교체 시 이전 파일 삭제 |
+| PATCH | `/api/me` | 회원 | `{ nickname?, image? }`. `image`는 공개 버킷 `profile/` 키(URL 아님). 이미지 교체 시 이전 파일 삭제 |
 | DELETE | `/api/me` | 회원 | 탈퇴 (비밀번호 재확인 [제안]) |
 
 ## API (admin)

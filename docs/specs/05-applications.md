@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | `name` | 항상 | 필수, 1~30자 [제안] |
 | `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치 |
-| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 `temp/` 키 |
+| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키 |
 | `essay` | `options.essay != OFF` | REQUIRED면 필수, ≤ 1000자. 질문 문구: "지원 이유와 바라는 목표" |
 | `consent` | 항상 | 필수 체크. 없으면 제출 불가 |
 | `realEmailConfirmed` | 항상 | 필수 체크(약관과 별도, 16번). 이메일 필드 아래 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내 |
@@ -37,7 +37,7 @@
 2. Zod 검증. 기수 존재, `getRecruitState(cohort, now) === 'OPEN'` 아니면 409.
 3. 모집 옵션에 맞게 portfolio/essay 필수·금지 검사(OFF인데 값이 오면 400).
 4. `(cohortId, email)` 중복이면 409 "이미 이 기수에 지원하셨습니다."
-5. 포트폴리오: `temp/` 키가 존재하는지 확인 후 `applications/<cohortId>/<applicationId>.<ext>`로 복사. 확장자·MIME·크기 재검사.
+5. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/<cohortId>/<applicationId>.<ext>`로 복사. 확장자·MIME·크기 재검사.
 6. 저장(`status: SUBMITTED`, `consent`). 기수에 `optionsLockedAt`이 없으면 설정.
 7. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번).
 8. 201 `{ data: { ok: true } }`. 응답에 개인정보를 되돌려 주지 않는다.
@@ -48,7 +48,7 @@
 | --- | --- | --- | --- |
 | GET | `/api/applications` | admin+ | `?cohortId=&status=&q=` 목록 |
 | GET | `/api/applications/[id]` | admin+ | 상세(자소서 포함) |
-| GET | `/api/applications/[id]/portfolio` | admin+ | 짧은 만료의 다운로드 URL 반환. 삭제됐으면 410 |
+| GET | `/api/applications/[id]/portfolio` | admin+ | 비공개 버킷 객체의 짧은 만료(예: 5분) GET presigned URL 반환. 삭제됐으면 410 |
 | POST | `/api/applications/[id]/accept` | admin+ | 승인 |
 | POST | `/api/applications/[id]/reject` | admin+ | 불합격 확정 |
 

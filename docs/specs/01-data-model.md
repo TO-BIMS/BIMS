@@ -14,7 +14,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | --- | --- | --- |
 | `email` | string | 아이디. 소문자 정규화 |
 | `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용 |
-| `image` | string? | 프로필 이미지 정식 URL (`profile/`) |
+| `image` | string? | 프로필 이미지 키 (`profile/<uuid>.webp`, 공개 버킷) |
 | `status` | `'ACTIVE' \| 'BANNED'` | 기본 ACTIVE |
 | `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보 |
 | `withdrawnAt` | Date? | 탈퇴 시각. 탈퇴 시 로그인 불가 처리 |
@@ -54,7 +54,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `startDate`, `endDate` | Date | 교육 기간 |
 | `status` | `'RECRUITING' \| 'IN_PROGRESS' \| 'ENDED'` | 운영 상태 (관리자가 변경) |
 | `classTime` | `{ days: ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN')[], start: 'HH:mm', end: 'HH:mm' }` | 상세 페이지 표시용 수업 시간 (KST). 출결 판정은 `schedules` 기준 |
-| `instructors` | `{ name: string, imageUrl: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 대체 텍스트는 `강사 {name} 소개` |
+| `instructors` | `{ name: string, imageKey: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 대체 텍스트는 `강사 {name} 소개` |
 | `options.portfolio` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
 | `options.essay` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
 | `optionsLockedAt` | Date? | 첫 신청 시각. 이후 옵션 변경 불가 |
@@ -149,7 +149,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### banners
 
-`imageUrl`(정식 `cms/`), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개 [제안]).
+`imageKey`(정식 `cms/` 키, 공개 버킷), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개 [제안]).
 
 ### cms_posts
 
@@ -158,7 +158,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `type` | `'NEWS' \| 'INTERVIEW'` | 뉴스, 수강생 인터뷰(후기) |
 | `title` | string | |
 | `contentHtml` | string | sanitize된 HTML |
-| `thumbnailUrl` | string? | |
+| `thumbnailKey` | string? | 썸네일 이미지 키 (`cms/`, 공개 버킷) |
 | `status` | `'DRAFT' \| 'PUBLISHED' \| 'HIDDEN'` | |
 | `publishedAt` | Date? | 처음 게시한 시각 (정렬 기준) |
 | `authorId` | ObjectId | 관리자 |
