@@ -2,16 +2,32 @@
 
 > 출처: 콘텐츠 기획서 9장 · 개발 가이드 13장.
 
+## 버킷
+
+환경(dev/prod)과 공개 여부로 나눈 4개. dev 버킷은 내 PC·Preview·Staging, prod 버킷은 Production이 쓴다.
+
+| | 공개 버킷 | 비공개 버킷 |
+| --- | --- | --- |
+| dev | `bims-dev-public` | `bims-dev-private` |
+| prod | `bims-prod-public` | `bims-prod-private` |
+| 공개 주소 | 커스텀 도메인: prod `https://cdn.bims.kr`, dev `https://cdn-dev.bims.kr` | 없음 (GET presigned URL로만 접근) |
+| 경로 | `board/`, `profile/`, `cms/`, `seed/`, `temp/` | `applications/`, `temp/` |
+
+- 환경 변수: `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`(공개 버킷 주소, 끝에 `/` 없음). 버킷 이름·주소를 코드에 하드코딩하지 않는다.
+- MUST: DB에는 전체 URL이 아니라 **정식 경로 키**(예: `board/<uuid>.webp`)만 저장한다. 공개 이미지 URL은 표시할 때 `R2_PUBLIC_URL + '/' + key`로 만든다(도메인이 바뀌어도 DB 수정 불필요).
+- MUST: 포트폴리오는 업로드 단계부터 비공개 버킷에만 둔다(비공개 버킷 `temp/` → `applications/`). 공개 버킷에 `applications/` 객체를 두지 않는다.
+- 버킷 공통 설정: `temp/` 1일 수명 주기 규칙, CORS(dev: localhost·`dev.bims.kr`·Preview `*.vercel.app` / prod: `bims.kr`·`admin.bims.kr`, `GET`·`PUT`·`HEAD`).
+
 ## 경로
 
-| 경로 | 용도 | 삭제 시점 |
-| --- | --- | --- |
-| `temp/` | 업로드 직후 임시 | R2 수명 주기 규칙으로 1일 뒤 자동 |
-| `applications/` | 포트폴리오 | 신청 **승인 또는 불합격 확정 직후** (05번) |
-| `board/` | 게시글 이미지 | 글 삭제, 수정으로 빠질 때, 작성자 탈퇴 |
-| `profile/` | 프로필 이미지 | 이미지 변경, 회원 탈퇴 |
-| `cms/` | 배너·뉴스·인터뷰 이미지, 강사 소개 이미지(`cms/instructors/`) | 배너·글 삭제, 수정으로 빠질 때, 강사 제거·이미지 교체 시 |
-| `seed/` | 데모 시드 이미지 | 지우지 않음 |
+| 경로 | 버킷 | 용도 | 삭제 시점 |
+| --- | --- | --- | --- |
+| `temp/` | 공개·비공개 둘 다 | 업로드 직후 임시 | R2 수명 주기 규칙으로 1일 뒤 자동 |
+| `applications/` | 비공개 | 포트폴리오 | 신청 **승인 또는 불합격 확정 직후** (05번) |
+| `board/` | 공개 | 게시글 이미지 | 글 삭제, 수정으로 빠질 때, 작성자 탈퇴 |
+| `profile/` | 공개 | 프로필 이미지 | 이미지 변경, 회원 탈퇴 |
+| `cms/` | 공개 | 배너·뉴스·인터뷰 이미지, 강사 소개 이미지(`cms/instructors/`) | 배너·글 삭제, 수정으로 빠질 때, 강사 제거·이미지 교체 시 |
+| `seed/` | 공개 | 데모 시드 이미지 | 지우지 않음 |
 
 정기 삭제 규칙은 `temp/` 하나뿐. 정식 경로에는 수명 주기 규칙 금지.
 
@@ -21,7 +37,7 @@
 2. 서버: 검사 → 파일 키를 서버가 생성(`temp/<uuid>.<ext>`) → 짧은 만료(예: 5분)의 PUT presigned URL 반환 `{ uploadUrl, key }`
 3. 브라우저 → R2 PUT
 4. 브라우저 → 저장 API에 `key` 포함
-5. 서버: 키가 `temp/`이고 존재하는지 확인 → 정식 경로로 복사 → 정식 키/URL만 DB 저장 → `temp/` 원본 삭제 [제안]
+5. 서버: 키가 `temp/`이고 존재하는지 확인 → 같은 버킷의 정식 경로로 복사 → 정식 키만 DB 저장 → `temp/` 원본 삭제 [제안]
 
 ## 발급 API
 
@@ -33,11 +49,18 @@
 
 - MUST: 확장자와 MIME을 함께 검사하고, 저장 단계에서 R2 객체의 실제 크기·Content-Type을 다시 확인.
 - 포트폴리오 다운로드는 관리자 API가 짧은 만료의 GET presigned URL을 발급(05번). 버킷 목록은 공개하지 않는다.
-- 공개 이미지(게시판·CMS·프로필)는 커스텀 도메인 공개 URL로 제공 [제안]. `applications/`는 공개 URL로 접근되지 않게 한다 [제안].
+- 공개 이미지(게시판·CMS·프로필)는 공개 버킷의 커스텀 도메인(`R2_PUBLIC_URL`)으로 제공. `applications/`는 공개 주소가 없는 비공개 버킷에만 둔다.
 
-## 삭제 헬퍼
+## 본문 HTML 이미지 (게시판·뉴스·인터뷰) [제안]
 
-`lib/storage`에 `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).
+- 저장할 때 `<img src>`의 공개 주소를 키로 바꿔 저장한다(`toStorageHtml`). sanitize 후에 적용.
+- 화면 표시와 에디터 로드 때 키를 `publicUrl(key)`로 되돌린다(`toDisplayHtml`).
+- 첨부 키 목록(`imageKeys`)은 본문과 따로 저장해 삭제(글 삭제, 수정으로 빠진 이미지, 작성자 탈퇴)에 쓴다.
+
+## 헬퍼 (`lib/storage`)
+
+- `publicUrl(key)`: `R2_PUBLIC_URL + '/' + key`. 공개 버킷 키에만 쓴다. 비공개 버킷 객체는 GET presigned URL로만 연다.
+- 삭제: `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).
 
 ## 완료 기준
 
@@ -45,7 +68,9 @@
 - [ ] 11MB 파일, exe 파일은 발급 단계에서 400.
 - [ ] DB에 `temp/` 키가 저장되는 경로가 없다.
 - [ ] 글 수정으로 빠진 이미지는 R2에서 지워진다.
+- [ ] DB에 `https://`로 시작하는 이미지 값이 없다(본문 HTML의 `<img src>` 포함).
+- [ ] 포트폴리오는 비공개 버킷에만 있고 공개 주소(`R2_PUBLIC_URL`)로 열리지 않는다.
 
 ## TBD
 
-게시판·CMS 이미지 형식·용량·장수, 공개 URL 도메인.
+게시판·CMS 이미지 형식·용량·장수.

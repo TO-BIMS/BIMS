@@ -13,6 +13,7 @@
 - 최대 8개. 9번째 생성 시 409 "배너는 최대 8장까지 등록할 수 있습니다".
 - 순서: 드래그 앤 드롭 후 전체 순서를 한 번에 저장(`PUT /api/banners/order { ids: string[] }`, 배열 순서대로 `order` 0..n-1).
 - 이미지: 12번 명세의 관리자 업로드(`cms/`), **jpg·png·webp, FHD(1920×1080) 이하, 10MB 이하**. 해상도는 업로드 후 서버에서 확인. 삭제 시 R2 파일도 삭제.
+- 이미지 값(배너 `imageKey`, 썸네일 `thumbnailKey`, 강사 `imageKey`)은 키만 저장(12번 MUST). 뉴스·인터뷰 본문 HTML의 이미지는 12번 `toStorageHtml`/`toDisplayHtml` 규칙을 따른다.
 - 사용자 화면: `isActive`인 배너를 `order` 순으로, 2장 이상이면 슬라이더.
 
 ## 뉴스·인터뷰 상태
@@ -48,7 +49,7 @@
 | GET/POST | `/api/banners` | admin+ | |
 | PATCH/DELETE | `/api/banners/[id]` | admin+ | |
 | PUT | `/api/banners/order` | admin+ | 순서 일괄 저장 |
-| GET/POST | `/api/cms-posts` | admin+ | POST `{ type, title, contentHtml, thumbnailUrl?, action: 'DRAFT' | 'PUBLISH' }` |
+| GET/POST | `/api/cms-posts` | admin+ | POST `{ type, title, contentHtml, thumbnailKey?, action: 'DRAFT' | 'PUBLISH' }` |
 | PATCH | `/api/cms-posts/[id]` | admin+ | 내용 수정 |
 | POST | `/api/cms-posts/[id]/publish` · `/hide` | admin+ | 상태 전이 |
 | DELETE | `/api/cms-posts/[id]` | admin+ | |

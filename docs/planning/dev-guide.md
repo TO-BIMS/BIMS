@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.4 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리</p>
+<p class="meta">v2.4 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare</p>
 
 <div class="cover-box" markdown="1">
 
@@ -75,7 +75,7 @@ BIMS는 부트캠프 운영(모집 → 신청 → 선발 → 수강생 관리 �
 | 홍보 사이트 T/O | `apps/about` | 방문자 | about.bims.kr | 3003 |
 | Storybook | `apps/storybook` | 팀, 디자이너 | storybook.bims.kr | 6006 |
 
-<p class="note">BIMS는 제품 이름, T/O Camp는 사용자 홈페이지와 메일에 보이는 데모 부트캠프 이름이에요. 도메인은 호스팅KR에서 구매한 **bims.kr**로 확정했어요. 사용자 홈페이지가 bims.kr이고, 나머지 앱은 모두 그 서브도메인이에요.</p>
+<p class="note">BIMS는 제품 이름, T/O Camp는 사용자 홈페이지와 메일에 보이는 데모 부트캠프 이름이에요. 도메인은 호스팅KR에서 구매한 **bims.kr**로 확정했어요. 사용자 홈페이지가 bims.kr이고, 나머지 앱은 모두 그 서브도메인이에요. 도메인 등록은 호스팅KR, DNS 관리는 Cloudflare예요(R2 이미지 주소 cdn.bims.kr 연결 때문). DNS 레코드 추가는 Cloudflare에서 해요.</p>
 
 <div class="callout info" markdown="1">
 
@@ -838,10 +838,10 @@ packages/tailwind-config/
 
 | 어디서 실행하나 | DB · 파일 저장소 | 이메일 발송 |
 | --- | --- | --- |
-| 내 PC (localhost) | development DB · dev 버킷 | 키가 있으면 발송 + 초대 링크 서버 로그 |
-| Preview (PR) | development DB · dev 버킷 | 발송 안 함 |
-| Staging (dev.bims.kr) | development DB · dev 버킷 | 발송 안 함 |
-| Production | production DB · prod 버킷 | 발송 |
+| 내 PC (localhost) | development DB · dev 버킷(공개·비공개) | 키가 있으면 발송 + 초대 링크 서버 로그 |
+| Preview (PR) | development DB · dev 버킷(공개·비공개) | 발송 안 함 |
+| Staging (dev.bims.kr) | development DB · dev 버킷(공개·비공개) | 발송 안 함 |
+| Production | production DB · prod 버킷(공개·비공개) | 발송 |
 
 - 두 DB는 연결되지 않아요. 개발 중 만든 테스트 데이터가 실제 서비스에 나타나지 않으니 마음껏 테스트해도 돼요.
 - 회원 계정과 관리자 계정도 DB마다 따로예요. 내 PC에서 가입한 계정으로는 실제 서비스에 로그인할 수 없어요.
@@ -946,7 +946,8 @@ packages/tailwind-config/
 
 **핵심 규칙**
 
-- 파일은 DB가 아니라 **Cloudflare R2**에 저장하고, DB에는 **정식 경로 주소**만 저장해요.
+- 파일은 DB가 아니라 **Cloudflare R2**에 저장하고, DB에는 전체 주소가 아니라 **파일 키**(예: `board/<uuid>.webp`)만 저장하고, 화면에서 `R2_PUBLIC_URL + '/' + key`로 주소를 만들어요.
+- 버킷은 환경(dev·prod)마다 **공개·비공개 2개**예요. 게시판·프로필·CMS 이미지는 공개 버킷, 포트폴리오는 비공개 버킷에 둬요.
 - 업로드는 **회원 업로드**(게시판·프로필)와 **신청 첨부**(포트폴리오, 로그인 불필요) 두 종류예요.
 - 시간이 지나 자동으로 지워지는 건 `temp/`뿐이에요. 나머지는 **정해진 동작이 있을 때** 코드가 지워요.
 
@@ -964,9 +965,9 @@ packages/tailwind-config/
 
 1. 브라우저 → API: "이 파일 올릴게요" (이름, 타입, 크기)
 2. API: 아래 표의 검사 → `temp/` 경로의 presigned URL 발급 (파일 키는 서버가 만듦)
-3. 브라우저 → R2: presigned URL로 `temp/`에 직접 PUT
+3. 브라우저 → R2: presigned URL로 `temp/`에 직접 PUT (이미지는 공개 버킷 `temp/`, 포트폴리오는 비공개 버킷 `temp/`)
 4. 브라우저 → API: 게시글 저장 / 수강신청 제출
-5. API: `temp/` 파일을 정식 경로로 복사하고, 정식 주소만 MongoDB에 저장
+5. API: `temp/` 파일을 같은 버킷의 정식 경로로 복사하고, 정식 키만 MongoDB에 저장
 
 </div>
 
@@ -978,7 +979,7 @@ packages/tailwind-config/
 | 로그인 | 필요 | **필요 없음** (회원·비회원 모두) |
 | 파일 | 이미지 (한도는 미정) | pdf, docx 1개, 최대 10MB. 모집 옵션에 따라 사용 안 함 / 선택 / 필수 |
 | 발급 API 검사 | 로그인 + 타입·크기 | 타입·크기만 |
-| 정식 경로 | `board/`, `profile/` | `applications/` |
+| 정식 경로 | 공개 버킷 `board/`, `profile/` | 비공개 버킷 `applications/` |
 
 <div class="callout info" markdown="1">
 
@@ -1026,7 +1027,7 @@ packages/tailwind-config/
 
 <div class="callout warn" markdown="1">
 
-**temp/ 주소를 저장하지 마세요** · 게시글·신청서에는 꼭 정식 경로로 옮긴 주소를 저장해요. `temp/` 주소를 저장하면 하루 뒤 파일이 깨져요. 반대로 글을 저장하지 않고 나가면 `temp/` 파일은 하루 뒤 자동으로 사라지니, 주인 없는 파일을 지우는 코드는 만들 필요가 없어요.
+**temp/ 주소를 저장하지 마세요** · 게시글·신청서에는 꼭 정식 경로로 옮긴 키를 저장해요. `temp/` 키를 저장하면 하루 뒤 파일이 깨져요. 반대로 글을 저장하지 않고 나가면 `temp/` 파일은 하루 뒤 자동으로 사라지니, 주인 없는 파일을 지우는 코드는 만들 필요가 없어요.
 
 </div>
 
@@ -1105,7 +1106,7 @@ packages/tailwind-config/
 
 <div class="callout warn" markdown="1">
 
-**도메인 인증이 필요해요** · 신청자 아무에게나 메일을 보내려면 우리 도메인(예: bims.kr)을 Resend에 등록하고 DNS 레코드(SPF·DKIM)를 추가해야 해요. 도메인 인증 전에는 테스트 주소에서 내 계정 이메일로만 보낼 수 있어요. 시연 전에 꼭 설정해요.
+**도메인 인증이 필요해요** · 신청자 아무에게나 메일을 보내려면 우리 도메인(예: bims.kr)을 Resend에 등록하고 DNS 레코드(SPF·DKIM)를 추가해야 해요. DNS는 호스팅KR이 아니라 Cloudflare에서 추가해요. 도메인 인증 전에는 테스트 주소에서 내 계정 이메일로만 보낼 수 있어요. 시연 전에 꼭 설정해요.
 
 </div>
 
@@ -1213,7 +1214,7 @@ packages/tailwind-config/
 
 <div class="callout warn" markdown="1">
 
-**R2 파일은 따로 생각해야 해요** · Atlas 트리거는 DB만 되돌려요. 방문자가 데모에서 올린 게시글·프로필 이미지는 DB가 초기화되면 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 `seed/` 경로에 두고, 방문자가 올린 파일의 정리 방법은 적용 시점에 정해요(예: 트리거 함수가 우리 API를 호출해 정리). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
+**R2 파일은 따로 생각해야 해요** · Atlas 트리거는 DB만 되돌려요. 방문자가 데모에서 올린 게시글·프로필 이미지는 DB가 초기화되면 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오 예시는 공개 버킷 `seed/`에서 비공개 버킷 `applications/`로 복사), 방문자가 올린 파일의 정리 방법은 적용 시점에 정해요(예: 트리거 함수가 우리 API를 호출해 정리). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
 
 </div>
 
@@ -1407,7 +1408,7 @@ NEXT_PUBLIC_SENTRY_DSN_<APP>, SENTRY_AUTH_TOKEN   # production에만 등록
 # GitHub Environments - 설정값: variable
 APP_BASE_URL, QR_BASE_URL, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX
 BETTER_AUTH_URL_WEB, BETTER_AUTH_URL_QR, BETTER_AUTH_URL_ADMIN
-R2_BUCKET, R2_PUBLIC_URL
+R2_BUCKET_PUBLIC, R2_BUCKET_PRIVATE, R2_PUBLIC_URL
 EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production에만 등록
 ```
 
@@ -1433,11 +1434,11 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - **인덱스**: 신청은 이메일 + 기수 유니크, `admin_login_failures`는 TTL, 기수 QR(`cohort_qr`)은 기수당 1개 unique(초대 코드는 "만료" 상태 표시를 위해 TTL로 지우지 않음)
 - **관리자 로그인 보호**: 관리자 Better Auth 인스턴스에 `rateLimit: { enabled: true, storage: "database" }`, 로그인 실패 차단은 hooks + `admin_login_failures`(3회, 15분)
 - **데모 초기화**: prod 프로젝트에 `bims_seed` DB + Scheduled Trigger(하루 1회) + Atlas Function. 1차 기능, 프로젝트 후반에 적용
-- **Cloudflare R2**: dev, prod 버킷 분리. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 공개 URL은 커스텀 도메인 권장. 경로는 `temp/`, `board/`, `profile/`, `applications/`, `seed/`
+- **Cloudflare R2**: dev, prod × 공개, 비공개 버킷 4개(`bims-{dev,prod}-{public,private}`, 위치 APAC). 공개 버킷은 `board/`, `profile/`, `cms/`, `seed/`, 커스텀 도메인 `cdn.bims.kr`(prod)·`cdn-dev.bims.kr`(dev). 비공개 버킷은 `applications/`만, 공개 주소 없음(GET presigned URL). DB에는 키(경로)만 저장하고 `R2_PUBLIC_URL`로 주소를 만들어요. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 커스텀 도메인을 위해 `bims.kr` DNS(네임서버)는 Cloudflare에 두고, 배포는 Vercel 그대로
 - **R2 수명 주기 규칙**: `temp/`만 1일 후 삭제 (dev, prod 모두). 정식 경로에는 적용 금지
 - **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 추후 선택, admin 제외), `useSecureCookies: true`
 - **관리자 계정**: admin 회원가입 비활성화(`disableSignUp`). super_admin은 시드 스크립트(Better Auth 서버 API)로 dev·prod DB에 각각 생성, 하위 계정은 super_admin이 admin 페이지에서 생성(admin 플러그인)
-- **Resend**: 발신 도메인 등록과 DNS(SPF·DKIM) 설정, 무료 플랜 하루 100통·월 3,000통
+- **Resend**: 발신 도메인 등록과 DNS(SPF·DKIM) 설정(Cloudflare DNS에 추가, 호스팅KR 아님), 무료 플랜 하루 100통·월 3,000통
 
 ### Discord · 모니터링
 

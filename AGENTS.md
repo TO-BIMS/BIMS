@@ -81,7 +81,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - 수강생의 전화번호·성별은 **수강생용 API로 조회·수정할 수 없다.** 입력은 계정 연동 POST에서 한 번뿐이다.
 - 신청 이력, 수강생(DROP 포함), 출결 기록은 **삭제하지 않는다.** 상태로 표현한다.
 - DB 연결은 `@repo/db`의 `connectDB()`만 쓴다. `@repo/db`, `lib/storage`, `lib/email`은 `"use client"`에서 import 금지.
-- R2 파일은 정식 경로 주소만 DB에 저장한다(`temp/` 금지). 삭제 시점은 `docs/specs/12-files-r2.md`.
+- R2 파일은 정식 경로 키(예: `board/<uuid>.webp`)만 DB에 저장한다(`temp/` 금지, 전체 URL 금지). 삭제 시점은 `docs/specs/12-files-r2.md`.
 - WYSIWYG HTML과 사용자 입력 HTML은 **서버에서 sanitize** 후 저장한다.
 - `console.log` 금지(CI 실패). 예외는 `lib/email/notify.ts`의 **개발 모드 전용** 초대 링크 로그 한 곳뿐(`docs/specs/13-notifications-email.md`). Production에는 console 출력이 없어야 한다.
 - import 규칙: apps → packages만 허용. 앱끼리, packages → apps, 패키지 내부 경로(`@repo/ui/src/...`) import 금지.
