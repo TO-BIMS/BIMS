@@ -30,8 +30,8 @@ import {
   addMinutes,
   createRandom,
   kstAt,
+  randomToken,
   seedId,
-  seedToken,
   type SeedRandom,
 } from './helpers';
 
@@ -89,7 +89,15 @@ const email = (local: string) => `${local}@example.com`;
 
 const phone = (n: number) => `010-0000-${String(1000 + n).slice(-4)}`;
 
-export const buildSeed = (resetAt: Date): SeedData => {
+export type BuildSeedOptions = {
+  /** 초대 코드·QR 토큰 생성기. 기본값은 crypto.randomBytes(실행마다 다른 값). 테스트에서만 바꾼다 */
+  token?: (length: number) => string;
+};
+
+export const buildSeed = (
+  resetAt: Date,
+  { token = randomToken }: BuildSeedOptions = {},
+): SeedData => {
   const random = createRandom(RANDOM_SEED);
   const at = (dayOffset: number, hour = 0, minute = 0) => kstAt(resetAt, dayOffset, hour, minute);
 
@@ -388,7 +396,7 @@ export const buildSeed = (resetAt: Date): SeedData => {
       });
       inviteCodes.push({
         _id: seedId(`invite:c3:${i}`),
-        code: seedToken(`invite:c3:${i}`, 24),
+        code: token(24),
         studentId,
         cohortId: c3._id,
         expiresAt: addDays(at(-38, 11), 30),
@@ -400,7 +408,7 @@ export const buildSeed = (resetAt: Date): SeedData => {
     if (kind === 'VALID_CODE') {
       inviteCodes.push({
         _id: seedId(`invite:c3:${i}`),
-        code: seedToken(`invite:c3:${i}`, 24),
+        code: token(24),
         studentId,
         cohortId: c3._id,
         expiresAt: at(30),
@@ -410,7 +418,7 @@ export const buildSeed = (resetAt: Date): SeedData => {
     if (kind === 'EXPIRED_CODE') {
       inviteCodes.push({
         _id: seedId(`invite:c3:${i}`),
-        code: seedToken(`invite:c3:${i}`, 24),
+        code: token(24),
         studentId,
         cohortId: c3._id,
         expiresAt: at(-1),
@@ -466,7 +474,7 @@ export const buildSeed = (resetAt: Date): SeedData => {
   const cohortQr = cohorts.map((c) => ({
     _id: seedId(`qr:${String(c._id)}`),
     cohortId: c._id,
-    token: seedToken(`qr:${String(c._id)}`, 32),
+    token: token(32),
     createdAt: at(-90),
   }));
 

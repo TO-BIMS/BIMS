@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 import { Types } from 'mongoose';
 
@@ -49,8 +49,21 @@ export const addDays = (date: Date, days: number): Date => new Date(date.getTime
 
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
-/** 라벨로 정해지는 base62 문자열(초대 코드·QR 토큰용, 시드 전용) */
-export const seedToken = (label: string, length: number): string => {
-  const bytes = createHash('sha256').update(`bims-seed-token:${label}`).digest();
-  return Array.from({ length }, (_, i) => BASE62[(bytes[i % bytes.length] ?? 0) % 62]).join('');
+// 62 * 4 = 248. 248 이상인 바이트는 버려서 문자마다 확률이 같게 한다(modulo bias 방지).
+const UNBIASED_LIMIT = 248;
+
+/**
+ * 추측할 수 없는 base62 문자열(초대 코드·QR 토큰). 실행할 때마다 crypto.randomBytes로 새로 만든다.
+ * 라벨 해시로 만들면 저장소 코드만 보고 유효한 코드·토큰을 계산할 수 있으므로 쓰지 않는다.
+ */
+export const randomToken = (length: number): string => {
+  let result = '';
+  while (result.length < length) {
+    for (const byte of randomBytes(length * 2)) {
+      if (byte < UNBIASED_LIMIT && result.length < length) {
+        result += BASE62[byte % 62];
+      }
+    }
+  }
+  return result;
 };

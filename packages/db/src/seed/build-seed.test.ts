@@ -219,7 +219,42 @@ describe('buildSeed 무결성', () => {
     expect(emails.every((e) => String(e).endsWith('@example.com'))).toBe(true);
   });
 
-  it('같은 resetAt이면 결과가 같다', () => {
-    expect(JSON.stringify(buildSeed(resetAt))).toBe(JSON.stringify(seed));
+  it('같은 resetAt이면 토큰을 뺀 결과가 같다', () => {
+    let n = 0;
+    const fixedToken = (length: number) => String(n++).padStart(length, '0');
+    const first = JSON.stringify(buildSeed(resetAt, { token: fixedToken }));
+    n = 0;
+    expect(JSON.stringify(buildSeed(resetAt, { token: fixedToken }))).toBe(first);
+  });
+});
+
+describe('buildSeed 초대 코드·QR 토큰', () => {
+  const BASE62 = /^[0-9A-Za-z]+$/;
+
+  it('초대 코드는 base62 24자, QR 토큰은 base62 32자', () => {
+    expect(
+      c.invite_codes.every((i) => BASE62.test(String(i.code)) && String(i.code).length === 24),
+    ).toBe(true);
+    expect(
+      c.cohort_qr.every((q) => BASE62.test(String(q.token)) && String(q.token).length === 32),
+    ).toBe(true);
+  });
+
+  it('실행할 때마다 새로 만들어진다(코드로 계산할 수 없다)', () => {
+    const again = buildSeed(resetAt).collections;
+    const codes = new Set(c.invite_codes.map((i) => i.code));
+    const tokens = new Set(c.cohort_qr.map((q) => q.token));
+    expect(again.invite_codes.some((i) => codes.has(i.code))).toBe(false);
+    expect(again.cohort_qr.some((q) => tokens.has(q.token))).toBe(false);
+  });
+
+  it('_id는 실행마다 같다(관리자 계정 upsert·참조 유지)', () => {
+    const again = buildSeed(resetAt);
+    expect(again.adminUsers.map((u) => String(u._id))).toEqual(
+      seed.adminUsers.map((u) => String(u._id)),
+    );
+    expect(again.collections.invite_codes.map((i) => String(i._id))).toEqual(
+      c.invite_codes.map((i) => String(i._id)),
+    );
   });
 });
