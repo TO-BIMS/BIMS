@@ -31,7 +31,7 @@
 1. 회원이 작성한 글·댓글: `authorId = null`, `authorWithdrawn = true`. 문서는 남긴다.
 2. 회원의 프로필 이미지와 그 회원 글에 첨부된 `board/` 이미지 R2 삭제. 본문의 해당 이미지 자리는 "삭제된 이미지" 안내로 렌더링.
 3. 연동된 수강생: `userId`, `linkedAt` 제거(수강생·출결 기록은 유지).
-4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. 이메일 재가입 허용 여부 TBD.
+4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. **같은 이메일 재가입 허용**: `user.email`을 `withdrawn+<userId>@deleted.local`로, `user.name`(닉네임)을 `null` 또는 `withdrawn-<userId>`로 바꿔 원래 이메일·닉네임을 비운다. `account`의 비밀번호 해시도 삭제한다.
 5. 화면은 홈으로 이동하고 "탈퇴가 완료되었습니다" 안내.
 
 ## API (web)
@@ -46,7 +46,7 @@
 | PATCH/DELETE | `/api/board/comments/[id]` | 작성자(활성) | |
 | GET | `/api/me` | 회원 | `{ email, nickname, image, badges[], status, ban? }` — **phone, gender 없음** |
 | PATCH | `/api/me` | 회원 | `{ nickname?, image? }`. `image`는 공개 버킷 `profile/` 키(URL 아님). 이미지 교체 시 이전 파일 삭제 |
-| DELETE | `/api/me` | 회원 | 탈퇴 (비밀번호 재확인 [제안]) |
+| DELETE | `/api/me` | 회원 | 탈퇴. `{ password }` **비밀번호 재확인 필수**, 틀리면 400 "비밀번호가 올바르지 않습니다." |
 
 ## API (admin)
 
@@ -68,7 +68,9 @@
 - [ ] 탈퇴 후 그 회원의 글·댓글은 "탈퇴한 사용자"로 보이고 이미지 파일은 R2에 없다.
 - [ ] DROP된 기수 뱃지는 표시되지 않는다.
 - [ ] `/api/me` 응답에 전화번호·성별이 없다.
+- [ ] 탈퇴 후 같은 이메일·같은 닉네임으로 새로 가입할 수 있고, 예전 글은 계속 "탈퇴한 사용자"로 보인다.
+- [ ] 비밀번호를 틀리면 탈퇴되지 않는다.
 
 ## TBD
 
-게시판 이미지 첨부 한도(장수·용량·형식), 게시판 카테고리 유무, 탈퇴 후 같은 이메일 재가입 허용 여부, 닉네임 변경 제한.
+게시판 이미지 첨부 한도(장수·용량·형식), 게시판 카테고리 유무.

@@ -32,7 +32,7 @@
 | 500 | `INTERNAL` | 서버 오류 (내부 정보 노출 금지) |
 
 - 사용자에게 보이는 `message`는 한국어. `code`는 영문 대문자 스네이크.
-- 요청·응답 스키마는 Zod로 정의하고 `@repo/db`에서 export해 클라이언트 폼과 서버가 같은 스키마를 쓴다.
+- 요청·응답 스키마는 Zod로 정의하고 `@repo/db`에서 export해 클라이언트 폼과 서버가 같은 스키마를 쓴다. 단, **한 앱만 쓰는 스키마는 그 앱의 `src/lib/schema/`**에 둔다(예: 회원 비밀번호·닉네임은 web, 관리자 비밀번호는 admin).
 - 목록은 **페이지 번호 방식**(`?page=1&limit=`). 사용자 화면 게시물 목록(커뮤니티, 뉴스, 인터뷰)은 **페이지당 10개**로 고정. 관리자 목록은 페이지당 20개(최대 100). 정렬 기본값은 최신순.
 - MUST: 페이지네이션 UI는 위 응답의 `page.totalPages` 기준으로 `totalPages >= 2`일 때만 렌더링한다(`total <= limit` 또는 0개면 컴포넌트 자체를 렌더링하지 않음). 사용자·관리자 모든 목록에 공통. web·admin이 함께 쓰는 `packages/ui`의 `Pagination` 컴포넌트가 `totalPages < 2`면 `null`을 반환하도록 만들어 화면마다 조건을 반복하지 않는다.
 
@@ -60,6 +60,8 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 
 ## 공용 상수 (`@repo/db`에서 export)
 
+여러 앱이 함께 쓰는 상수만 `@repo/db`에 둔다. 한 앱만 쓰는 상수는 그 앱의 `src/lib/constants/`, 인증 인스턴스 설정값은 인스턴스가 있는 곳(`MEMBER_SESSION_DAYS`는 `packages/auth`, `ADMIN_SESSION_HOURS`는 admin)에 둔다.
+
 ```ts
 INVITE_CODE_EXPIRE_DAYS = 30
 PORTFOLIO_MAX_BYTES = 10 * 1024 * 1024        // pdf, docx, 1개
@@ -70,7 +72,7 @@ BANNER_MAX = 8
 ADMIN_LOGIN_MAX_FAILS = 3
 ADMIN_LOGIN_BLOCK_MIN = 15
 MEMBER_SESSION_DAYS = 7
-ADMIN_SESSION_HOURS = TBD                     // "짧게"만 정해짐
+ADMIN_SESSION_HOURS = 12
 EMAIL_DAILY_LIMIT = TBD                       // 일일 발송 상한
 ```
 

@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.4 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare</p>
+<p class="meta">v2.5 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간</p>
 
 <div class="cover-box" markdown="1">
 
@@ -880,7 +880,7 @@ packages/tailwind-config/
 - 수강생이 DROP되어도 삭제하지 않고 상태(`DROPPED`)와 사유·구분·처리자·일시를 기록해요.
 - 초대 코드는 1회용이고 만료 시각을 저장해요(기본 30일, 상수 `INVITE_CODE_EXPIRE_DAYS`). 등록은 계정 연동 페이지에서 **"계정 연동" 버튼을 눌러 POST로만** 처리하고, 링크를 여는 GET에서는 처리하지 않아요. 이 POST에 전화번호·성별·동의 정보가 함께 들어가요.
 - 한 회원이 여러 기수의 수강생과 연결될 수 있어요.
-- 회원가입은 이메일(아이디), 비밀번호(+확인), 닉네임만 받아요.
+- 회원가입은 이메일(아이디), 비밀번호(+확인), 닉네임만 받아요. 비밀번호는 8자 이상·영문+숫자, 닉네임은 2~12자·중복 불가예요.
 - 수강생 정보는 이름·이메일(신청서)과 전화번호·성별(계정 연동 페이지) 4개예요. 주소는 받지 않아요.
 - 전화번호·성별은 `students`에 저장하고, **수강생용 API로는 조회·수정할 수 없게** 해요. 마이페이지에도 보여 주지 않아요. 정정은 admin에서 관리자만 해요.
 
@@ -916,8 +916,8 @@ packages/tailwind-config/
 
 | 구분 | 로그인 유지 |
 | --- | --- |
-| 회원 (수강생 포함) | 7일 안에 한 번이라도 접속하면 계속 유지. "로그인 유지"를 체크하지 않으면 브라우저를 닫을 때 로그아웃 |
-| 관리자 | 짧게 유지하고 매번 다시 로그인 (시간 값은 설정으로 둠) |
+| 회원 (수강생 포함) | 7일 안에 한 번이라도 접속하면 계속 유지. "로그인 유지"는 기본 해제이고, 체크하지 않으면 브라우저를 닫을 때 로그아웃 |
+| 관리자 | 12시간 (`ADMIN_SESSION_HOURS=12`). 지나면 다시 로그인 |
 
 관리자 계정은 회원가입이 없어요. super_admin은 시드 스크립트로 만들고, admin·manager는 super_admin이 관리자 화면에서 만들어요. 최초 로그인 때 비밀번호를 강제로 바꾸게 하지 않고, **데모 계정은 역할과 관계없이 비밀번호 변경·삭제를 막아요.** 여러 회사 담당자가 같은 날 같은 데모 계정으로 들어오는데, 한 사람이 비밀번호를 바꾸면 다른 사람이 로그인할 수 없기 때문이에요.
 
@@ -1436,7 +1436,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - **데모 초기화**: prod 프로젝트에 `bims_seed` DB + Scheduled Trigger(하루 1회) + Atlas Function. 1차 기능, 프로젝트 후반에 적용
 - **Cloudflare R2**: dev, prod × 공개, 비공개 버킷 4개(`bims-{dev,prod}-{public,private}`, 위치 APAC). 공개 버킷은 `board/`, `profile/`, `cms/`, `seed/`, 커스텀 도메인 `cdn.bims.kr`(prod)·`cdn-dev.bims.kr`(dev). 비공개 버킷은 `applications/`만, 공개 주소 없음(GET presigned URL). DB에는 키(경로)만 저장하고 `R2_PUBLIC_URL`로 주소를 만들어요. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 커스텀 도메인을 위해 `bims.kr` DNS(네임서버)는 Cloudflare에 두고, 배포는 Vercel 그대로
 - **R2 수명 주기 규칙**: `temp/`만 1일 후 삭제 (dev, prod 모두). 정식 경로에는 적용 금지
-- **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 추후 선택, admin 제외), `useSecureCookies: true`
+- **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 1차에 끔), `useSecureCookies: true`
 - **관리자 계정**: admin 회원가입 비활성화(`disableSignUp`). super_admin은 시드 스크립트(Better Auth 서버 API)로 dev·prod DB에 각각 생성, 하위 계정은 super_admin이 admin 페이지에서 생성(admin 플러그인)
 - **Resend**: 발신 도메인 등록과 DNS(SPF·DKIM) 설정(Cloudflare DNS에 추가, 호스팅KR 아님), 무료 플랜 하루 100통·월 3,000통
 
