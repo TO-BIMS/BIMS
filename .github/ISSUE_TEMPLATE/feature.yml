@@ -13,7 +13,7 @@ body:
     id: screen-id
     attributes:
       label: 화면 ID
-      description: 화면설계서의 화면 ID (WEB·QR·ADM·ADV). 화면이 없는 작업이면 비워 두세요.
+      description: 화면설계서의 화면 ID (WEB·QR·ADM·ABT). 화면이 없는 작업이면 비워 두세요.
       placeholder: 예) WEB-01, ADM-03
   - type: input
     id: spec

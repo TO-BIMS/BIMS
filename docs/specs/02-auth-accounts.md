@@ -15,7 +15,8 @@
 | 회원 | `packages/auth` | web, qr | `cookiePrefix: AUTH_COOKIE_PREFIX`(기본 `"web"`, Staging은 `"web-staging"`), `crossSubDomainCookies` (도메인 `AUTH_COOKIE_DOMAIN`: 운영 `bims.kr`, Staging `dev.bims.kr`), DB 세션, `useSecureCookies: true`, 세션 7일(활동 시 연장), rateLimit `storage: "database"` |
 | 관리자 | `apps/admin/src/lib/auth.ts` | admin | `cookiePrefix: "admin"`, 서브도메인 공유 없음, `disableSignUp`, admin 플러그인(역할), 세션 짧게(`ADMIN_SESSION_HOURS` TBD), rateLimit `storage: "database"` |
 
-- 두 인스턴스는 `BETTER_AUTH_SECRET`이 다르다(web·qr 공용 값 1개, admin 별도).
+- 두 인스턴스는 `BETTER_AUTH_SECRET`이 다르다(web·qr 공용 값 1개, admin 별도). 배포에서는 GitHub secret `BETTER_AUTH_SECRET`(web·qr)과 `BETTER_AUTH_SECRET_ADMIN`(admin)으로 나눠 등록하고, 앱에는 둘 다 `BETTER_AUTH_SECRET` 이름으로 들어간다.
+- Preview(`*.vercel.app` 랜덤 URL)에는 `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN`, `AUTH_COOKIE_PREFIX`가 없다. `baseURL`은 요청 주소로 추론되게 두고, 쿠키 도메인이 없으면 `crossSubDomainCookies`를 끈다(host-only).
 - Better Auth 핸들러: web `src/app/api/auth/[...all]/route.ts`, admin 동일 경로. qr은 핸들러를 두지 않고 `packages/auth`의 `auth.api.getSession`으로 세션만 읽는다 [제안]. 로그인 화면은 web에 있다.
 
 ## 회원가입 (web)

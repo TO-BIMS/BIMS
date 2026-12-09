@@ -48,18 +48,21 @@ jobs:
       STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
       BIMS_ALL_ENV_NAMES: >-
         MONGODB_URI R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET R2_PUBLIC_URL
-        BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN APP_BASE_URL QR_BASE_URL
+        BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN AUTH_COOKIE_PREFIX APP_BASE_URL QR_BASE_URL
+      # 비밀값은 secrets, 설정값은 vars(GitHub Environment). 앱별로 다른 값은 _<APP> 접미사에서 골라
+      # 앱 공통 이름으로 넣는다(dev-guide 부록 B).
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      R2_BUCKET: ${{ secrets.R2_BUCKET }}
-      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-      BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
-      AUTH_COOKIE_DOMAIN: ${{ secrets.AUTH_COOKIE_DOMAIN }}
-      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-      QR_BASE_URL: ${{ secrets.QR_BASE_URL }}
+      BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL_WEB }}
+      AUTH_COOKIE_DOMAIN: ${{ vars.AUTH_COOKIE_DOMAIN }}
+      AUTH_COOKIE_PREFIX: ${{ vars.AUTH_COOKIE_PREFIX }}
+      APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+      QR_BASE_URL: ${{ vars.QR_BASE_URL }}
     steps:
       - name: Check secrets
         id: check

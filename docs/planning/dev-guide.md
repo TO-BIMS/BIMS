@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.3 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about</p>
+<p class="meta">v2.4 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리</p>
 
 <div class="cover-box" markdown="1">
 
@@ -1397,16 +1397,35 @@ VERCEL_PROJECT_ID_ABOUT, VERCEL_PROJECT_ID_STORYBOOK
 DISCORD_WEBHOOK_PR, DISCORD_WEBHOOK_DEPLOY
 (선택) TURBO_TOKEN, TURBO_TEAM
 
-# GitHub Environments (development / production)
-MONGODB_URI, R2_*, BETTER_AUTH_*, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX, APP_BASE_URL
-RESEND_API_KEY, EMAIL_FROM          # production에만 등록 (로컬은 .env.local)
-NEXT_PUBLIC_GTM_ID                  # production에만 등록
-NEXT_PUBLIC_SENTRY_DSN, SENTRY_*    # production에만 등록
+# GitHub Environments (development / production) - 비밀값: secret
+MONGODB_URI, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+BETTER_AUTH_SECRET                  # web·qr 공용
+BETTER_AUTH_SECRET_ADMIN            # admin 전용 (공용 값으로 대체하지 않음)
+RESEND_API_KEY                      # production에만 등록 (로컬은 .env.local)
+NEXT_PUBLIC_SENTRY_DSN_<APP>, SENTRY_AUTH_TOKEN   # production에만 등록
+
+# GitHub Environments - 설정값: variable
+APP_BASE_URL, QR_BASE_URL, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX
+BETTER_AUTH_URL_WEB, BETTER_AUTH_URL_QR, BETTER_AUTH_URL_ADMIN
+R2_BUCKET, R2_PUBLIC_URL
+EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production에만 등록
 ```
+
+| 값 | production | development (Staging = web dev.bims.kr) |
+| --- | --- | --- |
+| `APP_BASE_URL` | https://bims.kr | https://dev.bims.kr |
+| `QR_BASE_URL` | https://qr.bims.kr | (없음: qr Staging 없음) |
+| `BETTER_AUTH_URL_WEB` / `_QR` / `_ADMIN` | https://bims.kr / https://qr.bims.kr / https://admin.bims.kr | https://dev.bims.kr (WEB만) |
+| `AUTH_COOKIE_DOMAIN` | bims.kr | dev.bims.kr |
+| `AUTH_COOKIE_PREFIX` | web | web-staging |
+
+- 앱마다 다른 값은 이름 뒤에 `_<APP>`(`WEB`, `ADMIN`, `QR`, `ABOUT`)을 붙여 등록하고, 배포 워크플로가 앱별로 골라 앱 공통 이름(`BETTER_AUTH_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_PROJECT`)으로 넣어요. 앱 코드와 `.env.example`은 공통 이름만 써요.
+- **Preview**는 주소·쿠키 값(`BETTER_AUTH_URL`, `APP_BASE_URL`, `QR_BASE_URL`, `AUTH_COOKIE_*`)을 넣지 않아요. Vercel이 만든 랜덤 URL을 그대로 쓰고(Better Auth가 요청 주소로 추론), 쿠키는 host-only예요. development Environment의 주소·쿠키 variable은 Staging만 써요.
 
 - 앱 Secrets는 GitHub Environments에 등록하고 배포 job에서 주입해요(빌드는 환경 변수로, 런타임은 `vercel deploy --prebuilt --env`). Vercel 프로젝트 환경 변수에는 등록하지 않아요.
 - production Environment는 main 브랜치만 배포 허용 + PM 승인
-- 인증: web·qr은 같은 `BETTER_AUTH_SECRET`, admin은 다른 값. 각 프로젝트에 `BETTER_AUTH_URL`
+- 인증: web·qr은 같은 `BETTER_AUTH_SECRET`, admin은 `BETTER_AUTH_SECRET_ADMIN`. `BETTER_AUTH_URL`은 앱별 variable(`BETTER_AUTH_URL_<APP>`)
+- 쿠키: web·qr만 `AUTH_COOKIE_DOMAIN`으로 서브도메인 공유. admin·about은 host-only로 독립(about은 인증 없음)
 
 ### DB · 스토리지 · 인증
 

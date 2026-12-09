@@ -30,7 +30,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          apps="$(bash .github/scripts/affected-apps.sh "$BASE_SHA" web admin qr advertise)"
+          apps="$(bash .github/scripts/affected-apps.sh "$BASE_SHA" web admin qr about)"
           echo "바뀐 앱: $apps"
           echo "matrix=$(echo "$apps" | jq -c 'map({app: ., key: ascii_upcase})')" >> "$GITHUB_OUTPUT"
           echo "has_apps=$(echo "$apps" | jq 'length > 0')" >> "$GITHUB_OUTPUT"
@@ -51,20 +51,21 @@ jobs:
       # 앱 환경 변수 (GitHub Environment: development). 앱별 사용 여부는 .env.example 기준
       BIMS_ALL_ENV_NAMES: >-
         MONGODB_URI R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET R2_PUBLIC_URL
-        BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN APP_BASE_URL QR_BASE_URL
+        BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN AUTH_COOKIE_PREFIX APP_BASE_URL QR_BASE_URL
         RESEND_API_KEY EMAIL_FROM NEXT_PUBLIC_GTM_ID NEXT_PUBLIC_SENTRY_DSN
         SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
+      # 비밀값은 secrets, 설정값은 vars(GitHub Environment). 앱별로 다른 값은 _<APP> 접미사에서 골라
+      # 앱 공통 이름으로 넣는다(dev-guide 부록 B).
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      R2_BUCKET: ${{ secrets.R2_BUCKET }}
-      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-      BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
-      AUTH_COOKIE_DOMAIN: ${{ secrets.AUTH_COOKIE_DOMAIN }}
-      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-      QR_BASE_URL: ${{ secrets.QR_BASE_URL }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+      # web·qr은 같은 값(BETTER_AUTH_SECRET), admin은 BETTER_AUTH_SECRET_ADMIN만 쓴다(공용 값으로 폴백하지 않음)
+      BETTER_AUTH_SECRET: ${{ matrix.key == 'ADMIN' && secrets.BETTER_AUTH_SECRET_ADMIN || matrix.key != 'ADMIN' && secrets.BETTER_AUTH_SECRET || '' }}
+      # 주소·쿠키 값(BETTER_AUTH_URL, APP_BASE_URL, QR_BASE_URL, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX)은
+      # 넣지 않는다. Preview는 Vercel이 만든 랜덤 URL을 쓰고(Better Auth가 요청 주소로 추론), 쿠키는 host-only.
     steps:
       - name: Check secrets
         id: check

@@ -131,7 +131,7 @@ Next.js 앱 4개 공통:
 ## PM이 직접 할 일 (작업 끝에 체크리스트로 다시 알려 줄 것)
 
 - Vercel 프로젝트 5개 생성(Root Directory: `apps/web`, `apps/admin`, `apps/qr`, `apps/about`, `apps/storybook`), about는 "Include files outside the root directory" 켜기
-- GitHub Secrets 입력: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_*` 5개, `DISCORD_WEBHOOK_PR`, `DISCORD_WEBHOOK_DEPLOY`
+- GitHub Secrets 입력: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_{WEB,ADMIN,QR,ABOUT,STORYBOOK}`, `DISCORD_WEBHOOK_PR`, `DISCORD_WEBHOOK_DEPLOY`
 - Environments 값 입력(MongoDB, R2, Better Auth 등은 각 기능 작업 때)
 - `discord-users.json` 채우기, `STAGING_WEB_URL` 입력
 - 팀원 초대와 권한(Write) 부여
