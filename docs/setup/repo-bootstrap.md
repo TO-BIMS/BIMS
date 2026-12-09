@@ -46,26 +46,26 @@
 | `web` | 3000 | Next.js 16 App Router, TS, `src/` |
 | `admin` | 3001 | 같음 |
 | `qr` | 3002 | 같음 |
-| `advertise` | 3003 | 같음 (인증·DB 없음) |
+| `about` | 3003 | 같음 (인증·DB 없음) |
 | `storybook` | 6006 | Storybook(React + Vite), `packages/ui/src/**/*.stories.tsx`를 읽고 Tailwind(`@repo/tailwind-config`) 적용 |
 
 Next.js 앱 4개 공통:
 
 - `create-next-app`의 기본 ESLint·Tailwind 설정 대신 `@repo/eslint-config/next`, `@repo/tailwind-config`를 쓴다. `src/app/globals.css`는 `docs/conventions/templates/globals.css` 그대로.
 - `tsconfig.json`은 `@repo/typescript-config/nextjs.json` 확장 + `"paths": { "@/*": ["./src/*"] }`.
-- web·admin·qr은 AGENTS.md "앱 내부 구조"의 폴더를 만든다(빈 폴더는 `.gitkeep`, `src/mocks/`는 web만). advertise는 `src/app`, `src/components`만.
+- web·admin·qr은 AGENTS.md "앱 내부 구조"의 폴더를 만든다(빈 폴더는 `.gitkeep`, `src/mocks/`는 web만). about는 `src/app`, `src/components`만.
 - `src/proxy.ts`: 아무것도 막지 않고 통과시키는 골격(접근 규칙은 `docs/specs/03-proxy-access.md` 작업에서).
 - `src/api/core/axios-instance.ts`: baseURL은 같은 출처 `/api`, 에러 응답을 `docs/specs/00-conventions.md`의 `{ error: { code, message } }` 형식으로 다루는 인터셉터 골격.
 - `src/providers/`: TanStack Query `QueryClientProvider`(+ Devtools는 개발 모드만). Zustand는 설치만.
-- MSW는 **web에만** 설치한다(admin·qr·advertise에는 설치하지 않고 `src/mocks/`도 만들지 않는다). web: `src/mocks/handlers.ts`(빈 배열), `browser.ts`, `server.ts`. `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 개발 모드에서 켠다. `public/mockServiceWorker.js` 생성.
+- MSW는 **web에만** 설치한다(admin·qr·about에는 설치하지 않고 `src/mocks/`도 만들지 않는다). web: `src/mocks/handlers.ts`(빈 배열), `browser.ts`, `server.ts`. `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 개발 모드에서 켠다. `public/mockServiceWorker.js` 생성.
 - `src/app/page.tsx`: 앱 이름과 **`h-100 w-100` 박스**(개발자 도구에서 100px인지 확인용) + `@repo/ui` Button 하나.
 - `.env.example`: dev-guide 부록 B의 환경 변수 중 그 앱이 쓰는 이름만(값 없음).
 - `vercel.json`: `{ "git": { "deploymentEnabled": false } }`.
-- 앱별 `package.json` 이름은 폴더명(`web`, `admin`, `qr`, `advertise`), `dev` 스크립트에 포트 지정.
+- 앱별 `package.json` 이름은 폴더명(`web`, `admin`, `qr`, `about`), `dev` 스크립트에 포트 지정.
 
 ### A4. 테스트
 
-- Vitest: web, admin, qr, advertise 4개 앱. 앱마다 `vitest.config.ts`(jsdom, `@/` 별칭)와 더미 테스트 1개(`// TODO: 실제 테스트로 교체`).
+- Vitest: web, admin, qr, about 4개 앱. 앱마다 `vitest.config.ts`(jsdom, `@/` 별칭)와 더미 테스트 1개(`// TODO: 실제 테스트로 교체`).
 - Playwright: **web만**. `apps/web/e2e/`에 더미 테스트 1개, `baseURL`은 `E2E_BASE_URL` 환경 변수(없으면 `http://localhost:3000`).
 - 루트 `pnpm test`는 turbo로 4개 앱 Vitest 실행.
 
@@ -92,7 +92,7 @@ Next.js 앱 4개 공통:
 | 파일 | 내용 |
 | --- | --- |
 | `pull_request_template.md` | dev-guide 4장 표 순서: 관련 Issue(`Closes #`), 변경사항, Preview 확인(체크박스), 스크린샷, 리뷰어에게, 개인정보 변경 |
-| `ISSUE_TEMPLATE/feature.yml` | 작업 내용, 화면 ID(WEB·QR·ADM·ADV), 참고 스펙(`docs/specs/NN`), 완료 기준 |
+| `ISSUE_TEMPLATE/feature.yml` | 작업 내용, 화면 ID(WEB·QR·ADM·ABT), 참고 스펙(`docs/specs/NN`), 완료 기준 |
 | `ISSUE_TEMPLATE/bug.yml` | 재현 방법, 기대 결과, 실제 결과, 환경(로컬·Preview·Staging·Production) |
 | `discord-users.json` | GitHub ID ↔ Discord ID 매핑. 값은 비워 두고 PM이 채운다 |
 | `workflows/ci.yml` | PR(dev, main) 대상. `pnpm/action-setup` → `pnpm install --frozen-lockfile` → lint·typecheck·test(turbo, `CI=true`) + Storybook 빌드(ui·stories 변경 시만). job 이름은 필수 검사로 등록할 것이므로 짧고 고정된 이름(`lint`, `typecheck`, `test`, `storybook`) |
@@ -130,7 +130,7 @@ Next.js 앱 4개 공통:
 
 ## PM이 직접 할 일 (작업 끝에 체크리스트로 다시 알려 줄 것)
 
-- Vercel 프로젝트 5개 생성(Root Directory: `apps/web`, `apps/admin`, `apps/qr`, `apps/advertise`, `apps/storybook`), advertise는 "Include files outside the root directory" 켜기
+- Vercel 프로젝트 5개 생성(Root Directory: `apps/web`, `apps/admin`, `apps/qr`, `apps/about`, `apps/storybook`), about는 "Include files outside the root directory" 켜기
 - GitHub Secrets 입력: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_*` 5개, `DISCORD_WEBHOOK_PR`, `DISCORD_WEBHOOK_DEPLOY`
 - Environments 값 입력(MongoDB, R2, Better Auth 등은 각 기능 작업 때)
 - `discord-users.json` 채우기, `STAGING_WEB_URL` 입력

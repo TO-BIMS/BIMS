@@ -34,18 +34,18 @@
 | 알림·이메일 | `docs/specs/13-notifications-email.md` | admin, web |
 | 보고서 출력 | `docs/specs/14-reports.md` | admin |
 | 대시보드 | `docs/specs/15-dashboard.md` | admin |
-| 약관·동의 | `docs/specs/16-legal-consent.md` | web, qr, advertise |
+| 약관·동의 | `docs/specs/16-legal-consent.md` | web, qr, about |
 | 데모 초기화 (1차, 후반 적용) | `docs/specs/17-demo-reset.md` | Atlas |
-| 홍보 사이트 T/O · 기획 페이지 (마지막 순서) | `docs/specs/18-advertise-planning.md` | advertise |
+| 홍보 사이트 T/O · 기획 페이지 (마지막 순서) | `docs/specs/18-about-planning.md` | about |
 | 코드 스타일(ESLint·Prettier·Tailwind px) | `docs/conventions/code-style.md` | 전체 |
 
 ## 저장소 구조
 
 ```
-apps/web         사용자 홈페이지 (T/O Camp)      :3000  www.bims.com
-apps/admin       관리자 시스템                    :3001  admin.bims.com
-apps/qr          QR 출결 페이지 (모의 구현)       :3002  qr.bims.com
-apps/advertise   홍보 사이트 T/O                  :3003
+apps/web         사용자 홈페이지 (T/O Camp)      :3000  bims.kr
+apps/admin       관리자 시스템                    :3001  admin.bims.kr
+apps/qr          QR 출결 페이지 (모의 구현)       :3002  qr.bims.kr
+apps/about       홍보 사이트 T/O                  :3003  about.bims.kr
 apps/storybook   Storybook                        :6006
 packages/ui      공통 UI (+ *.stories.tsx)
 packages/tailwind-config  Tailwind v4 공용 CSS + px 확장 설정 (@repo/tailwind-config)
@@ -54,7 +54,7 @@ packages/auth    Better Auth 회원 인스턴스 설정 (web·qr 공용, 서버 
 packages/eslint-config, packages/typescript-config
 ```
 
-도메인 bims.com은 예시다. 실제 값은 환경 변수(`APP_BASE_URL` 등)로만 읽는다.
+도메인은 **bims.kr**(확정). 코드에서는 주소를 하드코딩하지 않고 환경 변수(`APP_BASE_URL` 등)로만 읽는다.
 
 ## 명령어
 

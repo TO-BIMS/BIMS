@@ -12,7 +12,7 @@
 
 | 인스턴스 | 위치 | 쓰는 앱 | 설정 |
 | --- | --- | --- | --- |
-| 회원 | `packages/auth` | web, qr | `cookiePrefix: "web"`, `crossSubDomainCookies` (도메인 `AUTH_COOKIE_DOMAIN`), DB 세션, `useSecureCookies: true`, 세션 7일(활동 시 연장), rateLimit `storage: "database"` |
+| 회원 | `packages/auth` | web, qr | `cookiePrefix: AUTH_COOKIE_PREFIX`(기본 `"web"`, Staging은 `"web-staging"`), `crossSubDomainCookies` (도메인 `AUTH_COOKIE_DOMAIN`: 운영 `bims.kr`, Staging `dev.bims.kr`), DB 세션, `useSecureCookies: true`, 세션 7일(활동 시 연장), rateLimit `storage: "database"` |
 | 관리자 | `apps/admin/src/lib/auth.ts` | admin | `cookiePrefix: "admin"`, 서브도메인 공유 없음, `disableSignUp`, admin 플러그인(역할), 세션 짧게(`ADMIN_SESSION_HOURS` TBD), rateLimit `storage: "database"` |
 
 - 두 인스턴스는 `BETTER_AUTH_SECRET`이 다르다(web·qr 공용 값 1개, admin 별도).

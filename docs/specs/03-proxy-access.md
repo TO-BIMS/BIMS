@@ -40,7 +40,7 @@
 
 역할별 메뉴·페이지 제한은 레이아웃·페이지에서 처리하고, API는 `requireAdmin(req, roles)`로 MUST 재확인.
 
-## advertise
+## about
 
 인증 없음. footer의 약관 링크는 web의 `/terms`, `/privacy`로.
 

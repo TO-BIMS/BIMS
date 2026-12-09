@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.2 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · MSW는 web만</p>
+<p class="meta">v2.3 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about</p>
 
 <div class="cover-box" markdown="1">
 
@@ -69,13 +69,13 @@ BIMS는 부트캠프 운영(모집 → 신청 → 선발 → 수강생 관리 �
 
 | 앱 | 폴더 | 누가 쓰나 | 주소 (예시) | 로컬 포트 |
 | --- | --- | --- | --- | --- |
-| BIMS 사용자 홈페이지 (데모 부트캠프 **T/O Camp**) | `apps/web` | 방문자, 회원, 수강생 | www.bims.com | 3000 |
-| BIMS 관리자 시스템 | `apps/admin` | super_admin, admin, manager | admin.bims.com | 3001 |
-| QR 출결 페이지 | `apps/qr` | 수강생 | qr.bims.com | 3002 |
-| 홍보 사이트 T/O | `apps/advertise` | 방문자 | T/O 도메인 (미정) | 3003 |
-| Storybook | `apps/storybook` | 팀, 디자이너 | storybook.bims.com | 6006 |
+| BIMS 사용자 홈페이지 (데모 부트캠프 **T/O Camp**) | `apps/web` | 방문자, 회원, 수강생 | bims.kr | 3000 |
+| BIMS 관리자 시스템 | `apps/admin` | super_admin, admin, manager | admin.bims.kr | 3001 |
+| QR 출결 페이지 | `apps/qr` | 수강생 | qr.bims.kr | 3002 |
+| 홍보 사이트 T/O | `apps/about` | 방문자 | about.bims.kr | 3003 |
+| Storybook | `apps/storybook` | 팀, 디자이너 | storybook.bims.kr | 6006 |
 
-<p class="note">BIMS는 제품 이름, T/O Camp는 사용자 홈페이지와 메일에 보이는 데모 부트캠프 이름이에요. 주소의 bims.com은 예시예요. 실제 도메인을 정하면 이 표와 부록 B만 고치면 돼요.</p>
+<p class="note">BIMS는 제품 이름, T/O Camp는 사용자 홈페이지와 메일에 보이는 데모 부트캠프 이름이에요. 도메인은 호스팅KR에서 구매한 **bims.kr**로 확정했어요. 사용자 홈페이지가 bims.kr이고, 나머지 앱은 모두 그 서브도메인이에요.</p>
 
 <div class="callout info" markdown="1">
 
@@ -89,7 +89,7 @@ web, admin, qr은 같은 MongoDB를 쓰고, 화면만 나뉘어 있어요. 예�
 
 **QR 페이지는 앱이 아니라 웹페이지예요**
 
-`qr.bims.com`은 BIMS 홈페이지의 서브도메인 웹페이지예요. 실제 납품에서는 모든 국비 부트캠프가 고용노동부가 제공하는 QR 출결 앱을 써야 해서, 이 페이지는 "QR 스캔 → 출결이 관리자 화면에 자동 반영"되는 흐름을 보여 주기 위한 **모의 구현(mock)**이에요.
+`qr.bims.kr`은 BIMS 홈페이지의 서브도메인 웹페이지예요. 실제 납품에서는 모든 국비 부트캠프가 고용노동부가 제공하는 QR 출결 앱을 써야 해서, 이 페이지는 "QR 스캔 → 출결이 관리자 화면에 자동 반영"되는 흐름을 보여 주기 위한 **모의 구현(mock)**이에요.
 
 </div>
 
@@ -483,7 +483,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 
 | 테스트 | 대상 | 방침 |
 | --- | --- | --- |
-| 단위 테스트 (Vitest) | web, admin, qr, advertise 4개 앱 | 커버리지 목표는 정하지 않아요. 개발 최종 단계에 기능별로 꼭 필요한 항목을 골라 테스트 파일을 추가해요. |
+| 단위 테스트 (Vitest) | web, admin, qr, about 4개 앱 | 커버리지 목표는 정하지 않아요. 개발 최종 단계에 기능별로 꼭 필요한 항목을 골라 테스트 파일을 추가해요. |
 | E2E (Playwright) | **web만** | 실제 사용자와 맞닿는 곳이 수강신청 홈페이지라서예요. 모든 앱에 적용하기엔 시간 부담이 커요. |
 
 <div class="callout info" markdown="1">
@@ -507,9 +507,9 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 환경 | 언제 배포되나 | 용도 | 주소 |
 | --- | --- | --- | --- |
 | Preview | dev로 PR을 열거나 push할 때 (바뀐 앱만) | 리뷰어가 기능을 직접 눌러 보는 임시 사이트. PR이 닫히면 삭제 | PR 봇 댓글 |
-| Staging | dev에 병합될 때 (web만) | 사용자 홈페이지 최종 확인, E2E 대상 | www.dev.bims.com |
+| Staging | dev에 병합될 때 (web만) | 사용자 홈페이지 최종 확인, E2E 대상 | dev.bims.kr |
 | Production | main에 병합될 때 (하루 1회, 바뀐 앱만) | 실제 서비스(데모) | 앱별 주소 (0장) |
-| Storybook | dev에 병합될 때 | 공통 컴포넌트 카탈로그 | storybook.bims.com |
+| Storybook | dev에 병합될 때 | 공통 컴포넌트 카탈로그 | storybook.bims.kr |
 
 ### 앱별 배포
 
@@ -518,7 +518,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | web | Preview | **Staging 배포** | Production |
 | admin | Preview | 배포 없음 | Production |
 | qr | Preview | 배포 없음 | Production |
-| advertise | Preview | 배포 없음 | Production |
+| about | Preview | 배포 없음 | Production |
 | storybook | 빌드 검사만 | 상시 운영 배포 | 배포 없음 |
 
 <div class="callout info" markdown="1">
@@ -587,7 +587,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | `apps/web` | BIMS 사용자 홈페이지 |
 | `apps/admin` | BIMS 관리자 시스템 |
 | `apps/qr` | QR 출결 페이지 (표시·스캔, 모의 구현) |
-| `apps/advertise` | 홍보 사이트 T/O |
+| `apps/about` | 홍보 사이트 T/O |
 | `apps/storybook` | Storybook |
 | `packages/ui` | 공통 UI 컴포넌트 (+ `*.stories.tsx`) |
 | `packages/tailwind-config` | Tailwind v4 공용 진입 CSS와 px 확장 설정 (`@repo/tailwind-config`) |
@@ -840,7 +840,7 @@ packages/tailwind-config/
 | --- | --- | --- |
 | 내 PC (localhost) | development DB · dev 버킷 | 키가 있으면 발송 + 초대 링크 서버 로그 |
 | Preview (PR) | development DB · dev 버킷 | 발송 안 함 |
-| Staging (www.dev.bims.com) | development DB · dev 버킷 | 발송 안 함 |
+| Staging (dev.bims.kr) | development DB · dev 버킷 | 발송 안 함 |
 | Production | production DB · prod 버킷 | 발송 |
 
 - 두 DB는 연결되지 않아요. 개발 중 만든 테스트 데이터가 실제 서비스에 나타나지 않으니 마음껏 테스트해도 돼요.
@@ -908,7 +908,7 @@ packages/tailwind-config/
 
 **How**
 
-- 회원 쿠키는 `.bims.com` 전체에서 공유돼서 www와 qr이 같은 로그인을 써요.
+- 회원 쿠키는 `.bims.kr` 전체에서 공유돼서 www와 qr이 같은 로그인을 써요.
 - admin 코드에서는 `web.`으로 시작하는 쿠키를 절대 쓰지 않아요. 브라우저가 이 쿠키를 admin에도 보내기 때문이에요.
 - Preview 주소(`*.vercel.app`)에서는 web ↔ qr 로그인 공유가 동작하지 않아요. 고장이 아니에요. 로컬에서 확인하려면 `web.localhost`, `qr.localhost`처럼 서브도메인으로 띄워요.
 
@@ -1105,7 +1105,7 @@ packages/tailwind-config/
 
 <div class="callout warn" markdown="1">
 
-**도메인 인증이 필요해요** · 신청자 아무에게나 메일을 보내려면 우리 도메인(예: bims.com)을 Resend에 등록하고 DNS 레코드(SPF·DKIM)를 추가해야 해요. 도메인 인증 전에는 테스트 주소에서 내 계정 이메일로만 보낼 수 있어요. 시연 전에 꼭 설정해요.
+**도메인 인증이 필요해요** · 신청자 아무에게나 메일을 보내려면 우리 도메인(예: bims.kr)을 Resend에 등록하고 DNS 레코드(SPF·DKIM)를 추가해야 해요. 도메인 인증 전에는 테스트 주소에서 내 계정 이메일로만 보낼 수 있어요. 시연 전에 꼭 설정해요.
 
 </div>
 
@@ -1242,7 +1242,7 @@ packages/tailwind-config/
 
 **What** GA4는 방문자가 어디서 와서 무엇을 하는지 측정하고, GTM은 추적 태그를 관리하는 창구예요.
 
-**Why** "홍보 사이트를 본 사람 중 몇 명이 수강신청 화면으로 갔나" 같은 질문에 숫자로 답할 수 있어요. T/O와 홈페이지는 도메인이 달라서 교차 도메인 설정으로 같은 방문자로 이어서 측정해요.
+**Why** "홍보 사이트를 본 사람 중 몇 명이 수강신청 화면으로 갔나" 같은 질문에 숫자로 답할 수 있어요. T/O(about.bims.kr)와 홈페이지(bims.kr)는 같은 도메인 아래에 있어서 교차 도메인 설정 없이 같은 방문자로 이어서 측정해요(GA4 쿠키 도메인 `bims.kr`).
 
 **How** 이벤트는 `lib/analytics/events.ts`에 정의된 이름만 써요. 예: `apply_click`(T/O → 신청 화면), `enroll_click`, `qr_scan`. 내 PC나 Preview에서는 데이터가 쌓이지 않는 게 정상이에요.
 
@@ -1274,7 +1274,7 @@ packages/tailwind-config/
 - 동의하면 동의한 약관 버전과 시각을 회원 정보·신청 정보·수강생 정보에 같이 저장해요.
 - **실제 이메일 사용 확인**: 메일을 받는 이메일을 입력하는 제출 화면(수강신청, 문의)에만 약관 동의와 별도로 "실제로 사용하는 이메일 주소를 입력했습니다" 필수 체크박스를 둬요. `asd@asd.com` 같은 아무 주소 입력을 줄이려는 장치예요. 서버에서도 `realEmailConfirmed: true`를 확인하고, 동의 기록(Consent)으로는 저장하지 않아요. 회원가입 이메일은 로그인용이라 이 체크박스가 없어요.
 - 약관 문구는 디자인 단계에서 콘텐츠 기획서 9장의 "약관·동의 문구 작성 규칙"으로 만들어요(토이 프로젝트, 제3자 제공 없음, 24시간 초기화 공통 문구 포함).
-- 이용약관(`/terms`)과 개인정보처리방침(`/privacy`) 페이지를 두고, 모든 페이지 footer에 링크해요. qr과 advertise는 web의 페이지로 연결해요.
+- 이용약관(`/terms`)과 개인정보처리방침(`/privacy`) 페이지를 두고, 모든 페이지 footer에 링크해요. qr과 about는 web의 페이지로 연결해요.
 - 처리방침에는 수집 항목(신청: 이름·이메일·포트폴리오·자소서, 문의: 이름·이메일·내용, 수강생: 이름·이메일·전화번호·성별, 출결 기록), 이용 목적, 보관 기간(포트폴리오는 승인·불합격 처리 시 삭제), 해외 서비스 저장 사실을 적어요.
 
 ## 18. 자주 겪는 문제
@@ -1370,11 +1370,11 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 
 - 모든 CI/CD는 GitHub Actions YAML로 수행, Vercel Git 자동 배포는 비활성화 (`vercel.json`: `"git": { "deploymentEnabled": false }`)
 - 배포: Vercel CLI (`vercel pull` → `vercel build` → `vercel deploy --prebuilt`)
-- Vercel 프로젝트: 앱별 1개씩 총 5개 (Root Directory: `apps/web`, `apps/admin`, `apps/qr`, `apps/advertise`, `apps/storybook`)
+- Vercel 프로젝트: 앱별 1개씩 총 5개 (Root Directory: `apps/web`, `apps/admin`, `apps/qr`, `apps/about`, `apps/storybook`)
 - 변경된 앱만 배포, `@repo/ui` 변경 시 이를 쓰는 모든 앱 배포
 - dev 배포 워크플로: `concurrency: { group: deploy-dev, cancel-in-progress: false }`
 - CI 설치: `pnpm/action-setup` → `pnpm install --frozen-lockfile`
-- Staging은 web에만: `www.dev.bims.com` (같은 Vercel 프로젝트에 alias). 인증 쿠키 도메인은 `dev.bims.com`(`AUTH_COOKIE_DOMAIN`)으로 운영과 분리. main PR의 E2E는 web Staging URL 대상
+- Staging은 web에만: `dev.bims.kr` (같은 Vercel 프로젝트에 alias). 인증 쿠키 도메인은 `dev.bims.kr`(`AUTH_COOKIE_DOMAIN`)으로 운영과 분리. 운영 쿠키(도메인 `bims.kr`)는 dev.bims.kr에도 전송되므로, Staging은 쿠키 이름 접두사도 `web-staging`(`AUTH_COOKIE_PREFIX`)으로 바꿔 운영 쿠키와 이름이 겹치지 않게 해요. main PR의 E2E는 web Staging URL 대상
 - Vercel Hobby: 계정 단위 하루 100회 배포(Preview 포함, 다른 프로젝트와 공유), 프로젝트 최대 200개. 포트폴리오(비상업) 용도
 
 | 워크플로 | 역할 |
@@ -1393,12 +1393,12 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 # GitHub Secrets
 VERCEL_TOKEN, VERCEL_ORG_ID
 VERCEL_PROJECT_ID_WEB, VERCEL_PROJECT_ID_ADMIN, VERCEL_PROJECT_ID_QR,
-VERCEL_PROJECT_ID_ADVERTISE, VERCEL_PROJECT_ID_STORYBOOK
+VERCEL_PROJECT_ID_ABOUT, VERCEL_PROJECT_ID_STORYBOOK
 DISCORD_WEBHOOK_PR, DISCORD_WEBHOOK_DEPLOY
 (선택) TURBO_TOKEN, TURBO_TEAM
 
 # GitHub Environments (development / production)
-MONGODB_URI, R2_*, BETTER_AUTH_*, AUTH_COOKIE_DOMAIN, APP_BASE_URL
+MONGODB_URI, R2_*, BETTER_AUTH_*, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX, APP_BASE_URL
 RESEND_API_KEY, EMAIL_FROM          # production에만 등록 (로컬은 .env.local)
 NEXT_PUBLIC_GTM_ID                  # production에만 등록
 NEXT_PUBLIC_SENTRY_DSN, SENTRY_*    # production에만 등록
@@ -1416,7 +1416,7 @@ NEXT_PUBLIC_SENTRY_DSN, SENTRY_*    # production에만 등록
 - **데모 초기화**: prod 프로젝트에 `bims_seed` DB + Scheduled Trigger(하루 1회) + Atlas Function. 1차 기능, 프로젝트 후반에 적용
 - **Cloudflare R2**: dev, prod 버킷 분리. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 공개 URL은 커스텀 도메인 권장. 경로는 `temp/`, `board/`, `profile/`, `applications/`, `seed/`
 - **R2 수명 주기 규칙**: `temp/`만 1일 후 삭제 (dev, prod 모두). 정식 경로에는 적용 금지
-- **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.com)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 추후 선택, admin 제외), `useSecureCookies: true`
+- **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 추후 선택, admin 제외), `useSecureCookies: true`
 - **관리자 계정**: admin 회원가입 비활성화(`disableSignUp`). super_admin은 시드 스크립트(Better Auth 서버 API)로 dev·prod DB에 각각 생성, 하위 계정은 super_admin이 admin 페이지에서 생성(admin 플러그인)
 - **Resend**: 발신 도메인 등록과 DNS(SPF·DKIM) 설정, 무료 플랜 하루 100통·월 3,000통
 
@@ -1424,7 +1424,7 @@ NEXT_PUBLIC_SENTRY_DSN, SENTRY_*    # production에만 등록
 
 - GitHub ID ↔ Discord ID 매핑: `.github/discord-users.json`
 - Ready for review 트리거: `ready_for_review` + `opened`(Draft 아닐 때), 리뷰어 미지정 시 PM 멘션
-- GTM 컨테이너 1개 + GA4 속성 1개 (web, qr, advertise), admin 제외, 교차 도메인 bims.com ↔ T/O 도메인
+- GTM 컨테이너 1개 + GA4 속성 1개 (web, qr, about), admin 제외, bims.kr과 서브도메인이 같은 GA4 쿠키(`bims.kr`)를 쓰므로 교차 도메인 설정 불필요
 - Sentry: 무료 Developer 플랜(1명, 월 5,000 에러), 앱별 프로젝트 4개, Production만, `sendDefaultPii: false`, 소스맵은 배포 job에서 업로드
 
 ### .gitignore
