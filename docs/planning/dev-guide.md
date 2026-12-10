@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.1 · 2026-12-10 · 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.2 · 2026-12-10 · 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -511,6 +511,8 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | Staging | dev에 병합될 때 (web만) | 사용자 홈페이지 최종 확인, E2E 대상 | dev.bims.kr |
 | Production | main에 병합될 때 (하루 1회, 바뀐 앱만) | 실제 서비스(데모) | 앱별 주소 (0장) |
 | Storybook | dev에 병합될 때 | 공통 컴포넌트 카탈로그 | storybook.bims.kr |
+
+**"바뀐 앱"의 기준** · 배포 결과가 달라지는 파일이 바뀐 앱만 배포해요(`.github/scripts/affected-apps.sh`). 문서·지침(`docs/`, `*.md`, `.claude/`), CI 설정(`.github/`), 테스트·스토리 파일, ESLint·Vitest·Playwright 설정은 바뀌어도 배포하지 않아요. `packages/`가 바뀌면 그 패키지를 쓰는 앱만, 루트의 `package.json`·`pnpm-lock.yaml`·`turbo.json`이 바뀌면 모든 앱을 배포해요. Storybook은 `apps/storybook/`, `packages/ui/`(스토리 포함), `packages/tailwind-config/`가 바뀔 때 배포해요.
 
 ### 앱별 배포
 
