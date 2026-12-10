@@ -19,6 +19,7 @@
     "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/ui": "workspace:*",
+    "@sentry/nextjs": "^11.24.0",
     "@tanstack/react-query": "^5.108.6",
     "axios": "^1.22.0",
     "next": "^16.5.0",
