@@ -10,7 +10,7 @@
 
 1. 요청받은 작업이 어느 기능인지 아래 "기능 명세 색인"에서 찾는다.
 2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.**
-3. 명세에 `TBD`로 표시된 항목을 만나면 **추측해서 구현하지 말고 사람에게 묻는다.**
+3. 명세에 `TBD`·`[제안]`으로 표시된 항목을 만나면 아래 "기획 문서와 다를 때" 기준으로 처리한다.
 4. 명세와 요청이 다르면 구현 전에 차이를 알리고 확인받는다.
 5. 구현 후 명세의 "완료 기준"을 하나씩 확인한다.
 
@@ -92,6 +92,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 ## 코드 스타일 요약 (자세히: `docs/conventions/code-style.md`)
 
 - 작은따옴표, 세미콜론, 들여쓰기 2칸, 한 줄 100자, trailing comma all, 화살표 함수 인자 괄호.
+- **named export + 폴더별 barrel(`index.ts`)** 이 기본. `export default`는 Next.js 규약 파일(page·layout 등), 설정 파일, Storybook meta처럼 default가 필요한 곳에서만. 같은 폴더 안에서는 barrel을 거치지 않고 파일을 직접 import. `src/app/`에는 barrel 없음, 서버 전용 코드와 `'use client'` 코드는 한 barrel에 섞지 않음(자세히: code-style.md "export 규칙").
 - import 순서: Node 내장 → 외부 패키지(`@repo/*` 포함) → `@/`(앱 src) → 상대 경로. 그룹 사이 빈 줄.
 - 매개변수·매개변수 프로퍼티 재할당 금지(예외 이름 `acc`, `el`, `form`, `element`), `===`만, `const` 우선.
 - **Tailwind 숫자 클래스는 px**: `h-100` = 100px(400px 아님), `p-16` = 16px, `text-14` = 14px. 크기 0~1920, 여백·spacing 0~300, text 0~300, border 0~50. 범위 안에서는 임의 값(`[100px]`) 금지. `text-N`은 font-size만 바꾸므로 줄 높이는 `leading-[Npx]`. 브레이크포인트는 sm 480 / md 800 / lg 1920. Tailwind는 **v4**이며 각 앱 `globals.css`는 `@import '@repo/tailwind-config';` 한 줄로 설정을 불러온다.
@@ -104,11 +105,34 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 ## 앱 내부 구조 (web, admin, qr 공통)
 
-`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/components/pages|common/`, `src/hooks/use-<domain>/`, `src/lib/`(auth, constants, query-key, schema, storage, email, analytics, utils), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
+`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, query-key, schema, storage, email, analytics, utils), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
+
+### 폴더는 관심사 묶음 (MUST, 프로젝트 전체)
+
+- 폴더 하나는 **관심사 하나**(예: `board`, `auth`, `attendance`)를 묶는다. 같은 관심사의 파일은 그 폴더 아래에 둔다.
+- 새 파일을 만들 때 **같은 관심사의 폴더가 이미 있으면 그 아래에** 만들고, 없으면 관심사 이름(kebab-case)으로 폴더를 새로 만든다. 다른 관심사 폴더에 끼워 넣지 않는다.
+- 함수·훅·스키마는 **한 파일에 하나**를 원칙으로 하고, 파일 이름은 그 함수 이름의 kebab-case로 한다(`getPosts` → `get-posts.ts`).
+- 폴더마다 `index.ts`(barrel)를 두고 밖으로 내보낼 것을 다시 export한다(아래 export 규칙).
+- 적용 예: `src/api/board/get-posts.ts`, `src/hooks/board/use-posts.ts`, `src/lib/schema/board/create-post-schema.ts`, `src/components/pages/board/post-list.tsx`.
+
+### API 코드 위치 (MUST, 모든 앱 공통)
+
+- FE 요청 함수: `apps/<앱>/src/api/<관심사>/<함수>.ts`(예: `apps/web/src/api/board/get-posts.ts`), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
+- BE API: `apps/<앱>/src/app/api/<엔드포인트>/route.ts`(Next.js Route Handlers). FE 요청 함수를 이 폴더에 두지 않는다(Next.js가 라우트로 해석).
+- web의 MSW 핸들러(`src/mocks/`)도 같은 관심사 단위로 나눈다.
+
+### 커스텀 훅 위치 (MUST, 모든 앱 공통)
+
+- 모든 커스텀 훅은 `apps/<앱>/src/hooks/`에 둔다. 컴포넌트 파일 안이나 다른 폴더에 훅을 정의하지 않는다(그 컴포넌트에서만 쓰는 간단한 상태 묶음도 훅으로 뺄 때는 이 경로).
+- TanStack Query 훅(조회 `useQuery`, 변경 `useMutation`)은 **도메인(관심사) 폴더**로 묶는다: `src/hooks/<관심사>/<훅>.ts`. 같은 관심사의 조회·생성·수정·삭제 훅은 한 폴더에 모은다.
+  - 예: `src/hooks/board/use-posts.ts`(`usePosts`), `use-post.ts`(`usePost`), `use-create-post.ts`(`useCreatePost`), `use-edit-post.ts`(`useEditPost`), `use-delete-post.ts`(`useDeletePost`), `index.ts`(barrel).
+  - 훅은 `src/api/<관심사>/`의 요청 함수를 감싸고, 쿼리 키는 `src/lib/query-key`에서 가져온다. 같은 관심사 이름을 `src/api/`와 `src/hooks/`에 똑같이 쓴다(`api/board` ↔ `hooks/board`).
+- TanStack Query가 아닌 훅도 관심사 폴더로 묶는다(예: `src/hooks/ui/use-media-query.ts`, `src/hooks/form/use-unsaved-changes.ts`).
+- 파일 이름은 kebab-case(`use-create-post.ts`), 내보내는 훅 이름은 camelCase(`useCreatePost`). 한 파일에 훅 하나, named export.
 
 ## Git
 
-브랜치 `<작업자>-<feat|fix>/<무엇을>`, dev에서 분기. PR은 Draft로 열고 본문에 `Closes #이슈번호`. 커밋·PR은 사람이 요청할 때만 만든다.
+브랜치 `<작업자>-<feat|fix>/<무엇을>`, dev에서 분기. PR은 Draft로 열고 본문에 `Closes #이슈번호`. 커밋·PR은 사람이 요청할 때만 만든다. PR 제목과 본문은 한국어로 쓴다(코드, 파일 경로, 명령어, 라이브러리 이름 같은 고유명사는 원문 그대로).
 
 ## 기획 문서와 다를 때 (MUST)
 

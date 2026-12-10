@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.8 · 2026-12-10 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.0 · 2026-12-10 · 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -658,9 +658,10 @@ web, admin, qr 공통 구조예요.
 | `src/app/` | 페이지와 라우팅, `error.tsx`, `not-found.tsx` |
 | `src/app/api/` | 이 앱의 백엔드 API (Route Handlers) |
 | `src/api/core/` | axios instance |
+| `src/api/<관심사>/<함수>.ts` | FE 요청 함수. 함수 하나에 파일 하나(예: `src/api/board/get-posts.ts`), axios instance 사용, 관심사 폴더의 `index.ts`로 내보내요. 백엔드 `src/app/api/`와 다른 폴더예요 |
 | `src/components/pages/` | 페이지별 컴포넌트 |
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
-| `src/hooks/` | 커스텀 훅, 도메인별 폴더 (예: `use-users/use-user.ts`) |
+| `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |
 | `src/lib/` | auth, constants, metadata, query-key, schema, storage, email, analytics, utils, query-client.ts |
 | `src/mocks/` | MSW 가짜 API 응답. **web에만** 있어요. admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
 | `src/providers/` | QueryClient, Zustand store Provider 등 |
@@ -668,6 +669,19 @@ web, admin, qr 공통 구조예요.
 | `src/styles/`, `src/types/` | 스타일, 타입 |
 | `src/proxy.ts` | 미들웨어 (Next.js 16부터 이 이름) |
 | `.env.example` | 필요한 환경 변수 이름 목록 (실제 `.env`는 커밋 금지) |
+
+### 폴더 구성과 export
+
+<div class="rules" markdown="1">
+
+**핵심 규칙**
+
+- **폴더는 관심사 묶음**이에요. 게시판 관련이면 `board/` 아래에 두고, 새 파일도 같은 관심사 폴더가 있으면 그 아래에 만들어요. 함수·훅·스키마는 한 파일에 하나씩(예: `src/api/board/get-posts.ts`). 커스텀 훅은 모두 `src/hooks/<관심사>/`에 두고, 게시판 조회·작성·수정·삭제 훅은 `src/hooks/board/` 한 폴더에 모아요.
+- **named export**만 써요. `export default`는 `page.tsx`·`layout.tsx` 같은 Next.js 규약 파일, 설정 파일, Storybook meta처럼 꼭 필요한 곳에서만 써요.
+- 폴더마다 `index.ts`(barrel)로 묶어 내보내고, 다른 폴더에서는 `import { getPosts } from '@/api/board'`처럼 가져와요. 같은 폴더 안에서는 파일을 직접 import해요.
+- 서버 전용 코드(DB, Better Auth 서버)와 `'use client'` 코드는 한 `index.ts`에 섞지 않아요. 섞이면 서버 코드가 브라우저 번들에 들어가요.
+
+</div>
 
 ### 코드 스타일: ESLint
 
