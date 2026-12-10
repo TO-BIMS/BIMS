@@ -30,7 +30,7 @@ export const PostWrite = () => {
     <section>
       <h1 className="mb-24 text-24 leading-[32px] font-bold">게시글 작성</h1>
       <PostForm
-        submitLabel="등록"
+        submitLabel="등록하기"
         isSubmitting={createPost.isPending}
         errorMessage={createPost.isError ? getErrorMessage(createPost.error) : undefined}
         // 뒤로 가기 대신 목록으로: 작성 주소로 바로 들어온 경우 사이트 밖으로 나가지 않게 한다

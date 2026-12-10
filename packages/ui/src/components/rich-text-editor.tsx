@@ -14,6 +14,7 @@ import StarterKit from '@tiptap/starter-kit';
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -285,7 +286,12 @@ const HighlighterIcon = () => (
 /**
  * 색 아이콘 버튼(글자 색·배경색). 누르면 아래에 색 팔레트 창이 열린다.
  * 아이콘 밑줄 색이 현재 색을 보여 준다. Esc·바깥 클릭·색 선택으로 닫힌다.
+ * 모바일에서 서식 도구 줄이 가로 스크롤(overflow)이라 팔레트 창은 화면 기준(fixed)으로 띄운다.
+ * 그래서 스크롤·화면 크기 변경 때는 위치가 어긋나지 않게 창을 닫는다.
  */
+/** 팔레트 창과 화면 가장자리 사이 최소 간격(px) */
+const PANEL_VIEWPORT_GAP = 8;
+
 const ColorPaletteButton = ({
   label,
   value,
@@ -299,7 +305,21 @@ const ColorPaletteButton = ({
 }: ColorPaletteButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+
+  // 버튼 바로 아래에 놓고, 화면 오른쪽 끝을 넘지 않게 왼쪽 위치를 줄인다
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const panel = panelRef.current;
+    if (!isOpen || !button || !panel) return;
+    const rect = button.getBoundingClientRect();
+    const maxLeft = window.innerWidth - panel.offsetWidth - PANEL_VIEWPORT_GAP;
+    panel.style.top = `${rect.bottom + 4}px`;
+    panel.style.left = `${Math.max(PANEL_VIEWPORT_GAP, Math.min(rect.left, maxLeft))}px`;
+    panel.style.visibility = 'visible';
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -309,11 +329,16 @@ const ColorPaletteButton = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsOpen(false);
     };
+    const close = () => setIsOpen(false);
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
     };
   }, [isOpen]);
 
@@ -325,8 +350,9 @@ const ColorPaletteButton = ({
   const currentLabel = palette.find((option) => option.value === value)?.label ?? resetLabel;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef}>
       <button
+        ref={buttonRef}
         type="button"
         aria-label={`${label}: ${currentLabel}`}
         title={label}
@@ -361,10 +387,11 @@ const ColorPaletteButton = ({
 
       {isOpen && (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-label={`${label} 팔레트`}
-          className="absolute top-36 left-0 z-20 w-max rounded-lg border-1 border-neutral-200 bg-white p-10 shadow-lg"
+          className="invisible fixed z-50 w-max rounded-lg border-1 border-neutral-200 bg-white p-10 shadow-lg"
         >
           <button
             type="button"
@@ -418,7 +445,7 @@ const ToolbarGroup = ({ label, children }: { label: string; children: ReactNode 
   <div
     role="group"
     aria-label={label}
-    className="flex items-center gap-2 border-neutral-200 not-first:ml-4 not-first:border-l-1 not-first:pl-6"
+    className="flex shrink-0 items-center gap-2 border-neutral-200 not-first:ml-4 not-first:border-l-1 not-first:pl-6"
   >
     {children}
   </div>
@@ -701,7 +728,8 @@ export const RichTextEditor = ({
       <div
         role="toolbar"
         aria-label="서식 도구"
-        className="flex flex-wrap items-center gap-y-4 border-b-1 border-neutral-200 px-6 py-4"
+        // 모바일: 한 줄로 두고 옆으로 밀어 본다(여러 줄로 쌓이면 구분선이 줄 맨 앞에 남는다) / md 이상: 줄바꿈
+        className="flex flex-nowrap items-center gap-y-4 overflow-x-auto border-b-1 border-neutral-200 px-6 py-4 md:flex-wrap md:overflow-x-visible"
       >
         {hasDecorateGroup && (
           <ToolbarGroup label="글자 꾸미기">
@@ -873,7 +901,7 @@ export const RichTextEditor = ({
         )}
 
         {enabled.image && onPickImage && maxImages !== undefined && (
-          <span className="ml-auto pr-4 text-12 text-neutral-500 tabular-nums">
+          <span className="ml-auto shrink-0 pr-4 pl-8 text-12 whitespace-nowrap text-neutral-500 tabular-nums">
             이미지 {state?.imageCount ?? 0}/{maxImages}
           </span>
         )}

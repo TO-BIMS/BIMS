@@ -99,7 +99,7 @@ export const PostForm = ({
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-20">
       <div className="flex flex-col gap-6">
         <label htmlFor="post-title" className="text-14 leading-[20px] font-medium">
-          제목
+          제목 <span className="font-normal text-neutral-500">(필수)</span>
         </label>
         <input
           id="post-title"
@@ -121,7 +121,8 @@ export const PostForm = ({
         <span className="text-14 leading-[20px] font-medium">
           본문{' '}
           <span className="font-normal text-neutral-500">
-            (이미지 최대 {BOARD_IMAGE_MAX}장, 장당 {MEMBER_IMAGE_MAX_MB}MB · jpg, png, webp, gif)
+            (필수) · 이미지 최대 {BOARD_IMAGE_MAX}장, 장당 {MEMBER_IMAGE_MAX_MB}MB · jpg, png, webp,
+            gif
           </span>
         </span>
         <Controller
@@ -163,14 +164,14 @@ export const PostForm = ({
           onClick={() => {
             if (confirmLeave()) onCancel();
           }}
-          className="rounded-md border-1 border-neutral-300 px-16 py-8 text-14 leading-[20px] hover:bg-neutral-50"
+          className="min-h-44 rounded-md border-1 border-neutral-300 px-20 py-10 text-15 leading-[22px] hover:bg-neutral-50"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={isSubmitting || isProcessingImage}
-          className="rounded-md bg-neutral-900 px-16 py-8 text-14 leading-[20px] font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="min-h-44 rounded-md bg-neutral-900 px-20 py-10 text-15 leading-[22px] font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
         >
           {isSubmitting ? '저장 중…' : isProcessingImage ? '이미지 처리 중…' : submitLabel}
         </button>
