@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.3 · 2026-12-10 · Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.4 · 2026-12-10 · dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -181,7 +181,7 @@ pnpm dev         # 전체 앱 개발 서버 실행
 | ⑤ Draft PR | 기능이 끝나고 `console.log`를 정리했으면 dev 대상으로 Draft PR을 열어요. Draft로 열면 Preview도 배포돼요. 리뷰 요청 전에 Preview 주소에서 화면을 직접 확인해요. | "Create draft pull request" |
 | ⑥ CI 확인 | 검사가 모두 초록색인지, Preview 링크에서 화면이 잘 나오는지 확인해요. | PR 하단 Checks, 봇 댓글 |
 | ⑦ 리뷰 요청 | 리뷰어를 지정하고 "Ready for review"를 눌러요. Discord로 알림이 가요. | Reviewers → "Ready for review" |
-| ⑧ 병합 | 승인(Approve)을 받으면 작성자 본인이 Squash merge로 병합해요. | "Squash and merge" |
+| ⑧ 병합 | 승인(Approve)을 받으면 작성자 본인이 Merge commit으로 병합해요. | "Create a merge commit" |
 
 <div class="callout warn" markdown="1">
 
@@ -239,7 +239,7 @@ pnpm dev         # 전체 앱 개발 서버 실행
 
 - 브랜치는 항상 **dev에서** 만들고, 이름은 `<작업자>-<작업종류>/<무엇을>`이에요.
 - main, dev에는 직접 push할 수 없어요. **PR로만** 합쳐요.
-- dev ← Feature는 **작성자가 Squash merge**, main ← dev는 **PM이 Merge commit**.
+- dev ← Feature는 **작성자가 Merge commit**, main ← dev도 **PM이 Merge commit**.
 
 </div>
 
@@ -277,13 +277,13 @@ somang-fix/header     # 헤더 버그 수정
 
 <div class="wwh" markdown="1">
 
-<p class="wwh-title">Squash merge (dev ← Feature)</p>
+<p class="wwh-title">Merge commit (dev ← Feature)</p>
 
-**What** 내 브랜치의 커밋 여러 개를 1개로 합쳐 dev에 넣어요.
+**What** 내 브랜치의 커밋을 그대로 dev에 합치고, "병합했다"는 커밋을 1개 남겨요.
 
-**Why** `wip`, 오타 수정 같은 작은 커밋이 dev 기록을 어지럽히지 않아요. dev는 "기능 1개 = 커밋 1개"로 깔끔해지고, Feature 브랜치에서는 커밋을 부담 없이 자주 해도 돼요.
+**Why** 내 커밋이 dev에 그대로 들어가서, 병합한 뒤에도 같은 브랜치에서 `git pull origin dev`로 최신 dev를 받아 바로 이어서 작업할 수 있어요. Squash merge는 내 커밋이 dev에 "다른 커밋"으로 들어가서, 같은 브랜치를 계속 쓰면 기록이 갈라지고 pull할 때마다 불필요한 병합 커밋이나 충돌이 생겨요. 그래서 쓰지 않아요.
 
-**How** PR 병합 버튼 옆 화살표에서 "Squash and merge"를 선택해요. main ← dev는 PM이 Merge commit으로 병합해요(기록을 그대로 유지해야 다음 병합 때 충돌이 생기지 않아요).
+**How** PR 병합 버튼에서 "Create a merge commit"을 눌러요(dev에서 허용된 유일한 방식). main ← dev도 PM이 Merge commit으로 병합해요. 내 커밋이 dev 기록에 그대로 남으니 커밋 메시지는 무엇을 했는지 알아보기 쉽게 써요.
 
 </div>
 
@@ -297,7 +297,7 @@ GitHub가 자동으로 지켜 주는 규칙이에요. "왜 병합 버튼이 안 
 | 필수 검사 통과 | CI 검사가 모두 성공해야 병합돼요 (6장). |
 | 승인 후 새 커밋 → 승인 취소 | 승인 뒤 코드를 바꾸면 다시 승인받아야 해요. 리뷰어가 보지 않은 코드가 들어가는 걸 막아요. |
 | 최신 dev 기준으로 맞추기 | 내 브랜치가 뒤처져 있으면 "Update branch"를 눌러 맞춰요. |
-| 병합 후 브랜치 자동 삭제 | 다음 작업은 새 브랜치로 시작해요. |
+| 병합 후 브랜치 자동 삭제 | GitHub의 원격 브랜치만 지워져요. 같은 브랜치에서 이어서 작업하면 다음 push 때 다시 만들어져요. |
 
 ## 4. Pull Request와 리뷰
 
@@ -1394,7 +1394,7 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 ### 저장소
 
 - 기본 브랜치: `dev` (`Closes #번호` 자동 종료가 dev 병합 시 동작하도록)
-- main ← dev는 Merge commit, dev ← Feature는 Squash merge
+- main ← dev, dev ← Feature 모두 Merge commit (dev ruleset 허용 병합 방식 `merge`만)
 - Bypass는 PM만 허용 (리뷰뿐 아니라 필수 검사도 건너뛰므로 main 병합 전 CI 통과를 직접 확인)
 - main PR은 팀원 리뷰 없이 PM이 병합, Draft 없이 바로 생성
 - 필수 검사는 워크플로를 1회 실행한 뒤 job 이름으로 등록
