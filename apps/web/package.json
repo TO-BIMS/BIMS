@@ -16,14 +16,17 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.12",
     "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.6",
     "axios": "^1.22.0",
+    "isomorphic-dompurify": "^4.10.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
