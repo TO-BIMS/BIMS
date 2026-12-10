@@ -10,3 +10,4 @@ const HomePage = () => (
 );
 
 export default HomePage;
+// TEMP: affected-apps 확인용, 바로 되돌림
