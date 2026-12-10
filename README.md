@@ -46,4 +46,3 @@ pnpm dev         # 전체 앱 개발 서버 실행
 | 기능 명세 (구현 기준)   | `docs/specs/`                    |
 | 코드 스타일             | `docs/conventions/code-style.md` |
 | 저장소 초기 세팅 작업서 | `docs/setup/repo-bootstrap.md`   |
-
