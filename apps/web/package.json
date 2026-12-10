@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
+    "@next/third-parties": "^16.5.1",
     "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/ui": "workspace:*",
