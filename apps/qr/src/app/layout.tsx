@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { Gtm } from '@/lib/analytics/gtm';
 import { Providers } from '@/providers/providers';
 
 import './globals.css';
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 
 const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <html lang="ko">
+    <Gtm />
     <body>
       <Providers>{children}</Providers>
     </body>
