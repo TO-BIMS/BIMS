@@ -1,12 +1,14 @@
 # dev 대상 PR: 바뀐 앱만 Vercel Preview 배포 + PR 봇 댓글 하나를 갱신
+# Draft PR에서도 배포한다(리뷰 요청 전에 Preview로 확인). Draft 단계에서 이미 배포되므로 ready_for_review는 넣지 않는다.
 # Secret(VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_<APP>)이 없으면 경고만 남기고 건너뛴다.
 name: Preview
 
 on:
   pull_request:
     branches: [dev]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened]
 
+# 같은 PR에 연달아 push하면 이전 배포를 취소한다(Vercel Hobby 하루 배포 한도 대비)
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
