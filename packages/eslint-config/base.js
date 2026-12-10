@@ -68,6 +68,13 @@ export const base = [
       'no-var': 'error',
       'prefer-const': 'error',
       eqeqeq: ['error', 'always'],
+
+      // 함수는 화살표 함수로 (code-style.md "함수는 화살표 함수로")
+      // function 선언 금지 → const name = () => {}
+      // 예외(제너레이터, 함수 오버로드, this 필요)는 그 줄에 eslint-disable-next-line + 이유 주석
+      'func-style': ['error', 'expression'],
+      // 콜백에 function 표현식 대신 화살표 함수
+      'prefer-arrow-callback': 'error',
       // 로컬은 경고, CI(CI=true)는 오류 (dev-guide 10장 권장 설정)
       'no-console': [process.env.CI ? 'error' : 'warn', { allow: ['warn', 'error'] }],
     },
