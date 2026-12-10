@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v2.7 · 2026-12-09 · 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙</p>
+<p class="meta">v3.0 · 2026-12-10 · 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -178,7 +178,7 @@ pnpm dev         # 전체 앱 개발 서버 실행
 | ② 브랜치 생성 | 최신 dev에서 내 기능 브랜치를 만들어요. | `git switch dev` → `git pull` → `git switch -c somang-feat/login` |
 | ③ 개발·커밋 | 자유롭게 개발해요. 디버깅용 `console.log`도 이 단계에선 괜찮아요. | `git add .` → `git commit -m "..."` |
 | ④ push | Husky가 ESLint·테스트를 자동으로 돌려요. 실패하면 고친 뒤 다시 push해요. | `git push -u origin 브랜치명` |
-| ⑤ Draft PR | 기능이 끝나고 `console.log`를 정리했으면 dev 대상으로 Draft PR을 열어요. | "Create draft pull request" |
+| ⑤ Draft PR | 기능이 끝나고 `console.log`를 정리했으면 dev 대상으로 Draft PR을 열어요. Draft로 열면 Preview도 배포돼요. 리뷰 요청 전에 Preview 주소에서 화면을 직접 확인해요. | "Create draft pull request" |
 | ⑥ CI 확인 | 검사가 모두 초록색인지, Preview 링크에서 화면이 잘 나오는지 확인해요. | PR 하단 Checks, 봇 댓글 |
 | ⑦ 리뷰 요청 | 리뷰어를 지정하고 "Ready for review"를 눌러요. Discord로 알림이 가요. | Reviewers → "Ready for review" |
 | ⑧ 병합 | 승인(Approve)을 받으면 작성자 본인이 Squash merge로 병합해요. | "Squash and merge" |
@@ -322,6 +322,7 @@ GitHub가 자동으로 지켜 주는 규칙이에요. "왜 병합 버튼이 안 
 **How**
 
 1. 초록 버튼 옆 화살표 → "Create draft pull request" (CLI: `gh pr create --draft`)
+   Draft로 열면 Preview도 배포돼요. 리뷰 요청 전에 Preview 주소에서 화면을 직접 확인해요.
 2. 검사 결과와 봇 댓글의 Preview 링크를 확인해요. 실패하면 같은 브랜치에 고친 커밋을 push해요.
 3. 모두 통과하면 Reviewers에서 리뷰어를 지정하고 "Ready for review"를 눌러요.
 
@@ -506,7 +507,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 
 | 환경 | 언제 배포되나 | 용도 | 주소 |
 | --- | --- | --- | --- |
-| Preview | dev로 PR을 열거나 push할 때 (바뀐 앱만) | 리뷰어가 기능을 직접 눌러 보는 임시 사이트. PR이 닫히면 삭제 | PR 봇 댓글 |
+| Preview | dev로 PR을 열거나 push할 때 (Draft 포함, 바뀐 앱만. 같은 PR의 이전 배포는 취소) | 리뷰어가 기능을 직접 눌러 보는 임시 사이트. PR이 닫히면 삭제 | PR 봇 댓글 |
 | Staging | dev에 병합될 때 (web만) | 사용자 홈페이지 최종 확인, E2E 대상 | dev.bims.kr |
 | Production | main에 병합될 때 (하루 1회, 바뀐 앱만) | 실제 서비스(데모) | 앱별 주소 (0장) |
 | Storybook | dev에 병합될 때 | 공통 컴포넌트 카탈로그 | storybook.bims.kr |
@@ -535,7 +536,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 
 **Why** 리뷰어가 코드를 내려받아 실행하지 않아도 링크 하나로 실제 화면을 볼 수 있어요.
 
-**How** PR을 열면 몇 분 뒤 봇이 Preview 링크 댓글을 달고, push할 때마다 같은 댓글이 새 링크로 갱신돼요. 단위 테스트 결과와 Coverage도 봇 댓글로 볼 수 있어요. Preview에서는 web ↔ qr 로그인 공유와 이메일 발송이 동작하지 않아요(12장, 14장).
+**How** PR을 열면(Draft PR 포함) 몇 분 뒤 봇이 Preview 링크 댓글을 달고, push할 때마다 같은 댓글이 새 링크로 갱신돼요. 같은 PR에 연달아 push하면 이전 배포는 취소되고 마지막 커밋만 배포돼요(Vercel 하루 배포 한도 절약). 단위 테스트 결과와 Coverage도 봇 댓글로 볼 수 있어요. Preview에서는 web ↔ qr 로그인 공유와 이메일 발송이 동작하지 않아요(12장, 14장).
 
 </div>
 
@@ -657,9 +658,10 @@ web, admin, qr 공통 구조예요.
 | `src/app/` | 페이지와 라우팅, `error.tsx`, `not-found.tsx` |
 | `src/app/api/` | 이 앱의 백엔드 API (Route Handlers) |
 | `src/api/core/` | axios instance |
+| `src/api/<관심사>/<함수>.ts` | FE 요청 함수. 함수 하나에 파일 하나(예: `src/api/board/get-posts.ts`), axios instance 사용, 관심사 폴더의 `index.ts`로 내보내요. 백엔드 `src/app/api/`와 다른 폴더예요 |
 | `src/components/pages/` | 페이지별 컴포넌트 |
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
-| `src/hooks/` | 커스텀 훅, 도메인별 폴더 (예: `use-users/use-user.ts`) |
+| `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |
 | `src/lib/` | auth, constants, metadata, query-key, schema, storage, email, analytics, utils, query-client.ts |
 | `src/mocks/` | MSW 가짜 API 응답. **web에만** 있어요. admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
 | `src/providers/` | QueryClient, Zustand store Provider 등 |
@@ -667,6 +669,19 @@ web, admin, qr 공통 구조예요.
 | `src/styles/`, `src/types/` | 스타일, 타입 |
 | `src/proxy.ts` | 미들웨어 (Next.js 16부터 이 이름) |
 | `.env.example` | 필요한 환경 변수 이름 목록 (실제 `.env`는 커밋 금지) |
+
+### 폴더 구성과 export
+
+<div class="rules" markdown="1">
+
+**핵심 규칙**
+
+- **폴더는 관심사 묶음**이에요. 게시판 관련이면 `board/` 아래에 두고, 새 파일도 같은 관심사 폴더가 있으면 그 아래에 만들어요. 함수·훅·스키마는 한 파일에 하나씩(예: `src/api/board/get-posts.ts`). 커스텀 훅은 모두 `src/hooks/<관심사>/`에 두고, 게시판 조회·작성·수정·삭제 훅은 `src/hooks/board/` 한 폴더에 모아요.
+- **named export**만 써요. `export default`는 `page.tsx`·`layout.tsx` 같은 Next.js 규약 파일, 설정 파일, Storybook meta처럼 꼭 필요한 곳에서만 써요.
+- 폴더마다 `index.ts`(barrel)로 묶어 내보내고, 다른 폴더에서는 `import { getPosts } from '@/api/board'`처럼 가져와요. 같은 폴더 안에서는 파일을 직접 import해요.
+- 서버 전용 코드(DB, Better Auth 서버)와 `'use client'` 코드는 한 `index.ts`에 섞지 않아요. 섞이면 서버 코드가 브라우저 번들에 들어가요.
+
+</div>
 
 ### 코드 스타일: ESLint
 
@@ -1396,7 +1411,7 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 | --- | --- |
 | `ci.yml` | Lint, Type, Unit, Storybook 빌드 검사 |
 | `e2e.yml` | Playwright E2E (main PR, web Staging 대상) |
-| `preview.yml` | 앱 Preview 배포 + PR 봇 댓글 |
+| `preview.yml` | 앱 Preview 배포 + PR 봇 댓글. Draft PR에서도 배포, 같은 PR의 이전 배포는 취소(`concurrency`) |
 | `preview-cleanup.yml` | PR 종료 시 Preview 삭제 |
 | `deploy-staging.yml` | dev 병합 시 web Staging, Storybook 배포 + 배포 채널 알림 |
 | `deploy-production.yml` | main 병합 시 바뀐 앱 Production 배포 + 배포 채널 알림 |
