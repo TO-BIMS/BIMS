@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.0 · 2026-12-10 · 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.1 · 2026-12-10 · 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -690,6 +690,7 @@ web, admin, qr 공통 구조예요.
 **핵심 규칙**
 
 - 파일명 kebab-case, 문자열 작은따옴표, `===`만, `var` 금지, 재할당 없으면 `const`.
+- **함수는 화살표 함수로** 써요. 컴포넌트·훅·유틸·API 함수 모두 `export const PostList = () => {}`처럼요. `function` 선언은 제너레이터, 오버로드, `this`가 필요할 때만 써요.
 - 매개변수 재할당·프로퍼티 변경 금지 (예외 이름: `acc`, `el`, `form`, `element`).
 - `console.log`는 **내 PC에서는 경고, CI에서는 실패**예요. `console.warn`, `console.error`는 허용.
 

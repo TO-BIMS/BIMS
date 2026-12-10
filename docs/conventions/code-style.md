@@ -12,6 +12,16 @@
 - `console.log`, `console.info` 쓰지 않는다. 로컬은 warn이지만 CI(`CI=true`)는 error로 올린다(권장 설정). `console.warn`, `console.error`는 허용. 유일한 예외: `lib/email` 1차 알림 스텁(`// eslint-disable-next-line no-console`).
 - 주의: 받은 설정은 `**/*.{js,mjs}`만 검사한다. TS 적용(typescript-eslint, Next 플러그인)은 `packages/eslint-config`에서 진행 예정. 규칙을 바꿀 일이 생기면 앱에서 덮어쓰지 말고 사람에게 묻는다.
 
+## 함수는 화살표 함수로 (MUST, 프로젝트 전체)
+
+- 컴포넌트, 커스텀 훅, 유틸 함수, FE 요청 함수, Route Handler, 콜백 모두 **화살표 함수**로 쓴다.
+  - `export const PostList = ({ posts }: PostListProps) => { ... };`
+  - `export const useCreatePost = () => useMutation({ ... });`
+  - `export const GET = async (request: Request) => { ... };`
+- default export가 필요한 파일도 화살표 함수를 쓴 뒤 내보낸다: `const Page = () => { ... }; export default Page;`
+- `function` 선언은 아래 경우에만 쓴다: 제너레이터(`function*`), 함수 오버로드, `this` 바인딩이 필요한 경우.
+- ESLint로 강제한다(`packages/eslint-config/base.js`): `func-style: ['error', 'expression']`, `prefer-arrow-callback: 'error'`. 위 예외에 해당하면 그 줄에 `// eslint-disable-next-line func-style -- 이유`를 단다.
+
 ## 폴더 구성과 export 규칙 (MUST, 프로젝트 전체)
 
 ### 폴더는 관심사 묶음
