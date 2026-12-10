@@ -44,7 +44,7 @@
 | 앱 | 경로 | 인증 | 허용 |
 | --- | --- | --- | --- |
 | web | `POST /api/uploads/application` | **없음** (+ 공개 POST 보호) | pdf, docx, ≤ 10MB |
-| web | `POST /api/uploads/member` | 활성 회원 | 이미지(형식·용량 TBD) — 게시판·프로필 |
+| web | `POST /api/uploads/member` | 활성 회원 | 이미지 jpg·png·webp·gif, 장당 5MB 이하 — 게시판(글당 5장, 10번)·프로필 |
 | admin | `POST /api/uploads/admin` | admin+ | 이미지 — 배너·강사 소개(jpg·png·webp, FHD 이하, 10MB 이하), 뉴스·인터뷰 본문 |
 
 - MUST: 확장자와 MIME을 함께 검사하고, 저장 단계에서 R2 객체의 실제 크기·Content-Type을 다시 확인.
@@ -73,4 +73,4 @@
 
 ## TBD
 
-게시판·CMS 이미지 형식·용량·장수.
+CMS(뉴스·인터뷰 본문) 이미지 형식·용량·장수. 게시판·프로필 이미지는 확정(10번 게시판 규칙).
