@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.4 · 2026-12-10 · dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.5 · 2026-12-10 · Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -157,6 +157,8 @@ pnpm dev         # 전체 앱 개발 서버 실행
 **Why** 팀원 모두와 CI가 완전히 같은 버전으로 설치하게 해 줘요. "내 PC에선 되는데?"가 줄어요.
 
 **How** 패키지를 추가·삭제했다면 `package.json`과 `pnpm-lock.yaml`을 같이 커밋해요. `package-lock.json`이나 `yarn.lock`이 생기면 지워요. lockfile은 손으로 고치지 말고, 충돌이 나면 `pnpm install`을 다시 실행해요.
+
+**공개된 지 하루가 안 된 버전은 설치되지 않아요.** 공급망 공격을 막기 위한 pnpm 설정(`minimumReleaseAge`)이 켜져 있어서, 방금 나온 최신 버전은 설치가 거부돼요. 이럴 땐 바로 아래 버전을 쓰고, 하루 뒤에 올리면 돼요.
 
 </div>
 
@@ -512,7 +514,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | Production | main에 병합될 때 (하루 1회, 바뀐 앱만) | 실제 서비스(데모) | 앱별 주소 (0장) |
 | Storybook | dev에 병합될 때 | 공통 컴포넌트 카탈로그 | storybook.bims.kr |
 
-**"바뀐 앱"의 기준** · 배포 결과가 달라지는 파일이 바뀐 앱만 배포해요(`.github/scripts/affected-apps.sh`). 문서·지침(`docs/`, `*.md`, `.claude/`), CI 설정(`.github/`), 테스트·스토리 파일, ESLint·Vitest·Playwright 설정은 바뀌어도 배포하지 않아요. `packages/`가 바뀌면 그 패키지를 쓰는 앱만, 루트의 `package.json`·`pnpm-lock.yaml`·`turbo.json`이 바뀌면 모든 앱을 배포해요. Storybook은 `apps/storybook/`, `packages/ui/`(스토리 포함), `packages/tailwind-config/`가 바뀔 때 배포해요.
+**"바뀐 앱"의 기준** · 배포 결과가 달라지는 파일이 바뀐 앱만 배포해요(`.github/scripts/affected-apps.sh`). 문서·지침(`docs/`, `*.md`, `.claude/`), CI 설정(`.github/`), 테스트·스토리 파일, ESLint·Vitest·Playwright 설정, `e2e/`, `.vscode/`, `.husky/`, `packages/eslint-config/`, Prettier·git 설정 파일(`.prettierrc`, `.gitignore` 등)은 바뀌어도 배포하지 않아요. `packages/`가 바뀌면 그 패키지를 쓰는 앱만 배포해요(`packages/typescript-config`는 모든 앱이 쓰므로 모든 앱). 루트의 `package.json`·`pnpm-lock.yaml`·`turbo.json`이나 위 목록에 없는 루트 파일이 바뀌면 안전하게 모든 앱을 배포해요. Storybook은 `apps/storybook/`, `packages/ui/`(스토리 포함), `packages/tailwind-config/`가 바뀔 때 배포해요.
 
 ### 앱별 배포
 
@@ -1326,6 +1328,9 @@ Draft 상태인지("Ready for review"), 승인 후 커밋을 추가해서 승인
 **Q. `npm install`을 했더니 에러가 나요.**
 pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 지우세요.
 
+**Q. 새 라이브러리를 설치하는데 버전을 찾을 수 없다고 나와요.**
+공개된 지 하루가 안 된 버전일 수 있어요(`minimumReleaseAge`). 한 단계 아래 버전을 지정해 설치하세요(예: `pnpm add 라이브러리@11.24.0`).
+
 **Q. CI에 `frozen-lockfile` 에러가 나와요.**
 `package.json`만 바뀌고 `pnpm-lock.yaml`이 커밋되지 않았어요. `pnpm install` 후 바뀐 lockfile을 커밋하세요.
 
@@ -1478,6 +1483,9 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - Ready for review 트리거: `ready_for_review` + `opened`(Draft 아닐 때), 리뷰어 미지정 시 PM 멘션
 - GTM 컨테이너 1개 + GA4 속성 1개 (web, qr, about), admin 제외, bims.kr과 서브도메인이 같은 GA4 쿠키(`bims.kr`)를 쓰므로 교차 도메인 설정 불필요
 - Sentry: 무료 Developer 플랜(1명, 월 5,000 에러), 앱별 프로젝트 4개, Production만, 개인정보 미수집(SDK 11의 `dataCollection` 옵션으로 설정. 이전 버전의 `sendDefaultPii: false`와 같은 의도: IP·쿠키·요청 본문 같은 사용자 정보를 보내지 않음), 소스맵은 배포 job에서 업로드
+  - 프로젝트 `bims-web`·`bims-admin`·`bims-qr`·`bims-about`(조직 `to-bims`). 에러·Tracing(Production 0.1)·Logs 사용, Session Replay·Feedback은 쓰지 않음. DSN은 GitHub `production` Environment에만 등록.
+  - 4개 프로젝트 모두 **Prevent Storing of IP Addresses**를 켜서 IP와 IP로 추정한 접속 위치(도시)를 기록하지 않아요.
+  - 소스맵 업로드용 `SENTRY_AUTH_TOKEN`(PM 등록)이 없으면 Production 스택 트레이스가 압축된 코드로 보여요.
 
 ### .gitignore
 
