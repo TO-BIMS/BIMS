@@ -92,6 +92,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 ## 코드 스타일 요약 (자세히: `docs/conventions/code-style.md`)
 
 - 작은따옴표, 세미콜론, 들여쓰기 2칸, 한 줄 100자, trailing comma all, 화살표 함수 인자 괄호.
+- **화살표 함수 지향**: 컴포넌트·훅·유틸·요청 함수·Route Handler 모두 `const name = () => {}`로 쓴다(`export const PostList = () => {}`, `export const GET = async (request: Request) => {}`). `function` 선언은 제너레이터, 함수 오버로드, `this`가 필요한 경우에만.
 - **named export + 폴더별 barrel(`index.ts`)** 이 기본. `export default`는 Next.js 규약 파일(page·layout 등), 설정 파일, Storybook meta처럼 default가 필요한 곳에서만. 같은 폴더 안에서는 barrel을 거치지 않고 파일을 직접 import. `src/app/`에는 barrel 없음, 서버 전용 코드와 `'use client'` 코드는 한 barrel에 섞지 않음(자세히: code-style.md "export 규칙").
 - import 순서: Node 내장 → 외부 패키지(`@repo/*` 포함) → `@/`(앱 src) → 상대 경로. 그룹 사이 빈 줄.
 - 매개변수·매개변수 프로퍼티 재할당 금지(예외 이름 `acc`, `el`, `form`, `element`), `===`만, `const` 우선.

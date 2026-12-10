@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.0 · 2026-12-10 · 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.5 · 2026-12-10 · Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -158,6 +158,8 @@ pnpm dev         # 전체 앱 개발 서버 실행
 
 **How** 패키지를 추가·삭제했다면 `package.json`과 `pnpm-lock.yaml`을 같이 커밋해요. `package-lock.json`이나 `yarn.lock`이 생기면 지워요. lockfile은 손으로 고치지 말고, 충돌이 나면 `pnpm install`을 다시 실행해요.
 
+**공개된 지 하루가 안 된 버전은 설치되지 않아요.** 공급망 공격을 막기 위한 pnpm 설정(`minimumReleaseAge`)이 켜져 있어서, 방금 나온 최신 버전은 설치가 거부돼요. 이럴 땐 바로 아래 버전을 쓰고, 하루 뒤에 올리면 돼요.
+
 </div>
 
 <div class="callout tip" markdown="1">
@@ -181,7 +183,7 @@ pnpm dev         # 전체 앱 개발 서버 실행
 | ⑤ Draft PR | 기능이 끝나고 `console.log`를 정리했으면 dev 대상으로 Draft PR을 열어요. Draft로 열면 Preview도 배포돼요. 리뷰 요청 전에 Preview 주소에서 화면을 직접 확인해요. | "Create draft pull request" |
 | ⑥ CI 확인 | 검사가 모두 초록색인지, Preview 링크에서 화면이 잘 나오는지 확인해요. | PR 하단 Checks, 봇 댓글 |
 | ⑦ 리뷰 요청 | 리뷰어를 지정하고 "Ready for review"를 눌러요. Discord로 알림이 가요. | Reviewers → "Ready for review" |
-| ⑧ 병합 | 승인(Approve)을 받으면 작성자 본인이 Squash merge로 병합해요. | "Squash and merge" |
+| ⑧ 병합 | 승인(Approve)을 받으면 작성자 본인이 Merge commit으로 병합해요. | "Create a merge commit" |
 
 <div class="callout warn" markdown="1">
 
@@ -239,7 +241,7 @@ pnpm dev         # 전체 앱 개발 서버 실행
 
 - 브랜치는 항상 **dev에서** 만들고, 이름은 `<작업자>-<작업종류>/<무엇을>`이에요.
 - main, dev에는 직접 push할 수 없어요. **PR로만** 합쳐요.
-- dev ← Feature는 **작성자가 Squash merge**, main ← dev는 **PM이 Merge commit**.
+- dev ← Feature는 **작성자가 Merge commit**, main ← dev도 **PM이 Merge commit**.
 
 </div>
 
@@ -277,13 +279,13 @@ somang-fix/header     # 헤더 버그 수정
 
 <div class="wwh" markdown="1">
 
-<p class="wwh-title">Squash merge (dev ← Feature)</p>
+<p class="wwh-title">Merge commit (dev ← Feature)</p>
 
-**What** 내 브랜치의 커밋 여러 개를 1개로 합쳐 dev에 넣어요.
+**What** 내 브랜치의 커밋을 그대로 dev에 합치고, "병합했다"는 커밋을 1개 남겨요.
 
-**Why** `wip`, 오타 수정 같은 작은 커밋이 dev 기록을 어지럽히지 않아요. dev는 "기능 1개 = 커밋 1개"로 깔끔해지고, Feature 브랜치에서는 커밋을 부담 없이 자주 해도 돼요.
+**Why** 내 커밋이 dev에 그대로 들어가서, 병합한 뒤에도 같은 브랜치에서 `git pull origin dev`로 최신 dev를 받아 바로 이어서 작업할 수 있어요. Squash merge는 내 커밋이 dev에 "다른 커밋"으로 들어가서, 같은 브랜치를 계속 쓰면 기록이 갈라지고 pull할 때마다 불필요한 병합 커밋이나 충돌이 생겨요. 그래서 쓰지 않아요.
 
-**How** PR 병합 버튼 옆 화살표에서 "Squash and merge"를 선택해요. main ← dev는 PM이 Merge commit으로 병합해요(기록을 그대로 유지해야 다음 병합 때 충돌이 생기지 않아요).
+**How** PR 병합 버튼에서 "Create a merge commit"을 눌러요(dev에서 허용된 유일한 방식). main ← dev도 PM이 Merge commit으로 병합해요. 내 커밋이 dev 기록에 그대로 남으니 커밋 메시지는 무엇을 했는지 알아보기 쉽게 써요.
 
 </div>
 
@@ -297,7 +299,7 @@ GitHub가 자동으로 지켜 주는 규칙이에요. "왜 병합 버튼이 안 
 | 필수 검사 통과 | CI 검사가 모두 성공해야 병합돼요 (6장). |
 | 승인 후 새 커밋 → 승인 취소 | 승인 뒤 코드를 바꾸면 다시 승인받아야 해요. 리뷰어가 보지 않은 코드가 들어가는 걸 막아요. |
 | 최신 dev 기준으로 맞추기 | 내 브랜치가 뒤처져 있으면 "Update branch"를 눌러 맞춰요. |
-| 병합 후 브랜치 자동 삭제 | 다음 작업은 새 브랜치로 시작해요. |
+| 병합 후 브랜치 자동 삭제 | GitHub의 원격 브랜치만 지워져요. 같은 브랜치에서 이어서 작업하면 다음 push 때 다시 만들어져요. |
 
 ## 4. Pull Request와 리뷰
 
@@ -512,6 +514,8 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | Production | main에 병합될 때 (하루 1회, 바뀐 앱만) | 실제 서비스(데모) | 앱별 주소 (0장) |
 | Storybook | dev에 병합될 때 | 공통 컴포넌트 카탈로그 | storybook.bims.kr |
 
+**"바뀐 앱"의 기준** · 배포 결과가 달라지는 파일이 바뀐 앱만 배포해요(`.github/scripts/affected-apps.sh`). 문서·지침(`docs/`, `*.md`, `.claude/`), CI 설정(`.github/`), 테스트·스토리 파일, ESLint·Vitest·Playwright 설정, `e2e/`, `.vscode/`, `.husky/`, `packages/eslint-config/`, Prettier·git 설정 파일(`.prettierrc`, `.gitignore` 등)은 바뀌어도 배포하지 않아요. `packages/`가 바뀌면 그 패키지를 쓰는 앱만 배포해요(`packages/typescript-config`는 모든 앱이 쓰므로 모든 앱). 루트의 `package.json`·`pnpm-lock.yaml`·`turbo.json`이나 위 목록에 없는 루트 파일이 바뀌면 안전하게 모든 앱을 배포해요. Storybook은 `apps/storybook/`, `packages/ui/`(스토리 포함), `packages/tailwind-config/`가 바뀔 때 배포해요.
+
 ### 앱별 배포
 
 | 앱 | PR (dev ← Feature) | dev 병합 시 | main 병합 시 |
@@ -690,6 +694,7 @@ web, admin, qr 공통 구조예요.
 **핵심 규칙**
 
 - 파일명 kebab-case, 문자열 작은따옴표, `===`만, `var` 금지, 재할당 없으면 `const`.
+- **함수는 화살표 함수로** 써요. 컴포넌트·훅·유틸·API 함수 모두 `export const PostList = () => {}`처럼요. `function` 선언은 제너레이터, 오버로드, `this`가 필요할 때만 써요.
 - 매개변수 재할당·프로퍼티 변경 금지 (예외 이름: `acc`, `el`, `form`, `element`).
 - `console.log`는 **내 PC에서는 경고, CI에서는 실패**예요. `console.warn`, `console.error`는 허용.
 
@@ -1261,7 +1266,7 @@ packages/tailwind-config/
 **핵심 규칙**
 
 - 분석 이벤트와 에러 로그에 **이메일·이름·전화번호를 절대 넣지 않아요.**
-- GA4와 Sentry는 **Production에서만** 동작하고, admin은 측정하지 않아요.
+- GA4와 Sentry는 **Production에서만** 동작해요. **GA4는 admin을 측정하지 않고**(운영진 접속은 방문 분석 대상이 아님), **Sentry는 admin을 포함한 4개 앱 모두** 에러를 수집해요.
 - 새 개인정보를 수집하면 **처리방침도 함께** 고치고 PR에 적어요.
 
 </div>
@@ -1322,6 +1327,9 @@ Draft 상태인지("Ready for review"), 승인 후 커밋을 추가해서 승인
 
 **Q. `npm install`을 했더니 에러가 나요.**
 pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 지우세요.
+
+**Q. 새 라이브러리를 설치하는데 버전을 찾을 수 없다고 나와요.**
+공개된 지 하루가 안 된 버전일 수 있어요(`minimumReleaseAge`). 한 단계 아래 버전을 지정해 설치하세요(예: `pnpm add 라이브러리@11.24.0`).
 
 **Q. CI에 `frozen-lockfile` 에러가 나와요.**
 `package.json`만 바뀌고 `pnpm-lock.yaml`이 커밋되지 않았어요. `pnpm install` 후 바뀐 lockfile을 커밋하세요.
@@ -1391,7 +1399,7 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 ### 저장소
 
 - 기본 브랜치: `dev` (`Closes #번호` 자동 종료가 dev 병합 시 동작하도록)
-- main ← dev는 Merge commit, dev ← Feature는 Squash merge
+- main ← dev, dev ← Feature 모두 Merge commit (dev ruleset 허용 병합 방식 `merge`만)
 - Bypass는 PM만 허용 (리뷰뿐 아니라 필수 검사도 건너뛰므로 main 병합 전 CI 통과를 직접 확인)
 - main PR은 팀원 리뷰 없이 PM이 병합, Draft 없이 바로 생성
 - 필수 검사는 워크플로를 1회 실행한 뒤 job 이름으로 등록
@@ -1474,7 +1482,10 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - GitHub ID ↔ Discord ID 매핑: `.github/discord-users.json`
 - Ready for review 트리거: `ready_for_review` + `opened`(Draft 아닐 때), 리뷰어 미지정 시 PM 멘션
 - GTM 컨테이너 1개 + GA4 속성 1개 (web, qr, about), admin 제외, bims.kr과 서브도메인이 같은 GA4 쿠키(`bims.kr`)를 쓰므로 교차 도메인 설정 불필요
-- Sentry: 무료 Developer 플랜(1명, 월 5,000 에러), 앱별 프로젝트 4개, Production만, `sendDefaultPii: false`, 소스맵은 배포 job에서 업로드
+- Sentry: 무료 Developer 플랜(1명, 월 5,000 에러), 앱별 프로젝트 4개, Production만, 개인정보 미수집(SDK 11의 `dataCollection` 옵션으로 설정. 이전 버전의 `sendDefaultPii: false`와 같은 의도: IP·쿠키·요청 본문 같은 사용자 정보를 보내지 않음), 소스맵은 배포 job에서 업로드
+  - 프로젝트 `bims-web`·`bims-admin`·`bims-qr`·`bims-about`(조직 `to-bims`). 에러·Tracing(Production 0.1)·Logs 사용, Session Replay·Feedback은 쓰지 않음. DSN은 GitHub `production` Environment에만 등록.
+  - 4개 프로젝트 모두 **Prevent Storing of IP Addresses**를 켜서 IP와 IP로 추정한 접속 위치(도시)를 기록하지 않아요.
+  - 소스맵 업로드용 `SENTRY_AUTH_TOKEN`(PM 등록)이 없으면 Production 스택 트레이스가 압축된 코드로 보여요.
 
 ### .gitignore
 

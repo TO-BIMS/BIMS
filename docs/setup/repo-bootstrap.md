@@ -118,7 +118,7 @@ Next.js 앱 4개 공통:
 | 설정 | 값 |
 | --- | --- |
 | 병합 방식 | Squash, Merge commit 허용 / Rebase 끔. 병합 후 브랜치 자동 삭제. "Update branch" 버튼 표시 |
-| `dev` 규칙 | PR 필수, 승인 1명, 새 커밋 시 승인 취소, 필수 검사(`lint`, `typecheck`, `test`, `storybook`) 통과, 최신 상태 요구, 강제 push·삭제 금지, 병합 방식 Squash만 |
+| `dev` 규칙 | PR 필수, 승인 1명, 새 커밋 시 승인 취소, 필수 검사(`lint`, `typecheck`, `test`, `storybook`) 통과, 최신 상태 요구, 강제 push·삭제 금지, 병합 방식 Merge commit만 |
 | `main` 규칙 | PR 필수(승인 0, PM이 병합), 필수 검사 + `e2e`, 강제 push·삭제 금지, 병합 방식 Merge commit만 |
 | Bypass | PM 계정만 |
 | 라벨 | `feat`, `fix`, `bug`, `docs`, `chore`, `design` |
