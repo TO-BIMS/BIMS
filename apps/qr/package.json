@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@next/third-parties": "^16.5.1",
     "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/ui": "workspace:*",
