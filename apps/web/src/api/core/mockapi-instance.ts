@@ -3,8 +3,10 @@ import axios, { type AxiosError } from 'axios';
 import { ApiError } from './axios-instance';
 
 const toApiError = (status: number) => {
-  if (status === 0) return new ApiError(0, { code: 'NETWORK_ERROR', message: '네트워크 연결을 확인해 주세요.' });
-  if (status === 404) return new ApiError(404, { code: 'NOT_FOUND', message: '대상을 찾을 수 없습니다.' });
+  if (status === 0)
+    return new ApiError(0, { code: 'NETWORK_ERROR', message: '네트워크 연결을 확인해 주세요.' });
+  if (status === 404)
+    return new ApiError(404, { code: 'NOT_FOUND', message: '대상을 찾을 수 없습니다.' });
   if (status === 413) {
     return new ApiError(413, {
       code: 'PAYLOAD_TOO_LARGE',

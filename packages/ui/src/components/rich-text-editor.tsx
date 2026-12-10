@@ -413,10 +413,7 @@ const ColorPaletteButton = ({
             )}
             {resetLabel}
           </button>
-          <div
-            className="grid gap-4"
-            style={{ gridTemplateColumns: `repeat(${columns}, 22px)` }}
-          >
+          <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${columns}, 22px)` }}>
             {palette.map((option) => (
               <button
                 key={option.value}
@@ -510,7 +507,14 @@ const OrderedListIcon = () => (
 const AlignIcon = ({ alignment }: { alignment: RichTextAlignment }) => (
   <svg aria-hidden viewBox="0 0 20 20" className="size-16" stroke="currentColor" strokeWidth={1.8}>
     {ALIGNMENT_LINES[alignment].map(([x1, x2], index) => (
-      <line key={index} x1={x1} x2={x2} y1={4 + index * 4} y2={4 + index * 4} strokeLinecap="round" />
+      <line
+        key={index}
+        x1={x1}
+        x2={x2}
+        y1={4 + index * 4}
+        y2={4 + index * 4}
+        strokeLinecap="round"
+      />
     ))}
   </svg>
 );

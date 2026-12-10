@@ -15,7 +15,9 @@ describe('filterPostStyle', () => {
     expect(filterPostStyle('color: rgb(220, 38, 38)')).toBe('color: #dc2626');
     expect(filterPostStyle('font-family: "monospace"')).toBe('font-family: monospace');
     expect(
-      filterPostStyle('font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 72px'),
+      filterPostStyle(
+        'font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 72px',
+      ),
     ).toBe("font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 72px");
     expect(filterPostStyle('color: rgb(29, 78, 216)')).toBe('color: #1d4ed8');
   });

@@ -13,7 +13,10 @@ type ErrorStateProps = {
   onRetry?: () => void;
 };
 
-export const ErrorState = ({ message = '데이터를 불러오지 못했습니다.', onRetry }: ErrorStateProps) => (
+export const ErrorState = ({
+  message = '데이터를 불러오지 못했습니다.',
+  onRetry,
+}: ErrorStateProps) => (
   <div
     role="alert"
     className="flex flex-col items-center gap-12 py-40 text-14 leading-[20px] text-neutral-600"

@@ -6,9 +6,15 @@ const img = '<img src="data:image/jpeg;base64,AAAA" alt="">';
 
 describe('postFormSchema (docs/specs/10 게시판 규칙)', () => {
   it('제목은 앞뒤 공백을 빼고 1~100자', () => {
-    expect(postFormSchema.safeParse({ title: '   ', contentHtml: '<p>본문</p>' }).success).toBe(false);
-    expect(postFormSchema.safeParse({ title: 'a'.repeat(100), contentHtml: '<p>본문</p>' }).success).toBe(true);
-    expect(postFormSchema.safeParse({ title: 'a'.repeat(101), contentHtml: '<p>본문</p>' }).success).toBe(false);
+    expect(postFormSchema.safeParse({ title: '   ', contentHtml: '<p>본문</p>' }).success).toBe(
+      false,
+    );
+    expect(
+      postFormSchema.safeParse({ title: 'a'.repeat(100), contentHtml: '<p>본문</p>' }).success,
+    ).toBe(true);
+    expect(
+      postFormSchema.safeParse({ title: 'a'.repeat(101), contentHtml: '<p>본문</p>' }).success,
+    ).toBe(false);
   });
 
   it('본문은 HTML 태그를 뺀 글자 수로 1~10,000자', () => {

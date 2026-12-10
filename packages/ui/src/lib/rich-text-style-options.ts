@@ -22,8 +22,8 @@ export const RICH_TEXT_FONT_FAMILIES: RichTextStyleOption[] = [
   { label: '나눔명조', value: "'Nanum Myeongjo', 'NanumMyeongjo', serif" },
   { label: '굴림', value: "Gulim, 'Apple SD Gothic Neo', sans-serif" },
   { label: '돋움', value: "Dotum, 'Apple SD Gothic Neo', sans-serif" },
-  { label: '바탕', value: "Batang, AppleMyungjo, serif" },
-  { label: '궁서', value: "Gungsuh, AppleMyungjo, serif" },
+  { label: '바탕', value: 'Batang, AppleMyungjo, serif' },
+  { label: '궁서', value: 'Gungsuh, AppleMyungjo, serif' },
   { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
   { label: 'Helvetica', value: 'Helvetica, Arial, sans-serif' },
   { label: 'Verdana', value: 'Verdana, Geneva, sans-serif' },
@@ -147,7 +147,10 @@ const hexToRgb = (hex: string) => {
  * 'rgb(220, 38, 38)'로, 글꼴을 따옴표 붙은 값으로 바꾸므로 둘 다 같은 값으로 본다.
  */
 export const normalizeStyleValue = (value: string) => {
-  const compact = value.trim().toLowerCase().replace(/['"\s]/g, '');
+  const compact = value
+    .trim()
+    .toLowerCase()
+    .replace(/['"\s]/g, '');
   return /^#[\da-f]{6}$/.test(compact) ? hexToRgb(compact) : compact;
 };
 
@@ -155,6 +158,8 @@ export const normalizeStyleValue = (value: string) => {
 export const findStyleOptionValue = (options: RichTextStyleOption[], current?: string | null) => {
   if (!current) return '';
   const target = normalizeStyleValue(current);
-  return options.find((option) => option.value && normalizeStyleValue(option.value) === target)
-    ?.value ?? '';
+  return (
+    options.find((option) => option.value && normalizeStyleValue(option.value) === target)?.value ??
+    ''
+  );
 };

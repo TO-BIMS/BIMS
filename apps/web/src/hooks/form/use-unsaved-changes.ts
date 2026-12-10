@@ -50,8 +50,5 @@ export const useUnsavedChanges = (isDirty: boolean) => {
     };
   }, [isDirty]);
 
-  return useCallback(
-    () => !isDirty || window.confirm(UNSAVED_CHANGES_MESSAGE),
-    [isDirty],
-  );
+  return useCallback(() => !isDirty || window.confirm(UNSAVED_CHANGES_MESSAGE), [isDirty]);
 };
