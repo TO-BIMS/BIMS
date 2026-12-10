@@ -1,4 +1,3 @@
-// 임시: Draft PR Preview 배포 확인용. 바로 되돌림
 import { Button } from '@repo/ui';
 
 const HomePage = () => (
