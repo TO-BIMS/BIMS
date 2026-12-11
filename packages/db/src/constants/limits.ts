@@ -20,5 +20,5 @@ export const EMAIL_DAILY_LIMIT = 80;
 export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 20;
 export const INQUIRY_CONTENT_MAX_LENGTH = 1000;
-// SPEC: 09 배너 대체 텍스트 1~100자. 00번 상수 목록에는 없지만 모델과 폼이 같은 값을 쓰도록 상수로 둔다.
+/** 배너 대체 텍스트 최대 길이 (09번, 1~100자) */
 export const BANNER_ALT_MAX_LENGTH = 100;

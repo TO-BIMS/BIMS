@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 // 실패 응답 `{ error: { code, message, fields? } }` (00번 "API 응답 형식").
-// SPEC: 00 표의 "429 RATE_LIMITED (retryAfterSec 포함 가능)"을 error 안의 선택 필드로 정했다.
 export const errorResponseSchema = z.object({
   error: z.object({
     /** 영문 대문자 스네이크 (예: VALIDATION_ERROR) */
