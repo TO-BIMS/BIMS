@@ -17,8 +17,3 @@ export const BOARD_IMAGE_SIZE_MESSAGE = `${MEMBER_IMAGE_MAX_MB}MB 이하 이미�
 export const BOARD_IMAGE_TYPE_MESSAGE = 'jpg, png, webp, gif 이미지만 올릴 수 있습니다';
 export const BOARD_IMAGE_EXTERNAL_MESSAGE =
   '다른 사이트의 이미지는 붙여넣을 수 없습니다. 이미지 버튼으로 올려 주세요';
-
-// SPEC: 10 MockAPI 단계 전용. R2 업로드(12번)가 없어 이미지를 압축 data URL로 본문에 넣는다.
-// MockAPI는 요청 본문이 약 90KB를 넘으면 413을 주므로 5장이 들어가도록 장당 글자 수를 제한한다.
-// R2로 바꾸면 이 값과 compressImage는 지운다.
-export const MOCK_IMAGE_MAX_CHARS = 14_000;

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { notFound, useRouter } from 'next/navigation';
 
 import { isNotFoundError } from '@/api/core';
 import { useCurrentUser } from '@/hooks/auth';
@@ -26,17 +26,8 @@ export const PostDetail = ({ postId }: { postId: string }) => {
 
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
-    // 서버에서 404를 처리하지만, 보는 도중 숨김·삭제된 경우를 대비한다
-    if (isNotFoundError(error)) {
-      return (
-        <div className="py-40 text-center text-neutral-600">
-          <p>존재하지 않거나 삭제된 게시글입니다.</p>
-          <Link href="/board" className="mt-12 inline-block underline">
-            목록으로
-          </Link>
-        </div>
-      );
-    }
+    // 없거나 숨김·삭제된 글: app/board/[id]/not-found.tsx를 보여 준다
+    if (isNotFoundError(error)) notFound();
     return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
   }
 

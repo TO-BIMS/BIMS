@@ -9,6 +9,6 @@ export const useInvalidateCommentChange = (postId: string) => {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: commentKeys.list(postId) }),
       queryClient.invalidateQueries({ queryKey: postKeys.detail(postId) }),
-      queryClient.invalidateQueries({ queryKey: postKeys.list() }),
+      queryClient.invalidateQueries({ queryKey: postKeys.lists() }),
     ]);
 };

@@ -1,10 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
 
+import { getPosts } from '@/api/board';
 import { postKeys } from '@/lib/query/query-key';
-import { getMockPosts } from '@/mocks/board';
 
-export const postListQueryOptions = () =>
+export const postListQueryOptions = (page: number) =>
   queryOptions({
-    queryKey: postKeys.list(),
-    queryFn: getMockPosts,
+    queryKey: postKeys.list(page),
+    queryFn: () => getPosts(page),
   });

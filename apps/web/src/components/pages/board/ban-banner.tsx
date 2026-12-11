@@ -10,7 +10,7 @@ export const BanBanner = () => {
   if (!user || !isBanned) return null;
 
   // 만료일이 있으면 "YYYY.MM.DD까지"(KST), 없으면 "해제 시까지" (docs/specs/10 "밴")
-  const period = user.banExpiresAt ? `${formatDate(user.banExpiresAt)}까지` : '해제 시까지';
+  const period = user.ban?.expiresAt ? `${formatDate(user.ban.expiresAt)}까지` : '해제 시까지';
   const periodMessage = `${period} 이용이 제한됩니다.`;
 
   return (

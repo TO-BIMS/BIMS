@@ -1,9 +1,16 @@
-const BOARD_IMAGE_SRC = /^data:image\/(png|jpeg|webp|gif);base64,[\d+/=a-z]+$/i;
+// 공개 버킷 키 모양: temp/(업로드 직후)·board/(저장된 글)·seed/(시드) + 이름 + 허용 확장자 (12번 "경로")
+const BOARD_IMAGE_KEY = /^(temp|board|seed)\/[\w-]+\.(jpe?g|png|webp|gif)$/i;
 
 /**
  * 게시글 본문에 둘 수 있는 이미지 주소인지 본다. 에디터 붙여넣기 검사와 sanitize가 같이 쓴다.
- * SPEC: 12 원래는 R2 정식 키(board/<uuid>.webp)만 허용한다. MockAPI 단계에는 R2가 없어
- * 이미지 버튼으로 올려 압축한 data URL만 허용하고, 다른 사이트 주소는 모두 막는다.
- * R2로 바꾸면 이 규칙을 R2 공개 주소 검사로 바꾼다.
+ * 우리 R2 공개 주소(NEXT_PUBLIC_R2_PUBLIC_URL)의 게시판 이미지만 허용하고, 다른 사이트 주소는 막는다.
  */
-export const isBoardImageSrc = (src: string) => BOARD_IMAGE_SRC.test(src.trim());
+export const isBoardImageSrc = (
+  src: string,
+  publicBaseUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
+) => {
+  if (!publicBaseUrl) return false;
+  const prefix = `${publicBaseUrl}/`;
+  const trimmed = src.trim();
+  return trimmed.startsWith(prefix) && BOARD_IMAGE_KEY.test(trimmed.slice(prefix.length));
+};
