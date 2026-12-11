@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { diffIsoDates } from '@/lib/utils/date';
 
-import { reportFormatSchema } from './report-format-schema';
+import { reportExportFormatSchema } from './report-export-format-schema';
 import { reportTypeSchema } from './report-type-schema';
 
 /**
@@ -17,7 +17,7 @@ export const reportRequestSchema = z
     from: isoDateSchema,
     /** from 이상, 최대 366일 */
     to: isoDateSchema,
-    format: reportFormatSchema,
+    format: reportExportFormatSchema,
     /** 특이사항, trim 0~1000자 */
     note: z.string().trim().max(1000).optional(),
     /** ROSTER만, 기본 true */

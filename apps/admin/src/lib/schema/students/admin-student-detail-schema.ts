@@ -30,7 +30,7 @@ export const adminStudentDetailSchema = adminStudentListItemSchema.extend({
   /** 최신순 */
   statusHistory: z.array(
     z.object({
-      from: z.enum(STUDENT_STATUSES).nullable(),
+      from: z.enum(STUDENT_STATUSES),
       to: z.enum(STUDENT_STATUSES),
       by: adminRefSchema,
       at: isoDateTimeSchema,
