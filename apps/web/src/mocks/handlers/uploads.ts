@@ -37,7 +37,10 @@ export const uploadHandlers = [
 
     const { purpose, fileName, mime, size } = body.data;
     if (purpose !== 'BOARD' && purpose !== 'PROFILE') {
-      return errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.');
+      // 12번: 엔드포인트와 맞지 않는 purpose
+      return errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.', {
+        purpose: '이 화면에서 올릴 수 없는 파일 종류입니다.',
+      });
     }
     const extension = fileName.split('.').pop()?.toLowerCase() ?? '';
     if (!BOARD_IMAGE_TYPES.includes(mime) || !ALLOWED_EXTENSIONS.includes(extension)) {
