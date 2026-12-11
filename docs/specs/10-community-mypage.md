@@ -184,6 +184,7 @@ type WithdrawRequest = { password: string }  // 1자 이상(형식 검사 없음
 | 탈퇴 비밀번호 틀림 | 400 `INVALID_PASSWORD` | "비밀번호가 올바르지 않습니다." |
 | 데모 계정 탈퇴 | 403 `DEMO_ACCOUNT_LOCKED` | 02번 문구 |
 | 길이·이미지 수 초과 | 400 `VALIDATION_ERROR` | 필드별 메시지(`fields.title` 등), 이미지 문구는 위 "게시판 규칙" |
+| 저장 단계에서 이미지 키가 없거나 만료됨(12번) | 400 `INVALID_UPLOAD` | "파일 업로드가 만료되었습니다. 다시 올려 주세요." |
 
 ### 요청·응답 (admin)
 

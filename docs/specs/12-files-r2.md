@@ -13,7 +13,7 @@
 | 공개 주소 | 커스텀 도메인: prod `https://cdn.bims.kr`, dev `https://cdn-dev.bims.kr` | 없음 (GET presigned URL로만 접근) |
 | 경로 | `board/`, `profile/`, `cms/`, `seed/`, `temp/` | `applications/`, `temp/` |
 
-- 환경 변수: `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`(공개 버킷 주소, 끝에 `/` 없음). 버킷 이름·주소를 코드에 하드코딩하지 않는다.
+- 환경 변수: `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`(공개 버킷 주소, 끝에 `/` 없음), `NEXT_PUBLIC_R2_PUBLIC_URL`(web 브라우저용, 값은 `R2_PUBLIC_URL`과 같음. 본문 이미지 주소 검사·미리보기에 쓴다. 배포 워크플로가 GitHub Environment의 `vars.R2_PUBLIC_URL`을 이 이름으로 넣는다). 버킷 이름·주소를 코드에 하드코딩하지 않는다.
 - MUST: DB에는 전체 URL이 아니라 **정식 경로 키**(예: `board/<uuid>.webp`)만 저장한다. 공개 이미지 URL은 표시할 때 `R2_PUBLIC_URL + '/' + key`로 만든다(도메인이 바뀌어도 DB 수정 불필요).
 - MUST: 포트폴리오는 업로드 단계부터 비공개 버킷에만 둔다(비공개 버킷 `temp/` → `applications/`). 공개 버킷에 `applications/` 객체를 두지 않는다.
 - 버킷 공통 설정: `temp/` 1일 수명 주기 규칙, CORS(dev: localhost·`dev.bims.kr`·팀 Preview 주소 / prod: `bims.kr`·`admin.bims.kr`, `GET`·`PUT`·`HEAD`).
@@ -78,7 +78,7 @@ type UploadPurpose =
   | 'PORTFOLIO'                              // /api/uploads/application
   | 'BOARD' | 'PROFILE'                      // /api/uploads/member
   | 'BANNER' | 'INSTRUCTOR' | 'CMS_BODY' | 'CMS_THUMBNAIL'  // /api/uploads/admin
-// 엔드포인트와 맞지 않는 purpose는 400
+// 엔드포인트와 맞지 않는 purpose는 400 VALIDATION_ERROR, fields.purpose = "이 화면에서 올릴 수 없는 파일 종류입니다."
 
 type UploadResponse = {
   uploadUrl: string         // PUT presigned URL, 5분 만료. 요청 헤더 Content-Type = mime

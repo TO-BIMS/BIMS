@@ -128,6 +128,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - FE 요청 함수: `apps/<앱>/src/api/<관심사>/<함수>.ts`(예: `apps/web/src/api/board/get-posts.ts`), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
 - MUST: **`src/api/`에는 실제 BE API(우리 앱의 Route Handler `/api/...`)와 통신하는 비동기 함수만 둔다.** 한 파일 = 요청을 보내고 `Promise`를 돌려주는 함수 하나. 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
+  - 예외: presigned URL로 R2에 직접 올리는 함수(`src/api/uploads/upload-to-presigned-url.ts`). 우리 BE가 발급한 URL로만 보내는 업로드 흐름의 일부라 `src/api/uploads/`에 둔다. 그 밖의 외부 주소로 요청하는 함수는 두지 않는다.
   - BE가 아직 없어도 FE 요청 함수는 **처음부터 실제 엔드포인트(명세 API 표의 경로)로** `src/api/<관심사>/`에 쓴다. 개발 중 응답은 MSW 핸들러가 가로채 돌려준다. 목업용 fetch 함수나 목업 전용 요청 함수를 따로 만들지 않는다. BE Route Handler가 생기면 MSW만 끄면 되고 FE 코드는 바꾸지 않는다.
   - TanStack Query 코드(`queryOptions`, `mutationOptions`, 쿼리 키)도 `src/api/`에 두지 않는다(아래 "TanStack Query 코드 위치").
   - 두지 않는 것: 날짜·문자열 변환, 정렬·비교, HTML 처리, 응답 가공(mapper), 계산 함수, 목업 전용 타입·변환. 이런 순수 함수는 아래 "유틸 함수 위치"를 따른다.
@@ -149,10 +150,12 @@ src/mocks/
   handlers.ts                  // 관심사별 핸들러를 모아 내보냄
   handlers/<관심사>.ts         // 예: board.ts → boardHandlers (http.get('/api/board/posts', ...))
   data/<관심사>/<이름>.ts      // 예: data/board/posts.ts → 메모리 가짜 데이터
+  utils/<이름>.ts              // 핸들러 공통 헬퍼: 에러 응답, 로그인·밴 검사, Zod 실패 → fields, 가짜 id 등
 ```
 
 - 핸들러는 **명세 API 표의 경로·메서드 그대로** 가로챈다. 요청은 같은 요청 스키마로 검사하고, 응답은 같은 응답 스키마 모양(`{ data }`, `{ data, page }`, `{ error }`)과 명세의 에러 코드·문구로 돌려준다(00번 "API 스키마").
-- 가짜 데이터는 스키마 타입(`z.infer`)으로 작성한다. 목업 전용 원본 타입을 만들지 않는다.
+- 가짜 데이터는 스키마 타입(`z.infer`)으로 작성한다. 목업 전용 원본 타입을 새로 설계하지 않는다. 다만 저장 모양은 응답 스키마 타입에서 **응답할 때 계산하는 필드를 빼고(`Omit`) 서버 내부 필드를 더한(`&`) 타입**으로 만들 수 있다(예: `PostDetail`에서 `author`·`isMine`·`commentCount`를 빼고 `authorId`·`hidden`·`deleted`를 더함). 01번 데이터 모델에 있는 필드만 더한다.
+- MSW는 브라우저 요청만 가로챈다. MSW로 개발하는 동안 데이터 조회는 클라이언트(TanStack Query)에서 하고, 서버 컴포넌트에서 API를 미리 부르지(prefetch) 않는다. 실서버가 생기면 서버 컴포넌트에서 DB를 직접 읽는 방식으로 다시 붙일 수 있다.
 - 생성·수정·삭제는 메모리 데이터에 반영해 화면 흐름을 확인할 수 있게 한다(새로고침하면 처음 상태로 돌아가도 된다).
 - 로그인 상태·밴 같은 화면 분기는 `GET /api/me` 핸들러가 돌려주는 값으로 바꿔 본다(가짜 현재 사용자도 `data/me/`에 `Me` 타입으로 둔다).
 
