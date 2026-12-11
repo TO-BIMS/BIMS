@@ -46,14 +46,14 @@ render(ReportData, format) → Buffer                                 // PDF | X
 
 ```ts
 type ReportType = 'MONTHLY_ATTENDANCE' | 'ATTENDANCE_RATE' | 'DROPOUTS' | 'ROSTER'
-type ReportFormat = 'PDF' | 'XLSX'   // 1차. DOCX는 enum에만 있고 받지 않는다
+type ReportExportFormat = 'PDF' | 'XLSX'   // 1차 API가 받는 형식. DB enum REPORT_FORMATS(DOCX 포함)의 타입과 이름이 겹치지 않게 따로 이름을 붙인다
 
 type ReportRequest = {
   type: ReportType
   cohortId: Id
   from: IsoDate
   to: IsoDate               // from 이상, 최대 366일
-  format: ReportFormat      // 보고서별 허용 형식은 위 "보고서 4종" 표
+  format: ReportExportFormat      // 보고서별 허용 형식은 위 "보고서 4종" 표
   note?: string             // 특이사항, trim 0~1000자
   maskPhone?: boolean       // ROSTER만, 기본 true
 }
@@ -63,7 +63,7 @@ type ReportExport = {
   type: ReportType
   cohortId: Id
   cohortName: string
-  format: ReportFormat
+  format: ReportExportFormat
   periodFrom: IsoDate
   periodTo: IsoDate
   exportedBy: AdminRef
