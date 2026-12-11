@@ -12,7 +12,7 @@ export const useEditComment = (postId: string) => {
   return useMutation({
     mutationFn: ({ commentId, content }: { commentId: string; content: string }) => {
       if (!canWrite) throw new Error('댓글을 수정할 수 없는 상태입니다.');
-      return updateComment(commentId, content);
+      return updateComment(commentId, { content });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: commentKeys.list(postId) }),
   });

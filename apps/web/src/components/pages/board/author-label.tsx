@@ -1,45 +1,37 @@
-import { cn } from '@repo/ui';
-
-import { getAuthorTags } from '@/lib/utils/board';
-import type { Author } from '@/types';
+import type { BoardAuthor } from '@/lib/schema/board';
 
 import { AuthorBadge } from './author-badge';
 
 type AuthorLabelProps = {
-  author: Author;
+  author: BoardAuthor;
   /** 목록처럼 제목 밑에 붙을 때 닉네임을 흐리게 한다 */
   muted?: boolean;
 };
 
 /**
- * 닉네임 + 작성자 태그(최소 1개, getAuthorTags).
- * 탈퇴한 사용자는 "탈퇴한 사용자"와 '탈퇴' 태그를 회색으로, 정지된 회원은 닉네임에 취소선을 긋는다.
+ * 닉네임 + 기수 뱃지 (docs/specs/10 "기수 뱃지").
+ * 탈퇴한 사용자는 "탈퇴한 사용자"만. badges가 [](비수강생·밴 중)이면 뱃지 영역 없이 닉네임만 보인다.
  */
 export const AuthorLabel = ({ author, muted = false }: AuthorLabelProps) => {
-  const tags = getAuthorTags(author);
+  if (author.withdrawn || author.nickname === null) {
+    return <span className="text-neutral-400">탈퇴한 사용자</span>;
+  }
 
   return (
     <span className="inline-flex flex-wrap items-center gap-6">
-      {author.withdrawn ? (
-        <span className="text-neutral-400">탈퇴한 사용자</span>
-      ) : (
+      <span className={muted ? 'text-neutral-500' : 'font-medium text-neutral-800'}>
+        {author.nickname}
+      </span>
+      {author.badges.length > 0 && (
         <span
-          className={cn(
-            muted ? 'text-neutral-500' : 'font-medium text-neutral-800',
-            author.banned && 'text-neutral-400 line-through',
-          )}
+          className="inline-flex flex-wrap items-center gap-4"
+          aria-label={`기수: ${author.badges.join(', ')}`}
         >
-          {author.nickname}
+          {author.badges.map((badge) => (
+            <AuthorBadge key={badge} badge={badge} />
+          ))}
         </span>
       )}
-      <span
-        className="inline-flex flex-wrap items-center gap-4"
-        aria-label={`작성자 태그: ${tags.map((tag) => tag.label).join(', ')}`}
-      >
-        {tags.map((tag) => (
-          <AuthorBadge key={`${tag.kind}-${tag.label}`} tag={tag} />
-        ))}
-      </span>
     </span>
   );
 };

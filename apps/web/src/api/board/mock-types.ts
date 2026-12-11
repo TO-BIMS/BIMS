@@ -1,11 +1,9 @@
-/** MockAPI 응답의 펼쳐진 작성자 필드 */
+/** MockAPI 응답의 펼쳐진 작성자 필드 (MockAPI 단계 전용, api/board 밖으로 내보내지 않는다) */
 export type MockAuthorFields = {
   authorId: string;
   authorNickname: string;
   authorBadges: string[] | null;
   authorWithdrawn: boolean;
-  /** 예전 데이터에는 없다. 없으면 정지 아님 */
-  authorBanned?: boolean;
 };
 
 /** MockAPI posts 리소스 원본. faker 데이터의 날짜는 유닉스 초(숫자), 앱에서 쓴 값은 ISO 문자열 */

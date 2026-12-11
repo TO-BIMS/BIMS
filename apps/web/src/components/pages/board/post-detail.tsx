@@ -18,7 +18,7 @@ import { ErrorState, LoadingState } from './status-message';
 
 export const PostDetail = ({ postId }: { postId: string }) => {
   const router = useRouter();
-  const { user, isLoggedIn, canWrite } = useCurrentUser();
+  const { isLoggedIn, canWrite } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const deletePost = useDeletePost(postId);
   // 머리의 댓글 수도 댓글 영역과 같은 데이터로 센다(저장된 commentCount는 어긋날 수 있음)
@@ -41,7 +41,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   }
 
   // 수정·삭제는 작성자이면서 활성 회원일 때만 (docs/specs/10 "작성자(활성)")
-  const canManage = canWrite && user !== null && post.author.id === user.id;
+  const canManage = canWrite && post.isMine;
 
   const handleDelete = () => {
     if (!window.confirm('게시글을 삭제할까요?')) return;

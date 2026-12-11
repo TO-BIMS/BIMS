@@ -12,11 +12,6 @@ export const POST_CONTENT_TEXT_MAX = 10_000;
 export const COMMENT_CONTENT_MAX = 500;
 export const POSTS_PER_PAGE = 10;
 
-// 작성자 태그. 모든 작성자는 태그가 최소 1개다 (기수 → 없으면 '회원'. 탈퇴·정지는 기수를 숨기고 '탈퇴'·'정지'만)
-export const AUTHOR_TAG_MEMBER = '회원';
-export const AUTHOR_TAG_BANNED = '정지';
-export const AUTHOR_TAG_WITHDRAWN = '탈퇴';
-
 export const BOARD_IMAGE_COUNT_MESSAGE = `이미지는 ${BOARD_IMAGE_MAX}장까지 첨부할 수 있습니다`;
 export const BOARD_IMAGE_SIZE_MESSAGE = `${MEMBER_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있습니다`;
 export const BOARD_IMAGE_TYPE_MESSAGE = 'jpg, png, webp, gif 이미지만 올릴 수 있습니다';

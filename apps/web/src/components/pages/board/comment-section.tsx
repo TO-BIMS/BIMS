@@ -8,7 +8,7 @@ import { CommentItem } from './comment-item';
 import { ErrorState, LoadingState } from './status-message';
 
 export const CommentSection = ({ postId }: { postId: string }) => {
-  const { user, canWrite } = useCurrentUser();
+  const { canWrite } = useCurrentUser();
   const { data: comments, isPending, isError, refetch } = useComments(postId);
   const deleteComment = useDeleteComment(postId);
 
@@ -40,8 +40,9 @@ export const CommentSection = ({ postId }: { postId: string }) => {
           {comments.map((comment) => (
             <CommentItem
               key={comment.id}
+              postId={postId}
               comment={comment}
-              canManage={canWrite && comment.author.id === user?.id}
+              canManage={canWrite && comment.isMine}
               isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
               onDelete={() => handleDelete(comment.id)}
             />

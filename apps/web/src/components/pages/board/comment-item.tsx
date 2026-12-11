@@ -4,15 +4,16 @@ import { cn } from '@repo/ui';
 import { useState } from 'react';
 
 import { useEditComment } from '@/hooks/board';
+import type { BoardComment } from '@/lib/schema/board';
 import { isEdited } from '@/lib/utils/board';
 import { formatDate } from '@/lib/utils/date';
-import type { Comment } from '@/types';
 
 import { AuthorLabel } from './author-label';
 import { CommentEditForm } from './comment-edit-form';
 
 type CommentItemProps = {
-  comment: Comment;
+  postId: string;
+  comment: BoardComment;
   /** 내 댓글이고 활성 회원일 때 (밴은 수정·삭제 불가, docs/specs/10) */
   canManage: boolean;
   isDeleting: boolean;
@@ -23,9 +24,15 @@ const actionClass =
   '-my-6 rounded-md px-6 py-6 text-neutral-400 hover:bg-neutral-50 disabled:opacity-50';
 
 /** 댓글 하나. 왼쪽 작성자, 오른쪽 작성일과 수정·삭제. 수정을 누르면 본문 자리에 입력창이 열린다 */
-export const CommentItem = ({ comment, canManage, isDeleting, onDelete }: CommentItemProps) => {
+export const CommentItem = ({
+  postId,
+  comment,
+  canManage,
+  isDeleting,
+  onDelete,
+}: CommentItemProps) => {
   const [isEditing, setIsEditing] = useState(false);
-  const editComment = useEditComment(comment.postId);
+  const editComment = useEditComment(postId);
 
   const handleSave = (content: string) => {
     if (content === comment.content) {

@@ -17,13 +17,12 @@ const getErrorMessage = (error: Error | null) =>
 
 export const PostEdit = ({ postId }: { postId: string }) => {
   const router = useRouter();
-  const { user, canWrite } = useCurrentUser();
+  const { canWrite } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const editPost = useEditPost(postId);
 
   // 비로그인·밴·다른 사람 글·없는(숨긴) 글이면 목록으로 돌려보낸다
-  const isForbidden =
-    !canWrite || isNotFoundError(error) || (post !== undefined && post.author.id !== user?.id);
+  const isForbidden = !canWrite || isNotFoundError(error) || (post !== undefined && !post.isMine);
 
   useEffect(() => {
     if (isForbidden) router.replace('/board');
