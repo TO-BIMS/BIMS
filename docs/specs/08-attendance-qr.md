@@ -17,7 +17,7 @@
 ## 상시 QR
 
 - 기수마다 `cohort_qr` 문서 1개(`cohortId` unique, `token` 추측 불가). 기수 생성 시 만든다(없으면 첫 조회 때 생성).
-- 시간 제한이 없다. `qrPayload`는 스캔 시 서버로 보낼 값(`token` 또는 `${QR_BASE_URL}/?t=<token>`) [제안].
+- 시간 제한이 없다. `qrPayload`는 스캔 시 서버로 보낼 값(`token` 또는 `${QR_BASE_URL}/?t=<token>`).
 - 재발급은 제안 단계(1차에서 만들지 않음). 만든다면 새 `token`으로 교체 → 이전 QR 스캔은 410.
 
 ## API (qr 앱)
@@ -40,10 +40,10 @@
 
 `POST /api/qr/scan` (회원 인증), 요청 `{ payload: string }`
 
-1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회 [제안]).
+1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회).
 2. `payload`로 `cohort_qr` 조회. 없거나 재발급으로 바뀐 토큰 → 410 "유효하지 않은 QR입니다".
 3. 회원과 연동된, 그 기수의 수강생(`status != DROPPED`) 찾기. 없으면 403 "이 기수의 수강생이 아닙니다".
-4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정 [제안].
+4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정.
 5. `attendances (scheduleId, studentId)` upsert 후 판정:
 
 | 기존 기록 | 조건 | 결과 |
@@ -79,11 +79,11 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만) |
-| GET | `/api/attendances` | 전체 관리자 | `?scheduleId=` 또는 `?cohortId=&from=&to=`. `updatedSince` 지원 [제안] |
+| GET | `/api/attendances` | 전체 관리자 | `?scheduleId=` 또는 `?cohortId=&from=&to=`. `updatedSince` 지원 |
 | GET | `/api/attendances/unconfirmed` | 전체 관리자 | 미확인 목록 |
 | PATCH | `/api/attendances/[id]` | 전체 관리자 | `{ finalStatus, reason }` → `source: ADMIN`, `history` 추가 |
 
-- **자동 반영 (MUST)**: 출결 현황 화면은 TanStack Query `refetchInterval`(예: 5초 [제안])로 갱신하고, 마지막 갱신 이후 새로 들어온 기록을 강조 표시한다. Vercel 환경이라 WebSocket·SSE 대신 폴링을 쓴다.
+- **자동 반영 (MUST)**: 출결 현황 화면은 TanStack Query `refetchInterval`(예: 5초)로 갱신하고, 마지막 갱신 이후 새로 들어온 기록을 강조 표시한다. Vercel 환경이라 WebSocket·SSE 대신 폴링을 쓴다.
 - 출결이 없는 수강생도 "기록 없음"으로 보이게 수강생 목록과 합쳐 응답한다. DROP 제외. 수강생 정보는 **이름과 id만**(manager도 쓰는 화면).
 
 ## qr 페이지 (루트 `/` 하나)
@@ -112,7 +112,8 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 - [ ] 요청에 시각 값을 넣어도 판정이 바뀌지 않는다(스키마에서 거부).
 - [ ] 스캔 후 관리자 출결 화면이 새로고침 없이 몇 초 안에 결과를 보여 준다.
 - [ ] DROP 수강생은 QR 조회·스캔 모두 제외.
+- [ ] QR 스캔이 성공해 출결 결과를 받으면 `trackEvent('qr_scan')`를 보낸다(판정 결과만 값으로 허용, 학생 정보 없음).
 
 ## TBD
 
-관리자 화면 갱신 간격(제안 5초), 하루 여러 수업일 때 선택 규칙, 출석률 계산식(14번).
+없음(2026-12-11 확정). 관리자 화면 갱신 간격 5초(`ATTENDANCE_REFETCH_MS`), 하루에 수업이 여러 개면 `now`에 가장 가까운 일정, 출석률 계산식은 14번.

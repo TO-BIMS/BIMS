@@ -70,8 +70,9 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `type` | `'CLASS' \| 'SPECIAL' \| 'PROJECT' \| 'HOLIDAY'` | QR은 CLASS만 |
 | `title` | string | |
 | `startAt`, `endAt` | Date | 수업 시작·종료 (UTC) |
-| `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) [제안] |
+| `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) |
 | `canceledAt` | Date? | 휴강 처리 |
+| `source` | `'AUTO' \| 'MANUAL'` | `AUTO`: 기수 수업 시간으로 자동 생성한 CLASS 일정(04번). 수업 시간이 바뀌면 오늘 이후의 `AUTO`만 다시 만든다. 캘린더에서 직접 만든 일정은 `MANUAL`. 기본 `MANUAL` |
 
 ## 신청·수강생·초대
 
@@ -103,7 +104,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `userId` | ObjectId? | 연동된 회원. 미연동이면 null |
 | `linkedAt` | Date? | |
 | `status` | `'ENROLLED' \| 'ON_LEAVE' \| 'COMPLETED' \| 'DROPPED'` | 재적, 휴학, 수료, DROP |
-| `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt }`? | |
+| `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt, restoredBy?, restoredAt? }`? | 복귀해도 지우지 않고 `restored*`를 채운다(07번) |
 | `statusHistory` | `{ from, to, by, at, reason? }[]` | |
 | `linkConsent` | `Consent`? | 연동 시 개인정보 동의 |
 
@@ -150,7 +151,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### banners
 
-`imageKey`(정식 `cms/` 키, 공개 버킷), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개 [제안]).
+`imageKey`(정식 `cms/` 키, 공개 버킷), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
 
 ### cms_posts
 

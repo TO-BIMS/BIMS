@@ -6,7 +6,7 @@
 
 - **MUST**: 반드시 지킨다. **SHOULD**: 특별한 이유가 없으면 지킨다.
 - **TBD**: 아직 정해지지 않음. 구현 전에 사람에게 묻는다. 임의 값으로 채우지 않는다.
-- **[제안]**: 기획에서 제안 상태. 그대로 구현해도 되지만, 바꿀 수 있음을 PR에 적는다.
+- **[제안]**: 기획에서 제안 상태. 그대로 구현해도 되지만, 바꿀 수 있음을 PR에 적는다. (2026-12-11 1차 명세의 [제안]은 모두 확정으로 바꿨다.)
 - **1차 / 2차 / 3차**: 구현 우선순위. 2차 이상은 요청이 없으면 만들지 않는다.
 
 ## API 응답 형식
@@ -32,9 +32,24 @@
 | 500 | `INTERNAL` | 서버 오류 (내부 정보 노출 금지) |
 
 - 사용자에게 보이는 `message`는 한국어. `code`는 영문 대문자 스네이크.
-- 요청·응답 스키마는 Zod로 정의하고 `@repo/db`에서 export해 클라이언트 폼과 서버가 같은 스키마를 쓴다. 단, **한 앱만 쓰는 스키마는 그 앱의 `src/lib/schema/`**에 둔다(예: 회원 비밀번호·닉네임은 web, 관리자 비밀번호는 admin).
 - 목록은 **페이지 번호 방식**(`?page=1&limit=`). 사용자 화면 게시물 목록(커뮤니티, 뉴스, 인터뷰)은 **페이지당 10개**로 고정. 관리자 목록은 페이지당 20개(최대 100). 정렬 기본값은 최신순.
 - MUST: 페이지네이션 UI는 위 응답의 `page.totalPages` 기준으로 `totalPages >= 2`일 때만 렌더링한다(`total <= limit` 또는 0개면 컴포넌트 자체를 렌더링하지 않음). 사용자·관리자 모든 목록에 공통. web·admin이 함께 쓰는 `packages/ui`의 `Pagination` 컴포넌트가 `totalPages < 2`면 `null`을 반환하도록 만들어 화면마다 조건을 반복하지 않는다.
+
+## API 스키마 (요청·응답 타입)
+
+- MUST: API의 **요청과 응답을 모두 Zod 스키마로 정의**하고, TypeScript 타입은 `z.infer`로 뽑는다. 같은 모양의 `interface`·`type`을 따로 손으로 쓰지 않는다.
+- MUST: 서버 Route Handler(요청 검증·응답 타입), FE 요청 함수·폼, MSW 핸들러(web)가 **같은 스키마 파일을 import**한다.
+- 위치
+  - 두 앱 이상이 쓰는 스키마: `packages/db/src/schemas/<관심사>/<이름>-schema.ts`, 진입점 `@repo/db/schemas`. 이 진입점은 `@repo/db/constants`처럼 mongoose·DB 연결을 import하지 않아 `"use client"`에서도 쓸 수 있다.
+  - 한 앱만 쓰는 스키마: 그 앱의 `src/lib/schema/<관심사>/<이름>-schema.ts` (예: 회원 비밀번호·닉네임은 web, 관리자 비밀번호는 admin).
+  - 한 파일에 스키마 하나, 관심사 폴더마다 barrel `index.ts` (AGENTS.md 폴더 규칙).
+- 이름: 요청 `<동작><대상>RequestSchema` → 타입 `<동작><대상>Request` (예: `createPostRequestSchema`, `CreatePostRequest`). 응답은 `{ data }` 안의 `data` 모양만 정의해 `<대상>ResponseSchema` → `<대상>Response` (예: `postDetailResponseSchema`). 목록은 항목 스키마(`postListItemSchema`)를 만들고 공통 래퍼로 감싼다.
+- 공통 래퍼는 `packages/db/src/schemas/core/`에 둔다: `dataResponse(schema)` → `{ data }`, `pageResponse(itemSchema)` → `{ data[], page }`, `errorResponseSchema` (위 "API 응답 형식").
+- 응답 스키마 규칙
+  - 시각은 ISO 8601 문자열(`z.iso.datetime()`), ObjectId는 문자열.
+  - 필드 이름은 01번 데이터 모델 이름을 그대로 쓴다. 화면용으로 만든 값(예: 모집 상태, 출석률)만 새 이름을 붙인다.
+  - 응답에 내보내면 안 되는 필드(phone·gender를 web 회원 API에, 신청 개인정보 등)는 **스키마에 아예 두지 않는다**. 서버는 문서를 그대로 내보내지 않고 응답 스키마 모양으로 골라 담는다.
+- 명세 API 표에 응답 필드가 없으면, 스키마 PR이 응답 정의를 맡는다. 필드는 위 규칙으로 정하고 PR 본문에 적어 PM과 FE·BE 담당이 확인한다. 명세에 없는 **새 데이터**(DB에 없는 값)가 필요하면 "기획 문서와 다를 때" 기준대로 멈추고 묻는다.
 
 ## 시간
 
@@ -60,7 +75,7 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 
 ## 공용 상수 (`@repo/db/constants`에서 export)
 
-여러 앱이 함께 쓰는 상수·enum은 `packages/db/src/constants/`에 두고 진입점 `@repo/db/constants`로 가져온다. 이 진입점은 mongoose·DB 연결을 포함하지 않아 `"use client"` 컴포넌트에서도 import할 수 있다(`@repo/db` 본체는 서버 전용이며 같은 상수를 다시 export한다). enum(`ADMIN_ROLES`, `APPLICATION_STATUSES` 등)과 약관 버전 `LEGAL_VERSIONS`(16번)도 여기 있다. 요청 Zod 스키마는 기능별로 각 앱에 둔다.
+여러 앱이 함께 쓰는 상수·enum은 `packages/db/src/constants/`에 두고 진입점 `@repo/db/constants`로 가져온다. 이 진입점은 mongoose·DB 연결을 포함하지 않아 `"use client"` 컴포넌트에서도 import할 수 있다(`@repo/db` 본체는 서버 전용이며 같은 상수를 다시 export한다). enum(`ADMIN_ROLES`, `APPLICATION_STATUSES` 등)과 약관 버전 `LEGAL_VERSIONS`(16번)도 여기 있다. 요청·응답 Zod 스키마의 위치는 위 "API 스키마"를 따른다.
 
 여러 앱이 함께 쓰는 상수만 여기에 둔다. 한 앱만 쓰는 상수는 그 앱의 `src/lib/constants/`, 인증 인스턴스 설정값은 인스턴스가 있는 곳(`MEMBER_SESSION_DAYS`는 `packages/auth`, `ADMIN_SESSION_HOURS`는 admin)에 둔다.
 
@@ -69,21 +84,33 @@ INVITE_CODE_EXPIRE_DAYS = 30
 PORTFOLIO_MAX_BYTES = 10 * 1024 * 1024        // pdf, docx, 1개
 PORTFOLIO_MIME = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
 ESSAY_MAX_LENGTH = 1000
-ATTENDANCE_REFETCH_MS = 5000                  // [제안] 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음)
+ATTENDANCE_REFETCH_MS = 5000                  // 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음)
 BANNER_MAX = 8
 ADMIN_LOGIN_MAX_FAILS = 3
 ADMIN_LOGIN_BLOCK_MIN = 15
 MEMBER_SESSION_DAYS = 7
 ADMIN_SESSION_HOURS = 12
-EMAIL_DAILY_LIMIT = TBD                       // 일일 발송 상한
+EMAIL_DAILY_LIMIT = 80                        // 일일 발송 상한 (Resend 무료 100통보다 낮게)
+PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }   // 공개 폼 IP당 10분 5회
+NAME_MIN_LENGTH = 2, NAME_MAX_LENGTH = 20     // 수강신청·문의 이름
+INQUIRY_CONTENT_MAX_LENGTH = 1000
+LATE_EARLY_PER_ABSENCE = 3                    // 지각·조퇴 3회 = 결석 1회 (14번)
+ATTENDANCE_RATE_MIN = 80                      // 기준 미달 출석률(%) (14·15번)
+CONSECUTIVE_ABSENCE_ALERT = 2                 // 기준 미달 연속 결석 일수
+HOME_LATEST_COUNT = 4                         // 메인 뉴스·후기 최신 개수 (09번)
+CMS_IMAGE_MAX = 5, ADMIN_IMAGE_MAX_BYTES = 10 * 1024 * 1024   // CMS 본문 이미지 장수, 관리자 업로드 용량
+BOARD_IMAGE_MAX = 5, MEMBER_IMAGE_MAX_BYTES = 5 * 1024 * 1024 // 게시판 이미지 장수, 회원 업로드 용량
 ```
+
+- 위 상수 중 한 앱만 쓰는 것은 00번 배치 규칙에 따라 그 앱의 `src/lib/constants/`로 옮겨도 된다(예: `HOME_LATEST_COUNT`는 web).
+- `REPORT_FORMATS` enum은 `['PDF', 'DOCX', 'XLSX']`를 유지하되(2차 Word 대비), 1차 API는 `PDF`·`XLSX`만 받는다(14번).
 
 ## 공개 POST 보호
 
 비로그인으로 열린 POST(신청, 신청용 업로드 발급, 문의)는 MUST:
 
-- IP·이메일 기준 횟수 제한 (구체 값 TBD, 기본 제안: IP당 10분에 5회)
-- 봇 방지: 숨김 필드(honeypot)가 채워지면 성공처럼 응답하고 저장하지 않음 [제안]
+- IP 기준 횟수 제한: **IP당 10분에 5회**(`PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }`). 초과 시 429 `RATE_LIMITED` "잠시 후 다시 시도해 주세요."
+- 봇 방지: 숨김 필드(honeypot)가 채워지면 성공처럼 응답하고 저장하지 않음
 
 ## IP 얻기
 
