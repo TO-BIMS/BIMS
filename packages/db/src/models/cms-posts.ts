@@ -10,6 +10,8 @@ const cmsPostSchema = new Schema(
     contentHtml: { type: String, required: true },
     /** 썸네일 이미지 키 (`cms/`, 공개 버킷) */
     thumbnailKey: { type: String },
+    /** 본문 이미지 키 (`cms/`, 글당 5개 이하). 빠진 이미지를 R2에서 지울 때 쓴다 */
+    imageKeys: [{ type: String }],
     status: { type: String, enum: CMS_POST_STATUSES, default: 'DRAFT' },
     /** 처음 게시한 시각 (정렬 기준) */
     publishedAt: { type: Date },

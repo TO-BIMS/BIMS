@@ -353,6 +353,7 @@ export const buildSeed = (
         userId: null,
         status: 'ENROLLED',
         statusHistory: [],
+        infoHistory: [],
         createdAt: at(-2, 15),
       });
     }
@@ -400,6 +401,7 @@ export const buildSeed = (
       userId: linkedUser ? linkedUser._id : null,
       status: 'ENROLLED',
       statusHistory: [],
+      infoHistory: [],
       createdAt: at(-38, 11),
     };
     if (linkedUser) {
@@ -481,6 +483,7 @@ export const buildSeed = (
       userId: null,
       status: 'COMPLETED',
       statusHistory: [{ from: 'ENROLLED', to: 'COMPLETED', by: adminId, at: at(-30, 18) }],
+      infoHistory: [],
       createdAt: at(-218, 11),
     });
   }
@@ -528,6 +531,7 @@ export const buildSeed = (
       title: title.replace(/^\[(임시저장|숨김)\] /, ''),
       contentHtml: toHtml(`${title.replace(/^\[(임시저장|숨김)\] /, '')} 본문 예시입니다.`),
       thumbnailKey: `seed/cms/${type.toLowerCase()}-${i + 1}.webp`,
+      imageKeys: [],
       status,
       authorId: superAdminId,
       createdAt: publishedAt ?? at(-1, 16),
@@ -560,8 +564,7 @@ export const buildSeed = (
         postId: post._id,
         authorId: pick(boardAuthors, postIndex + i + 3)._id,
         authorWithdrawn: false,
-        contentHtml: toHtml(pick(COMMENT_TEXTS, postIndex + i)),
-        imageKeys: [],
+        content: pick(COMMENT_TEXTS, postIndex + i),
         createdAt: addMinutes(post.createdAt as Date, 30 + i * 45),
       });
     }
