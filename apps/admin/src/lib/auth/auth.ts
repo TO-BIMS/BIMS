@@ -7,8 +7,7 @@ import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { nextCookies, toNextJsHandler } from 'better-auth/next-js';
 import { admin } from 'better-auth/plugins';
 
-import { ADMIN_SESSION_HOURS } from '@/lib/constants/auth';
-import { ADMIN_PASSWORD_MIN } from '@/lib/schema/auth';
+import { ADMIN_PASSWORD_MIN, ADMIN_SESSION_HOURS } from '@/lib/constants/auth';
 
 import { demoAccountLocked, demoLockedTargetId, isDemoSelfLockedRequest } from './demo-guard';
 import { ac, roles } from './permissions';
