@@ -1,6 +1,6 @@
 // 여러 앱이 함께 쓰는 상수 (00번 "공용 상수").
 // MEMBER_SESSION_DAYS는 packages/auth, ADMIN_SESSION_HOURS는 admin에 둔다(인증 인스턴스 설정값).
-// EMAIL_DAILY_LIMIT은 TBD라 아직 두지 않는다.
+// 한 앱만 쓰는 상수는 그 앱의 src/lib/constants/에 둔다(예: HOME_LATEST_COUNT는 web, 출석률 기준은 admin).
 
 export const INVITE_CODE_EXPIRE_DAYS = 30;
 export const PORTFOLIO_MAX_BYTES = 10 * 1024 * 1024;
@@ -9,8 +9,16 @@ export const PORTFOLIO_MIME = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ] as const;
 export const ESSAY_MAX_LENGTH = 1000;
-/** [제안] 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음) */
+/** 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음) */
 export const ATTENDANCE_REFETCH_MS = 5000;
 export const BANNER_MAX = 8;
 export const ADMIN_LOGIN_MAX_FAILS = 3;
 export const ADMIN_LOGIN_BLOCK_MIN = 15;
+/** 일일 이메일 발송 상한, KST 하루 기준 (Resend 무료 100통보다 낮게, 13번) */
+export const EMAIL_DAILY_LIMIT = 80;
+/** 수강신청·문의 이름 길이 */
+export const NAME_MIN_LENGTH = 2;
+export const NAME_MAX_LENGTH = 20;
+export const INQUIRY_CONTENT_MAX_LENGTH = 1000;
+/** 배너 대체 텍스트 최대 길이 (09번, 1~100자) */
+export const BANNER_ALT_MAX_LENGTH = 100;

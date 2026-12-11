@@ -23,6 +23,9 @@ const studentSchema = new Schema(
           reason: { type: String, required: true },
           droppedBy: { type: Schema.Types.ObjectId, required: true },
           droppedAt: { type: Date, required: true },
+          /** 하차 복귀 시 채운다. drop 기록은 지우지 않는다(07번) */
+          restoredBy: { type: Schema.Types.ObjectId },
+          restoredAt: { type: Date },
         },
         { _id: false },
       ),
