@@ -251,6 +251,8 @@ export const buildSeed = (
 
   // ── 일정 ──────────────────────────────────────────────────────────
   const CANCELED_DAY = -7;
+  // 04번 수업 일정 자동 생성: 교육 기간 × 수업 요일(③은 매일)의 CLASS 일정을 AUTO로 만들고 recurrenceId로 묶는다.
+  const classRecurrenceId = seedId('recurrence:c3-class');
   const classSchedules: SeedDoc[] = [];
   for (let day = -28; day <= 120; day += 1) {
     classSchedules.push({
@@ -260,6 +262,8 @@ export const buildSeed = (
       title: 'FE 16기 정규 수업',
       startAt: at(day, 9),
       endAt: at(day, 18),
+      recurrenceId: classRecurrenceId,
+      source: 'AUTO',
       ...(day === CANCELED_DAY ? { canceledAt: at(CANCELED_DAY - 3, 10) } : {}),
     });
   }
@@ -271,6 +275,7 @@ export const buildSeed = (
       title,
       startAt: at(-20 + i * 14, 19),
       endAt: at(-20 + i * 14, 21),
+      source: 'MANUAL',
     })),
     ...PROJECT_SCHEDULES.map((title, i) => ({
       _id: seedId(`schedule:project:${i}`),
@@ -279,6 +284,7 @@ export const buildSeed = (
       title,
       startAt: at(-3 + i * 21, 14),
       endAt: at(-3 + i * 21, 17),
+      source: 'MANUAL',
     })),
     ...COMMON_HOLIDAYS.map((title, i) => ({
       _id: seedId(`schedule:holiday:${i}`),
@@ -287,6 +293,7 @@ export const buildSeed = (
       title,
       startAt: at(10 + i * 30),
       endAt: at(11 + i * 30),
+      source: 'MANUAL',
     })),
   ];
   const schedules = [...classSchedules, ...extraSchedules];

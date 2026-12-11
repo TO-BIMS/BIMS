@@ -15,7 +15,7 @@ export const memberPasswordSchema = z
   .regex(/[A-Za-z]/, MEMBER_PASSWORD_HINT)
   .regex(/\d/, MEMBER_PASSWORD_HINT);
 
-// 허용 문자(한글·영문·숫자)는 명세에서 [제안] 상태다. 바뀌면 이 정규식만 고친다.
+// 허용 문자: 한글·영문·숫자 (02번, 2026-12-11 확정)
 export const nicknameSchema = z
   .string()
   .trim()

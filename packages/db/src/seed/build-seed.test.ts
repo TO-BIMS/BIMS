@@ -266,3 +266,20 @@ describe('buildSeed 초대 코드·QR 토큰', () => {
     );
   });
 });
+
+describe('schedules source (04번 수업 일정 자동 생성)', () => {
+  const schedules = c.schedules;
+  const classes = schedules.filter((s) => s.type === 'CLASS');
+
+  it('CLASS 일정은 모두 AUTO이고 recurrenceId 하나로 묶인다', () => {
+    expect(classes.length).toBeGreaterThan(0);
+    expect(classes.every((s) => s.source === 'AUTO')).toBe(true);
+    expect(new Set(classes.map((s) => String(s.recurrenceId))).size).toBe(1);
+  });
+
+  it('CLASS가 아닌 일정은 MANUAL이다', () => {
+    const others = schedules.filter((s) => s.type !== 'CLASS');
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((s) => s.source === 'MANUAL' && s.recurrenceId === undefined)).toBe(true);
+  });
+});
