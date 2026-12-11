@@ -9,7 +9,7 @@
 
 ## 과정별 템플릿 (MUST)
 
-- 템플릿 컴포넌트: `apps/web/src/components/pages/course-templates/{fe,be,ai}-template.tsx`. 레지스트리 `templates: Record<TemplateKey, Component>`로 `course.templateKey`에 맞는 템플릿을 고른다. admin 미리보기도 같은 컴포넌트를 써야 하므로 템플릿은 `packages/ui`에 두는 것을 검토한다 [제안].
+- 템플릿 컴포넌트: `apps/web/src/components/pages/course-templates/{fe,be,ai}-template.tsx`. 레지스트리 `templates: Record<TemplateKey, Component>`로 `course.templateKey`에 맞는 템플릿을 고른다. admin 미리보기도 같은 컴포넌트를 써야 하므로 템플릿은 `packages/ui`에 두는 것을 검토한다.
 - 템플릿 props(바인딩 데이터): `{ cohortName, recruitState, recruitStartAt, recruitEndAt, startDate, endDate, classTime, capacity, instructors[], applyHref, interviews[] }`.
 - 고정 콘텐츠(과정 소개, 커리큘럼, FAQ)는 템플릿 안에 둔다. 테마 색상은 템플릿별 토큰(디자인 단계에서 값 결정).
 - 섹션 순서: Hero → 과정 소개 → 커리큘럼 → **강사진** → 교육 정보 요약 → 수강생 후기 → FAQ → 하단 신청 안내. 상단 고정 신청 버튼(모집 기간 밖이면 비활성).
@@ -30,10 +30,12 @@
   - 그 외 → 마감 (`CLOSED`)
   - 순수 함수 `getRecruitState(cohort, now)`로 만들고 테스트.
 - 모집 옵션(`options.portfolio`, `options.essay`): 각각 OFF / OPTIONAL / REQUIRED.
-- 첫 신청이 들어오면 `optionsLockedAt` 설정. 이후 옵션 변경 API는 409 `CONFLICT` [제안: 화면에서 잠금 표시].
+- 첫 신청이 들어오면 `optionsLockedAt` 설정. 이후 옵션 변경 API는 409 `CONFLICT` (화면에서 잠금 표시).
 - 일정 `type=CLASS`만 QR 출결 판정 대상. `canceledAt`(휴강)이 있으면 그날은 "수업 없음"으로 판정.
 - 기수를 만들 때 기수 출결 QR(`cohort_qr`)도 함께 만든다(08번).
-- 반복 일정은 생성 시 개별 문서로 펼쳐 저장하고 `recurrenceId`로 묶는다 [제안]. 수정·삭제는 "이 일정만 / 이후 모두" 선택 [제안].
+- **수업 일정 자동 생성 (MUST)**: 기수를 만들 때 교육 기간 × 수업 요일(`classTime.days`)로 날짜마다 `type=CLASS`, `source=AUTO` 일정(`classTime.start~end`)을 만들고 `recurrenceId`로 묶는다. 공휴일·휴강은 캘린더에서 개별 일정을 휴강(`canceledAt`) 처리한다. 교육 기간·수업 요일·시간을 바꾸면 **오늘(KST) 이후**의 `source=AUTO` 일정만 지우고 다시 만든다(지난 일정, 직접 만든 `MANUAL` 일정, 출결 기록은 유지). 휴강(`canceledAt`) 처리한 `AUTO` 일정도 다시 만들면 휴강이 풀리므로, 다시 만들기 전에 확인창으로 알린다.
+- 반복 규칙은 "매주 요일 선택"만 둔다.
+- 반복 일정은 생성 시 개별 문서로 펼쳐 저장하고 `recurrenceId`로 묶는다. 수정·삭제는 "이 일정만 / 이후 모두" 선택.
 
 ## API
 
@@ -54,7 +56,7 @@
 | GET/POST | `/api/cohorts` | admin+ | `?courseId=`. manager는 쓰지 않음(출결 화면의 기수 선택 목록은 08번 출결 API가 이름만 제공) |
 | PATCH | `/api/cohorts/[id]` | admin+ | 잠긴 뒤 옵션 변경 시 409 |
 | GET | `/api/schedules` | 전체 관리자 | `?cohortId=&from=&to=` |
-| POST | `/api/schedules` | admin+ | `{ cohortId?, type, title, startAt, endAt, repeat? }` |
+| POST | `/api/schedules` | admin+ | `{ cohortId?, type, title, startAt, endAt, repeat? }`. `repeat`: `{ weekdays: number[] (0=일~6=토), until: Date }`. `source`는 요청으로 받지 않고 서버가 `MANUAL`로 저장 |
 | PATCH/DELETE | `/api/schedules/[id]` | admin+ | `?scope=one|following` |
 
 "admin+" = super_admin, admin. 일정 생성의 `startAt`, `endAt`은 관리자가 입력하는 값이라 시간 필드 금지 규칙의 예외(KST 입력 → UTC 저장).
@@ -72,4 +74,4 @@
 
 ## TBD
 
-템플릿 고정 콘텐츠 문구와 테마 색상 값(디자인 단계), 수업 시간으로 캘린더 수업 일정을 자동 생성할지 [제안], 반복 규칙 종류(매주 요일 선택 정도로 충분한지).
+없음(2026-12-11 확정). 템플릿 고정 콘텐츠 문구와 테마 색상은 Figma 디자인을 따르고, 코드에서는 각 템플릿 파일 안 상수로 둔다.

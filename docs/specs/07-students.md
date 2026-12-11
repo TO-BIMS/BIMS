@@ -37,6 +37,7 @@
 | POST | `/api/students/[id]/drop` | admin+ | `{ type: 'PRE_START' | 'DROP_OUT', reason }` |
 | POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다" |
 | POST | `/api/students/[id]/unlink` | admin+ | 06번 |
+| POST | `/api/students/[id]/restore` | admin+ | 하차 복귀(아래 "하차 복귀"). DROPPED가 아니면 409 |
 
 ## DROP 처리 (MUST)
 
@@ -45,7 +46,13 @@
 3. 연동된 회원의 기수 뱃지가 사라진다(뱃지는 조회 시 계산하므로 별도 처리 없음).
 4. 이후 출결 대상·보고서 대상에서 제외(08, 14번에서 `status != DROPPED` 필터).
 5. `PRE_START`(개강 전 취소)는 하차율 집계에서 제외.
-6. 문서는 삭제하지 않는다. DROP 해제 기능은 TBD.
+6. 문서는 삭제하지 않는다.
+
+## 하차 복귀 (MUST)
+
+- admin 이상이 수강생 상세에서 "복귀" → 확인창 → `status: ENROLLED`(하차 전 상태가 휴학이었어도 재적으로 돌아온다). `statusHistory`에 복귀를 추가하고, 하차 기록(`drop`)은 지우지 않고 남긴다(`drop.restoredAt`, `drop.restoredBy`).
+- 복귀 후 출결·보고서 대상에 다시 포함된다. 연동 회원의 기수 뱃지도 다시 보인다(조회 시 계산). 초대 코드는 되살리지 않으며, 미연동이면 재발송으로 새 코드를 보낸다.
+- API: `POST /api/students/[id]/restore` (admin+). DROPPED가 아니면 409.
 
 ## 완료 기준
 
@@ -56,4 +63,4 @@
 
 ## TBD
 
-DROP 해제(복귀) 기능, 개인정보 파기 기능 상세. 권한은 콘텐츠 기획서 4.3(초안)을 따르며 manager는 수강생 관리 API를 쓰지 않는다(출결 화면에서는 08번 API가 수강생 이름만 제공).
+없음(2026-12-11 확정). 개인정보 파기 기능은 3차. 권한은 콘텐츠 기획서 4.3(초안)을 따르며 manager는 수강생 관리 API를 쓰지 않는다(출결 화면에서는 08번 API가 수강생 이름만 제공).

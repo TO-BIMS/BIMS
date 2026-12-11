@@ -1,13 +1,13 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
 import { APPLICATION_STATUSES } from '../constants/enums';
-import { ESSAY_MAX_LENGTH } from '../constants/limits';
+import { ESSAY_MAX_LENGTH, NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '../constants/limits';
 import { consentSchema } from './consent';
 
 const applicationSchema = new Schema(
   {
     cohortId: { type: Schema.Types.ObjectId, ref: 'Cohort', required: true },
-    name: { type: String, required: true },
+    name: { type: String, required: true, minlength: NAME_MIN_LENGTH, maxlength: NAME_MAX_LENGTH },
     email: { type: String, required: true, lowercase: true, trim: true },
     /** R2 비공개 버킷 `applications/` */
     portfolio: {

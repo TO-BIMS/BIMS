@@ -31,6 +31,10 @@ export type RecruitOption = (typeof RECRUIT_OPTIONS)[number];
 export const SCHEDULE_TYPES = ['CLASS', 'SPECIAL', 'PROJECT', 'HOLIDAY'] as const;
 export type ScheduleType = (typeof SCHEDULE_TYPES)[number];
 
+/** AUTO: 기수 수업 시간으로 자동 생성한 CLASS 일정(04번), MANUAL: 캘린더에서 직접 만든 일정 */
+export const SCHEDULE_SOURCES = ['AUTO', 'MANUAL'] as const;
+export type ScheduleSource = (typeof SCHEDULE_SOURCES)[number];
+
 export const APPLICATION_STATUSES = ['SUBMITTED', 'ACCEPTED', 'REJECTED'] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 

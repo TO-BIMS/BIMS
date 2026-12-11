@@ -1,15 +1,16 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
 import { INQUIRY_STATUSES, INQUIRY_TYPES } from '../constants/enums';
+import { INQUIRY_CONTENT_MAX_LENGTH, NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '../constants/limits';
 import { consentSchema } from './consent';
 
 const inquirySchema = new Schema(
   {
-    name: { type: String, required: true },
+    name: { type: String, required: true, minlength: NAME_MIN_LENGTH, maxlength: NAME_MAX_LENGTH },
     email: { type: String, required: true, lowercase: true, trim: true },
     type: { type: String, enum: INQUIRY_TYPES, required: true },
     courseId: { type: Schema.Types.ObjectId, ref: 'Course' },
-    content: { type: String, required: true },
+    content: { type: String, required: true, maxlength: INQUIRY_CONTENT_MAX_LENGTH },
     status: { type: String, enum: INQUIRY_STATUSES, default: 'OPEN' },
     consent: { type: consentSchema, required: true },
     statusHistory: [

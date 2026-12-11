@@ -4,15 +4,15 @@
 
 ## 범위
 
-- 1차: 4종 보고서를 PDF·Word·Excel로 내보내기, 내보내기 기록
-- 2차: 특이사항·상담 메모 요약 보고서
+- 1차: 4종 보고서를 **Excel·PDF**로 내보내기, 내보내기 기록
+- 2차: Word 형식, 특이사항·상담 메모 요약 보고서
 - 정부 공식 서식은 미확인 → 자체 서식. 서식(레이아웃)만 바꿔 끼울 수 있게 **데이터 생성과 렌더링을 분리**한다.
 
 ## 구조
 
 ```
 buildReportData(type, { cohortId, from, to }, now) → ReportData   // 순수 데이터, 테스트 대상
-render(ReportData, format) → Buffer                                 // PDF | DOCX | XLSX
+render(ReportData, format) → Buffer                                 // PDF | XLSX (DOCX는 2차)
 ```
 
 ## 공통 레이아웃
@@ -25,33 +25,37 @@ render(ReportData, format) → Buffer                                 // PDF | D
 | --- | --- | --- |
 | `MONTHLY_ATTENDANCE` | 수강생 × 날짜 표. 기호: 출석 ○, 지각 △, 조퇴 ▽, 결석 ×, 공결 ◎, 미확인 ? + 개인별 합계 | PDF(A4 가로), XLSX |
 | `ATTENDANCE_RATE` | 수강생별 수업일수, 출석·지각·조퇴·결석·공결 일수, 출석률, 기준 미달 표시 | PDF, XLSX |
-| `DROPOUTS` | 정원, 등록 인원, 하차 인원, 하차율(개강 전 취소 제외), 사유별 집계, 하차자 목록(일자, 구분, 사유). 개강 전 취소는 별도 표 | PDF, DOCX |
+| `DROPOUTS` | 정원, 등록 인원, 하차 인원, 하차율(개강 전 취소 제외), 사유별 집계, 하차자 목록(일자, 구분, 사유). 개강 전 취소는 별도 표 | PDF |
 | `ROSTER` | 이름, 이메일, 전화번호(마스킹 옵션 `010-****-1234`), 성별, 상태, 인증 여부 | XLSX |
 
 - 대상 수강생: DROP 제외(하차 보고서는 DROP만).
-- 수업일수: 기간 내 `CLASS` 일정 중 휴강 제외 수.
-- 출석률 계산식: **TBD** (지각·조퇴를 출석으로 볼지, 몇 회를 결석 1회로 환산할지). 상수·설정으로 분리.
+- 수업일수: 기간 내 `CLASS` 일정 중 휴강 제외 수. **수업일수가 0이면** 출석률은 `null`(화면·파일에 "-")이고 기준 미달 판정에서 뺀다(0으로 나누지 않는다).
+- **출석률 계산식 (MUST)**: `출석률 = (수업일수 − 결석 − ⌊(지각 + 조퇴) ÷ 3⌋) ÷ 수업일수 × 100`, 소수점 첫째 자리까지(둘째 자리에서 반올림). 지각·조퇴 3회를 결석 1회로 환산한다. 공결은 출석, **미확인은 결석**으로 계산한다. 순수 함수 `calcAttendanceRate(counts)`, 환산 기준 `LATE_EARLY_PER_ABSENCE = 3`.
+- **기준 미달(위험 신호, MUST)**: 출석률 **80% 미만**(`ATTENDANCE_RATE_MIN = 80`) 또는 **연속 결석 2일 이상**(`CONSECUTIVE_ABSENCE_ALERT = 2`). 누적 지각·조퇴가 3의 배수 직전(2, 5, 8…)이면 "주의"로 표시한다. 대시보드(15번)와 같은 함수를 쓴다.
 
 ## API (admin)
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| POST | `/api/reports` | admin+ | `{ type, cohortId, from, to, format, note?, maskPhone? }` → 파일 스트림(`Content-Disposition`), `report_exports` 기록 |
+| POST | `/api/reports` | admin+ | `{ type, cohortId, from, to, format: 'PDF' \| 'XLSX', note?, maskPhone? }` (보고서별 허용 형식은 위 표, 그 밖은 400) → 파일 스트림(`Content-Disposition`), `report_exports` 기록 |
 | GET | `/api/reports/exports` | admin+ | 내보내기 기록 |
 
 ## 주의
 
 - PDF에 **한글 폰트를 임베드**해야 한다(기본 폰트는 한글이 깨짐).
 - Vercel 함수 실행 시간·메모리 제한 안에서 생성되는지 실제 기수 크기(수십 명 × 한 달)로 확인. 느리면 XLSX 우선 제공 또는 기간 분할.
-- 라이브러리 선정 TBD (예: XLSX `exceljs`, DOCX `docx`, PDF `@react-pdf/renderer` 등).
+- 라이브러리: XLSX `exceljs`, PDF `@react-pdf/renderer`(한글 폰트 임베드).
 
 ## 완료 기준
 
-- [ ] 같은 입력으로 세 형식의 숫자가 일치한다(`buildReportData` 단일 출처).
+- [ ] 같은 입력으로 두 형식의 숫자가 일치한다(`buildReportData` 단일 출처).
+- [ ] 수업 20일, 결석 1·지각 4·조퇴 2 → 출석률 85.0%. 미확인 1건은 결석으로 계산된다.
+- [ ] 출석률 79.9% 또는 연속 결석 2일이면 기준 미달로 표시된다.
+- [ ] 기간 내 수업일수가 0이면 출석률이 "-"이고 기준 미달로 표시되지 않는다.
 - [ ] PDF 한글이 깨지지 않는다.
 - [ ] 개강 전 취소가 하차율에 포함되지 않는다.
 - [ ] 내보낼 때마다 `report_exports`에 기록된다.
 
 ## TBD
 
-출석률 계산식과 기준값, 라이브러리, 보고서별 형식 최종 확정.
+없음(2026-12-11 확정). 정부 공식 서식은 납품 시 고객사 서식으로 교체.

@@ -1,6 +1,6 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
-import { SCHEDULE_TYPES } from '../constants/enums';
+import { SCHEDULE_SOURCES, SCHEDULE_TYPES } from '../constants/enums';
 
 const scheduleSchema = new Schema(
   {
@@ -10,8 +10,10 @@ const scheduleSchema = new Schema(
     title: { type: String, required: true },
     startAt: { type: Date, required: true },
     endAt: { type: Date, required: true },
-    /** [제안] 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) */
+    /** 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) */
     recurrenceId: { type: Schema.Types.ObjectId },
+    /** 수업 시간이 바뀌면 오늘(KST) 이후의 AUTO만 다시 만든다(04번) */
+    source: { type: String, enum: SCHEDULE_SOURCES, default: 'MANUAL' },
     /** 휴강 처리 */
     canceledAt: { type: Date },
   },

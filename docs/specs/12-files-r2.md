@@ -16,7 +16,8 @@
 - 환경 변수: `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`(공개 버킷 주소, 끝에 `/` 없음). 버킷 이름·주소를 코드에 하드코딩하지 않는다.
 - MUST: DB에는 전체 URL이 아니라 **정식 경로 키**(예: `board/<uuid>.webp`)만 저장한다. 공개 이미지 URL은 표시할 때 `R2_PUBLIC_URL + '/' + key`로 만든다(도메인이 바뀌어도 DB 수정 불필요).
 - MUST: 포트폴리오는 업로드 단계부터 비공개 버킷에만 둔다(비공개 버킷 `temp/` → `applications/`). 공개 버킷에 `applications/` 객체를 두지 않는다.
-- 버킷 공통 설정: `temp/` 1일 수명 주기 규칙, CORS(dev: localhost·`dev.bims.kr`·Preview `*.vercel.app` / prod: `bims.kr`·`admin.bims.kr`, `GET`·`PUT`·`HEAD`).
+- 버킷 공통 설정: `temp/` 1일 수명 주기 규칙, CORS(dev: localhost·`dev.bims.kr`·팀 Preview 주소 / prod: `bims.kr`·`admin.bims.kr`, `GET`·`PUT`·`HEAD`).
+  - Preview는 **dev 버킷에만**, 팀 Vercel 범위로 좁혀 `https://*-<팀 scope slug>.vercel.app`로 둔다(Preview 주소는 `<프로젝트>-<해시 또는 git-브랜치>-<scope slug>.vercel.app`). R2가 이 패턴을 받지 않으면 dev 버킷에 한해 `https://*.vercel.app`를 쓴다. 업로드는 서버가 발급한 presigned URL이 있어야 해서 CORS 범위가 넓어도 아무나 올릴 수는 없다. prod 버킷에는 Preview를 넣지 않는다.
 
 ## 경로
 
@@ -37,7 +38,7 @@
 2. 서버: 검사 → 파일 키를 서버가 생성(`temp/<uuid>.<ext>`) → 짧은 만료(예: 5분)의 PUT presigned URL 반환 `{ uploadUrl, key }`
 3. 브라우저 → R2 PUT
 4. 브라우저 → 저장 API에 `key` 포함
-5. 서버: 키가 `temp/`이고 존재하는지 확인 → 같은 버킷의 정식 경로로 복사 → 정식 키만 DB 저장 → `temp/` 원본 삭제 [제안]
+5. 서버: 키가 `temp/`이고 존재하는지 확인 → 같은 버킷의 정식 경로로 복사 → 정식 키만 DB 저장 → `temp/` 원본 삭제
 
 ## 발급 API
 
@@ -51,7 +52,7 @@
 - 포트폴리오 다운로드는 관리자 API가 짧은 만료의 GET presigned URL을 발급(05번). 버킷 목록은 공개하지 않는다.
 - 공개 이미지(게시판·CMS·프로필)는 공개 버킷의 커스텀 도메인(`R2_PUBLIC_URL`)으로 제공. `applications/`는 공개 주소가 없는 비공개 버킷에만 둔다.
 
-## 본문 HTML 이미지 (게시판·뉴스·인터뷰) [제안]
+## 본문 HTML 이미지 (게시판·뉴스·인터뷰)
 
 - 저장할 때 `<img src>`의 공개 주소를 키로 바꿔 저장한다(`toStorageHtml`). sanitize 후에 적용.
 - 화면 표시와 에디터 로드 때 키를 `publicUrl(key)`로 되돌린다(`toDisplayHtml`).
@@ -73,4 +74,4 @@
 
 ## TBD
 
-CMS(뉴스·인터뷰 본문) 이미지 형식·용량·장수. 게시판·프로필 이미지는 확정(10번 게시판 규칙).
+없음(2026-12-11 확정). CMS 본문 이미지는 글당 5장, 썸네일 1장, jpg·png·webp, FHD 이하·10MB 이하(09번). 게시판·프로필 이미지는 10번 게시판 규칙.

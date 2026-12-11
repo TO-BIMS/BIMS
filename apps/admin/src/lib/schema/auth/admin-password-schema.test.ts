@@ -1,4 +1,4 @@
-import { adminPasswordSchema } from './auth';
+import { adminPasswordSchema } from './admin-password-schema';
 
 describe('adminPasswordSchema', () => {
   it.each(['Abcdefgh1!', 'BIMS-admin-2026'])('%s는 통과한다', (value) => {
