@@ -5,38 +5,48 @@ import { dropStudentRequestSchema } from './drop-student-request-schema';
 import { studentListQuerySchema } from './student-list-query-schema';
 import { updateStudentRequestSchema } from './update-student-request-schema';
 
+const detail = {
+  id: ID,
+  cohortId: ID,
+  cohortName: 'FE 16기',
+  name: '홍길동',
+  email: 'a@example.com',
+  status: 'ENROLLED',
+  linked: false,
+  inviteState: null,
+  inviteExpiresAt: null,
+  createdAt: AT,
+  phone: null,
+  gender: null,
+  linkedAt: null,
+  member: null,
+  drop: null,
+  statusHistory: [{ from: 'ENROLLED', to: 'COMPLETED', by: ADMIN, at: AT, reason: null }],
+  infoHistory: [{ field: 'phone', from: null, to: '01012345678', by: ADMIN, at: AT }],
+  inviteCodes: [
+    {
+      state: 'VALID',
+      expiresAt: AT,
+      usedAt: null,
+      revokedAt: null,
+      createdAt: AT,
+      code: 'secret',
+    },
+  ],
+};
+
 describe('07번 수강생', () => {
   it('AdminStudentDetail: 미연동 수강생(전부 null·빈 배열) 통과, 코드 문자열은 결과에 없다', () => {
-    const parsed = adminStudentDetailSchema.parse({
-      id: ID,
-      cohortId: ID,
-      cohortName: 'FE 16기',
-      name: '홍길동',
-      email: 'a@example.com',
-      status: 'ENROLLED',
-      linked: false,
-      inviteState: null,
-      inviteExpiresAt: null,
-      createdAt: AT,
-      phone: null,
-      gender: null,
-      linkedAt: null,
-      member: null,
-      drop: null,
-      statusHistory: [{ from: null, to: 'ENROLLED', by: ADMIN, at: AT, reason: null }],
-      infoHistory: [{ field: 'phone', from: null, to: '01012345678', by: ADMIN, at: AT }],
-      inviteCodes: [
-        {
-          state: 'VALID',
-          expiresAt: AT,
-          usedAt: null,
-          revokedAt: null,
-          createdAt: AT,
-          code: 'secret',
-        },
-      ],
-    });
+    const parsed = adminStudentDetailSchema.parse(detail);
     expect(parsed.inviteCodes[0]).not.toHaveProperty('code');
+  });
+
+  it('AdminStudentDetail: statusHistory.from은 필수(null 불가)', () => {
+    const withNullFrom = {
+      ...detail,
+      statusHistory: [{ from: null, to: 'ENROLLED', by: ADMIN, at: AT, reason: null }],
+    };
+    expect(adminStudentDetailSchema.safeParse(withNullFrom).success).toBe(false);
   });
 
   it('StudentListQuery: linked는 "true"/"false" 문자열을 불리언으로', () => {
