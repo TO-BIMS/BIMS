@@ -6,6 +6,5 @@ export { getComments } from './get-comments';
 export { getPost } from './get-post';
 export { getPosts } from './get-posts';
 export { postDetailQueryOptions } from './post-detail-query-options';
-export { syncCommentCount } from './sync-comment-count';
 export { updateComment } from './update-comment';
 export { updatePost } from './update-post';

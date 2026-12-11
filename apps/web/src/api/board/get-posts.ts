@@ -1,15 +1,18 @@
 import { mockApiInstance } from '@/api/core';
 import type { PostListItem } from '@/lib/schema/board';
-import { compareByCreatedAt, POSTS_RESOURCE, toPostListItem } from '@/mocks/board';
+import {
+  compareByCreatedAt,
+  getCommentCounts,
+  POSTS_RESOURCE,
+  toPostListItem,
+} from '@/mocks/board';
 import type { MockPost } from '@/mocks/board';
-
-import { getCommentCounts } from './get-comment-counts';
 
 /**
  * 숨김 글을 뺀 전체 목록 (최신순). 쪽 나누기는 화면에서 한다.
  * SPEC: 10 MockAPI는 전체 개수를 주지 않아 전부 받는다. 실서버는 ?page=로 10개씩 Page<PostListItem>을 받는다.
  * 숨김 필터도 원래 서버 몫이다.
- * 댓글 수는 저장된 commentCount 대신 실제 댓글을 세어 넣는다(get-comment-counts.ts).
+ * 댓글 수는 저장된 commentCount 대신 실제 댓글을 세어 넣는다(mocks/board/get-comment-counts.ts).
  */
 export const getPosts = async (): Promise<PostListItem[]> => {
   const [{ data }, commentCounts] = await Promise.all([

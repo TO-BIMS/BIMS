@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 
-import { createComment, syncCommentCount } from '@/api/board';
+import { createComment } from '@/api/board';
 import { useCurrentUser } from '@/hooks/auth';
+import { syncCommentCount } from '@/mocks/board';
 
 import { useInvalidateCommentChange } from './use-invalidate-comment-change';
 
