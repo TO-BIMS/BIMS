@@ -1,0 +1,48 @@
+import { ID } from '../test-fixtures';
+import { cohortRequestSchema } from './cohort-request-schema';
+import { updateCohortRequestSchema } from './update-cohort-request-schema';
+
+const body = {
+  number: 17,
+  name: 'FE 17기',
+  capacity: 30,
+  recruitStartAt: '2026-12-01T00:00:00.000Z',
+  recruitEndAt: '2027-02-01T00:00:00.000Z',
+  startDate: '2027-03-02',
+  endDate: '2027-07-02',
+  status: 'RECRUITING',
+  classTime: { days: ['MON', 'WED'], start: '09:00', end: '18:00' },
+  instructors: [{ name: '강사', imageKey: 'temp/a.webp' }],
+  options: { portfolio: 'OPTIONAL', essay: 'OFF' },
+};
+
+describe('04번 기수 요청', () => {
+  it('CohortRequest: 정상값', () => {
+    expect(cohortRequestSchema.safeParse({ courseId: ID, ...body }).success).toBe(true);
+  });
+
+  it('CohortRequest: 기간 관계·정원·강사 수', () => {
+    expect(
+      cohortRequestSchema.safeParse({ courseId: ID, ...body, recruitEndAt: body.recruitStartAt })
+        .success,
+    ).toBe(false);
+    expect(
+      cohortRequestSchema.safeParse({ courseId: ID, ...body, endDate: '2027-03-01' }).success,
+    ).toBe(false);
+    expect(
+      cohortRequestSchema.safeParse({ courseId: ID, ...body, endDate: body.startDate }).success,
+    ).toBe(true);
+    expect(cohortRequestSchema.safeParse({ courseId: ID, ...body, capacity: 1000 }).success).toBe(
+      false,
+    );
+    const eleven = Array.from({ length: 11 }, () => body.instructors[0]);
+    expect(
+      cohortRequestSchema.safeParse({ courseId: ID, ...body, instructors: eleven }).success,
+    ).toBe(false);
+  });
+
+  it('UpdateCohortRequest: courseId를 보내면 400(strict)', () => {
+    expect(updateCohortRequestSchema.safeParse(body).success).toBe(true);
+    expect(updateCohortRequestSchema.safeParse({ ...body, courseId: ID }).success).toBe(false);
+  });
+});
