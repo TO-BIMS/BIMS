@@ -17,7 +17,7 @@
 // 목록 (페이지 번호 방식)
 { data: T[], page: { page: number, limit: number, total: number, totalPages: number } }
 // 실패
-{ error: { code: string, message: string, fields?: Record<string, string> } }
+{ error: { code: string, message: string, fields?: Record<string, string>, retryAfterSec?: number } }
 ```
 
 | HTTP | code 예시 | 의미 |
@@ -28,7 +28,7 @@
 | 404 | `NOT_FOUND` | 대상 없음 |
 | 409 | `CONFLICT` | 중복·상태 충돌 (예: 이미 신청, 이미 사용된 코드) |
 | 410 | `EXPIRED` | 만료·무효 (재발급된 QR, 초대 코드) |
-| 429 | `RATE_LIMITED` | 횟수 제한 (`retryAfterSec` 포함 가능) |
+| 429 | `RATE_LIMITED` | 횟수 제한 (`error.retryAfterSec?: number` 포함 가능) |
 | 500 | `INTERNAL` | 서버 오류 (내부 정보 노출 금지) |
 
 - 사용자에게 보이는 `message`는 한국어. `code`는 영문 대문자 스네이크.
@@ -86,6 +86,7 @@ PORTFOLIO_MIME = ['application/pdf', 'application/vnd.openxmlformats-officedocum
 ESSAY_MAX_LENGTH = 1000
 ATTENDANCE_REFETCH_MS = 5000                  // 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음)
 BANNER_MAX = 8
+BANNER_ALT_MAX_LENGTH = 100                   // 배너 대체 텍스트 (09번)
 ADMIN_LOGIN_MAX_FAILS = 3
 ADMIN_LOGIN_BLOCK_MIN = 15
 MEMBER_SESSION_DAYS = 7

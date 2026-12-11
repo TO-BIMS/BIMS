@@ -50,7 +50,7 @@
 
 ## 하차 복귀 (MUST)
 
-- admin 이상이 수강생 상세에서 "복귀" → 확인창 → `status: ACTIVE`. `statusHistory`에 복귀를 추가하고, 하차 기록(`drop`)은 지우지 않고 남긴다(`drop.restoredAt`, `drop.restoredBy`).
+- admin 이상이 수강생 상세에서 "복귀" → 확인창 → `status: ENROLLED`(하차 전 상태가 휴학이었어도 재적으로 돌아온다). `statusHistory`에 복귀를 추가하고, 하차 기록(`drop`)은 지우지 않고 남긴다(`drop.restoredAt`, `drop.restoredBy`).
 - 복귀 후 출결·보고서 대상에 다시 포함된다. 연동 회원의 기수 뱃지도 다시 보인다(조회 시 계산). 초대 코드는 되살리지 않으며, 미연동이면 재발송으로 새 코드를 보낸다.
 - API: `POST /api/students/[id]/restore` (admin+). DROPPED가 아니면 409.
 
