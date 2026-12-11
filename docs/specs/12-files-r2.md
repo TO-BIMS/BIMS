@@ -63,6 +63,42 @@
 - `publicUrl(key)`: `R2_PUBLIC_URL + '/' + key`. 공개 버킷 키에만 쓴다. 비공개 버킷 객체는 GET presigned URL로만 연다.
 - 삭제: `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).
 
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". 세 발급 API가 같은 모양을 쓰므로 `packages/db/src/schemas/uploads/`에 둔다.
+
+```ts
+type UploadRequest = {
+  purpose: UploadPurpose
+  fileName: string          // 원래 파일 이름, trim 후 1~200자 (확장자 검사에 쓴다)
+  mime: string              // 브라우저 File.type
+  size: number              // 바이트, 1 이상 정수
+}
+type UploadPurpose =
+  | 'PORTFOLIO'                              // /api/uploads/application
+  | 'BOARD' | 'PROFILE'                      // /api/uploads/member
+  | 'BANNER' | 'INSTRUCTOR' | 'CMS_BODY' | 'CMS_THUMBNAIL'  // /api/uploads/admin
+// 엔드포인트와 맞지 않는 purpose는 400
+
+type UploadResponse = {
+  uploadUrl: string         // PUT presigned URL, 5분 만료. 요청 헤더 Content-Type = mime
+  key: StorageKey           // 'temp/<uuid>.<ext>'. 저장 API에 이 값을 보낸다
+  publicUrl: PublicUrl | null  // 공개 버킷이면 에디터·미리보기용 주소, PORTFOLIO는 null
+}
+```
+
+| purpose | 허용 형식 | 최대 크기 | 기타 |
+| --- | --- | --- | --- |
+| `PORTFOLIO` | pdf, docx | 10MB | 비공개 버킷 |
+| `BOARD`, `PROFILE` | jpg, png, webp, gif | 5MB | |
+| `BANNER`, `INSTRUCTOR`, `CMS_THUMBNAIL`, `CMS_BODY` | jpg, png, webp | 10MB | FHD(1920×1080) 이하. 브라우저가 업로드 전에 검사하고, 서버가 저장 단계에서 다시 확인(넘으면 400 `IMAGE_TOO_LARGE` "1920×1080 이하 이미지만 올릴 수 있습니다") |
+
+| 상황 | HTTP · code | message |
+| --- | --- | --- |
+| 형식 | 400 `VALIDATION_ERROR` (`fields.mime`) | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" 등 purpose별 문구 |
+| 크기 | 400 `VALIDATION_ERROR` (`fields.size`) | "5MB 이하 이미지만 올릴 수 있습니다" / "10MB 이하 파일만 올릴 수 있습니다" |
+| 저장 단계에서 키가 없거나 `temp/`가 아님 | 400 `INVALID_UPLOAD` | "파일 업로드가 만료되었습니다. 다시 올려 주세요." |
+
 ## 완료 기준
 
 - [ ] 비로그인으로 신청용 발급 가능, 회원용 발급은 401.

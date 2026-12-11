@@ -13,6 +13,8 @@
 
 마케팅 수신 동의는 없다.
 
+요청 필드 이름(00번 `agree`): 회원가입 `agreeTerms`·`agreePrivacy`·`agreeAge14`, 수강신청 `agreeApplication`, 계정 연동 `agreeLink`, 문의 `agreeInquiry`. 모두 `true`만 허용. 서버가 `LEGAL_VERSIONS`로 `Consent`를 만들어 저장한다(요청으로 버전을 받지 않는다).
+
 ## 실제 이메일 사용 확인 (동의와 별도)
 
 메일을 실제로 받는 이메일을 입력하는 제출 화면(**수강신청, 문의**)에만 약관 동의와 **별도의** 필수 체크박스 `realEmailConfirmed`를 둔다. 회원가입은 로그인용 이메일이라 두지 않는다. 개인정보 동의가 아니라 입력 확인이므로 `Consent`로 저장하지 않는다.

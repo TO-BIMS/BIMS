@@ -49,7 +49,59 @@
   - 시각은 ISO 8601 문자열(`z.iso.datetime()`), ObjectId는 문자열.
   - 필드 이름은 01번 데이터 모델 이름을 그대로 쓴다. 화면용으로 만든 값(예: 모집 상태, 출석률)만 새 이름을 붙인다.
   - 응답에 내보내면 안 되는 필드(phone·gender를 web 회원 API에, 신청 개인정보 등)는 **스키마에 아예 두지 않는다**. 서버는 문서를 그대로 내보내지 않고 응답 스키마 모양으로 골라 담는다.
-- 명세 API 표에 응답 필드가 없으면, 스키마 PR이 응답 정의를 맡는다. 필드는 위 규칙으로 정하고 PR 본문에 적어 PM과 FE·BE 담당이 확인한다. 명세에 없는 **새 데이터**(DB에 없는 값)가 필요하면 "기획 문서와 다를 때" 기준대로 멈추고 묻는다.
+- MUST: 각 기능 명세의 **"API 스키마" 절이 요청·응답의 기준**이다(2026-12-11 1차 전체 확정). Zod 스키마는 그 절을 그대로 옮긴다. 필드 이름·타입·nullable·enum 값을 바꾸지 않는다.
+- MUST: 명세에 없는 응답 필드, 요청 필드, 에러 코드, 상수를 FE·BE 어느 쪽에서도 **임의로 만들지 않는다**. 필요하면 "기획 문서와 다를 때" 기준대로 멈추고 PM에게 묻는다.
+- MUST: MSW·MockAPI 같은 목업도 이 스키마 모양 그대로 응답한다. 목업 전용 타입(`MockPost` 등)을 따로 두지 않는다. 화면 코드는 API 스키마 타입(`z.infer`)만 쓴다.
+
+### 스키마 표기법 (기능 명세의 "API 스키마" 절)
+
+TypeScript 문법으로 적고, 아래 공통 타입을 쓴다. 공통 타입은 `packages/db/src/schemas/core/`에 Zod로 둔다.
+
+```ts
+type Id = string            // ObjectId 24자 hex. 요청에서는 형식 검사, 틀리면 404가 아니라 400
+type IsoDateTime = string   // ISO 8601 UTC, 예: '2026-12-11T01:00:00.000Z'
+type IsoDate = string       // 'YYYY-MM-DD', KST 날짜 (생일·기간 선택처럼 날짜만 다룰 때)
+type HHmm = string          // 'HH:mm', KST
+type PublicUrl = string     // 공개 버킷 이미지의 전체 URL (R2_PUBLIC_URL + '/' + key). 응답 전용
+type StorageKey = string    // R2 키. 요청에서 새 업로드는 'temp/...', 기존 이미지는 정식 경로
+type Ok = { ok: true }      // 돌려줄 데이터가 없는 성공 (삭제, 상태 변경)
+type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(10 고정)
+type AdminPageQuery = { page?: number; limit?: number } // 기본 20, 최대 100
+type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
+type AdminRef = { id: Id; name: string }   // 처리한 관리자 표시용
+type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED'  // 13번. SENT가 아니면 관리자 화면에 경고
+```
+
+공통 입력 규칙 (Zod, `packages/db/src/schemas/core/`):
+
+| 이름 | 규칙 |
+| --- | --- |
+| `emailInput` | trim, 소문자로 변환, 이메일 형식, 254자 이하 |
+| `personNameInput` | trim, 2~20자 (`NAME_MIN_LENGTH`·`NAME_MAX_LENGTH`) — 수강신청·문의·수강생 이름 |
+| `phoneInput` | 한국 휴대폰 `/^01[016789]-?\d{3,4}-?\d{4}$/`, 하이픈을 지운 숫자만 결과로 낸다 |
+| `idParam` | `Id` 형식. 경로의 `[id]`도 이 규칙으로 검사(틀리면 400) |
+| `agree` | `z.literal(true)` — 필수 동의 체크. 요청 필드 이름은 `agreeTerms`·`agreePrivacy`·`agreeAge14`·`agreeApplication`·`agreeLink`·`agreeInquiry`(16번) |
+
+공통 에러 코드 (모든 API):
+
+| 상황 | HTTP · code | message |
+| --- | --- | --- |
+| 비로그인 | 401 `UNAUTHENTICATED` | "로그인이 필요합니다." |
+| 역할 부족 | 403 `FORBIDDEN` | "권한이 없습니다." |
+| 밴된 회원의 쓰기 | 403 `BANNED` | "커뮤니티 이용이 제한된 계정입니다." |
+| 데모 계정 보호 | 403 `DEMO_ACCOUNT_LOCKED` | "데모 계정은 변경하거나 삭제할 수 없습니다." |
+| 대상 없음 | 404 `NOT_FOUND` | 기능 명세 문구, 없으면 "대상을 찾을 수 없습니다." |
+| 검증 실패 | 400 `VALIDATION_ERROR` | "입력값을 확인해 주세요." + `fields` |
+| 횟수 제한 | 429 `RATE_LIMITED` | "잠시 후 다시 시도해 주세요." + `retryAfterSec` |
+| 서버 오류 | 500 `INTERNAL` | "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." |
+
+기능별 에러 코드는 각 명세의 "API 스키마" 절에 있다. 거기 없는 코드는 만들지 않는다.
+
+- `?`가 붙은 필드는 생략 가능, `| null`은 값이 없을 때 `null`로 보낸다(응답은 생략하지 않고 `null`을 넣는다).
+- 응답 타입 `X`는 `{ data: X }`로, `Page<X>`는 `{ data: X[], page }`로 감싸진다.
+- 성공 HTTP 상태: 생성(POST로 새 문서)은 201, 그 밖은 200.
+- 쿼리 문자열의 숫자·불리언은 `z.coerce`로 받는다. 빈 문자열 검색어(`q=''`)는 없는 것으로 본다.
+- 문자열 입력은 앞뒤 공백을 제거(`trim`)한 뒤 길이를 검사한다(비밀번호 제외).
 
 ## 시간
 
@@ -111,7 +163,7 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 비로그인으로 열린 POST(신청, 신청용 업로드 발급, 문의)는 MUST:
 
 - IP 기준 횟수 제한: **IP당 10분에 5회**(`PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }`). 초과 시 429 `RATE_LIMITED` "잠시 후 다시 시도해 주세요."
-- 봇 방지: 숨김 필드(honeypot)가 채워지면 성공처럼 응답하고 저장하지 않음
+- 봇 방지: 숨김 필드(honeypot) `website`가 채워지면 성공처럼 응답하고 저장하지 않음. 요청 스키마에는 `website?: string`으로 둔다(값 검사로 400을 내지 않는다)
 
 ## IP 얻기
 

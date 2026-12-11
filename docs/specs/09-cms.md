@@ -52,10 +52,120 @@
 | GET/POST | `/api/banners` | admin+ | |
 | PATCH/DELETE | `/api/banners/[id]` | admin+ | |
 | PUT | `/api/banners/order` | admin+ | 순서 일괄 저장 |
-| GET/POST | `/api/cms-posts` | admin+ | POST `{ type, title, contentHtml, thumbnailKey?, action: 'DRAFT' | 'PUBLISH' }` |
+| GET/POST | `/api/cms-posts` | admin+ | POST `CreateCmsPostRequest`(아래) |
+| GET | `/api/cms-posts/[id]` | admin+ | 상세(수정 폼, 모든 상태) |
 | PATCH | `/api/cms-posts/[id]` | admin+ | 내용 수정 |
 | POST | `/api/cms-posts/[id]/publish` · `/hide` | admin+ | 상태 전이 |
 | DELETE | `/api/cms-posts/[id]` | admin+ | |
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". `CmsPostCard`는 web 04번 템플릿도 쓰지만 같은 앱이라 `apps/web/src/lib/schema/cms/`, admin은 `apps/admin/src/lib/schema/cms/`·`banners/`.
+
+### web
+
+```ts
+type Banner = {
+  id: Id
+  imageUrl: PublicUrl
+  alt: string
+  linkUrl: string | null    // null이면 눌러도 이동하지 않음
+}
+
+type CmsPostType = 'NEWS' | 'INTERVIEW'
+
+type CmsPostCard = {
+  id: Id
+  type: CmsPostType
+  title: string
+  thumbnailUrl: PublicUrl | null   // 없으면 화면 기본 이미지
+  excerpt: string           // 본문 텍스트 앞 100자(태그 제거, 넘으면 끝에 …)
+  publishedAt: IsoDateTime
+}
+type CmsPostDetail = CmsPostCard & {
+  contentHtml: string       // 표시용 HTML (toDisplayHtml)
+}
+type CmsPostListQuery = {
+  type: CmsPostType
+  page?: number
+  limit?: number            // 1~10, 기본 10. 메인 홈은 limit=4(HOME_LATEST_COUNT)
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/banners` | | `Banner[]` (활성, `order` 순) | |
+| `GET /api/cms-posts` | `CmsPostListQuery` | `Page<CmsPostCard>` (`publishedAt` 내림차순) | 400 |
+| `GET /api/cms-posts/[id]` | | `CmsPostDetail` | 404 (DRAFT·HIDDEN 포함) |
+
+### admin
+
+```ts
+type AdminBanner = {
+  id: Id
+  imageKey: StorageKey
+  imageUrl: PublicUrl
+  alt: string
+  linkUrl: string | null
+  order: number
+  isActive: boolean
+  createdAt: IsoDateTime
+}
+type BannerRequest = {
+  imageKey: StorageKey      // 새 이미지 'temp/...', 기존 'cms/...'
+  alt: string               // trim 1~100자 (BANNER_ALT_MAX_LENGTH)
+  linkUrl: string | null    // 'https://...' 또는 '/'로 시작하는 사이트 안 경로, 500자 이하
+  isActive: boolean
+}
+type UpdateBannerRequest = Partial<BannerRequest>
+type BannerOrderRequest = { ids: Id[] }   // 모든 배너 id를 빠짐없이, 화면 순서대로
+
+type CmsPostStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
+type AdminCmsPostListItem = {
+  id: Id
+  type: CmsPostType
+  title: string
+  status: CmsPostStatus
+  thumbnailUrl: PublicUrl | null
+  publishedAt: IsoDateTime | null
+  updatedAt: IsoDateTime
+  author: AdminRef
+}
+type AdminCmsPostListQuery = AdminPageQuery & {
+  type?: CmsPostType
+  status?: CmsPostStatus
+  q?: string                // 제목 부분 일치
+}
+type AdminCmsPostDetail = AdminCmsPostListItem & {
+  contentHtml: string       // 에디터 로드용 표시 HTML
+  imageKeys: StorageKey[]
+  thumbnailKey: StorageKey | null
+}
+type CmsPostRequest = {
+  type: CmsPostType
+  title: string             // trim 1~100자
+  contentHtml: string       // 텍스트 1~20,000자, <img> 5개 이하. 서버 sanitize + toStorageHtml
+  imageKeys: StorageKey[]   // 0~5개 (CMS_IMAGE_MAX)
+  thumbnailKey: StorageKey | null
+}
+type CreateCmsPostRequest = CmsPostRequest & { action: 'DRAFT' | 'PUBLISH' }
+type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체, 상태는 그대로
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/banners` | | `AdminBanner[]` (`order` 순) | |
+| `POST /api/banners` | `BannerRequest` | 201 `AdminBanner` (맨 뒤 순서) | 400, 409 `BANNER_LIMIT` "배너는 최대 8장까지 등록할 수 있습니다" |
+| `PATCH /api/banners/[id]` | `UpdateBannerRequest` | `AdminBanner` | 400, 404 |
+| `DELETE /api/banners/[id]` | | `Ok` | 404 |
+| `PUT /api/banners/order` | `BannerOrderRequest` | `AdminBanner[]` | 400 `ORDER_MISMATCH` "배너 목록이 바뀌었습니다. 새로고침 후 다시 시도해 주세요." |
+| `GET /api/cms-posts` | `AdminCmsPostListQuery` | `Page<AdminCmsPostListItem>` (수정일 내림차순) | 400 |
+| `GET /api/cms-posts/[id]` | | `AdminCmsPostDetail` | 404 |
+| `POST /api/cms-posts` | `CreateCmsPostRequest` | 201 `AdminCmsPostDetail` | 400 |
+| `PATCH /api/cms-posts/[id]` | `UpdateCmsPostRequest` | `AdminCmsPostDetail` | 400, 404 |
+| `POST /api/cms-posts/[id]/publish` | | `AdminCmsPostDetail` | 404, 409 `INVALID_TRANSITION` "이 상태에서는 할 수 없는 작업입니다." |
+| `POST /api/cms-posts/[id]/hide` | | `AdminCmsPostDetail` | 404, 409 `INVALID_TRANSITION` |
+| `DELETE /api/cms-posts/[id]` | | `Ok` | 404 |
 
 ## 완료 기준
 

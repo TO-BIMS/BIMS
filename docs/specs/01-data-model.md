@@ -106,6 +106,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `status` | `'ENROLLED' \| 'ON_LEAVE' \| 'COMPLETED' \| 'DROPPED'` | 재적, 휴학, 수료, DROP |
 | `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt, restoredBy?, restoredAt? }`? | 복귀해도 지우지 않고 `restored*`를 채운다(07번) |
 | `statusHistory` | `{ from, to, by, at, reason? }[]` | |
+| `infoHistory` | `{ field: 'name' \| 'email' \| 'phone' \| 'gender', from, to, by, at }[]` | 관리자가 수강생 정보를 고친 기록(07번). `from`·`to`는 바뀌기 전·후 값(없으면 null) |
 | `linkConsent` | `Consent`? | 연동 시 개인정보 동의 |
 
 인증 수강생 = `userId != null && status != 'DROPPED'`.
@@ -161,6 +162,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `title` | string | |
 | `contentHtml` | string | sanitize된 HTML |
 | `thumbnailKey` | string? | 썸네일 이미지 키 (`cms/`, 공개 버킷) |
+| `imageKeys` | string[] | 본문 이미지 키 (`cms/`, 글당 5개 이하). 글 삭제·수정으로 빠진 이미지를 R2에서 지울 때 쓴다 |
 | `status` | `'DRAFT' \| 'PUBLISHED' \| 'HIDDEN'` | |
 | `publishedAt` | Date? | 처음 게시한 시각 (정렬 기준) |
 | `authorId` | ObjectId | 관리자 |
@@ -173,9 +175,10 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | --- | --- | --- |
 | `authorId` | ObjectId? | 탈퇴 시 null |
 | `authorWithdrawn` | boolean | 탈퇴 시 true → "탈퇴한 사용자" 표시 |
-| `title`(글만), `contentHtml` | string | sanitize |
-| `imageKeys` | string[] | 본문 이미지 (`board/`) |
-| `postId`(댓글만) | ObjectId | |
+| `title`, `contentHtml` (글만) | string | sanitize한 HTML |
+| `imageKeys` (글만) | string[] | 본문 이미지 (`board/`) |
+| `content` (댓글만) | string | **평문** 1~500자. HTML·이미지 없음(2026-12-11 확정) |
+| `postId` (댓글만) | ObjectId | |
 | `hiddenAt`, `hiddenBy` | Date?, ObjectId? | 관리자 숨김 |
 | `deletedAt` | Date? | 삭제(soft) |
 

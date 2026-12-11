@@ -17,7 +17,7 @@
 | `type` | 필수: `APPLY`(수강 신청) / `CURRICULUM`(커리큘럼) / `COST`(비용·지원금) / `ETC`(기타) |
 | `courseId` | 선택 (관련 과정) |
 | `content` | 필수, 1~1,000자 (글자 수 표시) |
-| `consent` | 필수 (`INQUIRY`) |
+| `agreeInquiry` | 필수 (`INQUIRY` 동의) |
 | `realEmailConfirmed` | 필수 체크(약관과 별도, 16번) |
 | honeypot | 00번 |
 
@@ -32,6 +32,63 @@
 | admin | GET | `/api/inquiries/[id]` | 전체 관리자 | |
 | admin | PATCH | `/api/inquiries/[id]` | 전체 관리자 | `{ status: 'OPEN' | 'IN_PROGRESS' | 'ANSWERED' }`, `statusHistory` 추가 |
 | admin | POST | `/api/inquiries/[id]/reply` | 전체 관리자 | `{ body }` → `notify.inquiryReply` 발송 성공 시 `reply { body, sentBy, sentAt }` 저장, 상태 ANSWERED |
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". web `apps/web/src/lib/schema/inquiries/`, admin `apps/admin/src/lib/schema/inquiries/`.
+
+```ts
+type InquiryType = 'APPLY' | 'CURRICULUM' | 'COST' | 'ETC'
+type InquiryStatus = 'OPEN' | 'IN_PROGRESS' | 'ANSWERED'
+
+// web
+type CreateInquiryRequest = {
+  name: string              // personNameInput
+  email: string             // emailInput
+  type: InquiryType
+  courseId: Id | null       // 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId)
+  content: string           // trim 1~1000자 (INQUIRY_CONTENT_MAX_LENGTH)
+  agreeInquiry: true
+  realEmailConfirmed: true
+  website?: string          // honeypot
+}
+
+// admin
+type AdminInquiryListItem = {
+  id: Id
+  name: string
+  email: string
+  type: InquiryType
+  course: { id: Id; name: string } | null
+  status: InquiryStatus
+  contentPreview: string    // 내용 앞 50자
+  createdAt: IsoDateTime
+  repliedAt: IsoDateTime | null
+}
+type InquiryListQuery = AdminPageQuery & {
+  type?: InquiryType
+  courseId?: Id
+  status?: InquiryStatus
+  q?: string                // 이름·이메일·내용 부분 일치
+}
+type AdminInquiryDetail = AdminInquiryListItem & {
+  content: string
+  statusHistory: { from: InquiryStatus | null; to: InquiryStatus; by: AdminRef | null; at: IsoDateTime }[]  // by null = 접수(시스템)
+  reply: { body: string; sentBy: AdminRef; sentAt: IsoDateTime } | null
+}
+type UpdateInquiryStatusRequest = { status: InquiryStatus }
+type ReplyInquiryRequest = { body: string }  // trim 1~5,000자
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `POST /api/inquiries` (web) | `CreateInquiryRequest` | 201 `Ok` | 400, 429 |
+| `GET /api/inquiries` | `InquiryListQuery` | `Page<AdminInquiryListItem>` (접수일 내림차순) | 400 |
+| `GET /api/inquiries/[id]` | | `AdminInquiryDetail` | 404 |
+| `PATCH /api/inquiries/[id]` | `UpdateInquiryStatusRequest` | `AdminInquiryDetail` | 404, 409 `SAME_STATUS` "이미 같은 상태입니다." |
+| `POST /api/inquiries/[id]/reply` | `ReplyInquiryRequest` | `{ inquiry: AdminInquiryDetail; email: EmailResult }` | 404, 409 `ALREADY_REPLIED` "이미 답변한 문의입니다.", 429 `EMAIL_DAILY_LIMIT` "오늘 발송 한도를 넘었습니다. 내일 다시 시도해 주세요.", 502 `EMAIL_FAILED` "메일 발송에 실패했습니다. 잠시 후 다시 시도해 주세요." |
+
+- 답변은 한 번만 보낸다. 발송이 실패하면(`EMAIL_FAILED`, `EMAIL_DAILY_LIMIT`) `reply`를 저장하지 않고 상태도 바꾸지 않는다. 키가 없는 환경(Preview·Staging)은 `email: 'SKIPPED_NO_KEY'`로 저장·ANSWERED 처리한다.
 
 ## 완료 기준
 

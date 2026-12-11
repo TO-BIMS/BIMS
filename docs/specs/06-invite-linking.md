@@ -24,9 +24,7 @@
 | GET | `/api/invites/[code]` | 없음 | 코드 상태와 기수 이름만 반환. **코드를 소모하지 않음** |
 | POST | `/api/invites/[code]/link` | 회원 | 연동 실행 |
 
-GET 응답: `{ data: { state: 'VALID' | 'EXPIRED' | 'USED' | 'REVOKED', cohortName, linkedToMe?: boolean } }`. 수강생 이름·이메일은 반환하지 않는다.
-
-POST 요청: `{ phone: string, gender: 'MALE' | 'FEMALE', consent: true }` (성별 선택지는 남 / 여)
+요청·응답 모양은 아래 "API 스키마". 수강생 이름·이메일은 반환하지 않는다. 성별 선택지는 남 / 여.
 
 POST 처리 (MUST, 트랜잭션):
 
@@ -52,6 +50,33 @@ POST 처리 (MUST, 트랜잭션):
 - MUST: 가입 이메일과 신청 이메일이 달라도 허용한다(코드를 가진 사람이 본인).
 - MUST: 한 회원이 여러 기수와 연동될 수 있다.
 - MUST: 전화번호·성별은 이 POST 외의 회원 API로 읽거나 바꿀 수 없다.
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". `InviteState`는 admin(07번)도 쓰므로 `@repo/db/schemas/invites/`, 나머지는 `apps/web/src/lib/schema/invites/`.
+
+```ts
+type InviteState = 'VALID' | 'EXPIRED' | 'USED' | 'REVOKED'  // 판정 순서: 사용됨 > 무효 > 만료 > 유효
+
+type InviteInfo = {
+  state: InviteState        // 수강생이 DROPPED면 REVOKED
+  cohortName: string
+  expiresAt: IsoDateTime
+  linkedToMe: boolean       // 로그인 회원이 이 코드로 연동한 본인이면 true. 비로그인은 false
+}
+
+type LinkInviteRequest = {
+  phone: string             // phoneInput (숫자만 저장)
+  gender: 'MALE' | 'FEMALE'
+  agreeLink: true
+}
+type LinkInviteResponse = { cohortName: string }
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/invites/[code]` | | `InviteInfo` | 404 `NOT_FOUND` "존재하지 않는 초대 링크입니다." |
+| `POST /api/invites/[code]/link` | `LinkInviteRequest` | `LinkInviteResponse` | 400, 401, 403 `BANNED`, 404, 409 `ALREADY_LINKED` "이미 연동되었습니다."(본인), 409 `CODE_USED` "이미 사용된 코드입니다.", 409 `COHORT_ALREADY_LINKED` "이미 이 기수에 연동된 계정입니다.", 410 `INVITE_EXPIRED` "만료된 초대 링크입니다.", 410 `INVITE_REVOKED` "더 이상 사용할 수 없는 초대 링크입니다." |
 
 ## 완료 기준
 
