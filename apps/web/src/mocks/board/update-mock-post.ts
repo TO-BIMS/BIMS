@@ -5,7 +5,7 @@ import type { MockPost } from './mock-types';
 import { POSTS_RESOURCE } from './resources';
 
 /** PATCH /api/board/posts/[id] → { id } */
-export const updatePost = async (
+export const updateMockPost = async (
   postId: string,
   request: UpdatePostRequest,
 ): Promise<PostIdResponse> => {

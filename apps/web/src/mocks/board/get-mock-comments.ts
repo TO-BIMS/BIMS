@@ -9,7 +9,7 @@ import { COMMENTS_RESOURCE } from './resources';
 import { toBoardComment } from './to-board-comment';
 
 /** GET /api/board/posts/[id]/comments: 숨김을 뺀 글의 댓글 목록 (작성순) */
-export const getComments = async (postId: string): Promise<BoardComment[]> => {
+export const getMockComments = async (postId: string): Promise<BoardComment[]> => {
   try {
     const { data } = await mockApiInstance.get<MockComment[]>(COMMENTS_RESOURCE, {
       params: { postId, sortBy: 'createdAt', order: 'asc' },

@@ -2,7 +2,7 @@ import type { PostListItem } from '@/lib/schema/board';
 import { mockApiInstance } from '@/mocks/core';
 
 import { compareByCreatedAt } from './compare-by-created-at';
-import { getCommentCounts } from './get-comment-counts';
+import { getMockCommentCounts } from './get-mock-comment-counts';
 import type { MockPost } from './mock-types';
 import { POSTS_RESOURCE } from './resources';
 import { toPostListItem } from './to-post-list-item';
@@ -13,12 +13,12 @@ import { toPostListItem } from './to-post-list-item';
  * 숨김 필터도 원래 서버 몫이다.
  * 댓글 수는 저장된 commentCount 대신 실제 댓글을 세어 넣는다(mocks/board/get-comment-counts.ts).
  */
-export const getPosts = async (): Promise<PostListItem[]> => {
+export const getMockPosts = async (): Promise<PostListItem[]> => {
   const [{ data }, commentCounts] = await Promise.all([
     mockApiInstance.get<MockPost[]>(POSTS_RESOURCE, {
       params: { sortBy: 'createdAt', order: 'desc' },
     }),
-    getCommentCounts(),
+    getMockCommentCounts(),
   ]);
   return data
     .filter((raw) => !raw.isHidden)

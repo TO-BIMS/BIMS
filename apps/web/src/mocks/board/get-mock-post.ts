@@ -8,7 +8,7 @@ import { POSTS_RESOURCE } from './resources';
 import { toPostDetail } from './to-post-detail';
 
 /** GET /api/board/posts/[id]: 글 하나. 없거나 숨긴 글이면 404 ApiError */
-export const getPost = async (postId: string): Promise<PostDetail> => {
+export const getMockPost = async (postId: string): Promise<PostDetail> => {
   const { data } = await mockApiInstance.get<MockPost>(
     `${POSTS_RESOURCE}/${encodeURIComponent(postId)}`,
   );

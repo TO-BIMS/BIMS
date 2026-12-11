@@ -7,7 +7,7 @@ import { COMMENTS_RESOURCE } from './resources';
 import { toBoardComment } from './to-board-comment';
 
 /** PATCH /api/board/comments/[id] → BoardComment */
-export const updateComment = async (
+export const updateMockComment = async (
   commentId: string,
   request: CommentRequest,
 ): Promise<BoardComment> => {

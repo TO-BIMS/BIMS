@@ -9,7 +9,7 @@ import { COMMENTS_RESOURCE } from './resources';
  * SPEC: 10 MockAPI 단계 전용. 글에 저장된 commentCount는 이 화면 밖에서 댓글이 바뀌면 어긋나므로
  * 목록에 보여 줄 때는 댓글을 직접 센다. 실서버는 서버가 센 값을 내려 준다.
  */
-export const getCommentCounts = async (): Promise<Map<string, number>> => {
+export const getMockCommentCounts = async (): Promise<Map<string, number>> => {
   try {
     const { data } = await mockApiInstance.get<MockComment[]>(COMMENTS_RESOURCE);
     return data
