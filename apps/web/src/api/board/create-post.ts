@@ -1,9 +1,7 @@
 import { mockApiInstance } from '@/api/core';
 import type { CreatePostRequest, PostIdResponse } from '@/lib/schema/board';
-
-import type { MockPost } from './mock-types';
-import { POSTS_RESOURCE } from './resources';
-import { toMockAuthorFields } from './to-mock-author-fields';
+import { POSTS_RESOURCE, toMockAuthorFields } from '@/mocks/board';
+import type { MockPost } from '@/mocks/board';
 
 /** POST /api/board/posts → 201 { id } */
 export const createPost = async (request: CreatePostRequest): Promise<PostIdResponse> => {

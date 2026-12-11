@@ -1,4 +1,4 @@
-/** MockAPI 응답의 펼쳐진 작성자 필드 (MockAPI 단계 전용, api/board 밖으로 내보내지 않는다) */
+/** MockAPI 응답의 펼쳐진 작성자 필드 (MockAPI 단계 전용. src/api/board와 src/mocks/board에서만 쓴다) */
 export type MockAuthorFields = {
   authorId: string;
   authorNickname: string;

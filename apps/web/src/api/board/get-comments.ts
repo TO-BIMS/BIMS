@@ -1,11 +1,12 @@
 import { isNotFoundError, mockApiInstance } from '@/api/core';
 import type { BoardComment } from '@/lib/schema/board';
-
-import { compareByCreatedAt } from './compare-by-created-at';
-import { getMockViewerId } from './get-mock-viewer-id';
-import type { MockComment } from './mock-types';
-import { COMMENTS_RESOURCE } from './resources';
-import { toBoardComment } from './to-board-comment';
+import {
+  COMMENTS_RESOURCE,
+  compareByCreatedAt,
+  getMockViewerId,
+  toBoardComment,
+} from '@/mocks/board';
+import type { MockComment } from '@/mocks/board';
 
 /** GET /api/board/posts/[id]/comments: 숨김을 뺀 글의 댓글 목록 (작성순) */
 export const getComments = async (postId: string): Promise<BoardComment[]> => {
