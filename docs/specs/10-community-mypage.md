@@ -31,7 +31,7 @@
 ## 게시판 규칙 (확정 2026-12-10)
 
 - 카테고리 없음. 목록은 최신순(`createdAt` desc). 조회수·좋아요 없음.
-- 길이: 제목 1~100자(앞뒤 공백 제거 후), 본문은 텍스트 기준 1~10,000자(HTML 태그 제외), 댓글 1~500자. 화면과 서버가 같은 Zod 스키마(`apps/web/src/lib/schema/board.ts`)를 쓴다.
+- 길이: 제목 1~100자(앞뒤 공백 제거 후), 본문은 텍스트 기준 1~10,000자(HTML 태그 제외), 댓글 1~500자. 화면과 서버가 같은 Zod 스키마(`apps/web/src/lib/schema/board/`, 스키마마다 파일 하나, 00번 "API 스키마")를 쓴다.
 - 대댓글 없음. 댓글은 작성순(`createdAt` asc).
 - 이미지: 글당 최대 5장(`imageKeys.length <= 5`), 장당 5MB, jpg·png·webp·gif. 업로드 발급(12번 `POST /api/uploads/member`)과 글 저장(`POST·PATCH /api/board/posts`) 양쪽에서 검사한다. 한도를 넘으면 400 `VALIDATION_ERROR`, 화면 문구 "이미지는 5장까지 첨부할 수 있습니다" / "5MB 이하 이미지만 올릴 수 있습니다".
 - 상수: `BOARD_IMAGE_MAX = 5`, `MEMBER_IMAGE_MAX_MB = 5`. web만 쓰는 값이라 00번 배치 규칙에 따라 `apps/web/src/lib/constants/`에 둔다(공용 상수 아님).
