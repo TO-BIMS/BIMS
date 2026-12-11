@@ -667,7 +667,7 @@ web, admin, qr 공통 구조예요.
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
 | `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |
 | `src/lib/` | auth, constants, metadata, query(query-key, query-options), schema, storage, email, analytics, utils, query-client.ts |
-| `src/mocks/` | MSW 가짜 API 응답, MockAPI 단계의 가짜 fetch 함수·원본 타입(관심사별 폴더). **web에만** 있어요. admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
+| `src/mocks/` | MSW 핸들러(`handlers/<관심사>.ts`)와 가짜 데이터(`data/<관심사>/`). **web에만** 있어요. MockAPI 같은 외부 목업 서버는 쓰지 않아요(2026-12-11). admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
 | `src/providers/` | QueryClient, Zustand store Provider 등 |
 | `src/stores/` | Zustand store |
 | `src/styles/`, `src/types/` | 스타일, 타입 |

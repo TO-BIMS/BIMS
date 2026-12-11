@@ -14,7 +14,7 @@
    - 찾는 곳: `packages/db/src/schemas/`(`@repo/db/schemas`, 여러 앱 공용) → `apps/<앱>/src/lib/schema/<관심사>/`(그 앱 전용). 명세 "API 스키마" 절의 타입 이름(예: `PostListItem` → `postListItemSchema`)으로 검색한다.
    - 있으면 그 스키마를 import하고 타입은 `z.infer`로 쓴다. 같은 모양의 `interface`·`type`·Zod 스키마를 새로 만들지 않는다.
    - **찾을 수 없으면 새로 만들기 전에 멈추고 개발자에게 알린다.** 무엇을 찾았는지(검색한 이름·경로), 어떤 기능·명세 절에 필요한지, 제안하는 모양을 적어 확인을 받는다. 확인 전에는 임시 타입도 만들지 않는다.
-   - 명세에 없는 응답 필드·요청 필드·에러 코드·상수도 같은 기준이다. 목업(MSW·MockAPI)도 같은 스키마 모양으로 응답한다(`docs/specs/00-conventions.md` "API 스키마").
+   - 명세에 없는 응답 필드·요청 필드·에러 코드·상수도 같은 기준이다. 목업(MSW)도 같은 스키마 모양으로 응답한다(`docs/specs/00-conventions.md` "API 스키마").
 4. 명세에 `TBD`·`[제안]`으로 표시된 항목을 만나면 아래 "기획 문서와 다를 때" 기준으로 처리한다.
 5. 명세와 요청이 다르면 구현 전에 차이를 알리고 확인받는다.
 6. 구현 후 명세의 "완료 기준"을 하나씩 확인한다.
@@ -93,6 +93,8 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - import 규칙: apps → packages만 허용. 앱끼리, packages → apps, 패키지 내부 경로(`@repo/ui/src/...`) import 금지.
 - 파일·폴더 이름은 소문자 kebab-case.
 - 이벤트·로그·에러 리포트에 이름·이메일·전화번호를 넣지 않는다.
+- **목업은 web의 MSW만 쓴다 (2026-12-11).** MockAPI(mockapi.io), json-server 같은 외부 목업 서버·가짜 API 서비스는 쓰지 않는다. admin·qr은 목업 없이 development DB의 실제 API로 개발한다.
+- 기획 문서에 정해진 **도구·라이브러리·외부 서비스를 바꾸거나 새로 들이려면 코드를 쓰기 전에 PM에게 알리고 승인**을 받는다(대체 이유와 영향 범위를 적는다). 승인 없이 바꾼 코드는 PR에서 되돌린다.
 - 모든 `.env*` 파일은 커밋하지 않는다(`.gitignore`가 막음). 새 환경 변수는 `.env.example`에 이름만 추가한다.
 
 ## 코드 스타일 요약 (자세히: `docs/conventions/code-style.md`)
@@ -126,8 +128,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - FE 요청 함수: `apps/<앱>/src/api/<관심사>/<함수>.ts`(예: `apps/web/src/api/board/get-posts.ts`), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
 - MUST: **`src/api/`에는 실제 BE API(우리 앱의 Route Handler `/api/...`)와 통신하는 비동기 함수만 둔다.** 한 파일 = 요청을 보내고 `Promise`를 돌려주는 함수 하나. 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
-  - MockAPI처럼 **외부 가짜 서버를 부르는 fetch 함수**는 `src/api/`에 두지 않고 `src/mocks/<관심사>/`에 둔다(예: `src/mocks/board/get-mock-posts.ts`). 실서버 API가 생기면 지운다.
-  - MSW는 `src/api/`의 실제 요청 함수를 그대로 쓰고 `src/mocks/`의 핸들러가 응답을 가로챈다. 그래서 MSW 단계에는 `src/mocks/`에 fetch 함수를 따로 만들지 않는다.
+  - BE가 아직 없어도 FE 요청 함수는 **처음부터 실제 엔드포인트(명세 API 표의 경로)로** `src/api/<관심사>/`에 쓴다. 개발 중 응답은 MSW 핸들러가 가로채 돌려준다. 목업용 fetch 함수나 목업 전용 요청 함수를 따로 만들지 않는다. BE Route Handler가 생기면 MSW만 끄면 되고 FE 코드는 바꾸지 않는다.
   - TanStack Query 코드(`queryOptions`, `mutationOptions`, 쿼리 키)도 `src/api/`에 두지 않는다(아래 "TanStack Query 코드 위치").
   - 두지 않는 것: 날짜·문자열 변환, 정렬·비교, HTML 처리, 응답 가공(mapper), 계산 함수, 목업 전용 타입·변환. 이런 순수 함수는 아래 "유틸 함수 위치"를 따른다.
 
@@ -137,10 +138,23 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - 여러 앱이 쓰는 유틸: `packages/utils/src/<관심사>/<함수>.ts`, 패키지 이름 `@repo/utils` (예: `getClientIp`, 전화번호 표시 형식). 아직 패키지가 없으면 처음 필요한 PR에서 만든다(`packages/ui`와 같은 workspace 패키지 구성, 관심사 폴더별 barrel, Vitest 테스트 포함).
   - `@repo/utils`는 의존성이 없는 순수 함수만 둔다. DB·mongoose·React·Next.js를 import하지 않는다. 스키마와 상수는 `@repo/db`(`/schemas`, `/constants`), 컴포넌트는 `@repo/ui`에 둔다.
   - 처음에 한 앱에만 두었다가 다른 앱도 쓰게 되면 `@repo/utils`로 옮긴다(복사하지 않는다).
-- MockAPI·MSW 단계에서만 쓰는 타입과 변환(목업 원본 → 스키마 모양)은 `src/mocks/<관심사>/`에 두고, 실서버로 바꿀 때 함께 지운다.
-- 판단 기준: 함수가 **목업 원본 데이터(MockAPI 응답 모양, faker 값 등)를 입력으로 받거나 실서버로 바꾸면 필요 없어지면** `src/mocks/<관심사>/`, 실서버에서도 계속 쓰는 순수 함수면 `src/lib/utils/<관심사>/`(여러 앱이면 `@repo/utils`)다. 두 규칙이 겹쳐 보이면 이 기준을 따른다.
+- MSW 핸들러만 쓰는 코드(가짜 데이터, 핸들러 안 헬퍼)는 `src/mocks/`에 둔다(아래 "MSW 목업 구조"). 판단 기준: **실서버로 바꾸면 필요 없어지는 코드**는 `src/mocks/`, 실서버에서도 계속 쓰는 순수 함수는 `src/lib/utils/<관심사>/`(여러 앱이면 `@repo/utils`).
 - BE API: `apps/<앱>/src/app/api/<엔드포인트>/route.ts`(Next.js Route Handlers). FE 요청 함수를 이 폴더에 두지 않는다(Next.js가 라우트로 해석).
-- web의 MSW 핸들러(`src/mocks/`)도 같은 관심사 단위로 나눈다.
+
+### MSW 목업 구조 (MUST, web)
+
+```
+src/mocks/
+  browser.ts, server.ts        // setupWorker / setupServer
+  handlers.ts                  // 관심사별 핸들러를 모아 내보냄
+  handlers/<관심사>.ts         // 예: board.ts → boardHandlers (http.get('/api/board/posts', ...))
+  data/<관심사>/<이름>.ts      // 예: data/board/posts.ts → 메모리 가짜 데이터
+```
+
+- 핸들러는 **명세 API 표의 경로·메서드 그대로** 가로챈다. 요청은 같은 요청 스키마로 검사하고, 응답은 같은 응답 스키마 모양(`{ data }`, `{ data, page }`, `{ error }`)과 명세의 에러 코드·문구로 돌려준다(00번 "API 스키마").
+- 가짜 데이터는 스키마 타입(`z.infer`)으로 작성한다. 목업 전용 원본 타입을 만들지 않는다.
+- 생성·수정·삭제는 메모리 데이터에 반영해 화면 흐름을 확인할 수 있게 한다(새로고침하면 처음 상태로 돌아가도 된다).
+- 로그인 상태·밴 같은 화면 분기는 `GET /api/me` 핸들러가 돌려주는 값으로 바꿔 본다(가짜 현재 사용자도 `data/me/`에 `Me` 타입으로 둔다).
 
 ### TanStack Query 코드 위치 (MUST, 모든 앱 공통)
 
@@ -149,18 +163,18 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 ```
 src/lib/query/
   query-key/
-    board.ts            // export const boardKeys = { all: ['board'] as const, list: (page) => [...], detail: (id) => [...] }
-    index.ts            // barrel → import { boardKeys } from '@/lib/query/query-key'
+    board.ts            // export const postKeys = {...}; export const commentKeys = {...}
+    index.ts            // barrel → import { postKeys } from '@/lib/query/query-key'
   query-options/
     board/
-      post-detail-query-options.ts   // export const postDetailQueryOptions = (id) => queryOptions({ queryKey: boardKeys.detail(id), queryFn: () => getPost(id) })
+      post-detail-query-options.ts   // export const postDetailQueryOptions = (id) => queryOptions({ queryKey: postKeys.detail(id), queryFn: () => getPost(id) })
       index.ts          // barrel → import { postDetailQueryOptions } from '@/lib/query/query-options/board'
 ```
 
-- 쿼리 키: `src/lib/query/query-key/<관심사>.ts`, 관심사마다 키 팩토리 객체 하나(`boardKeys`, `cohortKeys`).
-- 쿼리 옵션: `src/lib/query/query-options/<관심사>/<이름>-query-options.ts`, 한 파일에 하나. `queryFn`은 `src/api/<관심사>/`의 요청 함수를 쓴다(MockAPI 단계에서는 `src/mocks/<관심사>/`의 fetch 함수).
+- 쿼리 키: `src/lib/query/query-key/<관심사>.ts`. 파일은 관심사마다 하나, 그 안의 키 팩토리 객체는 리소스별로 둔다(예: `board.ts`에 `postKeys`·`commentKeys`).
+- MUST: 조회 훅(`useQuery`)은 모두 쿼리 옵션을 거친다. 훅 안에서 `queryKey`·`queryFn`을 직접 쓰지 않는다.
+- 쿼리 옵션: `src/lib/query/query-options/<관심사>/<이름>-query-options.ts`, 한 파일에 하나. `queryFn`은 `src/api/<관심사>/`의 요청 함수만 쓴다.
 - 훅(`src/hooks/<관심사>/`)은 쿼리 옵션과 쿼리 키를 가져다 쓴다. 컴포넌트에서 `queryKey` 배열을 직접 쓰지 않는다.
-- MockAPI에서 실서버로 바꿀 때는 쿼리 옵션·훅의 import(`@/mocks/<관심사>` → `@/api/<관심사>`)만 바꾸고 화면 코드는 건드리지 않는다.
 
 ### 커스텀 훅 위치 (MUST, 모든 앱 공통)
 

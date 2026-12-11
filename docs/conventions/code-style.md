@@ -31,7 +31,7 @@
 - 함수·훅·스키마는 한 파일에 하나. 파일 이름은 그 이름의 kebab-case(`getPosts` → `get-posts.ts`).
 - 예: `src/api/board/get-posts.ts`, `src/hooks/board/use-create-post.ts`(`useCreatePost`), `src/lib/schema/board/create-post-schema.ts`, `src/lib/utils/date/iso-date-to-string.ts`.
 - `src/api/`에는 비동기 API 통신 함수만 둔다. 변환·계산 같은 순수 함수는 `src/lib/utils/<관심사>/`(한 앱 전용) 또는 `packages/utils`(`@repo/utils`, 여러 앱 공용)에 둔다(AGENTS.md "유틸 함수 위치").
-- TanStack Query의 쿼리 키·쿼리 옵션은 `src/lib/query/query-key/`·`src/lib/query/query-options/<관심사>/`에 둔다. MockAPI fetch 함수는 `src/mocks/<관심사>/`에 둔다(AGENTS.md "API 코드 위치", "TanStack Query 코드 위치").
+- TanStack Query의 쿼리 키·쿼리 옵션은 `src/lib/query/query-key/`·`src/lib/query/query-options/<관심사>/`에 둔다. 목업은 MSW만 쓰고, 핸들러와 가짜 데이터는 `src/mocks/handlers/`·`src/mocks/data/`에 둔다(AGENTS.md "API 코드 위치", "TanStack Query 코드 위치", "MSW 목업 구조").
 
 ### export 규칙
 
