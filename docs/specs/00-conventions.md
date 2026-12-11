@@ -171,7 +171,7 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 
 ## IP 얻기
 
-Vercel 환경에서는 `x-forwarded-for`의 첫 값, 없으면 `x-real-ip`. 로컬은 고정값. 헬퍼 `getClientIp(req)`를 `src/lib/utils`에 둔다.
+Vercel 환경에서는 `x-forwarded-for`의 첫 값, 없으면 `x-real-ip`. 로컬은 고정값. 헬퍼 `getClientIp(headers: Headers)`는 web(공개 폼)과 admin(로그인 보호)이 함께 쓰므로 `packages/utils/src/request/get-client-ip.ts`(`@repo/utils`)에 둔다. Next.js 타입에 기대지 않도록 웹 표준 `Headers`를 받는다(`getClientIp(req.headers)`).
 
 ## 테스트
 
