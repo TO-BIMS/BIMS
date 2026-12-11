@@ -9,8 +9,6 @@ import {
 import { countHtmlImages, getHtmlTextLength } from '@/lib/utils/html';
 
 // 게시글 작성·수정 규칙 (docs/specs/10 "게시판 규칙"). 화면과 서버가 같은 스키마를 쓴다.
-// SPEC: 10 명세는 파일 하나(lib/schema/board.ts)지만 AGENTS.md "한 파일 한 스키마"에 따라
-// lib/schema/board/ 폴더로 나눴다. import 경로(@/lib/schema/board)는 같다.
 export const postFormSchema = z.object({
   title: z
     .string()
