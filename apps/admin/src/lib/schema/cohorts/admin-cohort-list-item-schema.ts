@@ -1,0 +1,25 @@
+import { idSchema, isoDateSchema, isoDateTimeSchema, recruitStateSchema } from '@repo/db/schemas';
+import { z } from 'zod';
+
+import { cohortStatusSchema } from './cohort-status-schema';
+
+/** 04번 `AdminCohortListItem` (GET /api/cohorts: 개강일 내림차순) */
+export const adminCohortListItemSchema = z.object({
+  id: idSchema,
+  courseId: idSchema,
+  courseName: z.string(),
+  number: z.int(),
+  name: z.string(),
+  status: cohortStatusSchema,
+  recruitState: recruitStateSchema,
+  recruitStartAt: isoDateTimeSchema,
+  recruitEndAt: isoDateTimeSchema,
+  startDate: isoDateSchema,
+  endDate: isoDateSchema,
+  capacity: z.int(),
+  /** DROPPED 제외 */
+  studentCount: z.int().min(0),
+  applicationCount: z.int().min(0),
+});
+
+export type AdminCohortListItem = z.infer<typeof adminCohortListItemSchema>;

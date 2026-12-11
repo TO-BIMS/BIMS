@@ -6,9 +6,8 @@ const boardCommentSchema = new Schema(
     /** 회원(user._id). 탈퇴 시 null */
     authorId: { type: Schema.Types.ObjectId, default: null },
     authorWithdrawn: { type: Boolean, default: false },
-    /** sanitize된 HTML */
-    contentHtml: { type: String, required: true },
-    imageKeys: [{ type: String }],
+    /** 평문 1~500자. HTML·이미지 없음 (01번, 2026-12-11 확정) */
+    content: { type: String, required: true },
     hiddenAt: { type: Date },
     hiddenBy: { type: Schema.Types.ObjectId },
     deletedAt: { type: Date },

@@ -1,6 +1,11 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
-import { DROP_TYPES, STUDENT_GENDERS, STUDENT_STATUSES } from '../constants/enums';
+import {
+  DROP_TYPES,
+  STUDENT_GENDERS,
+  STUDENT_INFO_FIELDS,
+  STUDENT_STATUSES,
+} from '../constants/enums';
 import { consentSchema } from './consent';
 
 const studentSchema = new Schema(
@@ -39,6 +44,19 @@ const studentSchema = new Schema(
           by: { type: Schema.Types.ObjectId, required: true },
           at: { type: Date, required: true },
           reason: { type: String },
+        },
+        { _id: false },
+      ),
+    ],
+    /** 관리자가 수강생 정보를 고친 기록(07번). from·to는 바뀌기 전·후 값(없으면 null) */
+    infoHistory: [
+      new Schema(
+        {
+          field: { type: String, enum: STUDENT_INFO_FIELDS, required: true },
+          from: { type: String, default: null },
+          to: { type: String, default: null },
+          by: { type: Schema.Types.ObjectId, required: true },
+          at: { type: Date, required: true },
         },
         { _id: false },
       ),

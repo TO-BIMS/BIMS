@@ -83,6 +83,22 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(c.board_posts.filter((p) => p.hiddenAt)).toHaveLength(1);
     expect(c.board_comments.length).toBeGreaterThan(20);
   });
+
+  it('댓글은 평문 content(1~500자)만 있고 contentHtml·imageKeys가 없다 (01번)', () => {
+    for (const comment of c.board_comments) {
+      expect(typeof comment.content).toBe('string');
+      expect((comment.content as string).length).toBeGreaterThan(0);
+      expect((comment.content as string).length).toBeLessThanOrEqual(500);
+      expect(comment.content).not.toMatch(/<[a-z]/i);
+      expect(comment).not.toHaveProperty('contentHtml');
+      expect(comment).not.toHaveProperty('imageKeys');
+    }
+  });
+
+  it('CMS 글은 imageKeys, 수강생은 infoHistory 배열을 가진다 (01번)', () => {
+    expect(c.cms_posts.every((p) => Array.isArray(p.imageKeys))).toBe(true);
+    expect(c.students.every((s) => Array.isArray(s.infoHistory))).toBe(true);
+  });
 });
 
 describe('buildSeed 날짜 규칙', () => {

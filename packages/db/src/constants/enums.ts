@@ -44,6 +44,10 @@ export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 export const STUDENT_GENDERS = ['MALE', 'FEMALE'] as const;
 export type StudentGender = (typeof STUDENT_GENDERS)[number];
 
+/** 07번 수강생 정보 수정 기록(infoHistory)의 대상 필드 */
+export const STUDENT_INFO_FIELDS = ['name', 'email', 'phone', 'gender'] as const;
+export type StudentInfoField = (typeof STUDENT_INFO_FIELDS)[number];
+
 export const DROP_TYPES = ['PRE_START', 'DROP_OUT'] as const;
 export type DropType = (typeof DROP_TYPES)[number];
 
