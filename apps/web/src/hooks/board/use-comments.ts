@@ -1,7 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { commentKeys } from '@/lib/query/query-key';
-import { getComments } from '@/mocks/board';
+import { commentListQueryOptions } from '@/lib/query/query-options/board';
 
-export const useComments = (postId: string) =>
-  useQuery({ queryKey: commentKeys.list(postId), queryFn: () => getComments(postId) });
+export const useComments = (postId: string) => useQuery(commentListQueryOptions(postId));

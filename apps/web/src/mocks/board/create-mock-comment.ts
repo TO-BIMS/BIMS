@@ -8,7 +8,7 @@ import { toBoardComment } from './to-board-comment';
 import { toMockAuthorFields } from './to-mock-author-fields';
 
 /** POST /api/board/posts/[id]/comments → 201 BoardComment */
-export const createComment = async (
+export const createMockComment = async (
   postId: string,
   request: CommentRequest,
 ): Promise<BoardComment> => {

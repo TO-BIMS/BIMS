@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { useCurrentUser } from '@/hooks/auth';
-import { deleteComment, syncCommentCount } from '@/mocks/board';
+import { deleteMockComment, syncMockCommentCount } from '@/mocks/board';
 
 import { useInvalidateCommentChange } from './use-invalidate-comment-change';
 
@@ -12,8 +12,8 @@ export const useDeleteComment = (postId: string) => {
   return useMutation({
     mutationFn: async (commentId: string) => {
       if (!canWrite) throw new Error('댓글을 삭제할 수 없는 상태입니다.');
-      await deleteComment(commentId);
-      await syncCommentCount(postId);
+      await deleteMockComment(commentId);
+      await syncMockCommentCount(postId);
     },
     onSettled: invalidate,
   });

@@ -9,7 +9,7 @@ import { COMMENTS_RESOURCE } from './resources';
  * SPEC: 10 MockAPI 단계 전용. MockAPI는 글과 댓글이 따로 저장돼 글만 지우면 댓글이 남는다.
  * 실서버는 soft 삭제라 댓글을 지우지 않는다.
  */
-export const deletePostComments = async (postId: string): Promise<void> => {
+export const deleteMockPostComments = async (postId: string): Promise<void> => {
   let comments: MockComment[];
   try {
     const { data } = await mockApiInstance.get<MockComment[]>(COMMENTS_RESOURCE, {
