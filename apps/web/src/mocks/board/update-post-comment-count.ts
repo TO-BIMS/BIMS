@@ -1,4 +1,4 @@
-import { mockApiInstance } from '@/api/core';
+import { mockApiInstance } from '@/mocks/core';
 
 import { POSTS_RESOURCE } from './resources';
 

@@ -1,4 +1,5 @@
-import { isNotFoundError, mockApiInstance } from '@/api/core';
+import { isNotFoundError } from '@/api/core';
+import { mockApiInstance } from '@/mocks/core';
 
 import type { MockComment } from './mock-types';
 import { COMMENTS_RESOURCE } from './resources';

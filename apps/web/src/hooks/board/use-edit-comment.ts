@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { updateComment } from '@/api/board';
 import { useCurrentUser } from '@/hooks/auth';
-import { commentKeys } from '@/lib/query-key';
+import { commentKeys } from '@/lib/query/query-key';
+import { updateComment } from '@/mocks/board';
 
 /** 내용만 바뀌고 댓글 수는 그대로이므로 댓글 목록만 새로 받는다 */
 export const useEditComment = (postId: string) => {
