@@ -47,6 +47,8 @@
 | GET | `/api/courses/[slug]` | 과정 정보 + 기수 목록(리다이렉트 대상 판단용) |
 | GET | `/api/courses/[slug]/cohorts/[cohortNo]` | 기수 상세 템플릿 데이터(바인딩 props) |
 
+- 템플릿 props의 `interviews[]`는 게시된 인터뷰(09번) 최신 3개다(과정과 연결하지 않는다).
+
 ### admin
 
 | 메서드 | 경로 | 권한 | 설명 |
@@ -54,12 +56,198 @@
 | GET/POST | `/api/courses` | admin+ | 목록, 생성 `{ name, slug, templateKey }` |
 | PATCH/DELETE | `/api/courses/[id]` | admin+ | PATCH로 `name`, `slug`, `templateKey`, `isVisible` 변경. DELETE는 기수가 있으면 409 |
 | GET/POST | `/api/cohorts` | admin+ | `?courseId=`. manager는 쓰지 않음(출결 화면의 기수 선택 목록은 08번 출결 API가 이름만 제공) |
+| GET | `/api/cohorts/[id]` | admin+ | 기수 상세(수정 폼) |
 | PATCH | `/api/cohorts/[id]` | admin+ | 잠긴 뒤 옵션 변경 시 409 |
 | GET | `/api/schedules` | 전체 관리자 | `?cohortId=&from=&to=` |
-| POST | `/api/schedules` | admin+ | `{ cohortId?, type, title, startAt, endAt, repeat? }`. `repeat`: `{ weekdays: number[] (0=일~6=토), until: Date }`. `source`는 요청으로 받지 않고 서버가 `MANUAL`로 저장 |
+| POST | `/api/schedules` | admin+ | `CreateScheduleRequest`(아래 API 스키마). `source`는 요청으로 받지 않고 서버가 `MANUAL`로 저장 |
 | PATCH/DELETE | `/api/schedules/[id]` | admin+ | `?scope=one|following` |
 
 "admin+" = super_admin, admin. 일정 생성의 `startAt`, `endAt`은 관리자가 입력하는 값이라 시간 필드 금지 규칙의 예외(KST 입력 → UTC 저장).
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". web·admin이 모두 쓰는 enum과 `RecruitState`는 `@repo/db/schemas/courses/`, 나머지는 각 앱 `src/lib/schema/courses/`·`cohorts/`·`schedules/`.
+
+### 공통 타입
+
+```ts
+type TemplateKey = 'fe' | 'be' | 'ai'
+type RecruitState = 'UPCOMING' | 'OPEN' | 'CLOSED'   // getRecruitState(cohort, now)
+type RecruitOption = 'OFF' | 'OPTIONAL' | 'REQUIRED'
+type CohortStatus = 'RECRUITING' | 'IN_PROGRESS' | 'ENDED'
+type ClassTime = { days: Weekday[]; start: HHmm; end: HHmm }  // days 1~7개, 중복 없음, 요일 순 정렬. end > start
+type ScheduleType = 'CLASS' | 'SPECIAL' | 'PROJECT' | 'HOLIDAY'
+```
+
+### web (공개)
+
+```ts
+type CohortSummary = {
+  number: number
+  name: string              // cohorts.name, 예: "FE 16기"
+  recruitState: RecruitState
+  recruitStartAt: IsoDateTime
+  recruitEndAt: IsoDateTime
+  startDate: IsoDate
+  endDate: IsoDate
+}
+
+type CourseCard = {
+  id: Id                    // 문의 폼의 관련 과정 선택(11번)에 쓴다
+  slug: string
+  code: string
+  name: string
+  summary: string
+  featuredCohort: CohortSummary | null  // 모집 중 > 모집 예정(모집 시작이 가장 이른) > 가장 최근 시작. 기수가 없으면 null
+}
+
+type CourseDetail = {
+  slug: string
+  code: string
+  name: string
+  summary: string
+  cohorts: CohortSummary[]  // 개강일 내림차순
+  redirectCohortNo: number | null  // /courses/[slug]가 보낼 기수 = featuredCohort의 number
+}
+
+type CohortPage = {         // 템플릿 props
+  course: { slug: string; code: string; name: string; templateKey: TemplateKey }
+  cohortId: Id
+  cohortName: string
+  number: number
+  recruitState: RecruitState
+  recruitStartAt: IsoDateTime
+  recruitEndAt: IsoDateTime
+  startDate: IsoDate
+  endDate: IsoDate
+  classTime: ClassTime
+  capacity: number
+  instructors: { name: string; imageUrl: PublicUrl }[]   // order 순
+  applyHref: string         // '/apply/<cohortId>'
+  interviews: CmsPostCard[] // 09번 타입, 게시된 인터뷰 최신 3개
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/courses` | | `CourseCard[]` (`order` 오름차순, 비공개 제외) | |
+| `GET /api/courses/[slug]` | | `CourseDetail` | 404 (없음·비공개) |
+| `GET /api/courses/[slug]/cohorts/[cohortNo]` | | `CohortPage` | 404 |
+
+### admin
+
+```ts
+type AdminCourse = {
+  id: Id
+  code: string
+  name: string
+  slug: string
+  templateKey: TemplateKey
+  summary: string
+  order: number
+  isVisible: boolean
+  cohortCount: number
+  createdAt: IsoDateTime
+}
+type CreateCourseRequest = {
+  code: string              // /^[A-Z]{2,10}$/, 예: FE
+  name: string              // trim 1~50자
+  slug: string              // /^[a-z0-9-]+$/, 2~50자
+  templateKey: TemplateKey
+  summary: string           // trim 0~200자
+}                           // 새 과정은 isVisible=false(비공개), order는 맨 뒤
+type UpdateCourseRequest = Partial<CreateCourseRequest> & { isVisible?: boolean; order?: number }
+
+type AdminCohortListItem = {
+  id: Id
+  courseId: Id
+  courseName: string
+  number: number
+  name: string
+  status: CohortStatus
+  recruitState: RecruitState
+  recruitStartAt: IsoDateTime
+  recruitEndAt: IsoDateTime
+  startDate: IsoDate
+  endDate: IsoDate
+  capacity: number
+  studentCount: number      // DROPPED 제외
+  applicationCount: number
+}
+type AdminCohortDetail = AdminCohortListItem & {
+  classTime: ClassTime
+  instructors: { name: string; imageKey: StorageKey; imageUrl: PublicUrl }[]  // order 순
+  options: { portfolio: RecruitOption; essay: RecruitOption }
+  optionsLockedAt: IsoDateTime | null
+  publicPath: string        // '/courses/<slug>/<number>'
+}
+type CohortRequest = {
+  courseId: Id              // 생성 때만. PATCH에서는 무시하지 않고 400(바꿀 수 없음)
+  number: number            // 1 이상 정수, 과정 안에서 unique
+  name: string              // trim 1~30자
+  capacity: number          // 1~999 정수
+  recruitStartAt: IsoDateTime   // 관리자 입력(KST → UTC)
+  recruitEndAt: IsoDateTime     // > recruitStartAt
+  startDate: IsoDate
+  endDate: IsoDate          // >= startDate
+  status: CohortStatus
+  classTime: ClassTime
+  instructors: { name: string; imageKey: StorageKey }[]  // 0~10명, 이름 trim 1~20자, 배열 순서 = order
+  options: { portfolio: RecruitOption; essay: RecruitOption }
+}
+type UpdateCohortRequest = Omit<CohortRequest, 'courseId'>  // 전체 교체
+
+type Schedule = {
+  id: Id
+  cohortId: Id | null       // null = 공통 일정
+  cohortName: string | null
+  type: ScheduleType
+  title: string
+  startAt: IsoDateTime
+  endAt: IsoDateTime
+  recurrenceId: Id | null
+  source: 'AUTO' | 'MANUAL'
+  canceledAt: IsoDateTime | null
+}
+type ScheduleListQuery = {
+  cohortId?: Id             // 생략하면 모든 기수 + 공통 일정
+  from: IsoDate
+  to: IsoDate               // from 이상, 최대 62일 범위
+}
+type CreateScheduleRequest = {
+  cohortId: Id | null
+  type: ScheduleType
+  title: string             // trim 1~50자
+  startAt: IsoDateTime
+  endAt: IsoDateTime        // > startAt, 같은 KST 날짜
+  repeat?: { weekdays: Weekday[]; until: IsoDate }  // weekdays 1~7개, until은 시작일 이후 1년 이내
+}
+type UpdateScheduleRequest = {
+  type?: ScheduleType
+  title?: string
+  startAt?: IsoDateTime     // scope=following이면 시각(HH:mm)만 각 일정에 적용
+  endAt?: IsoDateTime
+  canceled?: boolean        // true = 휴강, false = 휴강 취소
+}
+type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
+```
+
+| 엔드포인트 | 권한 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- | --- |
+| `GET /api/courses` | admin+ | | `AdminCourse[]` (`order` 순) | |
+| `POST /api/courses` | admin+ | `CreateCourseRequest` | 201 `AdminCourse` | 409 `SLUG_TAKEN` "이미 사용 중인 주소입니다." / `CODE_TAKEN` "이미 사용 중인 과정 코드입니다." |
+| `PATCH /api/courses/[id]` | admin+ | `UpdateCourseRequest` | `AdminCourse` | 404, 409(위와 같음) |
+| `DELETE /api/courses/[id]` | admin+ | | `Ok` | 409 `COURSE_HAS_COHORTS` "기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다" |
+| `GET /api/cohorts` | admin+ | `{ courseId?: Id }` | `AdminCohortListItem[]` (개강일 내림차순) | |
+| `GET /api/cohorts/[id]` | admin+ | | `AdminCohortDetail` | 404 |
+| `POST /api/cohorts` | admin+ | `CohortRequest` | 201 `AdminCohortDetail` | 409 `COHORT_NUMBER_TAKEN` "이미 있는 기수 번호입니다." |
+| `PATCH /api/cohorts/[id]` | admin+ | `UpdateCohortRequest` | `AdminCohortDetail` | 404, 409 `OPTIONS_LOCKED` "신청이 들어온 뒤에는 모집 옵션을 바꿀 수 없습니다.", 409 `COHORT_NUMBER_TAKEN` |
+| `GET /api/schedules` | 전체 관리자 | `ScheduleListQuery` | `Schedule[]` (startAt 순) | 400 |
+| `POST /api/schedules` | admin+ | `CreateScheduleRequest` | 201 `{ createdCount: number; recurrenceId: Id \| null }` | 400 |
+| `PATCH /api/schedules/[id]` | admin+ | `UpdateScheduleRequest` + `ScheduleScopeQuery` | `{ updatedCount: number }` | 404 |
+| `DELETE /api/schedules/[id]` | admin+ | `ScheduleScopeQuery` | `{ deletedCount: number }` | 404, 409 `SCHEDULE_HAS_ATTENDANCE` "출결 기록이 있는 일정은 삭제할 수 없습니다. 휴강으로 처리해 주세요." |
+
+- 기수 PATCH에서 교육 기간·수업 요일·시간이 바뀌면 서버가 `AUTO` 일정을 다시 만든다(위 규칙). 화면은 이 값들을 바꿔 저장할 때 항상 확인창("오늘 이후의 자동 수업 일정을 다시 만듭니다. 휴강 처리한 자동 일정은 휴강이 풀립니다")을 띄운다.
 
 ## 완료 기준
 

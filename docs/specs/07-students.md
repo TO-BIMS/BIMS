@@ -32,7 +32,7 @@
 | --- | --- | --- | --- |
 | GET | `/api/students` | admin+ | `?cohortId=&status=&linked=&q=` |
 | GET | `/api/students/[id]` | admin+ | 상세 + 코드 이력 + 상태 이력 |
-| PATCH | `/api/students/[id]` | admin+ | `{ name?, email?, phone?, gender? }`. 성별 변경은 화면에서 경고창 확인 후 전송, `statusHistory`와 별도로 변경 이력 기록 |
+| PATCH | `/api/students/[id]` | admin+ | `{ name?, email?, phone?, gender? }`. 성별 변경은 화면에서 경고창 확인 후 전송, `statusHistory`와 별도로 `infoHistory`에 변경 이력 기록 |
 | POST | `/api/students/[id]/status` | admin+ | `{ to: 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED', reason? }` |
 | POST | `/api/students/[id]/drop` | admin+ | `{ type: 'PRE_START' | 'DROP_OUT', reason }` |
 | POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다" |
@@ -53,6 +53,78 @@
 - admin 이상이 수강생 상세에서 "복귀" → 확인창 → `status: ENROLLED`(하차 전 상태가 휴학이었어도 재적으로 돌아온다). `statusHistory`에 복귀를 추가하고, 하차 기록(`drop`)은 지우지 않고 남긴다(`drop.restoredAt`, `drop.restoredBy`).
 - 복귀 후 출결·보고서 대상에 다시 포함된다. 연동 회원의 기수 뱃지도 다시 보인다(조회 시 계산). 초대 코드는 되살리지 않으며, 미연동이면 재발송으로 새 코드를 보낸다.
 - API: `POST /api/students/[id]/restore` (admin+). DROPPED가 아니면 409.
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". `apps/admin/src/lib/schema/students/`. `InviteState`는 06번.
+
+```ts
+type StudentStatus = 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED' | 'DROPPED'
+type DropType = 'PRE_START' | 'DROP_OUT'
+
+type AdminStudentListItem = {
+  id: Id
+  cohortId: Id
+  cohortName: string
+  name: string
+  email: string
+  status: StudentStatus
+  linked: boolean           // userId 있음 = 인증
+  inviteState: InviteState | null   // 최신 코드 기준. 코드가 없으면 null
+  inviteExpiresAt: IsoDateTime | null
+  createdAt: IsoDateTime    // 등록(승인)일
+}
+type StudentListQuery = AdminPageQuery & {
+  cohortId?: Id
+  status?: StudentStatus
+  linked?: boolean
+  q?: string                // 이름·이메일 부분 일치
+}
+
+type AdminStudentDetail = AdminStudentListItem & {
+  phone: string | null      // 숫자만. 화면에서 010-1234-5678로 표시
+  gender: 'MALE' | 'FEMALE' | null
+  linkedAt: IsoDateTime | null
+  member: { id: Id; nickname: string } | null   // 연동 회원
+  drop: {
+    type: DropType
+    reason: string
+    droppedBy: AdminRef
+    droppedAt: IsoDateTime
+    restoredBy: AdminRef | null
+    restoredAt: IsoDateTime | null
+  } | null
+  statusHistory: { from: StudentStatus | null; to: StudentStatus; by: AdminRef; at: IsoDateTime; reason: string | null }[]  // 최신순
+  infoHistory: { field: 'name' | 'email' | 'phone' | 'gender'; from: string | null; to: string | null; by: AdminRef; at: IsoDateTime }[]  // 최신순
+  inviteCodes: { state: InviteState; expiresAt: IsoDateTime; usedAt: IsoDateTime | null; revokedAt: IsoDateTime | null; createdAt: IsoDateTime }[]  // 최신순. 코드 문자열은 내보내지 않는다
+}
+
+type UpdateStudentRequest = {
+  name?: string             // personNameInput
+  email?: string            // emailInput
+  phone?: string | null     // phoneInput, null이면 지움
+  gender?: 'MALE' | 'FEMALE'
+}                           // 하나 이상
+type ChangeStudentStatusRequest = {
+  to: 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED'
+  reason?: string           // trim 0~200자
+}
+type DropStudentRequest = {
+  type: DropType
+  reason: string            // trim 1~200자
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/students` | `StudentListQuery` | `Page<AdminStudentListItem>` (이름순) | 400 |
+| `GET /api/students/[id]` | | `AdminStudentDetail` | 404 |
+| `PATCH /api/students/[id]` | `UpdateStudentRequest` | `AdminStudentDetail` | 400, 404 |
+| `POST /api/students/[id]/status` | `ChangeStudentStatusRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요.", 409 `SAME_STATUS` "이미 같은 상태입니다." |
+| `POST /api/students/[id]/drop` | `DropStudentRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "이미 하차한 수강생입니다." |
+| `POST /api/students/[id]/restore` | | `AdminStudentDetail` | 404, 409 `NOT_DROPPED` "하차 상태가 아닙니다." |
+| `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연동된 수강생입니다.", 409 `STUDENT_DROPPED` |
+| `POST /api/students/[id]/unlink` | | `Ok` | 404, 409 `NOT_LINKED` "연동된 계정이 없습니다." |
 
 ## 완료 기준
 

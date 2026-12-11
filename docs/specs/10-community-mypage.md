@@ -17,8 +17,11 @@
 
 | 상태 | 표시 |
 | --- | --- |
-| 정상 | 닉네임 + 뱃지 |
+| 정상, 연동 수강생 | 닉네임 + 기수 뱃지 |
+| 정상, 연동 수강생 아님 | 닉네임만 (뱃지 없음) |
 | 탈퇴 (`authorWithdrawn`) | "탈퇴한 사용자", 뱃지 없음 (글·댓글 모두) |
+
+- MUST: 뱃지는 **기수 뱃지 한 종류뿐**이다(2026-12-11 확정). "회원"·"정지"·"탈퇴" 같은 다른 태그는 만들지 않는다. 밴 여부는 다른 사람에게 보이지 않는다(작성자 정보에 밴 상태를 담지 않는다).
 
 ## 밴
 
@@ -55,7 +58,8 @@
 | 메서드 | 경로 | 인증 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/board/posts?page=` | 없음 | 숨김·삭제 제외, 페이지당 10개. 항목마다 `commentCount` |
-| GET | `/api/board/posts/[id]` | 없음 | 댓글 포함(숨김·삭제 제외) + `commentCount` |
+| GET | `/api/board/posts/[id]` | 없음 | 글 상세 + `commentCount`. 숨김·삭제면 404 |
+| GET | `/api/board/posts/[id]/comments` | 없음 | 댓글 목록(숨김·삭제 제외, 작성순, 페이지 없음). 글이 숨김·삭제면 404 |
 | POST | `/api/board/posts` | 활성 회원 | `{ title, contentHtml, imageKeys[] }` sanitize. 본문 이미지는 12번 `toStorageHtml`로 키로 바꿔 저장 |
 | PATCH/DELETE | `/api/board/posts/[id]` | 작성자(활성) | 수정 시 빠진 이미지 R2 삭제, 삭제는 soft + 이미지 삭제 |
 | POST | `/api/board/posts/[id]/comments` | 활성 회원 | |
@@ -71,9 +75,180 @@
 | GET | `/api/board/posts` | 전체 관리자 | 숨김 포함 |
 | POST | `/api/board/posts/[id]/hide` · `/unhide` | 전체 관리자 | |
 | DELETE | `/api/board/posts/[id]` | 전체 관리자 | soft 삭제 + 이미지 삭제 |
-| POST | `/api/board/comments/[id]/hide` · DELETE | 전체 관리자 | |
+| GET | `/api/board/posts/[id]` | 전체 관리자 | 숨김 포함 상세 + 댓글 전체(숨김 포함, 삭제 제외) |
+| POST | `/api/board/comments/[id]/hide` · `/unhide` | 전체 관리자 | |
+| DELETE | `/api/board/comments/[id]` | 전체 관리자 | soft 삭제 |
+| GET | `/api/members` | 전체 관리자 | 회원 목록(탈퇴 제외) |
 | POST | `/api/members/[id]/ban` | 전체 관리자 | `{ reason, expiresAt? }` |
 | POST | `/api/members/[id]/unban` | 전체 관리자 | |
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법"을 따른다. web 스키마는 `apps/web/src/lib/schema/board/`·`me/`, admin 스키마는 `apps/admin/src/lib/schema/board/`·`members/`에 둔다(한 앱 전용).
+
+### 공통 타입 (web)
+
+```ts
+type BoardAuthor = {
+  nickname: string | null   // 탈퇴면 null → 화면 "탈퇴한 사용자"
+  badges: string[]          // 연동 수강생의 기수 이름(cohorts.name, DROPPED 제외, 기수 시작일 오름차순). 아니면 []. 탈퇴면 []
+  withdrawn: boolean
+}
+
+type PostListItem = {
+  id: Id
+  title: string
+  author: BoardAuthor
+  commentCount: number      // 숨김·삭제 댓글 제외
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime    // createdAt과 다르면 화면에 "(수정됨)"
+}
+
+type PostDetail = PostListItem & {
+  contentHtml: string       // 표시용 HTML. 이미지 src는 PublicUrl(toDisplayHtml), 삭제된 이미지는 안내 자리로 바뀐 상태
+  imageKeys: StorageKey[]   // 수정 화면에서 그대로 다시 보낸다
+  isMine: boolean           // 로그인 회원이 작성자면 true. 비로그인·탈퇴 작성자는 false
+}
+
+type BoardComment = {
+  id: Id
+  content: string           // 평문. 화면은 텍스트로 출력(HTML로 넣지 않는다), 줄바꿈 유지
+  author: BoardAuthor
+  isMine: boolean
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+}
+```
+
+### 요청·응답 (web)
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/board/posts` | `PageQuery` | `Page<PostListItem>` (limit 10, 최신순) | 400 |
+| `GET /api/board/posts/[id]` | | `PostDetail` | 404 |
+| `GET /api/board/posts/[id]/comments` | | `BoardComment[]` | 404 |
+| `POST /api/board/posts` | `CreatePostRequest` | 201 `{ id: Id }` | 400, 401, 403 |
+| `PATCH /api/board/posts/[id]` | `UpdatePostRequest` | `{ id: Id }` | 400, 401, 403, 404 |
+| `DELETE /api/board/posts/[id]` | | `Ok` | 401, 403, 404 |
+| `POST /api/board/posts/[id]/comments` | `CommentRequest` | 201 `BoardComment` | 400, 401, 403, 404 |
+| `PATCH /api/board/comments/[id]` | `CommentRequest` | `BoardComment` | 400, 401, 403, 404 |
+| `DELETE /api/board/comments/[id]` | | `Ok` | 401, 403, 404 |
+| `GET /api/me` | | `Me` | 401 |
+| `PATCH /api/me` | `UpdateMeRequest` | `Me` | 400, 401, 409 |
+| `DELETE /api/me` | `WithdrawRequest` | `Ok` | 400, 401, 403 |
+
+```ts
+type CreatePostRequest = {
+  title: string             // trim 후 1~100자
+  contentHtml: string       // HTML 태그를 뺀 텍스트 1~10,000자, <img> 5개 이하. 서버가 sanitize + toStorageHtml
+  imageKeys: StorageKey[]   // 0~5개. 새 이미지 'temp/...', 기존 이미지 'board/...'. 본문 <img>와 같은 목록
+}
+type UpdatePostRequest = CreatePostRequest  // 전체 교체. 빠진 board/ 키는 서버가 R2에서 삭제
+
+type CommentRequest = { content: string }   // trim 후 1~500자
+
+type Me = {
+  id: Id
+  email: string
+  nickname: string
+  image: PublicUrl | null   // 프로필 이미지
+  badges: string[]          // BoardAuthor.badges와 같은 규칙
+  status: 'ACTIVE' | 'BANNED'   // 밴 만료가 지났으면 ACTIVE
+  ban: { expiresAt: IsoDateTime | null } | null  // BANNED일 때만. null이면 "해제 시까지"
+  isDemo: boolean           // true면 탈퇴·비밀번호·이메일 변경 버튼을 숨긴다
+}
+// phone, gender, 밴 사유는 Me에 없다
+
+type UpdateMeRequest = {
+  nickname?: string         // web nicknameSchema (2~12자, 한글·영문·숫자)
+  image?: StorageKey | null // 새 이미지 'temp/...', null이면 프로필 이미지 삭제
+}
+type WithdrawRequest = { password: string }  // 1자 이상(형식 검사 없음)
+```
+
+에러 코드와 문구:
+
+| 상황 | HTTP · code | message |
+| --- | --- | --- |
+| 비로그인 쓰기 | 401 `UNAUTHENTICATED` | "로그인이 필요합니다." |
+| 밴된 회원의 쓰기 | 403 `BANNED` | "커뮤니티 이용이 제한된 계정입니다." |
+| 남의 글·댓글 수정·삭제 | 403 `FORBIDDEN` | "권한이 없습니다." |
+| 없음·숨김·삭제된 글·댓글 | 404 `NOT_FOUND` | "삭제되었거나 존재하지 않는 글입니다." |
+| 닉네임 중복 | 409 `NICKNAME_TAKEN` | "이미 사용 중인 닉네임입니다." |
+| 탈퇴 비밀번호 틀림 | 400 `INVALID_PASSWORD` | "비밀번호가 올바르지 않습니다." |
+| 데모 계정 탈퇴 | 403 `DEMO_ACCOUNT_LOCKED` | 02번 문구 |
+| 길이·이미지 수 초과 | 400 `VALIDATION_ERROR` | 필드별 메시지(`fields.title` 등), 이미지 문구는 위 "게시판 규칙" |
+
+### 요청·응답 (admin)
+
+```ts
+type AdminBoardAuthor = {
+  userId: Id | null         // 탈퇴면 null
+  nickname: string | null
+  email: string | null      // 관리자만. 탈퇴면 null
+  badges: string[]
+  withdrawn: boolean
+  status: 'ACTIVE' | 'BANNED' | null  // 탈퇴면 null
+}
+
+type AdminPostListItem = {
+  id: Id
+  title: string
+  author: AdminBoardAuthor
+  commentCount: number      // 삭제 제외, 숨김 포함
+  hiddenAt: IsoDateTime | null
+  createdAt: IsoDateTime
+}
+type AdminPostListQuery = AdminPageQuery & {
+  visibility?: 'ALL' | 'VISIBLE' | 'HIDDEN'  // 기본 ALL
+  q?: string                // 제목·작성자 닉네임 부분 일치
+}
+
+type AdminBoardComment = {
+  id: Id
+  content: string
+  author: AdminBoardAuthor
+  hiddenAt: IsoDateTime | null
+  createdAt: IsoDateTime
+}
+type AdminPostDetail = AdminPostListItem & {
+  contentHtml: string       // 표시용 HTML (web PostDetail과 같음)
+  updatedAt: IsoDateTime
+  comments: AdminBoardComment[]  // 작성순, 숨김 포함, 삭제 제외
+}
+
+type MemberListItem = {
+  id: Id
+  email: string
+  nickname: string
+  badges: string[]
+  status: 'ACTIVE' | 'BANNED'
+  ban: { reason: string; bannedAt: IsoDateTime; expiresAt: IsoDateTime | null } | null
+  isDemo: boolean
+  createdAt: IsoDateTime    // 가입일
+}
+type MemberListQuery = AdminPageQuery & {
+  status?: 'ACTIVE' | 'BANNED'
+  q?: string                // 이메일·닉네임 부분 일치
+}
+
+type BanRequest = {
+  reason: string            // trim 후 1~200자
+  expiresAt?: IsoDate       // 이 날짜(KST) 23:59:59까지 밴. 오늘 이후만. 생략하면 "해제 시까지"
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/board/posts` | `AdminPostListQuery` | `Page<AdminPostListItem>` | 400, 401, 403 |
+| `GET /api/board/posts/[id]` | | `AdminPostDetail` | 404 |
+| `POST /api/board/posts/[id]/hide` · `/unhide` | | `Ok` | 404 |
+| `DELETE /api/board/posts/[id]` | | `Ok` | 404 |
+| `POST /api/board/comments/[id]/hide` · `/unhide` | | `Ok` | 404 |
+| `DELETE /api/board/comments/[id]` | | `Ok` | 404 |
+| `GET /api/members` | `MemberListQuery` | `Page<MemberListItem>` | 400 |
+| `POST /api/members/[id]/ban` | `BanRequest` | `Ok` | 400, 404, 409(이미 밴) |
+| `POST /api/members/[id]/unban` | | `Ok` | 404, 409(밴 아님) |
 
 ## 완료 기준
 
@@ -92,6 +267,9 @@
 - [ ] 관리자가 `isDemo` 회원(`member@example.com`)을 밴하면 성공하고, 그 계정으로 로그인하면 밴 안내 배너가 보인다.
 - [ ] 6번째 이미지를 첨부하면(업로드 발급·글 저장 모두) 400.
 - [ ] 501자 댓글은 400, 500자는 저장된다.
+- [ ] 작성자 정보에 밴 상태·이메일이 없다(web). 기수가 없는 회원의 글에는 뱃지가 없다.
+- [ ] 댓글 `content`에 HTML을 넣어도 화면에 태그가 글자로 보인다(실행되지 않는다).
+- [ ] web 응답이 위 API 스키마의 Zod 파싱을 통과한다(필드 누락·추가 없음).
 
 ## TBD
 

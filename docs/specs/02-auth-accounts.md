@@ -95,6 +95,91 @@ MUST, 두 단계:
 - MUST: 탈퇴(`withdrawnAt`)한 회원은 로그인 불가.
 - SHOULD: 로그인 실패 메시지는 "이메일 또는 비밀번호가 올바르지 않습니다"로 통일(계정 존재 여부 노출 금지). Better Auth 응답은 영어이므로 화면에서 `code`(`INVALID_EMAIL_OR_PASSWORD` 등)를 한국어 문구로 바꿔 표시한다.
 
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". 회원 스키마는 `apps/web/src/lib/schema/auth/`, 관리자 스키마는 `apps/admin/src/lib/schema/auth/`·`admin-users/`.
+
+### 회원 (web, Better Auth 경로)
+
+회원가입·로그인·로그아웃은 Better Auth 경로(`/api/auth/*`)를 Better Auth 클라이언트(`authClient`)로 호출한다. **이 경로의 응답은 Better Auth 형식**이고 우리 `{ data }` 형식이 아니다. 화면은 `authClient` 결과의 `error.code`를 아래 표의 한국어 문구로 바꿔 보여 준다.
+
+```ts
+// authClient.signUp.email(...) → POST /api/auth/sign-up/email
+type SignUpRequest = {
+  email: string             // emailInput
+  password: string          // memberPasswordSchema
+  name: string              // 닉네임, nicknameSchema
+  agreeTerms: true
+  agreePrivacy: true
+  agreeAge14: true
+}
+// passwordConfirm은 화면 폼 스키마(signUpFormSchema)에만 있고 서버로 보내지 않는다.
+// 서버: hooks.before(/sign-up/email)에서 같은 Zod로 검사하고, 동의 3개는 LEGAL_VERSIONS로 user.consents를 만든다.
+// Better Auth가 body의 추가 필드를 넘기지 않으면 consents를 additionalFields로 받는다. 어느 방식이든 위 요청 모양은 바꾸지 않는다.
+
+// authClient.signIn.email(...) → POST /api/auth/sign-in/email
+type SignInRequest = { email: string; password: string; rememberMe: boolean }  // 화면 체크박스 기본 false
+
+// 로그아웃: authClient.signOut()
+// 로그인 후 회원 정보는 GET /api/me(10번)로 읽는다. 세션 객체의 user를 화면 데이터로 쓰지 않는다.
+```
+
+| Better Auth `error.code` 또는 우리 hook 코드 | 화면 문구 |
+| --- | --- |
+| `INVALID_EMAIL_OR_PASSWORD` (탈퇴 계정 로그인도 같은 코드로 응답) | "이메일 또는 비밀번호가 올바르지 않습니다." |
+| `USER_ALREADY_EXISTS` | "이미 가입된 이메일입니다." |
+| `NICKNAME_TAKEN` (hooks.before, 409) | "이미 사용 중인 닉네임입니다." |
+| `VALIDATION_ERROR` (hooks.before, 400) | 필드별 메시지 |
+| `RATE_LIMITED` / HTTP 429 | 회원: "잠시 후 다시 시도해 주세요." / 관리자: "로그인 시도가 너무 많습니다. N분 후 다시 시도해 주세요." |
+| `BANNED_USER` (관리자 비활성 계정) | "비활성화된 계정입니다. super_admin에게 문의해 주세요." |
+
+- 닉네임 중복 확인 API는 따로 두지 않는다. 제출할 때 409로 알린다.
+
+### 관리자 (admin)
+
+관리자 로그인도 Better Auth(`/api/auth/sign-in/email`, 관리자 인스턴스)를 쓴다. 요청은 `SignInRequest`와 같고 `rememberMe`는 보내지 않는다(세션 12시간 고정).
+
+```ts
+type AdminRole = 'super_admin' | 'admin' | 'manager'
+
+type AdminMe = { id: Id; email: string; name: string; role: AdminRole; isDemo: boolean }
+
+type AdminUser = {
+  id: Id
+  email: string
+  name: string
+  role: AdminRole
+  isDemo: boolean
+  active: boolean           // false = 비활성(Better Auth admin ban)
+  createdAt: IsoDateTime
+}
+
+type CreateAdminUserRequest = {
+  email: string             // emailInput
+  name: string              // trim 2~20자
+  role: 'admin' | 'manager' // super_admin은 만들 수 없다
+  tempPassword: string      // adminPasswordSchema
+}
+type UpdateAdminUserRequest = {
+  role?: 'admin' | 'manager'
+  active?: boolean
+}                           // 둘 중 하나 이상
+type ChangeAdminPasswordRequest = {
+  currentPassword: string   // 1자 이상
+  newPassword: string       // adminPasswordSchema
+}
+```
+
+| 엔드포인트 | 권한 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- | --- |
+| `GET /api/admin-users/me` | 전체 관리자 | | `AdminMe` | 401 |
+| `GET /api/admin-users` | super_admin | | `AdminUser[]` (생성순, 페이지 없음) | 403 |
+| `POST /api/admin-users` | super_admin | `CreateAdminUserRequest` | 201 `AdminUser` | 400, 403, 409 `EMAIL_TAKEN` "이미 사용 중인 이메일입니다." |
+| `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 403 `FORBIDDEN`(super_admin 대상), 403 `DEMO_ACCOUNT_LOCKED`, 404 |
+| `POST /api/admin-users/me/password` | 본인 | `ChangeAdminPasswordRequest` | `Ok` | 400 `INVALID_PASSWORD` "현재 비밀번호가 올바르지 않습니다.", 403 `DEMO_ACCOUNT_LOCKED` |
+
+- admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
+
 ## 완료 기준
 
 - [ ] web에서 로그인하면 qr.도메인에서도 같은 세션이 읽힌다(로컬은 `localhost:3000`/`localhost:3002`로 확인. 브라우저가 `Domain=localhost` 쿠키를 거부해 `web.localhost`/`qr.localhost` 사이 공유는 로컬에서 재현할 수 없다).

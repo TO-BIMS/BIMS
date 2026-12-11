@@ -21,6 +21,72 @@
 - 차트: **Recharts**.
 - manager는 앞의 4개 블록만 본다.
 
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". `apps/admin/src/lib/schema/dashboard/`. 블록마다 API 하나, 요청 파라미터 없음(서버 시각 기준).
+
+```ts
+type TodayBlock = {
+  date: IsoDate             // 오늘(KST)
+  classes: {
+    scheduleId: Id
+    cohortId: Id
+    cohortName: string
+    title: string
+    startAt: IsoDateTime
+    endAt: IsoDateTime
+    total: number           // DROP 제외 수강생 수
+    present: number         // entryResult PRESENT
+    late: number            // entryResult LATE
+    earlyLeave: number      // exitResult EARLY_LEAVE
+    checkedOut: number      // exitResult CHECKED_OUT
+    noRecord: number        // 입실 기록 없음 (수업 끝나면 미확인)
+  }[]                       // 휴강 제외, startAt 순
+}
+
+type PendingBlock = {
+  unconfirmedAttendance: number   // 08번 미확인 목록 수
+  submittedApplications: number   // status SUBMITTED
+  openInquiries: number           // status OPEN
+}
+
+type RiskBlock = {
+  students: {
+    studentId: Id
+    name: string
+    cohortId: Id
+    cohortName: string
+    attendanceRate: number | null // 개강일~어제 기준, 14번 calcAttendanceRate
+    consecutiveAbsences: number   // 최근 연속 결석 일수
+    lateEarlyCount: number        // 누적 지각+조퇴
+    level: 'ALERT' | 'CAUTION'    // ALERT = 기준 미달, CAUTION = 지각·조퇴 3의 배수 직전
+    reasons: ('LOW_RATE' | 'CONSECUTIVE_ABSENCE' | 'NEAR_LATE_THRESHOLD')[]
+  }[]                       // 진행 중 기수만, ALERT 먼저, 그다음 출석률 오름차순
+}
+
+type WeekBlock = {
+  from: IsoDate             // 이번 주 월요일(KST)
+  to: IsoDate               // 일요일
+  schedules: Schedule[]     // 04번 Schedule, 휴강 포함(canceledAt 표시)
+}
+
+type AttendanceTrendBlock = {
+  cohorts: {
+    cohortId: Id
+    cohortName: string
+    weeks: { weekStart: IsoDate; rate: number | null }[]  // 개강 주부터 이번 주까지, 수업 없는 주는 null
+  }[]                       // 진행 중 기수
+}
+```
+
+| 엔드포인트 | 권한 | 응답 |
+| --- | --- | --- |
+| `GET /api/dashboard/today` | 전체 관리자 | `TodayBlock` |
+| `GET /api/dashboard/pending` | 전체 관리자 | `PendingBlock` |
+| `GET /api/dashboard/risks` | 전체 관리자 | `RiskBlock` |
+| `GET /api/dashboard/week` | 전체 관리자 | `WeekBlock` |
+| `GET /api/dashboard/attendance-trend` | admin+ | `AttendanceTrendBlock` (manager는 403) |
+
 ## 2차 이후 후보 블록 (참고)
 
 | 블록 | 데이터 | 보는 역할 |

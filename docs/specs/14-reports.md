@@ -40,6 +40,46 @@ render(ReportData, format) → Buffer                                 // PDF | X
 | POST | `/api/reports` | admin+ | `{ type, cohortId, from, to, format: 'PDF' \| 'XLSX', note?, maskPhone? }` (보고서별 허용 형식은 위 표, 그 밖은 400) → 파일 스트림(`Content-Disposition`), `report_exports` 기록 |
 | GET | `/api/reports/exports` | admin+ | 내보내기 기록 |
 
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". `apps/admin/src/lib/schema/reports/`.
+
+```ts
+type ReportType = 'MONTHLY_ATTENDANCE' | 'ATTENDANCE_RATE' | 'DROPOUTS' | 'ROSTER'
+type ReportFormat = 'PDF' | 'XLSX'   // 1차. DOCX는 enum에만 있고 받지 않는다
+
+type ReportRequest = {
+  type: ReportType
+  cohortId: Id
+  from: IsoDate
+  to: IsoDate               // from 이상, 최대 366일
+  format: ReportFormat      // 보고서별 허용 형식은 위 "보고서 4종" 표
+  note?: string             // 특이사항, trim 0~1000자
+  maskPhone?: boolean       // ROSTER만, 기본 true
+}
+
+type ReportExport = {
+  id: Id
+  type: ReportType
+  cohortId: Id
+  cohortName: string
+  format: ReportFormat
+  periodFrom: IsoDate
+  periodTo: IsoDate
+  exportedBy: AdminRef
+  exportedAt: IsoDateTime
+}
+type ReportExportListQuery = AdminPageQuery & { cohortId?: Id; type?: ReportType }
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `POST /api/reports` | `ReportRequest` (JSON) | **파일**(성공 시 JSON이 아니다). `Content-Type`: PDF `application/pdf`, XLSX `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`. `Content-Disposition: attachment; filename*=UTF-8''<보고서명>_<기수 이름>_<from>_<to>.<확장자>` (예: `출석률_FE 16기_2026-11-01_2026-11-30.pdf`) | JSON 에러 형식: 400, 400 `UNSUPPORTED_FORMAT` "이 보고서는 선택한 형식으로 내보낼 수 없습니다.", 404 |
+| `GET /api/reports/exports` | `ReportExportListQuery` | `Page<ReportExport>` (최신순) | 400 |
+
+- FE는 `responseType: 'blob'`으로 받고, 실패 응답(blob)은 JSON으로 읽어 `error.message`를 보여 준다.
+- 보고서명: 월별 출결부, 출석률, 하차 현황, 수강생 명단.
+
 ## 주의
 
 - PDF에 **한글 폰트를 임베드**해야 한다(기본 폰트는 한글이 깨짐).

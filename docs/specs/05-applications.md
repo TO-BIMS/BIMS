@@ -15,7 +15,7 @@
 | `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치 |
 | `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키 |
 | `essay` | `options.essay != OFF` | REQUIRED면 필수, ≤ 1000자. 질문 문구: "지원 이유와 바라는 목표" |
-| `consent` | 항상 | 필수 체크. 없으면 제출 불가 |
+| `agreeApplication` | 항상 | 필수 체크(`APPLICATION` 동의). 없으면 제출 불가 |
 | `realEmailConfirmed` | 항상 | 필수 체크(약관과 별도, 16번). 이메일 필드 아래 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내 |
 | 숨김 필드 | 항상 | honeypot (00번) |
 
@@ -29,6 +29,7 @@
 
 | 메서드 | 경로 | 인증 | 설명 |
 | --- | --- | --- | --- |
+| GET | `/api/apply/[cohortId]` | 없음 | 신청 폼에 필요한 기수 정보(모집 옵션·모집 상태) |
 | POST | `/api/applications` | 없음 | 신청 저장 |
 
 처리 순서 (MUST):
@@ -71,6 +72,85 @@
 - MUST: 처리 전에는 포트폴리오를 언제든 내려받을 수 있다. 처리 후에는 "파일 삭제됨" 표시.
 - MUST: 승인·불합격 버튼은 "OOO@…로 발송됩니다" 확인 창을 띄운다.
 - 이미 처리된 신청의 상태를 되돌리는 기능은 없다(확정). 처리하면 메일이 나가고 포트폴리오가 삭제되므로, 화면에서 처리 전 확인창으로 실수를 막는다.
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". web 스키마는 `apps/web/src/lib/schema/applications/`, admin은 `apps/admin/src/lib/schema/applications/`.
+
+### web
+
+```ts
+type ApplyForm = {
+  cohortId: Id
+  cohortName: string
+  courseName: string
+  recruitState: RecruitState      // OPEN이 아니면 폼 대신 안내("모집 기간이 아닙니다")
+  recruitEndAt: IsoDateTime
+  options: { portfolio: RecruitOption; essay: RecruitOption }
+}
+
+type CreateApplicationRequest = {
+  cohortId: Id
+  name: string              // personNameInput
+  email: string             // emailInput
+  portfolioKey?: StorageKey // 비공개 버킷 'temp/...' (12번 PORTFOLIO 업로드). OFF면 보내면 400
+  essay?: string            // trim 1~1000자. OFF면 보내면 400
+  agreeApplication: true
+  realEmailConfirmed: true
+  website?: string          // honeypot
+}
+// emailConfirm은 화면 폼 스키마(applicationFormSchema)에만 있다.
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/apply/[cohortId]` | | `ApplyForm` | 404 (없음·과정 비공개) |
+| `POST /api/applications` | `CreateApplicationRequest` | 201 `Ok` | 400, 409 `RECRUIT_CLOSED` "모집 기간이 아닙니다.", 409 `ALREADY_APPLIED` "이미 이 기수에 지원하셨습니다.", 400 `INVALID_UPLOAD`(12번), 429 |
+
+### admin
+
+```ts
+type ApplicationStatus = 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
+
+type AdminApplicationListItem = {
+  id: Id
+  cohortId: Id
+  cohortName: string
+  name: string
+  email: string
+  status: ApplicationStatus
+  hasPortfolio: boolean
+  hasEssay: boolean
+  createdAt: IsoDateTime    // 신청일
+  decidedAt: IsoDateTime | null
+}
+type ApplicationListQuery = AdminPageQuery & {
+  cohortId?: Id
+  status?: ApplicationStatus
+  q?: string                // 이름·이메일 부분 일치
+}
+
+type AdminApplicationDetail = AdminApplicationListItem & {
+  essay: string | null
+  portfolio: {
+    fileName: string
+    size: number
+    mime: string
+    state: 'AVAILABLE' | 'DELETED'   // 처리 후 DELETED → "파일 삭제됨"
+    deleteError: string | null       // R2 삭제 실패 기록. 있으면 관리자 화면 경고
+  } | null
+  decidedBy: AdminRef | null
+  studentId: Id | null
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/applications` | `ApplicationListQuery` | `Page<AdminApplicationListItem>` (신청일 내림차순) | 400 |
+| `GET /api/applications/[id]` | | `AdminApplicationDetail` | 404 |
+| `GET /api/applications/[id]/portfolio` | | `{ url: string; expiresAt: IsoDateTime }` (GET presigned, 5분) | 404, 410 `PORTFOLIO_DELETED` "파일이 삭제되었습니다." |
+| `POST /api/applications/[id]/accept` | | `{ studentId: Id; email: EmailResult }` | 404, 409 `ALREADY_DECIDED` "이미 처리된 신청입니다." |
+| `POST /api/applications/[id]/reject` | | `{ email: EmailResult }` | 404, 409 `ALREADY_DECIDED` |
 
 ## 완료 기준
 
