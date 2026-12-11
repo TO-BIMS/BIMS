@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { isNotFoundError } from '@/api/core';
 import { useCurrentUser } from '@/hooks/auth';
-import { useDeletePost, usePost } from '@/hooks/board';
+import { useComments, useDeletePost, usePost } from '@/hooks/board';
 import { isEdited } from '@/lib/utils/board';
 import { formatDate } from '@/lib/utils/date';
 
@@ -21,6 +21,8 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   const { user, isLoggedIn, canWrite } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const deletePost = useDeletePost(postId);
+  // 머리의 댓글 수도 댓글 영역과 같은 데이터로 센다(저장된 commentCount는 어긋날 수 있음)
+  const { data: comments } = useComments(postId);
 
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
@@ -101,7 +103,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
         <div className="mt-12 flex flex-col gap-6 text-14 leading-[20px] text-neutral-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-16">
           <div className="flex flex-wrap items-center gap-8">
             <AuthorLabel author={post.author} />
-            <CommentCount count={post.commentCount} />
+            {comments && <CommentCount count={comments.length} />}
           </div>
           <div className="flex flex-wrap items-center gap-8 sm:ml-auto sm:justify-end">
             <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
