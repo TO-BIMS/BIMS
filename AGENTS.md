@@ -112,7 +112,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 ## 앱 내부 구조 (web, admin, qr 공통)
 
-`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, query-key, schema, storage, email, analytics, `utils/<관심사>/`), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
+`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, `query/query-key/`, `query/query-options/<관심사>/`, schema, storage, email, analytics, `utils/<관심사>/`), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
 
 ### 폴더는 관심사 묶음 (MUST, 프로젝트 전체)
 
@@ -125,7 +125,10 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
 - FE 요청 함수: `apps/<앱>/src/api/<관심사>/<함수>.ts`(예: `apps/web/src/api/board/get-posts.ts`), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
-- MUST: **`src/api/`에는 비동기 API 통신 함수만 둔다.** 한 파일 = 서버에 요청을 보내고 `Promise`를 돌려주는 함수 하나(+ 그 함수의 TanStack Query 옵션). 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
+- MUST: **`src/api/`에는 실제 BE API(우리 앱의 Route Handler `/api/...`)와 통신하는 비동기 함수만 둔다.** 한 파일 = 요청을 보내고 `Promise`를 돌려주는 함수 하나. 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
+  - MockAPI처럼 **외부 가짜 서버를 부르는 fetch 함수**는 `src/api/`에 두지 않고 `src/mocks/<관심사>/`에 둔다(예: `src/mocks/board/get-mock-posts.ts`). 실서버 API가 생기면 지운다.
+  - MSW는 `src/api/`의 실제 요청 함수를 그대로 쓰고 `src/mocks/`의 핸들러가 응답을 가로챈다. 그래서 MSW 단계에는 `src/mocks/`에 fetch 함수를 따로 만들지 않는다.
+  - TanStack Query 코드(`queryOptions`, `mutationOptions`, 쿼리 키)도 `src/api/`에 두지 않는다(아래 "TanStack Query 코드 위치").
   - 두지 않는 것: 날짜·문자열 변환, 정렬·비교, HTML 처리, 응답 가공(mapper), 계산 함수, 목업 전용 타입·변환. 이런 순수 함수는 아래 "유틸 함수 위치"를 따른다.
 
 ### 유틸 함수 위치 (MUST, 모든 앱 공통)
@@ -135,15 +138,36 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
   - `@repo/utils`는 의존성이 없는 순수 함수만 둔다. DB·mongoose·React·Next.js를 import하지 않는다. 스키마와 상수는 `@repo/db`(`/schemas`, `/constants`), 컴포넌트는 `@repo/ui`에 둔다.
   - 처음에 한 앱에만 두었다가 다른 앱도 쓰게 되면 `@repo/utils`로 옮긴다(복사하지 않는다).
 - MockAPI·MSW 단계에서만 쓰는 타입과 변환(목업 원본 → 스키마 모양)은 `src/mocks/<관심사>/`에 두고, 실서버로 바꿀 때 함께 지운다.
+- 판단 기준: 함수가 **목업 원본 데이터(MockAPI 응답 모양, faker 값 등)를 입력으로 받거나 실서버로 바꾸면 필요 없어지면** `src/mocks/<관심사>/`, 실서버에서도 계속 쓰는 순수 함수면 `src/lib/utils/<관심사>/`(여러 앱이면 `@repo/utils`)다. 두 규칙이 겹쳐 보이면 이 기준을 따른다.
 - BE API: `apps/<앱>/src/app/api/<엔드포인트>/route.ts`(Next.js Route Handlers). FE 요청 함수를 이 폴더에 두지 않는다(Next.js가 라우트로 해석).
 - web의 MSW 핸들러(`src/mocks/`)도 같은 관심사 단위로 나눈다.
+
+### TanStack Query 코드 위치 (MUST, 모든 앱 공통)
+
+`src/lib/query/` 하나의 관심사 아래에 쿼리 키와 쿼리 옵션을 둔다.
+
+```
+src/lib/query/
+  query-key/
+    board.ts            // export const boardKeys = { all: ['board'] as const, list: (page) => [...], detail: (id) => [...] }
+    index.ts            // barrel → import { boardKeys } from '@/lib/query/query-key'
+  query-options/
+    board/
+      post-detail-query-options.ts   // export const postDetailQueryOptions = (id) => queryOptions({ queryKey: boardKeys.detail(id), queryFn: () => getPost(id) })
+      index.ts          // barrel → import { postDetailQueryOptions } from '@/lib/query/query-options/board'
+```
+
+- 쿼리 키: `src/lib/query/query-key/<관심사>.ts`, 관심사마다 키 팩토리 객체 하나(`boardKeys`, `cohortKeys`).
+- 쿼리 옵션: `src/lib/query/query-options/<관심사>/<이름>-query-options.ts`, 한 파일에 하나. `queryFn`은 `src/api/<관심사>/`의 요청 함수를 쓴다(MockAPI 단계에서는 `src/mocks/<관심사>/`의 fetch 함수).
+- 훅(`src/hooks/<관심사>/`)은 쿼리 옵션과 쿼리 키를 가져다 쓴다. 컴포넌트에서 `queryKey` 배열을 직접 쓰지 않는다.
+- MockAPI에서 실서버로 바꿀 때는 쿼리 옵션·훅의 import(`@/mocks/<관심사>` → `@/api/<관심사>`)만 바꾸고 화면 코드는 건드리지 않는다.
 
 ### 커스텀 훅 위치 (MUST, 모든 앱 공통)
 
 - 모든 커스텀 훅은 `apps/<앱>/src/hooks/`에 둔다. 컴포넌트 파일 안이나 다른 폴더에 훅을 정의하지 않는다(그 컴포넌트에서만 쓰는 간단한 상태 묶음도 훅으로 뺄 때는 이 경로).
 - TanStack Query 훅(조회 `useQuery`, 변경 `useMutation`)은 **도메인(관심사) 폴더**로 묶는다: `src/hooks/<관심사>/<훅>.ts`. 같은 관심사의 조회·생성·수정·삭제 훅은 한 폴더에 모은다.
   - 예: `src/hooks/board/use-posts.ts`(`usePosts`), `use-post.ts`(`usePost`), `use-create-post.ts`(`useCreatePost`), `use-edit-post.ts`(`useEditPost`), `use-delete-post.ts`(`useDeletePost`), `index.ts`(barrel).
-  - 훅은 `src/api/<관심사>/`의 요청 함수를 감싸고, 쿼리 키는 `src/lib/query-key`에서 가져온다. 같은 관심사 이름을 `src/api/`와 `src/hooks/`에 똑같이 쓴다(`api/board` ↔ `hooks/board`).
+  - 훅은 `src/lib/query/query-options/<관심사>/`의 쿼리 옵션(변경 훅은 `src/api/<관심사>/`의 요청 함수)을 쓰고, 쿼리 키는 `src/lib/query/query-key`에서 가져온다. 같은 관심사 이름을 `api/`·`hooks/`·`query-options/`·`query-key/`에 똑같이 쓴다(`api/board` ↔ `hooks/board` ↔ `query-options/board` ↔ `query-key/board.ts`).
 - TanStack Query가 아닌 훅도 관심사 폴더로 묶는다(예: `src/hooks/ui/use-media-query.ts`, `src/hooks/form/use-unsaved-changes.ts`).
 - 파일 이름은 kebab-case(`use-create-post.ts`), 내보내는 훅 이름은 camelCase(`useCreatePost`). 한 파일에 훅 하나, named export.
 

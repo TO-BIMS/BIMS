@@ -643,7 +643,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 
 **Why** API 응답을 Zustand에 복사해 두면 서버 데이터가 바뀌어도 화면이 옛날 값을 보여 주는 버그가 생기기 쉬워요. TanStack Query는 다시 불러오기와 캐시 갱신을 알아서 해 줘요.
 
-**How** 회원 정보·게시글 목록 → `useQuery`로 가져와 그대로 사용. 사이드바 열림·필터 선택값 → Zustand. 쿼리 키는 `lib/query-key`에 함수로 모아요(예: `userKeys.detail(id)`).
+**How** 회원 정보·게시글 목록 → `useQuery`로 가져와 그대로 사용. 사이드바 열림·필터 선택값 → Zustand. 쿼리 키는 `lib/query/query-key`에, 쿼리 옵션(`queryOptions`)은 `lib/query/query-options/<관심사>`에 모아요(예: `userKeys.detail(id)`, `userDetailQueryOptions(id)`).
 
 </div>
 
@@ -666,8 +666,8 @@ web, admin, qr 공통 구조예요.
 | `src/components/pages/` | 페이지별 컴포넌트 |
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
 | `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |
-| `src/lib/` | auth, constants, metadata, query-key, schema, storage, email, analytics, utils, query-client.ts |
-| `src/mocks/` | MSW 가짜 API 응답. **web에만** 있어요. admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
+| `src/lib/` | auth, constants, metadata, query(query-key, query-options), schema, storage, email, analytics, utils, query-client.ts |
+| `src/mocks/` | MSW 가짜 API 응답, MockAPI 단계의 가짜 fetch 함수·원본 타입(관심사별 폴더). **web에만** 있어요. admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
 | `src/providers/` | QueryClient, Zustand store Provider 등 |
 | `src/stores/` | Zustand store |
 | `src/styles/`, `src/types/` | 스타일, 타입 |
@@ -760,7 +760,7 @@ import fs from 'node:fs';                 // 1. Node 내장 모듈
 import { useQuery } from '@tanstack/react-query';   // 2. 외부 라이브러리
 import { Button } from '@repo/ui';                   //    (@repo/* 도 지금은 여기)
 
-import { userKeys } from '@/lib/query-key';         // 3. 앱 내부 절대 경로 (@/ = src/)
+import { userKeys } from '@/lib/query/query-key';         // 3. 앱 내부 절대 경로 (@/ = src/)
 
 import { formatDate } from './format-date';          // 4. 상대 경로
 ```
