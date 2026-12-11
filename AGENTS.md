@@ -10,9 +10,10 @@
 
 1. 요청받은 작업이 어느 기능인지 아래 "기능 명세 색인"에서 찾는다.
 2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.**
-3. 명세에 `TBD`·`[제안]`으로 표시된 항목을 만나면 아래 "기획 문서와 다를 때" 기준으로 처리한다.
-4. 명세와 요청이 다르면 구현 전에 차이를 알리고 확인받는다.
-5. 구현 후 명세의 "완료 기준"을 하나씩 확인한다.
+3. API를 만들 때는 **요청·응답 Zod 스키마부터** 만든다(`docs/specs/00-conventions.md` "API 스키마"). FE와 BE 담당이 다르면 스키마 파일만 먼저 PR로 올려 합의한 뒤 route·MSW·화면을 만든다.
+4. 명세에 `TBD`·`[제안]`으로 표시된 항목을 만나면 아래 "기획 문서와 다를 때" 기준으로 처리한다.
+5. 명세와 요청이 다르면 구현 전에 차이를 알리고 확인받는다.
+6. 구현 후 명세의 "완료 기준"을 하나씩 확인한다.
 
 ## 기능 명세 색인
 
@@ -49,7 +50,7 @@ apps/about       홍보 사이트 T/O                  :3003  about.bims.kr
 apps/storybook   Storybook                        :6006
 packages/ui      공통 UI (+ *.stories.tsx)
 packages/tailwind-config  Tailwind v4 공용 CSS + px 확장 설정 (@repo/tailwind-config)
-packages/db      DB 연결, Mongoose 모델, Zod 스키마, 공용 상수 (서버 전용)
+packages/db      DB 연결, Mongoose 모델, 공용 Zod 스키마, 공용 상수 (본체는 서버 전용, `/constants`·`/schemas` 진입점은 클라이언트에서도 import 가능)
 packages/auth    Better Auth 회원 인스턴스 설정 (web·qr 공용, 서버 전용)
 packages/eslint-config, packages/typescript-config
 ```

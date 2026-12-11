@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.5 · 2026-12-10 · Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.7 · 2026-12-11 · 데모 초기화 GitHub Actions, GA4 이벤트 6개·속성 설정 확정, Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -1218,24 +1218,24 @@ packages/tailwind-config/
 
 <div class="wwh" markdown="1">
 
-<p class="wwh-title">MongoDB Atlas 예약 트리거 (Scheduled Trigger)</p>
+<p class="wwh-title">GitHub Actions 예약 실행 (데모 초기화)</p>
 
-**What** Atlas에 내장된 스케줄러예요. 정해 둔 시간(CRON 표현식)마다 Atlas 안에서 함수(Atlas Function)를 실행해요. 별도 서버나 Vercel 설정 없이 DB 안에서 해결할 수 있어요.
+**What** GitHub Actions의 `schedule`(CRON)로 정해 둔 시간마다 워크플로를 실행해요. 데모 초기화 스크립트를 이 워크플로가 돌려요.
 
-**Why** 데모는 누구나 데이터를 만들고 지울 수 있어서, 주기적으로 처음 상태로 돌려야 다음 방문자도 같은 화면을 볼 수 있어요. 무료 클러스터에서도 쓸 수 있고, 하루 한 번 실행은 Atlas 트리거의 일일 무료 한도 안이에요.
+**Why** 데모는 누구나 데이터를 만들고 지울 수 있어서, 주기적으로 처음 상태로 돌려야 다음 방문자도 같은 화면을 볼 수 있어요. 개발용 `pnpm seed`가 쓰는 시드 코드(`buildSeed`)를 그대로 재사용할 수 있고, DB와 R2 파일 정리를 한 스크립트에서 처리할 수 있어서 Atlas 예약 트리거 대신 이 방식을 택했어요.
 
-**How (제안)**
+**How**
 
-1. 같은 클러스터에 초기 데이터 보관용 DB(예: `bims_seed`)를 만들고, 데모 첫 화면에 필요한 더미 데이터(과정·기수, 수강생, 출결, 게시글, 뉴스·후기 등)를 넣어 둬요.
-2. Atlas Function이 운영 DB(예: `bims`)의 데모 데이터 컬렉션을 비우고, `bims_seed`의 내용을 복사해 다시 채워요.
-3. Atlas 화면의 Triggers에서 Scheduled Trigger를 만들고 하루 1회(예: 매일 새벽 4시, `0 19 * * *` UTC) 이 함수를 실행해요.
-4. 관리자 데모 계정(super_admin, admin, manager)은 지우지 않고 원래 상태(비밀번호·이메일·역할·활성 상태)로 덮어써요. 방문자가 만든 관리자 계정은 지워요. 데모 계정은 평소에도 비밀번호·이메일 변경·삭제를 막아요.
+1. `.github/workflows/demo-reset.yml`이 매일 새벽 4시(`0 19 * * *` UTC)와 수동 실행(`workflow_dispatch`)으로 돌아요. `production` Environment의 값을 써요.
+2. 스크립트가 `buildSeed(초기화 시각)`로 만든 데이터로 운영 DB의 데모 컬렉션을 다시 채워요. 날짜는 초기화 시각 기준 상대값이라 매일 "지금"에 맞춰져요.
+3. 관리자 데모 계정(super_admin, admin, manager)은 지우지 않고 원래 상태(비밀번호·이메일·역할·활성 상태)로 덮어써요. 방문자가 만든 관리자 계정은 지워요. 데모 계정은 평소에도 비밀번호·이메일 변경·삭제를 막아요.
+4. 실패하면 배포 채널(Discord)로 알림이 가요.
 
 </div>
 
 <div class="callout warn" markdown="1">
 
-**R2 파일은 따로 생각해야 해요** · Atlas 트리거는 DB만 되돌려요. 방문자가 데모에서 올린 게시글·프로필 이미지는 DB가 초기화되면 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오 예시는 공개 버킷 `seed/`에서 비공개 버킷 `applications/`로 복사), 방문자가 올린 파일의 정리 방법은 적용 시점에 정해요(예: 트리거 함수가 우리 API를 호출해 정리). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
+**R2 파일도 같은 스크립트에서 정리해요** · DB만 되돌리면 방문자가 데모에서 올린 게시글·프로필 이미지가 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오 예시는 공개 버킷 `seed/`에서 비공개 버킷 `applications/`로 복사), 방문자가 올린 파일의 정리 방법은 적용 시점에 정해요(예: 트리거 함수가 우리 API를 호출해 정리). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
 
 </div>
 
@@ -1279,7 +1279,18 @@ packages/tailwind-config/
 
 **Why** "홍보 사이트를 본 사람 중 몇 명이 수강신청 화면으로 갔나" 같은 질문에 숫자로 답할 수 있어요. T/O(about.bims.kr)와 홈페이지(bims.kr)는 같은 도메인 아래에 있어서 교차 도메인 설정 없이 같은 방문자로 이어서 측정해요(GA4 쿠키 도메인 `bims.kr`).
 
-**How** 이벤트는 `lib/analytics/events.ts`에 정의된 이름만 써요. 예: `apply_click`(T/O → 신청 화면), `enroll_click`, `qr_scan`. 내 PC나 Preview에서는 데이터가 쌓이지 않는 게 정상이에요.
+**How** 이벤트는 `lib/analytics/events.ts`에 정의된 이름만 `trackEvent()`로 보내요(값은 문자열·숫자만). 확정된 이벤트는 아래 6개예요. 클릭(`*_click`)과 완료(`*_submit`, `sign_up`)를 함께 보면 "버튼을 누른 사람 중 몇 명이 끝까지 마쳤나"를 알 수 있어요. 완료 이벤트는 서버 응답이 성공한 뒤에만 보내요.
+
+| 이벤트 | 언제 | 앱 | 명세 |
+| --- | --- | --- | --- |
+| `apply_click` | T/O에서 신청 화면으로 가는 버튼 클릭 | about | 18 |
+| `enroll_click` | 기수 상세의 수강신청 버튼 클릭 | web | 05 |
+| `enroll_submit` | 수강신청 접수 완료(서버 응답 성공 후) | web | 05 |
+| `sign_up` | 회원가입 완료(서버 응답 성공 후) | web | 02 |
+| `inquiry_submit` | 문의 접수 완료(서버 응답 성공 후) | web | 11 |
+| `qr_scan` | QR 스캔 성공(출결 기록 응답 후) | qr | 08 |
+
+이벤트를 추가하려면 `events.ts`와 GTM 트리거(맞춤 이벤트 정규식)를 함께 바꾸고 PM에게 알려요. 내 PC나 Preview에서는 데이터가 쌓이지 않는 게 정상이에요.
 
 </div>
 
@@ -1470,7 +1481,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - **MongoDB Atlas**: 무료 클러스터는 프로젝트당 1개 → dev, prod 프로젝트 2개 (저장 0.5GB, 초당 100회 읽기·쓰기). Network Access `0.0.0.0/0` + 강한 비밀번호
 - **인덱스**: 신청은 이메일 + 기수 유니크, `admin_login_failures`는 TTL, 기수 QR(`cohort_qr`)은 기수당 1개 unique(초대 코드는 "만료" 상태 표시를 위해 TTL로 지우지 않음)
 - **관리자 로그인 보호**: 관리자 Better Auth 인스턴스에 `rateLimit: { enabled: true, storage: "database" }`, 로그인 실패 차단은 hooks + `admin_login_failures`(3회, 15분)
-- **데모 초기화**: prod 프로젝트에 `bims_seed` DB + Scheduled Trigger(하루 1회) + Atlas Function. 1차 기능, 프로젝트 후반에 적용
+- **데모 초기화**: GitHub Actions 예약 워크플로 `demo-reset.yml`(매일 KST 04:00 + 수동 실행)이 `buildSeed`로 prod DB를 다시 채우고 R2 방문자 파일을 정리. 1차 기능, 프로젝트 후반에 적용
 - **Cloudflare R2**: dev, prod × 공개, 비공개 버킷 4개(`bims-{dev,prod}-{public,private}`, 위치 APAC). 공개 버킷은 `board/`, `profile/`, `cms/`, `seed/`, 커스텀 도메인 `cdn.bims.kr`(prod)·`cdn-dev.bims.kr`(dev). 비공개 버킷은 `applications/`만, 공개 주소 없음(GET presigned URL). DB에는 키(경로)만 저장하고 `R2_PUBLIC_URL`로 주소를 만들어요. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 커스텀 도메인을 위해 `bims.kr` DNS(네임서버)는 Cloudflare에 두고, 배포는 Vercel 그대로
 - **R2 수명 주기 규칙**: `temp/`만 1일 후 삭제 (dev, prod 모두). 정식 경로에는 적용 금지
 - **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 1차에 끔), `useSecureCookies`는 배포(production 빌드: Preview·Staging·Production)에서만 켬(`NODE_ENV === 'production'`). 쿠키 이름은 배포 `__Secure-web.session_token`·`__Secure-admin.session_token`, 로컬 `web.session_token`·`admin.session_token`
@@ -1482,6 +1493,9 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - GitHub ID ↔ Discord ID 매핑: `.github/discord-users.json`
 - Ready for review 트리거: `ready_for_review` + `opened`(Draft 아닐 때), 리뷰어 미지정 시 PM 멘션
 - GTM 컨테이너 1개 + GA4 속성 1개 (web, qr, about), admin 제외, bims.kr과 서브도메인이 같은 GA4 쿠키(`bims.kr`)를 쓰므로 교차 도메인 설정 불필요
+  - GA4 계정 `TO-BIMS`, 웹 데이터 스트림 1개(`https://bims.kr`), GTM `GTM-W8LC5RJW`. 앱별 수치는 보고서에서 "호스트 이름"으로 나눠 봐요. `NEXT_PUBLIC_GTM_ID`는 GitHub `production` Environment에만 등록(로컬·Preview·Staging에는 스크립트 없음).
+  - GTM 태그: GA4 Google 태그(페이지 조회), GA4 이벤트 태그(맞춤 이벤트 `^(apply_click|enroll_click|enroll_submit|sign_up|inquiry_submit|qr_scan)$`).
+  - GA4 속성 설정: 데이터 보관 **14개월**, **Google 신호 데이터 끔**(교차 기기 추적·광고 개인화 안 함).
 - Sentry: 무료 Developer 플랜(1명, 월 5,000 에러), 앱별 프로젝트 4개, Production만, 개인정보 미수집(SDK 11의 `dataCollection` 옵션으로 설정. 이전 버전의 `sendDefaultPii: false`와 같은 의도: IP·쿠키·요청 본문 같은 사용자 정보를 보내지 않음), 소스맵은 배포 job에서 업로드
   - 프로젝트 `bims-web`·`bims-admin`·`bims-qr`·`bims-about`(조직 `to-bims`). 에러·Tracing(Production 0.1)·Logs 사용, Session Replay·Feedback은 쓰지 않음. DSN은 GitHub `production` Environment에만 등록.
   - 4개 프로젝트 모두 **Prevent Storing of IP Addresses**를 켜서 IP와 IP로 추정한 접속 위치(도시)를 기록하지 않아요.

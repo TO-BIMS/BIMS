@@ -5,14 +5,14 @@
 ## 원칙
 
 - proxy는 **화면 이동을 위한 1차 관문**이다. 세션 쿠키 존재 여부로 리다이렉트만 하고, 실제 권한 확인은 Route Handler와 서버 컴포넌트에서 MUST 다시 한다.
-- proxy에서 DB 조회를 하지 않는다 [제안]. 역할·연동 여부 판단은 페이지(서버 컴포넌트)나 API에서 한다.
+- proxy에서 DB 조회를 하지 않는다. 역할·연동 여부 판단은 페이지(서버 컴포넌트)나 API에서 한다.
 - `/api/*`는 proxy에서 리다이렉트하지 않는다(API는 401/403 JSON으로 응답).
 
 ## returnTo 허용 목록 (오픈 리다이렉트 방지)
 
 - MUST: 로그인 후 이동 주소 `returnTo`는 허용 호스트만 받는다: `APP_BASE_URL`(web), `QR_BASE_URL`(qr)의 호스트, 그리고 상대 경로(`/`로 시작, `//` 금지).
 - 허용되지 않으면 `/`로 보낸다.
-- 헬퍼: `packages/auth`에 `isSafeReturnTo(url)` [제안].
+- 헬퍼: `packages/auth`에 `isSafeReturnTo(url)`.
 
 ## web
 

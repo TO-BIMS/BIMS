@@ -11,7 +11,7 @@
 | `notify.rejected({ to, name, cohort })` | admin 불합격 API | 불합격 확정 후 |
 | `notify.inquiryReply({ to, name, inquiryType, inquiryContent, answer })` | admin 문의 답변 API | "답변 보내기" |
 
-구현 위치: `apps/<app>/src/lib/email/notify.ts`(web·admin이 같은 인터페이스). 템플릿은 React Email 컴포넌트 [제안], 서비스는 Resend.
+구현 위치: `apps/<app>/src/lib/email/notify.ts`(web·admin이 같은 인터페이스). 템플릿은 React Email 컴포넌트, 서비스는 Resend.
 
 ## 환경별 동작 (MUST)
 
@@ -33,12 +33,12 @@ if (process.env.NODE_ENV === 'development') {
 ```
 
 - 이 파일 밖에서 `console.*`로 초대 링크를 찍지 않는다.
-- 발송 실패는 호출한 처리(신청, 승인, 불합격)를 실패시키지 않는다. 실패를 기록하고 관리자 화면에 경고를 보여 준다 [제안]. 문의 답변은 발송 실패 시 상태를 ANSWERED로 바꾸지 않는다.
+- 발송 실패는 호출한 처리(신청, 승인, 불합격)를 실패시키지 않는다. 실패를 기록하고 관리자 화면에 경고를 보여 준다. 문의 답변은 발송 실패 시 상태를 ANSWERED로 바꾸지 않는다.
 
 ## 규칙
 
 - 보내는 이름: **T/O Camp**. 발신 전용 주소. 발신 도메인 SPF·DKIM 설정 필요.
-- 일일 발송 상한 `EMAIL_DAILY_LIMIT`(TBD, Resend 무료 100통보다 낮게). 초과 시 발송 생략 + 관리자 화면 경고 [제안].
+- 일일 발송 상한 `EMAIL_DAILY_LIMIT = 80`(KST 하루 기준, Resend 무료 100통보다 낮게). 초과 시 발송 생략 + 관리자 화면 경고. 신청·승인 처리 자체는 성공한다.
 - 템플릿: 콘텐츠 기획서 **7.4장 문구를 그대로**. 구조: 공통 안내문(한·영) → 본문(한) → 본문(영) → 공통 바닥글(한·영).
 - 변수: `name`, `course`, `cohortNo`, `inviteUrl`, `expiresAt`(KST 날짜), `inquiryType`(영어 본문은 Course application / Curriculum / Cost and funding / Other), `inquiryContent`, `answer`.
 - `inviteUrl` 기준 주소는 `APP_BASE_URL`(Preview 주소가 들어가지 않게).
