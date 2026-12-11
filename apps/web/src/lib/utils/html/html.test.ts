@@ -3,7 +3,12 @@ import { getHtmlTextLength } from './get-html-text-length';
 import { plainTextToHtml } from './plain-text-to-html';
 import { sanitizePostHtml } from './sanitize-post-html';
 
+const R2 = 'https://cdn-dev.bims.kr';
+
 describe('html utils', () => {
+  beforeAll(() => vi.stubEnv('NEXT_PUBLIC_R2_PUBLIC_URL', R2));
+  afterAll(() => vi.unstubAllEnvs());
+
   it('태그를 빼고 글자 수를 센다', () => {
     expect(getHtmlTextLength('<p>안녕 <strong>하세요</strong></p>')).toBe(6);
     expect(getHtmlTextLength('<p>a &amp; b</p>')).toBe(5);
@@ -28,12 +33,12 @@ describe('html utils', () => {
     expect(clean).not.toContain('javascript:');
   });
 
-  it('링크에는 새 창 속성을, data URL 이미지는 남긴다', () => {
+  it('링크에는 새 창 속성을, 우리 R2 이미지는 남긴다', () => {
     const clean = sanitizePostHtml(
-      '<p><a href="https://example.com">a</a><img src="data:image/jpeg;base64,AAAA"></p>',
+      `<p><a href="https://example.com">a</a><img src="${R2}/board/a.jpg"></p>`,
     );
     expect(clean).toContain('rel="noopener noreferrer nofollow"');
-    expect(clean).toContain('src="data:image/jpeg;base64,AAAA"');
+    expect(clean).toContain(`src="${R2}/board/a.jpg"`);
   });
 
   it('허용한 서식 style은 남기고 나머지 style은 지운다', () => {
@@ -47,8 +52,8 @@ describe('html utils', () => {
 
   it('다른 사이트 주소 이미지는 지우고 직접 올린 이미지만 남긴다', () => {
     const clean = sanitizePostHtml(
-      '<p><img src="https://example.com/a.png">글<img src="data:image/png;base64,AAAA"><img src="//cdn.example.com/b.gif"></p>',
+      `<p><img src="https://example.com/a.png">글<img src="${R2}/temp/b.png"><img src="//cdn.example.com/b.gif"></p>`,
     );
-    expect(clean).toBe('<p>글<img src="data:image/png;base64,AAAA"></p>');
+    expect(clean).toBe(`<p>글<img src="${R2}/temp/b.png"></p>`);
   });
 });

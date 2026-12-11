@@ -1,16 +1,18 @@
-import { currentUser } from '@/mocks/current-user';
+import { useQuery } from '@tanstack/react-query';
+
+import { meQueryOptions } from '@/lib/query/query-options/me';
 
 /**
- * 현재 회원 정보.
- * 지금은 mocks/current-user.ts 상수를 돌려주고, 회원 세션(GET /api/me)이 생기면 이 훅 안만 바꾼다.
- * 화면은 반환값(user, isLoggedIn, isBanned, canWrite)만 쓴다.
+ * 현재 회원 정보 (GET /api/me, 개발 중에는 MSW가 src/mocks/data/me 값으로 응답).
+ * 화면은 반환값(user, isLoggedIn, isBanned, canWrite, isPending)만 쓴다.
  */
 export const useCurrentUser = () => {
-  const user = currentUser;
+  const { data, isPending } = useQuery(meQueryOptions());
+  const user = data ?? null;
   const isLoggedIn = user !== null;
   const isBanned = user?.status === 'BANNED';
   // 글·댓글 작성·수정·삭제는 활성 회원만 (docs/specs/10 API 표 "작성자(활성)")
   const canWrite = isLoggedIn && !isBanned;
 
-  return { user, isLoggedIn, isBanned, canWrite };
+  return { user, isLoggedIn, isBanned, canWrite, isPending };
 };

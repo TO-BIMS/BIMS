@@ -1,0 +1,77 @@
+import { uploadRequestSchema, uploadResponseSchema } from '@repo/db/schemas';
+import { http, HttpResponse } from 'msw';
+
+import {
+  BOARD_IMAGE_SIZE_MESSAGE,
+  BOARD_IMAGE_TYPE_MESSAGE,
+  BOARD_IMAGE_TYPES,
+  MEMBER_IMAGE_MAX_BYTES,
+} from '@/lib/constants';
+import { mockObjects } from '@/mocks/data/uploads';
+import {
+  checkActiveMember,
+  errorResponse,
+  MOCK_PRESIGNED_ORIGIN,
+  toMockPublicUrl,
+  validationError,
+} from '@/mocks/utils';
+
+// 12번: 확장자와 MIME을 함께 검사한다
+const EXTENSION_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+const getKeyFromUrl = (url: string) => decodeURIComponent(new URL(url).pathname.slice(1));
+
+export const uploadHandlers = [
+  // POST /api/uploads/member (12번): 활성 회원, 게시판·프로필 이미지
+  http.post('/api/uploads/member', async ({ request }) => {
+    const { response } = checkActiveMember();
+    if (response) return response;
+    const body = uploadRequestSchema.safeParse(await request.json());
+    if (!body.success) return validationError(body.error);
+
+    const { purpose, fileName, mime, size } = body.data;
+    if (purpose !== 'BOARD' && purpose !== 'PROFILE') {
+      return errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.');
+    }
+    const extension = fileName.split('.').pop()?.toLowerCase() ?? '';
+    if (!BOARD_IMAGE_TYPES.includes(mime) || !ALLOWED_EXTENSIONS.includes(extension)) {
+      return errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.', {
+        mime: BOARD_IMAGE_TYPE_MESSAGE,
+      });
+    }
+    if (size > MEMBER_IMAGE_MAX_BYTES) {
+      return errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.', {
+        size: BOARD_IMAGE_SIZE_MESSAGE,
+      });
+    }
+
+    const key = `temp/${crypto.randomUUID()}.${EXTENSION_BY_MIME[mime]}`;
+    return HttpResponse.json({
+      data: uploadResponseSchema.parse({
+        uploadUrl: `${MOCK_PRESIGNED_ORIGIN}/${key}`,
+        key,
+        publicUrl: toMockPublicUrl(key),
+      }),
+    });
+  }),
+
+  // presigned PUT 흉내: 올린 파일을 메모리 저장소에 넣는다
+  http.put(`${MOCK_PRESIGNED_ORIGIN}/*`, async ({ request }) => {
+    const type = request.headers.get('Content-Type') ?? 'application/octet-stream';
+    mockObjects.set(getKeyFromUrl(request.url), new Blob([await request.arrayBuffer()], { type }));
+    return new HttpResponse(null, { status: 200 });
+  }),
+
+  // 공개 주소 GET 흉내: 에디터 미리보기·본문 이미지
+  http.get(`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/*`, ({ request }) => {
+    const object = mockObjects.get(getKeyFromUrl(request.url).split('/').slice(-2).join('/'));
+    if (!object) return new HttpResponse(null, { status: 404 });
+    return new HttpResponse(object, { headers: { 'Content-Type': object.type } });
+  }),
+];

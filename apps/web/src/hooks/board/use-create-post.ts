@@ -1,20 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { createPost } from '@/api/board';
 import { useCurrentUser } from '@/hooks/auth';
 import { postKeys } from '@/lib/query/query-key';
-import type { PostFormValues } from '@/lib/schema/board';
-import { createMockPost } from '@/mocks/board';
+import type { CreatePostRequest } from '@/lib/schema/board';
 
 export const useCreatePost = () => {
   const queryClient = useQueryClient();
   const { canWrite } = useCurrentUser();
 
   return useMutation({
-    mutationFn: (values: PostFormValues) => {
+    mutationFn: (request: CreatePostRequest) => {
       if (!canWrite) throw new Error('글을 작성할 수 없는 상태입니다.');
-      // SPEC: 10 R2(12번) 전이라 이미지는 본문 data URL로 들어 있어 imageKeys는 빈 배열
-      return createMockPost({ ...values, imageKeys: [] });
+      return createPost(request);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.list() }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.lists() }),
   });
 };

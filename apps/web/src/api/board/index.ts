@@ -1,0 +1,9 @@
+export { createComment } from './create-comment';
+export { createPost } from './create-post';
+export { deleteComment } from './delete-comment';
+export { deletePost } from './delete-post';
+export { getComments } from './get-comments';
+export { getPost } from './get-post';
+export { getPosts } from './get-posts';
+export { updateComment } from './update-comment';
+export { updatePost } from './update-post';

@@ -1,7 +1,8 @@
 export const postKeys = {
   all: ['posts'] as const,
-  /** MockAPI가 전체 개수를 주지 않아 목록 전체를 받아 화면에서 자르므로 page는 키에 넣지 않는다 */
-  list: () => [...postKeys.all, 'list'] as const,
+  lists: () => [...postKeys.all, 'list'] as const,
+  /** 쪽마다 따로 캐시한다. 글 작성·수정·삭제 뒤에는 lists()로 모든 쪽을 무효화한다 */
+  list: (page: number) => [...postKeys.lists(), page] as const,
   details: () => [...postKeys.all, 'detail'] as const,
   detail: (postId: string) => [...postKeys.details(), postId] as const,
 };

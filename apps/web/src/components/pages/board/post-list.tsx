@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { useCurrentUser } from '@/hooks/auth';
 import { usePosts } from '@/hooks/board';
-import { getTotalPages, paginate, resolvePage } from '@/lib/utils/pagination';
+import { resolvePage } from '@/lib/utils/pagination';
 
 import { LoginRequiredDialog } from './login-required-dialog';
 import { Pagination } from './pagination';
@@ -64,14 +64,17 @@ export const PostList = () => {
   const searchParams = useSearchParams();
   const rawPage = searchParams.get('page');
   const { isLoggedIn, isBanned } = useCurrentUser();
-  const { data: posts, isPending, isError, refetch } = usePosts();
+  // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
+  const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
+  const { data, isPending, isError, refetch } = usePosts(requestedPage);
   const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
 
-  const totalPages = getTotalPages(posts?.length ?? 0);
-  const currentPage = resolvePage(rawPage, totalPages);
+  const posts = data?.data;
+  const totalPages = data?.page.totalPages ?? 0;
+  const currentPage = data ? resolvePage(rawPage, totalPages) : requestedPage;
 
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
-  const isInvalidPage = posts !== undefined && rawPage !== null && String(currentPage) !== rawPage;
+  const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
   useEffect(() => {
     if (isInvalidPage) router.replace(getPageHref(1));
   }, [isInvalidPage, router]);
@@ -99,18 +102,11 @@ export const PostList = () => {
         redirectTo="/board/write"
       />
 
-      {isPending ? (
+      {isPending || isInvalidPage ? (
         <LoadingState message="게시글을 불러오는 중입니다…" />
       ) : isError ? (
-        <ErrorState
-          message={
-            process.env.NODE_ENV === 'development'
-              ? '게시글을 불러오지 못했습니다. NEXT_PUBLIC_MOCKAPI_URL과 src/api/board/resources.ts를 확인해 주세요.'
-              : '게시글을 불러오지 못했습니다.'
-          }
-          onRetry={() => refetch()}
-        />
-      ) : posts.length === 0 ? (
+        <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />
+      ) : !posts || posts.length === 0 ? (
         <p className="py-40 text-center text-neutral-500">아직 작성된 글이 없습니다.</p>
       ) : (
         <>
@@ -123,7 +119,7 @@ export const PostList = () => {
             <span className="text-right">작성일</span>
           </div>
           <ul className="border-t-1 border-neutral-900 sm:border-t-0">
-            {paginate(posts, currentPage).map((post) => (
+            {posts.map((post) => (
               <PostListItem key={post.id} post={post} />
             ))}
           </ul>

@@ -2,26 +2,21 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RichTextEditor } from '@repo/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { useUnsavedChanges } from '@/hooks/form';
+import { useUploadBoardImage } from '@/hooks/uploads';
 import {
   BOARD_IMAGE_ACCEPT,
   BOARD_IMAGE_COUNT_MESSAGE,
   BOARD_IMAGE_EXTERNAL_MESSAGE,
   BOARD_IMAGE_MAX,
   MEMBER_IMAGE_MAX_MB,
-  MOCK_IMAGE_MAX_CHARS,
   POST_TITLE_MAX,
 } from '@/lib/constants';
-import { postFormSchema, type PostFormValues } from '@/lib/schema/board';
-import {
-  compressImage,
-  ImageTooLargeError,
-  isBoardImageSrc,
-  validateBoardImage,
-} from '@/lib/utils/image';
+import { postFormSchema, type CreatePostRequest, type PostFormValues } from '@/lib/schema/board';
+import { collectImageKeys, isBoardImageSrc, validateBoardImage } from '@/lib/utils/image';
 
 // SPEC: 10 명세는 굵게·기울임·목록·링크·이미지만 열지만, 사용자 결정(2026-12-10)으로
 // HTML style로 저장되는 글꼴·글자 크기·글자 색·배경색·정렬을 추가했다(취소선 등 태그 서식은 제외).
@@ -40,16 +35,19 @@ const BOARD_EDITOR_FEATURES = {
 
 type PostFormProps = {
   defaultValues?: PostFormValues;
+  /** 수정할 때 기존 글의 imageKeys. 본문에 남은 것만 다시 보낸다 */
+  initialImageKeys?: string[];
   submitLabel: string;
   isSubmitting: boolean;
   errorMessage?: string;
-  onSubmit: (values: PostFormValues) => void;
+  onSubmit: (request: CreatePostRequest) => void;
   onCancel: () => void;
 };
 
-/** 작성·수정 공용 폼 (제목 + Tiptap 본문, 이미지는 본문 안에 최대 5장) */
+/** 작성·수정 공용 폼 (제목 + Tiptap 본문, 이미지는 본문 안에 최대 5장, R2 presigned 업로드) */
 export const PostForm = ({
   defaultValues = { title: '', contentHtml: '' },
+  initialImageKeys = [],
   submitLabel,
   isSubmitting,
   errorMessage,
@@ -68,7 +66,9 @@ export const PostForm = ({
   // 바꾼 내용이 있으면 링크 이동·새로고침·취소 전에 확인한다
   const confirmLeave = useUnsavedChanges(isDirty);
   const [imageError, setImageError] = useState<string | null>(null);
-  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const uploadImage = useUploadBoardImage();
+  // 이번에 올린 이미지 키 (저장할 때 본문에 남은 것만 imageKeys로 보낸다)
+  const uploadedKeys = useRef<string[]>([]);
 
   const handlePickImage = async (file: File) => {
     setImageError(null);
@@ -78,25 +78,32 @@ export const PostForm = ({
       return null;
     }
 
-    setIsProcessingImage(true);
     try {
-      return await compressImage(file, MOCK_IMAGE_MAX_CHARS);
-    } catch (error) {
-      setImageError(
-        error instanceof ImageTooLargeError
-          ? '이미지 용량을 줄이지 못했습니다. 더 작은 이미지를 골라 주세요.'
-          : '이미지를 읽지 못했습니다.',
-      );
+      const { key, publicUrl } = await uploadImage.mutateAsync(file);
+      uploadedKeys.current.push(key);
+      return publicUrl;
+    } catch {
+      setImageError('이미지를 올리지 못했습니다. 다시 시도해 주세요.');
       return null;
-    } finally {
-      setIsProcessingImage(false);
     }
   };
 
   const contentError = imageError ?? errors.contentHtml?.message;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-20">
+    <form
+      onSubmit={handleSubmit((values) =>
+        onSubmit({
+          ...values,
+          imageKeys: collectImageKeys(values.contentHtml, [
+            ...initialImageKeys,
+            ...uploadedKeys.current,
+          ]),
+        }),
+      )}
+      noValidate
+      className="flex flex-col gap-20"
+    >
       <div className="flex flex-col gap-6">
         <label htmlFor="post-title" className="text-14 leading-[20px] font-medium">
           제목 <span className="font-normal text-neutral-500">(필수)</span>
@@ -170,10 +177,10 @@ export const PostForm = ({
         </button>
         <button
           type="submit"
-          disabled={isSubmitting || isProcessingImage}
+          disabled={isSubmitting || uploadImage.isPending}
           className="min-h-44 rounded-md bg-neutral-900 px-20 py-10 text-15 leading-[22px] font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
         >
-          {isSubmitting ? '저장 중…' : isProcessingImage ? '이미지 처리 중…' : submitLabel}
+          {isSubmitting ? '저장 중…' : uploadImage.isPending ? '이미지 올리는 중…' : submitLabel}
         </button>
       </div>
     </form>

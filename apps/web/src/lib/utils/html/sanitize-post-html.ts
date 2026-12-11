@@ -29,8 +29,7 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 
 /**
  * 게시글 본문 HTML sanitize.
- * SPEC: 10 원래는 서버가 저장 전에 sanitize한다. MockAPI 단계에는 서버가 없어 화면에 그릴 때 한다.
- * 실서버(Route Handler)가 생기면 저장 시점에도 이 함수를 쓴다.
+ * 서버(10번)가 저장 전에 sanitize하고(개발 중에는 MSW 핸들러), 화면도 그릴 때 한 번 더 거른다.
  */
 export const sanitizePostHtml = (html: string) =>
   DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
