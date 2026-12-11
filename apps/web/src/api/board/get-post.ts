@@ -1,10 +1,7 @@
 import { ApiError, mockApiInstance } from '@/api/core';
 import type { PostDetail } from '@/lib/schema/board';
-
-import { getMockViewerId } from './get-mock-viewer-id';
-import type { MockPost } from './mock-types';
-import { POSTS_RESOURCE } from './resources';
-import { toPostDetail } from './to-post-detail';
+import { getMockViewerId, POSTS_RESOURCE, toPostDetail } from '@/mocks/board';
+import type { MockPost } from '@/mocks/board';
 
 /** GET /api/board/posts/[id]: 글 하나. 없거나 숨긴 글이면 404 ApiError */
 export const getPost = async (postId: string): Promise<PostDetail> => {

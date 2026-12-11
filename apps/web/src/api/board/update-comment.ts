@@ -1,10 +1,7 @@
 import { mockApiInstance } from '@/api/core';
 import type { BoardComment, CommentRequest } from '@/lib/schema/board';
-
-import { getMockViewerId } from './get-mock-viewer-id';
-import type { MockComment } from './mock-types';
-import { COMMENTS_RESOURCE } from './resources';
-import { toBoardComment } from './to-board-comment';
+import { COMMENTS_RESOURCE, getMockViewerId, toBoardComment } from '@/mocks/board';
+import type { MockComment } from '@/mocks/board';
 
 /** PATCH /api/board/comments/[id] → BoardComment */
 export const updateComment = async (

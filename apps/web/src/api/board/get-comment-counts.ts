@@ -1,7 +1,6 @@
 import { isNotFoundError, mockApiInstance } from '@/api/core';
-
-import type { MockComment } from './mock-types';
-import { COMMENTS_RESOURCE } from './resources';
+import { COMMENTS_RESOURCE } from '@/mocks/board';
+import type { MockComment } from '@/mocks/board';
 
 /**
  * 글별 실제 댓글 수(숨김 제외). 키는 글 id.

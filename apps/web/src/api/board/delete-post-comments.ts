@@ -1,7 +1,6 @@
 import { isNotFoundError, mockApiInstance } from '@/api/core';
-
-import type { MockComment } from './mock-types';
-import { COMMENTS_RESOURCE } from './resources';
+import { COMMENTS_RESOURCE } from '@/mocks/board';
+import type { MockComment } from '@/mocks/board';
 
 /**
  * 글에 달린 댓글을 숨김 여부와 관계없이 모두 지운다. 지우지 못한 댓글이 있어도 오류를 내지 않는다.
