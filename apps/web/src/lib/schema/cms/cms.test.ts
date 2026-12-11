@@ -1,0 +1,44 @@
+import { bannerSchema } from './banner-schema';
+import { cmsPostDetailSchema } from './cms-post-detail-schema';
+import { cmsPostListQuerySchema } from './cms-post-list-query-schema';
+
+const ID = '6751a1b2c3d4e5f6a7b8c9d0';
+
+describe('09번 web', () => {
+  it('Banner: linkUrl null 가능', () => {
+    expect(
+      bannerSchema.safeParse({
+        id: ID,
+        imageUrl: 'https://cdn.example.com/cms/a.webp',
+        alt: '배너',
+        linkUrl: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('CmsPostDetail: 카드 필드 + contentHtml', () => {
+    const card = {
+      id: ID,
+      type: 'NEWS',
+      title: '소식',
+      thumbnailUrl: null,
+      excerpt: '본문',
+      publishedAt: '2026-12-01T00:00:00.000Z',
+    };
+    expect(cmsPostDetailSchema.safeParse({ ...card, contentHtml: '<p>본문</p>' }).success).toBe(
+      true,
+    );
+    expect(cmsPostDetailSchema.safeParse(card).success).toBe(false);
+  });
+
+  it('CmsPostListQuery: type 필수, limit 1~10 기본 10', () => {
+    expect(cmsPostListQuerySchema.parse({ type: 'NEWS' })).toEqual({
+      type: 'NEWS',
+      page: 1,
+      limit: 10,
+    });
+    expect(cmsPostListQuerySchema.parse({ type: 'INTERVIEW', limit: '4' }).limit).toBe(4);
+    expect(cmsPostListQuerySchema.safeParse({ type: 'NEWS', limit: '11' }).success).toBe(false);
+    expect(cmsPostListQuerySchema.safeParse({}).success).toBe(false);
+  });
+});
