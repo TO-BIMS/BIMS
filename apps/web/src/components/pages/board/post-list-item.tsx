@@ -26,7 +26,8 @@ export const PostListItem = ({ post }: { post: PostListItemData }) => (
           {isEdited(post) && (
             <span className="shrink-0 text-12 leading-[16px] text-neutral-400">(수정됨)</span>
           )}
-          <CommentCount count={post.commentCount} />
+          {/* 10번 "댓글 수": 0개면 목록에는 표시하지 않는다(상세는 "댓글 0") */}
+          {post.commentCount > 0 && <CommentCount count={post.commentCount} />}
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-8 text-14 leading-[20px] text-neutral-500">
           <AuthorLabel author={post.author} muted />

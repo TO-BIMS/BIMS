@@ -283,6 +283,15 @@ describe('이미지 업로드 (12번 흐름)', () => {
     });
     expect((await json(big)).error.fields).toEqual({ size: '5MB 이하 이미지만 올릴 수 있습니다' });
 
+    const portfolio = await api('/uploads/member', {
+      method: 'POST',
+      body: { ...image, purpose: 'PORTFOLIO' },
+    });
+    expect(portfolio.status).toBe(400);
+    expect((await json(portfolio)).error.fields).toEqual({
+      purpose: '이 화면에서 올릴 수 없는 파일 종류입니다.',
+    });
+
     mockSession.me = mockMes.GUEST;
     expect((await api('/uploads/member', { method: 'POST', body: image })).status).toBe(401);
   });
