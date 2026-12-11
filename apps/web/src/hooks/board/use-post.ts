@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { postDetailQueryOptions } from '@/api/board';
 import { isNotFoundError } from '@/api/core';
+import { postDetailQueryOptions } from '@/lib/query/query-options/board';
 
 export const usePost = (postId: string) =>
   useQuery({

@@ -1,12 +1,11 @@
-import { mockApiInstance } from '@/api/core';
 import type { PostListItem } from '@/lib/schema/board';
-import {
-  compareByCreatedAt,
-  getCommentCounts,
-  POSTS_RESOURCE,
-  toPostListItem,
-} from '@/mocks/board';
-import type { MockPost } from '@/mocks/board';
+import { mockApiInstance } from '@/mocks/core';
+
+import { compareByCreatedAt } from './compare-by-created-at';
+import { getCommentCounts } from './get-comment-counts';
+import type { MockPost } from './mock-types';
+import { POSTS_RESOURCE } from './resources';
+import { toPostListItem } from './to-post-list-item';
 
 /**
  * 숨김 글을 뺀 전체 목록 (최신순). 쪽 나누기는 화면에서 한다.

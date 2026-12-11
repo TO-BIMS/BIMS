@@ -1,7 +1,8 @@
-import { mockApiInstance } from '@/api/core';
 import type { PostIdResponse, UpdatePostRequest } from '@/lib/schema/board';
-import { POSTS_RESOURCE } from '@/mocks/board';
-import type { MockPost } from '@/mocks/board';
+import { mockApiInstance } from '@/mocks/core';
+
+import type { MockPost } from './mock-types';
+import { POSTS_RESOURCE } from './resources';
 
 /** PATCH /api/board/posts/[id] → { id } */
 export const updatePost = async (

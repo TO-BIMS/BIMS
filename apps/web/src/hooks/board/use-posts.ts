@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { getPosts } from '@/api/board';
-import { postKeys } from '@/lib/query-key';
+import { postKeys } from '@/lib/query/query-key';
+import { getPosts } from '@/mocks/board';
 
 export const usePosts = () => useQuery({ queryKey: postKeys.list(), queryFn: getPosts });

@@ -1,6 +1,6 @@
 import axios, { type AxiosError } from 'axios';
 
-import { ApiError } from './axios-instance';
+import { ApiError } from '@/api/core';
 
 const toApiError = (status: number) => {
   if (status === 0)

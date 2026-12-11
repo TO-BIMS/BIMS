@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { deletePost } from '@/api/board';
 import { useCurrentUser } from '@/hooks/auth';
-import { postKeys } from '@/lib/query-key';
+import { postKeys } from '@/lib/query/query-key';
+import { deletePost } from '@/mocks/board';
 
 export const useDeletePost = (postId: string) => {
   const queryClient = useQueryClient();

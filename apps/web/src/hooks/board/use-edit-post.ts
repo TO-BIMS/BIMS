@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { updatePost } from '@/api/board';
 import { useCurrentUser } from '@/hooks/auth';
-import { postKeys } from '@/lib/query-key';
+import { postKeys } from '@/lib/query/query-key';
 import type { PostFormValues } from '@/lib/schema/board';
+import { updatePost } from '@/mocks/board';
 
 export const useEditPost = (postId: string) => {
   const queryClient = useQueryClient();

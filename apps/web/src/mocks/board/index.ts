@@ -1,8 +1,15 @@
-// MockAPI 단계 전용 게시판 타입·변환. 실서버(10번 route)로 바꿀 때 이 폴더를 통째로 지운다.
+// MockAPI 단계 전용 게시판 요청 함수·타입·변환. 실서버(10번 route)로 바꿀 때 이 폴더를 통째로 지운다.
 export { compareByCreatedAt } from './compare-by-created-at';
+export { createComment } from './create-comment';
+export { createPost } from './create-post';
+export { deleteComment } from './delete-comment';
+export { deletePost } from './delete-post';
 export { deletePostComments } from './delete-post-comments';
 export { getCommentCounts } from './get-comment-counts';
+export { getComments } from './get-comments';
 export { getMockViewerId } from './get-mock-viewer-id';
+export { getPost } from './get-post';
+export { getPosts } from './get-posts';
 export { isMockAuthorMine } from './is-mock-author-mine';
 export type { MockAuthorFields, MockComment, MockPost } from './mock-types';
 export { COMMENTS_RESOURCE, POSTS_RESOURCE } from './resources';
@@ -14,3 +21,5 @@ export { toIsoDate } from './to-iso-date';
 export { toMockAuthorFields } from './to-mock-author-fields';
 export { toPostDetail } from './to-post-detail';
 export { toPostListItem } from './to-post-list-item';
+export { updateComment } from './update-comment';
+export { updatePost } from './update-post';

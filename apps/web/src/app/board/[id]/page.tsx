@@ -2,9 +2,9 @@ import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
-import { postDetailQueryOptions } from '@/api/board';
 import { isNotFoundError } from '@/api/core';
 import { LoadingState, PostDetail } from '@/components/pages/board';
+import { postDetailQueryOptions } from '@/lib/query/query-options/board';
 
 /** 서버에서 글을 미리 받아, 없거나 숨긴 글이면 404 화면을 보여 준다 */
 const PostDetailLoader = async ({ params }: { params: Promise<{ id: string }> }) => {
