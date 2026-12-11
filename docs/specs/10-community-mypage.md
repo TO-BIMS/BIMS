@@ -10,7 +10,12 @@
 
 ## 기수 뱃지
 
-- 조회 시 계산: 작성자 `userId`와 연동된 `students` 중 `status != DROPPED`인 기수 이름 목록(예: "FE 16기").
+- **부여 대상 (MUST, 2026-12-11 확정)**: 초대 링크로 계정을 연동한 **인증 수강생에게만** 준다. 아래 셋 중 하나라도 해당하면 뱃지 목록은 `[]`이고, 화면에 뱃지 UI(빈 칸·"기수 없음" 안내 포함)를 그리지 않는다.
+  - 연동된 수강생이 없는 회원(실제 수강생이 아닌 회원)
+  - 밴 중인 회원(`status: BANNED`이고 밴 기간이 남음). 밴이 풀리거나 만료되면 다시 보인다
+  - 탈퇴한 회원
+- 조회 시 계산: 위에 해당하지 않으면 회원 `userId`와 연동된 `students` 중 `status != DROPPED`인 기수 이름 목록(예: "FE 16기", 기수 시작일 오름차순).
+- 계산은 한 함수 `getMemberBadges`로만 한다. 글·댓글 작성자, `GET /api/me`, 관리자 화면이 모두 이 함수를 쓴다.
 - 저장하지 않는다. 목록 조회 시 N+1을 피하도록 작성자 id를 모아 한 번에 조회.
 
 ## 작성자 표시
@@ -19,9 +24,10 @@
 | --- | --- |
 | 정상, 연동 수강생 | 닉네임 + 기수 뱃지 |
 | 정상, 연동 수강생 아님 | 닉네임만 (뱃지 없음) |
+| 밴 중 | 닉네임만 (뱃지 없음). 밴 상태는 따로 표시하지 않는다 |
 | 탈퇴 (`authorWithdrawn`) | "탈퇴한 사용자", 뱃지 없음 (글·댓글 모두) |
 
-- MUST: 뱃지는 **기수 뱃지 한 종류뿐**이다(2026-12-11 확정). "회원"·"정지"·"탈퇴" 같은 다른 태그는 만들지 않는다. 밴 여부는 다른 사람에게 보이지 않는다(작성자 정보에 밴 상태를 담지 않는다).
+- MUST: 뱃지는 **기수 뱃지 한 종류뿐**이다(2026-12-11 확정). "회원"·"정지"·"탈퇴" 같은 다른 태그는 만들지 않는다. 밴 여부를 알리는 표시(태그·취소선 등)는 두지 않는다(작성자 정보에 밴 상태를 담지 않는다). 밴 중에는 뱃지만 사라진다.
 
 ## 밴
 
@@ -91,7 +97,7 @@
 ```ts
 type BoardAuthor = {
   nickname: string | null   // 탈퇴면 null → 화면 "탈퇴한 사용자"
-  badges: string[]          // 연동 수강생의 기수 이름(cohorts.name, DROPPED 제외, 기수 시작일 오름차순). 아니면 []. 탈퇴면 []
+  badges: string[]          // getMemberBadges(위 "기수 뱃지"). 연동 수강생이 아니거나 밴 중이거나 탈퇴면 []
   withdrawn: boolean
 }
 
@@ -152,7 +158,7 @@ type Me = {
   email: string
   nickname: string
   image: PublicUrl | null   // 프로필 이미지
-  badges: string[]          // BoardAuthor.badges와 같은 규칙
+  badges: string[]          // BoardAuthor.badges와 같은 규칙(밴 중이면 []). []이면 마이페이지에 뱃지 영역을 그리지 않는다
   status: 'ACTIVE' | 'BANNED'   // 밴 만료가 지났으면 ACTIVE
   ban: { expiresAt: IsoDateTime | null } | null  // BANNED일 때만. null이면 "해제 시까지"
   isDemo: boolean           // true면 탈퇴·비밀번호·이메일 변경 버튼을 숨긴다
@@ -186,7 +192,7 @@ type AdminBoardAuthor = {
   userId: Id | null         // 탈퇴면 null
   nickname: string | null
   email: string | null      // 관리자만. 탈퇴면 null
-  badges: string[]
+  badges: string[]          // getMemberBadges, web과 같은 규칙
   withdrawn: boolean
   status: 'ACTIVE' | 'BANNED' | null  // 탈퇴면 null
 }
@@ -221,7 +227,7 @@ type MemberListItem = {
   id: Id
   email: string
   nickname: string
-  badges: string[]
+  badges: string[]          // getMemberBadges (밴 중이면 [])
   status: 'ACTIVE' | 'BANNED'
   ban: { reason: string; bannedAt: IsoDateTime; expiresAt: IsoDateTime | null } | null
   isDemo: boolean
@@ -260,6 +266,7 @@ type BanRequest = {
 - [ ] 밴된 회원의 글쓰기는 403, 읽기는 가능.
 - [ ] 탈퇴 후 그 회원의 글·댓글은 "탈퇴한 사용자"로 보이고 이미지 파일은 R2에 없다.
 - [ ] DROP된 기수 뱃지는 표시되지 않는다.
+- [ ] 연동 수강생이 아닌 회원, 밴 중인 회원, 탈퇴한 회원의 글·댓글·마이페이지에는 뱃지 UI가 없다. 밴이 끝나면 뱃지가 다시 보인다.
 - [ ] `/api/me` 응답에 전화번호·성별이 없다.
 - [ ] 탈퇴 후 같은 이메일·같은 닉네임으로 새로 가입할 수 있고, 예전 글은 계속 "탈퇴한 사용자"로 보인다.
 - [ ] 비밀번호를 틀리면 탈퇴되지 않는다.

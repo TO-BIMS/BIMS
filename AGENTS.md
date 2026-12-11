@@ -10,7 +10,11 @@
 
 1. 요청받은 작업이 어느 기능인지 아래 "기능 명세 색인"에서 찾는다.
 2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.**
-3. API를 만들 때는 **명세의 "API 스키마" 절을 Zod 스키마로 옮기는 것부터** 한다(`docs/specs/00-conventions.md` "API 스키마"). 명세에 없는 응답 필드·요청 필드·에러 코드·상수·타입을 FE·BE 어느 쪽에서도 임의로 만들지 않는다. 목업(MSW·MockAPI)도 같은 스키마 모양으로 응답한다. FE와 BE 담당이 다르면 스키마 파일만 먼저 PR로 올린 뒤 route·목업·화면을 만든다.
+3. **요청(Payload)·응답(Response) 타입은 직접 쓰기 전에 이미 있는 스키마부터 찾는다 (MUST).** 1차 API의 요청·응답 Zod 스키마는 모두 코드에 있다(명세 "API 스키마" 절과 1:1).
+   - 찾는 곳: `packages/db/src/schemas/`(`@repo/db/schemas`, 여러 앱 공용) → `apps/<앱>/src/lib/schema/<관심사>/`(그 앱 전용). 명세 "API 스키마" 절의 타입 이름(예: `PostListItem` → `postListItemSchema`)으로 검색한다.
+   - 있으면 그 스키마를 import하고 타입은 `z.infer`로 쓴다. 같은 모양의 `interface`·`type`·Zod 스키마를 새로 만들지 않는다.
+   - **찾을 수 없으면 새로 만들기 전에 멈추고 개발자에게 알린다.** 무엇을 찾았는지(검색한 이름·경로), 어떤 기능·명세 절에 필요한지, 제안하는 모양을 적어 확인을 받는다. 확인 전에는 임시 타입도 만들지 않는다.
+   - 명세에 없는 응답 필드·요청 필드·에러 코드·상수도 같은 기준이다. 목업(MSW·MockAPI)도 같은 스키마 모양으로 응답한다(`docs/specs/00-conventions.md` "API 스키마").
 4. 명세에 `TBD`·`[제안]`으로 표시된 항목을 만나면 아래 "기획 문서와 다를 때" 기준으로 처리한다.
 5. 명세와 요청이 다르면 구현 전에 차이를 알리고 확인받는다.
 6. 구현 후 명세의 "완료 기준"을 하나씩 확인한다.
@@ -49,6 +53,7 @@ apps/qr          QR 출결 페이지 (모의 구현)       :3002  qr.bims.kr
 apps/about       홍보 사이트 T/O                  :3003  about.bims.kr
 apps/storybook   Storybook                        :6006
 packages/ui      공통 UI (+ *.stories.tsx)
+packages/utils   여러 앱이 쓰는 순수 유틸 함수 (@repo/utils, 처음 필요할 때 만든다)
 packages/tailwind-config  Tailwind v4 공용 CSS + px 확장 설정 (@repo/tailwind-config)
 packages/db      DB 연결, Mongoose 모델, 공용 Zod 스키마, 공용 상수 (본체는 서버 전용, `/constants`·`/schemas` 진입점은 클라이언트에서도 import 가능)
 packages/auth    Better Auth 회원 인스턴스 설정 (web·qr 공용, 서버 전용)
@@ -107,7 +112,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 ## 앱 내부 구조 (web, admin, qr 공통)
 
-`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, query-key, schema, storage, email, analytics, utils), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
+`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, query-key, schema, storage, email, analytics, `utils/<관심사>/`), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
 
 ### 폴더는 관심사 묶음 (MUST, 프로젝트 전체)
 
@@ -120,6 +125,16 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
 - FE 요청 함수: `apps/<앱>/src/api/<관심사>/<함수>.ts`(예: `apps/web/src/api/board/get-posts.ts`), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
+- MUST: **`src/api/`에는 비동기 API 통신 함수만 둔다.** 한 파일 = 서버에 요청을 보내고 `Promise`를 돌려주는 함수 하나(+ 그 함수의 TanStack Query 옵션). 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
+  - 두지 않는 것: 날짜·문자열 변환, 정렬·비교, HTML 처리, 응답 가공(mapper), 계산 함수, 목업 전용 타입·변환. 이런 순수 함수는 아래 "유틸 함수 위치"를 따른다.
+
+### 유틸 함수 위치 (MUST, 모든 앱 공통)
+
+- 한 앱만 쓰는 유틸: `apps/<앱>/src/lib/utils/<관심사>/<함수>.ts` + barrel (예: `src/lib/utils/date/iso-date-to-string.ts` → `import { isoDateToString } from '@/lib/utils/date'`).
+- 여러 앱이 쓰는 유틸: `packages/utils/src/<관심사>/<함수>.ts`, 패키지 이름 `@repo/utils` (예: `getClientIp`, 전화번호 표시 형식). 아직 패키지가 없으면 처음 필요한 PR에서 만든다(`packages/ui`와 같은 workspace 패키지 구성, 관심사 폴더별 barrel, Vitest 테스트 포함).
+  - `@repo/utils`는 의존성이 없는 순수 함수만 둔다. DB·mongoose·React·Next.js를 import하지 않는다. 스키마와 상수는 `@repo/db`(`/schemas`, `/constants`), 컴포넌트는 `@repo/ui`에 둔다.
+  - 처음에 한 앱에만 두었다가 다른 앱도 쓰게 되면 `@repo/utils`로 옮긴다(복사하지 않는다).
+- MockAPI·MSW 단계에서만 쓰는 타입과 변환(목업 원본 → 스키마 모양)은 `src/mocks/<관심사>/`에 두고, 실서버로 바꿀 때 함께 지운다.
 - BE API: `apps/<앱>/src/app/api/<엔드포인트>/route.ts`(Next.js Route Handlers). FE 요청 함수를 이 폴더에 두지 않는다(Next.js가 라우트로 해석).
 - web의 MSW 핸들러(`src/mocks/`)도 같은 관심사 단위로 나눈다.
 

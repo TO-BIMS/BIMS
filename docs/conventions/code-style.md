@@ -29,7 +29,8 @@
 - 폴더 하나는 관심사 하나를 묶는다. 같은 관심사의 파일은 그 폴더 아래에 두고, 새 파일도 관련 관심사 폴더가 있으면 그 아래에 만든다. 없으면 관심사 이름(kebab-case)으로 폴더를 만든다.
 - 커스텀 훅은 모두 `src/hooks/<관심사>/`에 둔다. TanStack Query 훅은 도메인 폴더로 묶는다(`hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 camelCase.
 - 함수·훅·스키마는 한 파일에 하나. 파일 이름은 그 이름의 kebab-case(`getPosts` → `get-posts.ts`).
-- 예: `src/api/board/get-posts.ts`, `src/hooks/board/use-create-post.ts`(`useCreatePost`), `src/lib/schema/board/create-post-schema.ts`.
+- 예: `src/api/board/get-posts.ts`, `src/hooks/board/use-create-post.ts`(`useCreatePost`), `src/lib/schema/board/create-post-schema.ts`, `src/lib/utils/date/iso-date-to-string.ts`.
+- `src/api/`에는 비동기 API 통신 함수만 둔다. 변환·계산 같은 순수 함수는 `src/lib/utils/<관심사>/`(한 앱 전용) 또는 `packages/utils`(`@repo/utils`, 여러 앱 공용)에 둔다(AGENTS.md "유틸 함수 위치").
 
 ### export 규칙
 
