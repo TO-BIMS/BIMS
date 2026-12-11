@@ -1,4 +1,5 @@
-import { getComments } from './get-comments';
+import { getComments } from '@/api/board';
+
 import { updatePostCommentCount } from './update-post-comment-count';
 
 /**
