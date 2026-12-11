@@ -2,7 +2,6 @@ import { isNotFoundError, mockApiInstance } from '@/api/core';
 
 import type { MockComment } from './mock-types';
 import { COMMENTS_RESOURCE } from './resources';
-import { toComment } from './to-comment';
 
 /**
  * 글별 실제 댓글 수(숨김 제외). 키는 글 id.
@@ -13,12 +12,11 @@ export const getCommentCounts = async (): Promise<Map<string, number>> => {
   try {
     const { data } = await mockApiInstance.get<MockComment[]>(COMMENTS_RESOURCE);
     return data
-      .map(toComment)
-      .filter((comment) => !comment.isHidden)
-      .reduce(
-        (acc, comment) => acc.set(comment.postId, (acc.get(comment.postId) ?? 0) + 1),
-        new Map<string, number>(),
-      );
+      .filter((raw) => !raw.isHidden)
+      .reduce((acc, raw) => {
+        const postId = String(raw.postId);
+        return acc.set(postId, (acc.get(postId) ?? 0) + 1);
+      }, new Map<string, number>());
   } catch (error) {
     // MockAPI는 데이터가 하나도 없으면 404를 준다
     if (isNotFoundError(error)) return new Map();

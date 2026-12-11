@@ -1,22 +1,24 @@
 import { isNotFoundError, mockApiInstance } from '@/api/core';
-import type { Comment } from '@/types';
+import type { BoardComment } from '@/lib/schema/board';
 
 import { compareByCreatedAt } from './compare-by-created-at';
+import { getMockViewerId } from './get-mock-viewer-id';
 import type { MockComment } from './mock-types';
 import { COMMENTS_RESOURCE } from './resources';
-import { toComment } from './to-comment';
+import { toBoardComment } from './to-board-comment';
 
-/** 숨김을 뺀 글의 댓글 목록 (작성순) */
-export const getComments = async (postId: string): Promise<Comment[]> => {
+/** GET /api/board/posts/[id]/comments: 숨김을 뺀 글의 댓글 목록 (작성순) */
+export const getComments = async (postId: string): Promise<BoardComment[]> => {
   try {
     const { data } = await mockApiInstance.get<MockComment[]>(COMMENTS_RESOURCE, {
       params: { postId, sortBy: 'createdAt', order: 'asc' },
     });
+    const viewerId = getMockViewerId();
     return (
       data
-        .map(toComment)
         // MockAPI 필터는 부분 일치라서(postId=1 → 1, 10, 21…) 정확히 같은 것만 남긴다
-        .filter((comment) => comment.postId === postId && !comment.isHidden)
+        .filter((raw) => String(raw.postId) === postId && !raw.isHidden)
+        .map((raw) => toBoardComment(raw, viewerId))
         .sort(compareByCreatedAt('asc'))
     );
   } catch (error) {

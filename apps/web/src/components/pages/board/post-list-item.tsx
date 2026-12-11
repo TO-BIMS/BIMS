@@ -1,8 +1,8 @@
 import Link from 'next/link';
 
+import type { PostListItem as PostListItemData } from '@/lib/schema/board';
 import { isEdited } from '@/lib/utils/board';
 import { formatDate } from '@/lib/utils/date';
-import type { Post } from '@/types';
 
 import { AuthorLabel } from './author-label';
 import { CommentCount } from './comment-count';
@@ -12,7 +12,7 @@ import { CommentCount } from './comment-count';
  * - 제목 밑에 작성자(닉네임 + 뱃지)
  * - 모바일: 작성자 옆에 작성일 / sm 이상: 작성일은 오른쪽 열(post-list.tsx 열 제목과 너비를 맞춘다)
  */
-export const PostListItem = ({ post }: { post: Post }) => (
+export const PostListItem = ({ post }: { post: PostListItemData }) => (
   <li className="border-b-1 border-neutral-200">
     <Link
       href={`/board/${post.id}`}

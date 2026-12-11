@@ -1,11 +1,13 @@
-import type { Author } from '@/types';
+import type { BoardAuthor } from '@/lib/schema/board';
 
 import type { MockAuthorFields } from './mock-types';
 
-export const toAuthor = (raw: MockAuthorFields): Author => ({
-  id: String(raw.authorId),
-  nickname: raw.authorNickname,
-  badges: Array.isArray(raw.authorBadges) ? raw.authorBadges : [],
-  withdrawn: Boolean(raw.authorWithdrawn),
-  banned: Boolean(raw.authorBanned),
-});
+/** 10번 `BoardAuthor`. 탈퇴면 nickname null·badges []. 밴 상태·작성자 id는 담지 않는다 */
+export const toAuthor = (raw: MockAuthorFields): BoardAuthor => {
+  const withdrawn = Boolean(raw.authorWithdrawn);
+  return {
+    nickname: withdrawn ? null : raw.authorNickname,
+    badges: !withdrawn && Array.isArray(raw.authorBadges) ? raw.authorBadges : [],
+    withdrawn,
+  };
+};

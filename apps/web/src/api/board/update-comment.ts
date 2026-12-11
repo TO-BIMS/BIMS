@@ -1,18 +1,23 @@
 import { mockApiInstance } from '@/api/core';
-import type { Comment } from '@/types';
+import type { BoardComment, CommentRequest } from '@/lib/schema/board';
 
+import { getMockViewerId } from './get-mock-viewer-id';
 import type { MockComment } from './mock-types';
 import { COMMENTS_RESOURCE } from './resources';
-import { toComment } from './to-comment';
+import { toBoardComment } from './to-board-comment';
 
-export const updateComment = async (commentId: string, content: string): Promise<Comment> => {
+/** PATCH /api/board/comments/[id] → BoardComment */
+export const updateComment = async (
+  commentId: string,
+  request: CommentRequest,
+): Promise<BoardComment> => {
   const payload: Pick<MockComment, 'content' | 'updatedAt'> = {
-    content,
+    content: request.content,
     updatedAt: new Date().toISOString(),
   };
   const { data } = await mockApiInstance.put<MockComment>(
     `${COMMENTS_RESOURCE}/${encodeURIComponent(commentId)}`,
     payload,
   );
-  return toComment(data);
+  return toBoardComment(data, getMockViewerId());
 };

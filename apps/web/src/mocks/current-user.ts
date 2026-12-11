@@ -20,13 +20,20 @@ const ACTIVE_USER: CurrentUser = {
   banExpiresAt: null,
 };
 
+// 10번 "기수 뱃지": 밴 중이면 서버 Me.badges가 []라 가짜 사용자도 []로 맞춘다
 const BANNED_UNTIL_DATE_USER: CurrentUser = {
   ...ACTIVE_USER,
+  badges: [],
   status: 'BANNED',
   banExpiresAt: '2027-01-31T00:00:00.000Z',
 };
 
-const BANNED_FOREVER_USER: CurrentUser = { ...ACTIVE_USER, status: 'BANNED', banExpiresAt: null };
+const BANNED_FOREVER_USER: CurrentUser = {
+  ...ACTIVE_USER,
+  badges: [],
+  status: 'BANNED',
+  banExpiresAt: null,
+};
 
 const GUEST: CurrentUser = null;
 

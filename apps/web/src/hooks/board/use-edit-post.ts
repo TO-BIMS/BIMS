@@ -3,16 +3,17 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updatePost } from '@/api/board';
 import { useCurrentUser } from '@/hooks/auth';
 import { postKeys } from '@/lib/query-key';
-import type { PostInput } from '@/types';
+import type { PostFormValues } from '@/lib/schema/board';
 
 export const useEditPost = (postId: string) => {
   const queryClient = useQueryClient();
   const { canWrite } = useCurrentUser();
 
   return useMutation({
-    mutationFn: (input: PostInput) => {
+    mutationFn: (values: PostFormValues) => {
       if (!canWrite) throw new Error('글을 수정할 수 없는 상태입니다.');
-      return updatePost(postId, input);
+      // SPEC: 10 R2(12번) 전이라 이미지는 본문 data URL로 들어 있어 imageKeys는 빈 배열
+      return updatePost(postId, { ...values, imageKeys: [] });
     },
     onSuccess: () =>
       Promise.all([

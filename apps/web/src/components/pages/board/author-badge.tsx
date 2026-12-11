@@ -1,9 +1,7 @@
 import { cn } from '@repo/ui';
 
-import type { AuthorTag } from '@/types';
-
 /**
- * 작성자 태그. 기수 태그는 'FE 16기'처럼 트랙 접두사로 색을 고른다.
+ * 기수 뱃지. 'FE 16기'처럼 트랙 접두사로 색을 고른다(docs/specs/10 "기수 뱃지": 뱃지는 기수 한 종류뿐).
  * 새 트랙이 생기면 BADGE_STYLES에 한 줄 추가한다. 알 수 없는 트랙은 회색.
  */
 const BADGE_STYLES: { prefix: string; className: string }[] = [
@@ -26,20 +24,13 @@ const getBadgeStyle = (badge: string) => {
   );
 };
 
-/** 기수가 아닌 태그의 모양 */
-const KIND_STYLES: Record<Exclude<AuthorTag['kind'], 'cohort'>, string> = {
-  member: 'bg-neutral-50 text-neutral-600 ring-neutral-200',
-  banned: 'bg-red-50 text-red-700 ring-red-200',
-  withdrawn: 'bg-neutral-100 text-neutral-400 ring-neutral-200',
-};
-
-export const AuthorBadge = ({ tag }: { tag: AuthorTag }) => (
+export const AuthorBadge = ({ badge }: { badge: string }) => (
   <span
     className={cn(
       'inline-flex items-center rounded-full px-8 py-2 text-12 leading-[16px] font-semibold whitespace-nowrap ring-1 ring-inset',
-      tag.kind === 'cohort' ? getBadgeStyle(tag.label) : KIND_STYLES[tag.kind],
+      getBadgeStyle(badge),
     )}
   >
-    {tag.label}
+    {badge}
   </span>
 );
