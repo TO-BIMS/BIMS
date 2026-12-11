@@ -16,7 +16,8 @@
 - 환경 변수: `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`(공개 버킷 주소, 끝에 `/` 없음). 버킷 이름·주소를 코드에 하드코딩하지 않는다.
 - MUST: DB에는 전체 URL이 아니라 **정식 경로 키**(예: `board/<uuid>.webp`)만 저장한다. 공개 이미지 URL은 표시할 때 `R2_PUBLIC_URL + '/' + key`로 만든다(도메인이 바뀌어도 DB 수정 불필요).
 - MUST: 포트폴리오는 업로드 단계부터 비공개 버킷에만 둔다(비공개 버킷 `temp/` → `applications/`). 공개 버킷에 `applications/` 객체를 두지 않는다.
-- 버킷 공통 설정: `temp/` 1일 수명 주기 규칙, CORS(dev: localhost·`dev.bims.kr`·Preview `*.vercel.app` / prod: `bims.kr`·`admin.bims.kr`, `GET`·`PUT`·`HEAD`).
+- 버킷 공통 설정: `temp/` 1일 수명 주기 규칙, CORS(dev: localhost·`dev.bims.kr`·팀 Preview 주소 / prod: `bims.kr`·`admin.bims.kr`, `GET`·`PUT`·`HEAD`).
+  - Preview는 **dev 버킷에만**, 팀 Vercel 범위로 좁혀 `https://*-<팀 scope slug>.vercel.app`로 둔다(Preview 주소는 `<프로젝트>-<해시 또는 git-브랜치>-<scope slug>.vercel.app`). R2가 이 패턴을 받지 않으면 dev 버킷에 한해 `https://*.vercel.app`를 쓴다. 업로드는 서버가 발급한 presigned URL이 있어야 해서 CORS 범위가 넓어도 아무나 올릴 수는 없다. prod 버킷에는 Preview를 넣지 않는다.
 
 ## 경로
 

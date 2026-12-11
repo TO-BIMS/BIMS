@@ -1495,7 +1495,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - GTM 컨테이너 1개 + GA4 속성 1개 (web, qr, about), admin 제외, bims.kr과 서브도메인이 같은 GA4 쿠키(`bims.kr`)를 쓰므로 교차 도메인 설정 불필요
   - GA4 계정 `TO-BIMS`, 웹 데이터 스트림 1개(`https://bims.kr`), GTM `GTM-W8LC5RJW`. 앱별 수치는 보고서에서 "호스트 이름"으로 나눠 봐요. `NEXT_PUBLIC_GTM_ID`는 GitHub `production` Environment에만 등록(로컬·Preview·Staging에는 스크립트 없음).
   - GTM 태그: GA4 Google 태그(페이지 조회), GA4 이벤트 태그(맞춤 이벤트 `^(apply_click|enroll_click|enroll_submit|sign_up|inquiry_submit|qr_scan)$`).
-  - GA4 속성 설정: 데이터 보관 **14개월**, **Google 신호 데이터 끔**(교차 기기 추적·광고 개인화 안 함).
+  - GA4 속성 설정: 데이터 보관 **14개월**, **Google 신호 데이터 끔**(교차 기기 추적·광고 개인화 안 함), 세부 위치 및 기기 데이터 수집 **켜짐**(기본값, 도시 단위 지역·기기 모델·해상도. 처리방침에 고지).
 - Sentry: 무료 Developer 플랜(1명, 월 5,000 에러), 앱별 프로젝트 4개, Production만, 개인정보 미수집(SDK 11의 `dataCollection` 옵션으로 설정. 이전 버전의 `sendDefaultPii: false`와 같은 의도: IP·쿠키·요청 본문 같은 사용자 정보를 보내지 않음), 소스맵은 배포 job에서 업로드
   - 프로젝트 `bims-web`·`bims-admin`·`bims-qr`·`bims-about`(조직 `to-bims`). 에러·Tracing(Production 0.1)·Logs 사용, Session Replay·Feedback은 쓰지 않음. DSN은 GitHub `production` Environment에만 등록.
   - 4개 프로젝트 모두 **Prevent Storing of IP Addresses**를 켜서 IP와 IP로 추정한 접속 위치(도시)를 기록하지 않아요.

@@ -79,31 +79,31 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 
 여러 앱이 함께 쓰는 상수만 여기에 둔다. 한 앱만 쓰는 상수는 그 앱의 `src/lib/constants/`, 인증 인스턴스 설정값은 인스턴스가 있는 곳(`MEMBER_SESSION_DAYS`는 `packages/auth`, `ADMIN_SESSION_HOURS`는 admin)에 둔다.
 
-```ts
-INVITE_CODE_EXPIRE_DAYS = 30
-PORTFOLIO_MAX_BYTES = 10 * 1024 * 1024        // pdf, docx, 1개
-PORTFOLIO_MIME = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
-ESSAY_MAX_LENGTH = 1000
-ATTENDANCE_REFETCH_MS = 5000                  // 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음)
-BANNER_MAX = 8
-BANNER_ALT_MAX_LENGTH = 100                   // 배너 대체 텍스트 (09번)
-ADMIN_LOGIN_MAX_FAILS = 3
-ADMIN_LOGIN_BLOCK_MIN = 15
-MEMBER_SESSION_DAYS = 7
-ADMIN_SESSION_HOURS = 12
-EMAIL_DAILY_LIMIT = 80                        // 일일 발송 상한 (Resend 무료 100통보다 낮게)
-PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }   // 공개 폼 IP당 10분 5회
-NAME_MIN_LENGTH = 2, NAME_MAX_LENGTH = 20     // 수강신청·문의 이름
-INQUIRY_CONTENT_MAX_LENGTH = 1000
-LATE_EARLY_PER_ABSENCE = 3                    // 지각·조퇴 3회 = 결석 1회 (14번)
-ATTENDANCE_RATE_MIN = 80                      // 기준 미달 출석률(%) (14·15번)
-CONSECUTIVE_ABSENCE_ALERT = 2                 // 기준 미달 연속 결석 일수
-HOME_LATEST_COUNT = 4                         // 메인 뉴스·후기 최신 개수 (09번)
-CMS_IMAGE_MAX = 5, ADMIN_IMAGE_MAX_BYTES = 10 * 1024 * 1024   // CMS 본문 이미지 장수, 관리자 업로드 용량
-BOARD_IMAGE_MAX = 5, MEMBER_IMAGE_MAX_BYTES = 5 * 1024 * 1024 // 게시판 이미지 장수, 회원 업로드 용량
-```
+위치 기준: **모델이 쓰거나 두 앱 이상이 쓰면 `packages/db/src/constants/limits.ts`(`@repo/db/constants`)**, 한 앱만 쓰면 그 앱의 `src/lib/constants/`. 한 앱 전용 상수를 다른 앱도 쓰게 되면(예: web 마이페이지에 출석률 표시) 계산 함수와 함께 `packages/db`로 올린다.
 
-- 위 상수 중 한 앱만 쓰는 것은 00번 배치 규칙에 따라 그 앱의 `src/lib/constants/`로 옮겨도 된다(예: `HOME_LATEST_COUNT`는 web).
+| 상수 | 값 | 설명 | 위치 |
+| --- | --- | --- | --- |
+| `INVITE_CODE_EXPIRE_DAYS` | 30 | 초대 코드 만료 일수 | `@repo/db/constants` |
+| `PORTFOLIO_MAX_BYTES` | 10MB | 포트폴리오 pdf·docx 1개 | `@repo/db/constants` |
+| `PORTFOLIO_MIME` | pdf, docx MIME | | `@repo/db/constants` |
+| `ESSAY_MAX_LENGTH` | 1000 | 자기소개서 | `@repo/db/constants` |
+| `NAME_MIN_LENGTH`·`NAME_MAX_LENGTH` | 2·20 | 수강신청·문의 이름 | `@repo/db/constants` |
+| `INQUIRY_CONTENT_MAX_LENGTH` | 1000 | 문의 내용 | `@repo/db/constants` |
+| `BANNER_MAX` | 8 | 활성 배너 수 | `@repo/db/constants` |
+| `BANNER_ALT_MAX_LENGTH` | 100 | 배너 대체 텍스트 (09번) | `@repo/db/constants` |
+| `EMAIL_DAILY_LIMIT` | 80 | 일일 발송 상한 (Resend 무료 100통보다 낮게) | `@repo/db/constants` |
+| `ATTENDANCE_REFETCH_MS` | 5000 | 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음) | `@repo/db/constants` |
+| `ADMIN_LOGIN_MAX_FAILS`·`ADMIN_LOGIN_BLOCK_MIN` | 3·15 | 관리자 로그인 실패 차단 | `@repo/db/constants` |
+| `MEMBER_SESSION_DAYS` | 7 | 회원 세션 | `packages/auth` (인증 인스턴스 설정) |
+| `ADMIN_SESSION_HOURS` | 12 | 관리자 세션 | admin (인증 인스턴스 설정) |
+| `HOME_LATEST_COUNT` | 4 | 메인 뉴스·후기 최신 개수 (09번) | web `src/lib/constants/` |
+| `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
+| `BOARD_IMAGE_MAX`·`MEMBER_IMAGE_MAX_BYTES` | 5·5MB | 게시판 이미지 장수, 회원 업로드 용량 | web `src/lib/constants/board.ts` |
+| `LATE_EARLY_PER_ABSENCE` | 3 | 지각·조퇴 3회 = 결석 1회 (14번) | admin `src/lib/constants/attendance.ts` |
+| `ATTENDANCE_RATE_MIN` | 80 | 기준 미달 출석률(%) (14·15번) | admin `src/lib/constants/attendance.ts` |
+| `CONSECUTIVE_ABSENCE_ALERT` | 2 | 기준 미달 연속 결석 일수 | admin `src/lib/constants/attendance.ts` |
+| `CMS_IMAGE_MAX`·`ADMIN_IMAGE_MAX_BYTES` | 5·10MB | CMS 본문 이미지 장수, 관리자 업로드 용량 | admin `src/lib/constants/cms.ts` |
+
 - `REPORT_FORMATS` enum은 `['PDF', 'DOCX', 'XLSX']`를 유지하되(2차 Word 대비), 1차 API는 `PDF`·`XLSX`만 받는다(14번).
 
 ## 공개 POST 보호
