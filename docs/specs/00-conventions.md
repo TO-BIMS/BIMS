@@ -65,7 +65,7 @@ type HHmm = string          // 'HH:mm', KST
 type PublicUrl = string     // 공개 버킷 이미지의 전체 URL (R2_PUBLIC_URL + '/' + key). 응답 전용
 type StorageKey = string    // R2 키. 요청에서 새 업로드는 'temp/...', 기존 이미지는 정식 경로
 type Ok = { ok: true }      // 돌려줄 데이터가 없는 성공 (삭제, 상태 변경)
-type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(10 고정)
+type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(10 고정). 예외: 09번 CmsPostListQuery는 limit 1~10(메인 최신 4개용)
 type AdminPageQuery = { page?: number; limit?: number } // 기본 20, 최대 100
 type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
 type AdminRef = { id: Id; name: string }   // 처리한 관리자 표시용
@@ -100,7 +100,9 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 - `?`가 붙은 필드는 생략 가능, `| null`은 값이 없을 때 `null`로 보낸다(응답은 생략하지 않고 `null`을 넣는다).
 - 응답 타입 `X`는 `{ data: X }`로, `Page<X>`는 `{ data: X[], page }`로 감싸진다.
 - 성공 HTTP 상태: 생성(POST로 새 문서)은 201, 그 밖은 200.
-- 쿼리 문자열의 숫자·불리언은 `z.coerce`로 받는다. 빈 문자열 검색어(`q=''`)는 없는 것으로 본다.
+- 쿼리 문자열의 숫자는 `z.coerce.number()`로 받는다. 불리언은 `z.coerce`를 쓰지 않고(`'false'`도 true가 된다) **`'true'`·`'false'` 문자열만** 받아 변환한다. 빈 문자열 검색어(`q=''`)는 없는 것으로 본다.
+- 기간 제한("최대 62일", "최대 366일")은 시작일과 종료일을 **모두 포함한 날짜 수**다(12/1~1/31 = 62일, 통과).
+- 명세에 길이 규정이 없는 수정 요청 필드는 같은 이름의 생성 요청 필드 규칙을 따른다.
 - 문자열 입력은 앞뒤 공백을 제거(`trim`)한 뒤 길이를 검사한다(비밀번호 제외).
 
 ## 시간
@@ -141,7 +143,8 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 | `ESSAY_MAX_LENGTH` | 1000 | 자기소개서 | `@repo/db/constants` |
 | `NAME_MIN_LENGTH`·`NAME_MAX_LENGTH` | 2·20 | 수강신청·문의 이름 | `@repo/db/constants` |
 | `INQUIRY_CONTENT_MAX_LENGTH` | 1000 | 문의 내용 | `@repo/db/constants` |
-| `BANNER_MAX` | 8 | 활성 배너 수 | `@repo/db/constants` |
+| `BANNER_MAX` | 8 | 배너 전체 개수(활성 여부와 무관, 01·09번) | `@repo/db/constants` |
+| `STUDENT_INFO_FIELDS` | `['name','email','phone','gender']` | 수강생 `infoHistory.field` 값 (01·07번) | `@repo/db/constants` |
 | `BANNER_ALT_MAX_LENGTH` | 100 | 배너 대체 텍스트 (09번) | `@repo/db/constants` |
 | `EMAIL_DAILY_LIMIT` | 80 | 일일 발송 상한 (Resend 무료 100통보다 낮게) | `@repo/db/constants` |
 | `ATTENDANCE_REFETCH_MS` | 5000 | 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음) | `@repo/db/constants` |
@@ -151,6 +154,7 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 | `HOME_LATEST_COUNT` | 4 | 메인 뉴스·후기 최신 개수 (09번) | web `src/lib/constants/` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
 | `BOARD_IMAGE_MAX`·`MEMBER_IMAGE_MAX_BYTES` | 5·5MB | 게시판 이미지 장수, 회원 업로드 용량 | web `src/lib/constants/board.ts` |
+| `COMMENT_CONTENT_MAX` | 500 | 댓글 길이 (10번). 모델은 검사하지 않고 API 스키마에서만 검사 | web `src/lib/constants/board.ts` |
 | `LATE_EARLY_PER_ABSENCE` | 3 | 지각·조퇴 3회 = 결석 1회 (14번) | admin `src/lib/constants/attendance.ts` |
 | `ATTENDANCE_RATE_MIN` | 80 | 기준 미달 출석률(%) (14·15번) | admin `src/lib/constants/attendance.ts` |
 | `CONSECUTIVE_ABSENCE_ALERT` | 2 | 기준 미달 연속 결석 일수 | admin `src/lib/constants/attendance.ts` |

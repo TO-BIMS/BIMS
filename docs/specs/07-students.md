@@ -94,7 +94,7 @@ type AdminStudentDetail = AdminStudentListItem & {
     restoredBy: AdminRef | null
     restoredAt: IsoDateTime | null
   } | null
-  statusHistory: { from: StudentStatus | null; to: StudentStatus; by: AdminRef; at: IsoDateTime; reason: string | null }[]  // 최신순
+  statusHistory: { from: StudentStatus; to: StudentStatus; by: AdminRef; at: IsoDateTime; reason: string | null }[]  // 최신순
   infoHistory: { field: 'name' | 'email' | 'phone' | 'gender'; from: string | null; to: string | null; by: AdminRef; at: IsoDateTime }[]  // 최신순
   inviteCodes: { state: InviteState; expiresAt: IsoDateTime; usedAt: IsoDateTime | null; revokedAt: IsoDateTime | null; createdAt: IsoDateTime }[]  // 최신순. 코드 문자열은 내보내지 않는다
 }

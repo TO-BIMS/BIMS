@@ -66,7 +66,7 @@
 
 ## API 스키마 (확정 2026-12-11)
 
-00번 "스키마 표기법". web·admin이 모두 쓰는 enum과 `RecruitState`는 `@repo/db/schemas/courses/`, 나머지는 각 앱 `src/lib/schema/courses/`·`cohorts/`·`schedules/`.
+00번 "스키마 표기법". web·admin이 모두 쓰는 enum, `RecruitState`, `ClassTime`은 `@repo/db/schemas/courses/`, 나머지는 각 앱 `src/lib/schema/courses/`·`cohorts/`·`schedules/`.
 
 ### 공통 타입
 
@@ -224,7 +224,7 @@ type CreateScheduleRequest = {
 }
 type UpdateScheduleRequest = {
   type?: ScheduleType
-  title?: string
+  title?: string            // trim 1~50자 (생성과 같음)
   startAt?: IsoDateTime     // scope=following이면 시각(HH:mm)만 각 일정에 적용
   endAt?: IsoDateTime
   canceled?: boolean        // true = 휴강, false = 휴강 취소
