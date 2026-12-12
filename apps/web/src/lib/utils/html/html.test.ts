@@ -56,4 +56,13 @@ describe('html utils', () => {
     );
     expect(clean).toBe(`<p>글<img src="${R2}/temp/b.png"></p>`);
   });
+
+  it('삭제 이미지 span의 deleted-image 클래스만 남기고 다른 class는 지운다', () => {
+    const clean = sanitizePostHtml(
+      '<p class="x"><span class="deleted-image">삭제된 이미지입니다</span><span class="hidden">a</span></p>',
+    );
+    expect(clean).toBe(
+      '<p><span class="deleted-image">삭제된 이미지입니다</span><span>a</span></p>',
+    );
+  });
 });
