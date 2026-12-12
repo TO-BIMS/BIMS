@@ -187,7 +187,8 @@ BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 
 - IP 기준 횟수 제한: **IP당 10분에 5회**(`PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }`). 초과 시 429 `RATE_LIMITED` "잠시 후 다시 시도해 주세요." + 본문 `error.retryAfterSec`와 같은 초 값의 HTTP `Retry-After` 헤더
 - **폼(엔드포인트)마다 따로 센다**: 키는 `<폼 이름>:<IP>`, 폼 이름은 `APPLICATION`(신청)·`APPLICATION_UPLOAD`(신청용 업로드 발급)·`INQUIRY`(문의). 기록은 `public_form_rate_limits`(01번)
-- 처리 순서: ① 횟수 제한 → ② honeypot → ③ 요청 검증. honeypot 요청도 횟수에 포함하고, 다른 필드가 틀려도 honeypot이 채워졌으면 성공처럼 응답한다. 공백만 있으면 빈 값, 문자열이 아닌 값이면 봇으로 본다. 공통 처리는 `@repo/api`의 `publicFormGuard`
+- 처리 순서: ① 횟수 제한 → ② honeypot → ③ 요청 검증. honeypot 요청도 횟수에 포함하고, 다른 필드가 틀려도 honeypot이 채워졌으면 성공처럼 응답한다. 공백만 있으면 빈 값, 문자열이 아닌 값이면 봇으로 본다. 공통 처리는 `apps/web/src/lib/public-form`의 `publicFormGuard`(공개 POST는 web에만 있다)
+- **신청용 업로드 발급(`POST /api/uploads/application`)은 횟수 제한만 적용한다.** 파일을 고르면 자동으로 나가는 요청이라 honeypot 자리가 없고, 봇 차단은 신청 제출(`APPLICATION`)의 honeypot이 맡는다
 - 봇 방지: 숨김 필드(honeypot) `website`가 채워지면 성공처럼 응답하고 저장하지 않음. 요청 스키마에는 `website?: string`으로 둔다(값 검사로 400을 내지 않는다)
 
 ## IP 얻기

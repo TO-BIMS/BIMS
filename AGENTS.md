@@ -55,7 +55,8 @@ apps/about       홍보 사이트 T/O                  :3003  about.bims.kr
 apps/storybook   Storybook                        :6006
 packages/ui      공통 UI (+ *.stories.tsx)
 packages/utils   여러 앱이 쓰는 순수 유틸 함수 (@repo/utils)
-packages/api     서버 공통 처리: 응답 헬퍼, ApiError, 라우트 래퍼, 공개 폼 보호 (@repo/api, 서버 전용)
+packages/api     서버 공통 처리: 응답 헬퍼, ApiError, 라우트 래퍼 (@repo/api, 서버 전용)
+packages/storage R2 업로드·저장·삭제 헬퍼 (@repo/storage, 서버 전용. 앱은 src/lib/storage에서 다시 export)
 packages/tailwind-config  Tailwind v4 공용 CSS + px 확장 설정 (@repo/tailwind-config)
 packages/db      DB 연결, Mongoose 모델, 공용 Zod 스키마, 공용 상수 (본체는 서버 전용, `/constants`·`/schemas` 진입점은 클라이언트에서도 import 가능)
 packages/auth    Better Auth 회원 인스턴스 설정 (web·qr 공용, 서버 전용)
@@ -77,7 +78,7 @@ pnpm seed                    # development DB 시드
 
 ## 기술 스택
 
-Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL), MSW(web만), Vitest, Playwright(web만), Storybook, Resend(이메일).
+Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL, `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size`), MSW(web만), Vitest, Playwright(web만), Storybook, Resend(이메일).
 
 ## 절대 규칙
 
@@ -88,7 +89,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **회원(users)과 수강생(students)은 다른 데이터**다. 수강생은 신청 승인으로 생기고, 초대 코드 연동으로 회원과 연결된다.
 - 수강생의 전화번호·성별은 **수강생용 API로 조회·수정할 수 없다.** 입력은 계정 연동 POST에서 한 번뿐이다.
 - 신청 이력, 수강생(DROP 포함), 출결 기록은 **삭제하지 않는다.** 상태로 표현한다.
-- DB 연결은 `@repo/db`의 `connectDB()`만 쓴다. `@repo/db`, `lib/storage`, `lib/email`은 `"use client"`에서 import 금지.
+- DB 연결은 `@repo/db`의 `connectDB()`만 쓴다. `@repo/db`, `@repo/api`, `@repo/storage`, `lib/storage`, `lib/email`은 `"use client"`에서 import 금지.
 - R2 파일은 정식 경로 키(예: `board/<uuid>.webp`)만 DB에 저장한다(`temp/` 금지, 전체 URL 금지). 삭제 시점은 `docs/specs/12-files-r2.md`.
 - WYSIWYG HTML과 사용자 입력 HTML은 **서버에서 sanitize** 후 저장한다.
 - `console.log` 금지(CI 실패). 예외는 `lib/email/notify.ts`의 **개발 모드 전용** 초대 링크 로그 한 곳뿐(`docs/specs/13-notifications-email.md`). Production에는 console 출력이 없어야 한다.
