@@ -52,7 +52,10 @@
 
 ## finalStatus 계산
 
-`computeFinalStatus(att, schedule, now)`. 관리자가 확정한 값이 있으면 우선.
+`computeFinalStatus(att, schedule, now)`. 관리자가 확정한 값(`source: ADMIN`)이 있으면 우선.
+
+- 예약 작업이 없으므로(00번) 미확인은 **조회할 때 계산**한다. 출결 문서가 없는 수강생도 `att = null`로 이 함수를 거친다. 관리자 출결 화면·미확인 목록·보고서·대시보드는 모두 이 함수 하나를 쓴다.
+- 스캔·관리자 수정 때 저장하는 `finalStatus`는 그 시점 결과다. 응답에 저장값을 그대로 내보내지 않는다.
 
 | 조건 | finalStatus |
 | --- | --- |

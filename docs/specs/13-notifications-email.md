@@ -39,6 +39,7 @@ if (process.env.NODE_ENV === 'development') {
 
 - 보내는 이름: **T/O Camp**. 발신 전용 주소. 발신 도메인 SPF·DKIM 설정 필요.
 - 일일 발송 상한 `EMAIL_DAILY_LIMIT = 80`(KST 하루 기준, Resend 무료 100통보다 낮게). 초과 시 발송 생략 + 관리자 화면 경고. 신청·승인 처리 자체는 성공한다.
+  - 세는 법: 발송 직전에 `email_daily_counts`(01번)의 오늘(KST) 문서를 `$inc: { count: 1 }`·upsert로 올리고, 올린 값이 80을 넘으면 보내지 않고 `SKIPPED_DAILY_LIMIT`. 실패한 발송도 1통으로 센다. 키가 없는 환경(`SKIPPED_NO_KEY`)은 세지 않는다.
 - 템플릿: 콘텐츠 기획서 **7.4장 문구를 그대로**. 구조: 공통 안내문(한·영) → 본문(한) → 본문(영) → 공통 바닥글(한·영).
 - 변수: `name`, `course`, `cohortNo`, `inviteUrl`, `expiresAt`(KST 날짜), `inquiryType`(영어 본문은 Course application / Curriculum / Cost and funding / Other), `inquiryContent`, `answer`.
 - `inviteUrl` 기준 주소는 `APP_BASE_URL`(Preview 주소가 들어가지 않게).

@@ -37,6 +37,27 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `blockedUntil` | Date? | 차단 해제 시각 |
 | `purgeAt` | Date | TTL 인덱스 (마지막 실패 + 1일) |
 
+### email_daily_counts
+
+메일 하루 발송 수(13번 `EMAIL_DAILY_LIMIT`). 서버리스라 메모리로 셀 수 없어 DB에 둔다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `date` | string | unique. KST 날짜 `'YYYY-MM-DD'` |
+| `count` | number | 그날 발송을 시도한 수 |
+| `expiresAt` | Date | TTL 인덱스. 날짜 + 7일 |
+
+### public_form_rate_limits
+
+공개 POST 횟수 제한 기록(00번 "공개 POST 보호"). Vercel 서버리스는 메모리 저장이 요청마다 사라지므로 DB에 둔다. 모델 `PublicFormRateLimit`.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `key` | string | unique. `<폼 이름>:<IP>` (폼 이름: `APPLICATION`, `APPLICATION_UPLOAD`, `INQUIRY`) |
+| `count` | number | 현재 창의 요청 수 |
+| `windowStart` | Date | 창 시작 시각(UTC) |
+| `expiresAt` | Date | TTL 인덱스. 창이 끝나면 자동 삭제 |
+
 ## 과정·기수·일정
 
 ### courses
@@ -146,7 +167,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `source` | `'QR' \| 'ADMIN' \| 'EXTERNAL'` | 마지막 변경 출처 |
 | `history` | `{ field, from, to, by, at, reason? }[]` | 관리자 수정 이력 |
 
-삭제하지 않는다. 계산 규칙은 08번 명세.
+삭제하지 않는다. 계산 규칙은 08번 명세. 저장된 `finalStatus`는 스캔 시점 결과 또는 관리자 확정값이고, 응답·집계는 항상 `computeFinalStatus`로 다시 계산한다(08번).
 
 ## CMS
 
@@ -208,6 +229,8 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `cohort_qr (cohortId)` unique, `(token)` unique
 - `attendances (scheduleId, studentId)` unique
 - `admin_login_failures (ip)` unique, `purgeAt` TTL
+- `public_form_rate_limits (key)` unique, `expiresAt` TTL
+- `email_daily_counts (date)` unique, `expiresAt` TTL
 - `schedules (cohortId, startAt)`
 - `courses (code)` unique, `courses (slug)` unique
 - `cohorts (courseId)`

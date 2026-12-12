@@ -11,6 +11,8 @@
 
 ## API 응답 형식
 
+서버 공통 처리는 `@repo/api`(`packages/api`, 서버 전용)를 쓴다: `ApiError`와 공통 에러 팩토리, 응답 헬퍼(`respondData`·`respondPage`·`respondError`·`buildPageMeta`), 라우트 래퍼 `createRouteHandler`(요청 검사 → 핸들러 → 응답 스키마로 다시 걸러 내보냄, 응답 검사 실패는 500). Route Handler에서 `NextResponse.json`으로 응답 모양을 직접 만들지 않는다.
+
 ```ts
 // 성공
 { data: T }
@@ -22,7 +24,7 @@
 
 | HTTP | code 예시 | 의미 |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지) |
+| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이) |
 | 401 | `UNAUTHENTICATED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 권한 없음 (역할 부족, 밴 상태 등) |
 | 404 | `NOT_FOUND` | 대상 없음 |
@@ -111,17 +113,22 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 - MUST: 클라이언트가 보낸 시각 필드를 판단에 쓰지 않는다. 요청 스키마에 시각 필드를 두지 않는다(일정 생성처럼 사람이 입력하는 값은 예외).
 - 저장: UTC `Date`. 표시: `Asia/Seoul`. 날짜 계산(오늘, 월별)은 `Asia/Seoul` 기준으로 경계를 잡는다.
 - 응답에는 ISO 8601 문자열(UTC)로 내보낸다. 카운트다운 등은 응답의 만료 시각으로 계산한다.
+- **날짜만 다루는 값(`IsoDate`)의 저장 (2026-12-13 확정)**: 기수 `startDate`·`endDate`처럼 DB 타입이 `Date`인 날짜 필드는 **그 날짜의 KST 00:00을 UTC로 바꾼 값**으로 저장한다(예: `'2026-12-01'` → `2026-11-30T15:00:00.000Z`). 응답에서는 다시 KST 날짜 문자열로 바꾼다. 변환은 `@repo/utils`의 `kstDateToUtc(isoDate)`·`utcToKstDate(date)` 두 함수로만 한다.
+- 날짜까지 유효한 값(밴 `expiresAt` 입력 등)은 그 날짜 KST 23:59:59.999를 UTC로 바꿔 저장한다.
 
-## 인증·권한 헬퍼 (구현 위치 제안)
+## 인증·권한 헬퍼
 
 ```ts
-// apps/web, apps/qr: src/lib/auth.ts
-requireMember(req)            // 회원 세션 없으면 401
-requireActiveMember(req)      // + BANNED면 403 (글쓰기 등)
-requireLinkedStudent(req)     // + 연동된 수강생(students.userId) 없으면 403
-// apps/admin: src/lib/auth.ts
-requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
+// 회원: packages/auth에 구현, apps/web·apps/qr의 src/lib/auth/index.ts에서 다시 export
+requireMember(headers)            // 회원 세션 없으면 401 UNAUTHENTICATED
+requireActiveMember(headers)      // + 밴 중이면 403 BANNED
+requireLinkedStudent(headers)     // + 연동된 수강생(students.userId) 없으면 403 (06번 작업 때 추가)
+// 관리자: apps/admin/src/lib/auth/index.ts
+requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생략 시 세 역할 모두 허용
 ```
+
+- 인자는 웹 표준 `Headers`다(`requireMember(request.headers)`).
+- 실패하면 결과 객체를 돌려주지 않고 `ApiError`를 던진다. `createRouteHandler`가 이를 실패 응답으로 바꾼다.
 
 ## 역할 (관리자)
 
@@ -162,16 +169,30 @@ requireAdmin(req, roles?)     // 관리자 세션 + 역할 확인
 
 - `REPORT_FORMATS` enum은 `['PDF', 'DOCX', 'XLSX']`를 유지하되(2차 Word 대비), 1차 API는 `PDF`·`XLSX`만 받는다(14번).
 
+## 서버 구현 공통 결정 (2026-12-13 확정)
+
+BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
+
+- **정렬 동률**: 목록 정렬 기준이 같으면 `_id` 내림차순을 보조 기준으로 붙인다(페이지가 바뀌어도 순서가 흔들리지 않게).
+- **검색어 `q`**: trim 후 1~50자(넘으면 400). 정규식 특수문자를 escape하고 대소문자 무시 부분 일치(`$regex` + `i`). 빈 문자열은 없는 것으로 본다.
+- **추측 불가 문자열**: 초대 코드·QR 토큰은 `crypto`로 만든 base62 24자. 충돌하면 다시 만든다(unique 인덱스 오류 시 최대 3회).
+- **동시 요청**: 같은 대상에 대한 중복 요청(QR 두 번 탭, 승인 버튼 두 번)은 unique 인덱스와 상태 조건부 업데이트(`findOneAndUpdate({ _id, status: 'SUBMITTED' }, ...)`)로 막는다. 조건이 맞지 않으면 명세의 409를 돌려준다.
+- **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 GitHub Actions만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 밴 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
+- **트랜잭션**: 여러 문서를 함께 바꾸는 처리(신청 승인, 계정 연동, 하차, 회원 탈퇴)는 Mongoose 세션 트랜잭션으로 묶는다. 메일 발송·R2 작업은 커밋 뒤에 실행한다.
+- **요청 출처 검사**: 회원·관리자 쿠키는 `SameSite=Lax`(Better Auth 기본)로 다른 사이트의 POST에 실리지 않는다. 1차에는 우리 Route Handler에 별도 Origin 검사를 두지 않는다.
+
 ## 공개 POST 보호
 
 비로그인으로 열린 POST(신청, 신청용 업로드 발급, 문의)는 MUST:
 
-- IP 기준 횟수 제한: **IP당 10분에 5회**(`PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }`). 초과 시 429 `RATE_LIMITED` "잠시 후 다시 시도해 주세요."
+- IP 기준 횟수 제한: **IP당 10분에 5회**(`PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }`). 초과 시 429 `RATE_LIMITED` "잠시 후 다시 시도해 주세요." + 본문 `error.retryAfterSec`와 같은 초 값의 HTTP `Retry-After` 헤더
+- **폼(엔드포인트)마다 따로 센다**: 키는 `<폼 이름>:<IP>`, 폼 이름은 `APPLICATION`(신청)·`APPLICATION_UPLOAD`(신청용 업로드 발급)·`INQUIRY`(문의). 기록은 `public_form_rate_limits`(01번)
+- 처리 순서: ① 횟수 제한 → ② honeypot → ③ 요청 검증. honeypot 요청도 횟수에 포함하고, 다른 필드가 틀려도 honeypot이 채워졌으면 성공처럼 응답한다. 공백만 있으면 빈 값, 문자열이 아닌 값이면 봇으로 본다. 공통 처리는 `@repo/api`의 `publicFormGuard`
 - 봇 방지: 숨김 필드(honeypot) `website`가 채워지면 성공처럼 응답하고 저장하지 않음. 요청 스키마에는 `website?: string`으로 둔다(값 검사로 400을 내지 않는다)
 
 ## IP 얻기
 
-Vercel 환경에서는 `x-forwarded-for`의 첫 값, 없으면 `x-real-ip`. 로컬은 고정값. 헬퍼 `getClientIp(headers: Headers)`는 web(공개 폼)과 admin(로그인 보호)이 함께 쓰므로 `packages/utils/src/request/get-client-ip.ts`(`@repo/utils`)에 둔다. Next.js 타입에 기대지 않도록 웹 표준 `Headers`를 받는다(`getClientIp(req.headers)`).
+Vercel 환경에서는 `x-forwarded-for`의 첫 값, 없으면 `x-real-ip`, 둘 다 없으면(로컬) `'127.0.0.1'`. 헬퍼 `getClientIp(headers: Headers)`는 web(공개 폼)과 admin(로그인 보호)이 함께 쓰므로 `packages/utils/src/request/get-client-ip.ts`(`@repo/utils`)에 둔다. Next.js 타입에 기대지 않도록 웹 표준 `Headers`를 받는다(`getClientIp(req.headers)`).
 
 ## 테스트
 
