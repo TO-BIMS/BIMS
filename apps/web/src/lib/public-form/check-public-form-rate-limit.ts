@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { apiErrors } from '@repo/api';
 import { connectDB, PublicFormRateLimit } from '@repo/db';
 import { getClientIp } from '@repo/utils';
