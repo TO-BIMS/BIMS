@@ -1,3 +1,5 @@
+import 'server-only';
+
 import type { RouteHandlerBefore } from '@repo/api';
 
 import type { PublicForm } from '@/lib/constants';
