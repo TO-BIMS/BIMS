@@ -9,7 +9,7 @@
 ## 작업 순서 (반드시 지킬 것)
 
 1. 요청받은 작업이 어느 기능인지 아래 "기능 명세 색인"에서 찾는다.
-2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.** 서버 코드(Route Handler, 서버 로직, DB) 작업이면 `docs/conventions/backend-guide.md`도 읽는다.
+2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.** 서버 코드(Route Handler, 서버 로직, DB) 작업이면 `docs/conventions/backend-guide.md`, 화면 코드(페이지, 컴포넌트, 훅, 요청 함수, MSW) 작업이면 `docs/conventions/frontend-guide.md`도 읽는다.
 3. **코드를 쓰기 전에 "구현 전 결정 목록"을 만들어 사용자(담당 팀원)에게 묻는다 (MUST, 2026-12-13).** 명세를 읽고, 구현하면서 정해야 할 것을 **전부** 미리 적어 보여 주고 답을 받은 뒤에 코드를 쓴다. 목록이 비었으면 "결정 목록 없음"이라고 적고 시작한다. 형식은 `docs/conventions/backend-guide.md` 1.3(FE 작업도 같은 형식). 결정마다 아래 3단계 중 하나로 분류한다.
    - **① 에이전트가 정함(이것만)**: 밖으로 드러나지 않는 내부 함수·변수 이름, 비공개 헬퍼를 나누는 방식, 한 파일 안의 코드 배치, 테스트에 쓰는 가짜 값, 주석.
    - **② 담당 팀원이 정함**: 영향이 **이 PR의 내 화면·내 기능 안에서 끝나는 것**. 예: 로딩·빈 상태 표현, 컴포넌트 나누기, 애니메이션, 명세·화면설계서 범위 안의 화면 세부. 팀원이 답하면 진행하고, 전달 문서 "D"에 남긴다.
@@ -51,6 +51,8 @@
 | 데모 초기화 (1차, 후반 적용) | `docs/specs/17-demo-reset.md` | Atlas |
 | 홍보 사이트 T/O · 기획 페이지 (마지막 순서) | `docs/specs/18-about-planning.md` | about |
 | 코드 스타일(ESLint·Prettier·Tailwind px) | `docs/conventions/code-style.md` | 전체 |
+| BE 개발 가이드 | `docs/conventions/backend-guide.md` | 서버 코드 |
+| FE 개발 가이드 | `docs/conventions/frontend-guide.md` | 화면 코드 |
 
 ## 저장소 구조
 

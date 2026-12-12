@@ -1,0 +1,199 @@
+# FE 개발 가이드
+
+BIMS의 화면 코드(web, admin, qr, about의 페이지·컴포넌트·훅·요청 함수)를 만드는 사람과 AI 에이전트가 읽는 문서입니다. BE 개발 가이드(`docs/conventions/backend-guide.md`)와 짝을 이루며, **어떤 순서로, 어디에, 어떻게** 만드는지를 정리합니다. **무엇을 만드는지는 모두 `docs/specs/`와 화면설계서 브리프(`docs/planning/wireframe-brief.md`)에 있습니다.**
+
+- MUST: 엔드포인트, 요청·응답 필드, 에러 코드와 문구, 상수 값, 권한, 화면 문구와 상태는 **명세·화면설계서에서 직접 읽고** 그대로 구현한다. 이 문서의 요약이나 예시로 대신하지 않는다.
+- 이 문서와 명세가 다르면 명세가 우선이다. 다른 곳을 PR과 기획 세션 전달 문서에 적는다.
+- 기준: dev 브랜치, 2026-12-13
+
+---
+
+## 1. 작업 시작 전에
+
+### 1.1 읽는 순서
+
+1. 이슈 본문의 "할 일", 화면 ID(WEB-07, ADM-11 등)
+2. `docs/planning/wireframe-brief.md`에서 해당 화면 ID: 구성 요소, 상태(빈 목록, 로딩, 오류, 권한 없음 등), 문구
+3. `docs/specs/00-conventions.md`: 응답 형식, 에러 코드, 스키마 표기법, 페이지네이션, 시간 표시
+4. 기능 명세 전체. 특히 **"API" 표**(경로·권한), **"API 스키마"**(요청·응답·에러 코드와 문구), **"완료 기준"**
+5. 콘텐츠 기획서(`docs/planning/content-plan.md`)의 해당 기능 절: 화면 문구, 메일 문구, 정책
+6. 이미 있는 코드: `src/api/<관심사>/`, `src/lib/schema/<관심사>/`, `src/lib/query/`, `src/hooks/<관심사>/`, `@repo/ui`, web이면 `src/mocks/handlers/<관심사>.ts`
+
+### 1.2 구현 전 결정 목록 (MUST)
+
+코드를 쓰기 전 첫 응답에 BE 가이드 1.3과 같은 형식으로 **읽은 문서, 만들 화면·요청 함수 표, 새로 만들 파일·위치, 구현 전 결정 목록**을 적는다. 결정마다 단계를 붙인다(`AGENTS.md` 작업 순서 3번).
+
+| 단계 | 누가 | FE에서의 예 |
+| --- | --- | --- |
+| ① 에이전트 | 혼자 정함 | 내부 함수·변수 이름, 컴포넌트 안 코드 배치, 테스트 가짜 값, 주석 |
+| ② 담당 팀원 | 팀원이 답함 | 이 화면 안에서만 쓰는 컴포넌트 나누기, 로딩 스켈레톤 모양, 애니메이션, 화면설계서 범위 안의 간격·정렬 |
+| ③ PM 협의 | 멈추고 PM에게 | 응답에 없는 값이 화면에 필요함, 명세에 없는 화면 문구·에러 문구, `@repo/ui`·`@repo/utils`·`@repo/db/schemas`에 새로 만들거나 고치는 것, 다른 팀원 화면과 맞물리는 컴포넌트·쿼리 키, 새 라이브러리, 새 환경 변수, GA4 이벤트 추가, 권한에 따라 다른 화면, 명세와 화면설계서가 다른 곳 |
+
+판단 기준은 "이 결정이 내 PR 밖의 코드나 사람에게 영향을 주는가"이고, 애매하면 ③이다. ③은 그 부분을 구현하지 않고 멈춘 뒤 PM에게 보여 줄 질문을 정리한다.
+
+---
+
+## 2. 코드 위치
+
+`AGENTS.md` "앱 내부 구조"가 원문이다. 요약하면 아래와 같다.
+
+| 무엇 | 위치 | 비고 |
+| --- | --- | --- |
+| 페이지 | `src/app/<경로>/page.tsx` | 데이터 조회·상태 처리는 페이지 컴포넌트로 넘긴다 |
+| 화면 컴포넌트 | `src/components/pages/<관심사>/<이름>.tsx` | 그 관심사 화면에서만 쓰는 것 |
+| 앱 공통 컴포넌트 | `src/components/common/<이름>.tsx` | 한 앱 안 여러 관심사가 쓰는 것 |
+| 여러 앱 공통 UI | `packages/ui/src/components/<이름>.tsx` + `<이름>.stories.tsx` | web·admin·qr·about 중 둘 이상이 쓰거나 디자인 시스템에 속하는 것. 새로 만들거나 고치면 ③ |
+| 요청 함수 | `src/api/<관심사>/<함수>.ts` | 실제 BE 경로로만. 처음부터 명세 API 표의 경로로 쓴다 |
+| 쿼리 키·옵션 | `src/lib/query/query-key/<관심사>.ts`, `src/lib/query/query-options/<관심사>/` | 조회 훅은 모두 쿼리 옵션을 거친다 |
+| 훅 | `src/hooks/<관심사>/use-<이름>.ts` | 컴포넌트 파일 안에 훅을 정의하지 않는다 |
+| 요청·응답 스키마 | `@repo/db/schemas`(공용) → `src/lib/schema/<관심사>/`(앱 전용) | **먼저 찾고**, 없으면 ③ |
+| 폼 스키마 | `src/lib/schema/<관심사>/<이름>-form-schema.ts` | 3.3 |
+| 유틸 | `src/lib/utils/<관심사>/`(한 앱) → `@repo/utils`(여러 앱) | 순수 함수만 |
+| 상수 | `src/lib/constants/`(한 앱) → `@repo/db/constants`(공용) | 00번 상수표에 위치가 있다 |
+| 화면 상태 | `src/stores/<이름>.ts` (Zustand) | 화면 상태만. 서버 데이터를 넣지 않는다 |
+| MSW (web만) | `src/mocks/handlers/`, `data/`, `utils/` | `AGENTS.md` "MSW 목업 구조" |
+
+- 서버 전용 패키지(`@repo/db` 본체, `@repo/api`, `@repo/storage`, `lib/storage`, `lib/email`)는 `'use client'` 파일에서 import하지 않는다. 클라이언트에서 쓸 수 있는 것은 `@repo/db/schemas`, `@repo/db/constants`, `@repo/utils`, `@repo/ui`다.
+- 다른 앱의 코드를 import하지 않는다. 둘 이상이 쓰게 되면 패키지로 옮긴다(③).
+
+---
+
+## 3. 데이터 다루기
+
+### 3.1 조회
+
+```ts
+// src/lib/query/query-options/board/post-list-query-options.ts
+export const postListQueryOptions = (page: number) =>
+  queryOptions({ queryKey: postKeys.list(page), queryFn: () => getPosts({ page }) });
+
+// src/hooks/board/use-posts.ts
+export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
+```
+
+- 컴포넌트는 훅만 쓴다. 컴포넌트에서 `queryKey` 배열이나 axios를 직접 쓰지 않는다.
+- 응답 타입은 스키마의 `z.infer`다. 응답을 화면용으로 바꾸는 가공은 `src/lib/utils/<관심사>/`의 순수 함수로 한다. 응답에 없는 값을 화면에서 추측해 만들지 않는다(필요하면 ③).
+- MSW로 개발하는 동안 서버 컴포넌트에서 API를 미리 부르지 않는다(`AGENTS.md` "MSW 목업 구조").
+
+### 3.2 변경
+
+- 변경 훅(`useMutation`)은 `src/api/<관심사>/`의 요청 함수를 쓰고, 성공하면 **관련 쿼리 키를 무효화**한다(목록·상세·개수 등). 어떤 키를 무효화하는지 훅 안에 모은다.
+- 성공 후 이동·안내 문구는 화면설계서와 콘텐츠 기획서를 따른다. 없으면 ③.
+- 같은 버튼을 두 번 누르지 못하게 요청 중에는 버튼을 막는다(`isPending`).
+
+### 3.3 폼
+
+- React Hook Form + Zod. 폼 스키마는 **요청 스키마에서 시작한다**: `createPostRequestSchema.extend(...)`, `.pick(...)`처럼 만들고, 같은 규칙(길이·형식)을 다시 쓰지 않는다.
+- 폼에만 있는 필드(비밀번호 확인 `passwordConfirm`, 이메일 확인 `emailConfirm`)는 폼 스키마에만 두고 서버로 보내지 않는다(02·05번).
+- 서버가 400 `VALIDATION_ERROR` + `fields`를 돌려주면 `fields`의 키를 그대로 `setError(field, { message })`로 폼에 붙인다.
+- 공개 폼(수강신청·문의)에는 화면에 보이지 않는 honeypot 입력 `website`를 둔다(00번 "공개 POST 보호"). 사람에게는 보이지 않고 스크린리더·탭 이동에서도 빠지게 한다.
+
+### 3.4 에러 표시
+
+- `src/api/core/axios-instance.ts`가 실패 응답을 `ApiError`(`status`, `code`, `message`, `fields`)로 바꾼다. 화면은 `code`로 분기하고 **문구는 서버의 `message`를 그대로** 보여 준다. 서버 에러 문구를 화면에서 다시 쓰지 않는다.
+- 화면에서만 생기는 코드는 `NETWORK_ERROR`(네트워크 끊김) 하나다. 그 밖의 코드를 화면에서 만들지 않는다.
+- 자주 쓰는 분기:
+
+| code | 화면 동작 (자세한 문구·모양은 화면설계서) |
+| --- | --- |
+| `UNAUTHENTICATED` | 로그인 안내 |
+| `BANNED` | 밴 안내(10번), 쓰기 버튼 막기 |
+| `FORBIDDEN` | 권한 없음 안내 |
+| `NOT_FOUND` | 404 화면 또는 "삭제되었거나 존재하지 않는" 안내 |
+| `VALIDATION_ERROR` | 폼 필드 에러(3.3) |
+| `RATE_LIMITED` | 서버 문구 + `retryAfterSec`가 있으면 남은 시간 |
+| `INTERNAL`, `NETWORK_ERROR` | 일시 오류 안내, 다시 시도 |
+
+### 3.5 시간·날짜
+
+- 서버 시각(`IsoDateTime`)은 UTC 문자열로 온다. 표시는 항상 `Asia/Seoul`로 바꾼다(`src/lib/utils/date/`, 여러 앱이 쓰면 `@repo/utils`).
+- 남은 시간(밴 만료, 초대 만료, 다음 초기화)은 응답의 만료 시각으로 계산한다. 판정(지각, 모집 중 여부)은 화면에서 하지 않고 서버 응답 값(`recruitState`, `result` 등)을 쓴다.
+- 요청에 현재 시각을 넣어 보내지 않는다(00번 "시간").
+
+### 3.6 HTML·이미지
+
+- 글·CMS 본문은 서버가 sanitize하고 표시용으로 바꾼 `contentHtml`만 HTML로 렌더링한다. 사용자가 입력한 평문(댓글, 문의, 이름 등)은 **절대 HTML로 넣지 않는다**(텍스트로 출력, 줄바꿈만 유지).
+- 삭제된 본문 이미지는 서버가 `<span class="deleted-image">삭제된 이미지입니다</span>`로 바꿔 준다. 스타일은 이 클래스로 준다(12번).
+- 업로드는 12번 흐름 그대로: 발급(`POST /api/uploads/*`) → `uploadToPresignedUrl`(발급 때의 `mime`을 `Content-Type`으로) → 저장 요청에 `key`. 미리보기는 발급 응답의 `publicUrl`. 형식·크기·FHD(긴 변 1920·짧은 변 1080)는 업로드 전에 브라우저에서 먼저 검사한다.
+
+### 3.7 목록·페이지네이션
+
+- 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). 공용 `Pagination`은 `@repo/ui`에 두기로 되어 있다. 지금 web 게시판의 페이지네이션을 공용으로 옮기는 작업은 ③(PM과 담당 정하기).
+- 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
+
+### 3.8 분석 이벤트
+
+- GA4 이벤트는 `src/lib/analytics/events.ts`에 정의된 이름만 `trackEvent()`로 보낸다. 완료 이벤트는 서버 응답이 성공한 뒤에만 보낸다. 이벤트 값에 이름·이메일·전화번호를 넣지 않는다. 이벤트를 새로 만들면 ③.
+
+---
+
+## 4. 앱별 차이
+
+| 앱 | 인증 | 개발 중 데이터 |
+| --- | --- | --- |
+| web | 회원(Better Auth `web`), 공개 화면 다수 | MSW. BE가 dev에 머지되면 실서버로 확인 |
+| admin | 관리자(Better Auth `admin`), 역할 3개 | **MSW 없음.** development DB의 실제 API. BE가 아직 없으면 화면 골격과 `@repo/ui` 스토리까지만 만들고, 데이터 연결은 BE 머지 후 |
+| qr | 회원 | MSW 없음. 실제 API |
+| about | 없음 | 정적 |
+
+- admin 메뉴·버튼의 노출은 `GET /api/admin-users/me`의 `role`로 정한다. 권한 판정은 서버가 하므로, 숨김은 편의일 뿐이다.
+
+---
+
+## 5. 꼭 지킬 규칙
+
+| 분류 | 규칙 | 근거 |
+| --- | --- | --- |
+| 타입 | 요청·응답 타입은 스키마의 `z.infer`만. 손으로 쓴 `interface`·목업 전용 타입 금지 | `AGENTS.md` 작업 순서 4번 |
+| 요청 | `src/api/core`의 axios 인스턴스만. 컴포넌트·훅에서 fetch·axios 직접 호출 금지 | `AGENTS.md` |
+| 인증 | 토큰을 localStorage·헤더에 두지 않는다(쿠키). admin은 회원 쿠키를 읽지 않는다 | 02·03번 |
+| 개인정보 | 응답에 없는 개인정보를 다른 경로로 가져오지 않는다. 로그·이벤트·Sentry에 이름·이메일·전화번호 금지 | 00·16번 |
+| 뱃지 | 서버가 준 `badges`만 그린다. 비어 있으면 뱃지 UI 자체를 그리지 않는다. 다른 태그를 만들지 않는다 | 10번 |
+| 데모 | `isDemo`면 탈퇴·비밀번호·이메일 변경 버튼을 숨긴다(서버도 막는다) | 02·10번 |
+| 스타일 | Tailwind 숫자 클래스는 px(`p-16` = 16px), 범위 안 임의 값 금지 | code-style.md |
+| 함수 | 화살표 함수, named export, 폴더별 barrel | code-style.md |
+| 로그 | `console.log` 금지 | `AGENTS.md` |
+| 목업 | web의 MSW만. 외부 목업 서버 금지 | `AGENTS.md` |
+
+---
+
+## 6. 테스트
+
+- Vitest: 화면용 가공·판정 함수(`lib/utils`), 폼 스키마 경계값, 쿼리 키·무효화 대상, 에러 코드별 분기
+- Playwright(web만): 명세 "완료 기준"의 사용자 흐름(신청 → 완료, 로그인 → 글쓰기 등). 흐름 테스트는 기능이 실서버에 연결된 뒤 추가한다(dev-guide 6장)
+- `@repo/ui` 컴포넌트는 `*.stories.tsx`로 상태별(기본·비활성·오류·로딩) 스토리를 만든다
+- 끝내기 전에 `pnpm lint`, `pnpm typecheck`, `pnpm test`
+
+---
+
+## 7. BE와 맞추기 (크로스체크)
+
+- BE 개발 가이드 7.1의 크로스체크는 BE가 한다. FE는 그 결과 표에서 **자기 요청 함수·MSW 핸들러가 "불일치"로 적힌 곳을 고친다**(명세 기준). 고치는 것이 명세 변경이면 ③.
+- 담당 엔드포인트의 BE가 dev에 머지되면, web은 MSW를 끄고 실서버(development DB)로 같은 화면 흐름을 한 번 확인한다. 확인한 상태(성공, 빈 목록, 에러 코드별)를 PR "Preview 확인"에 적는다.
+- 실서버 응답이 명세와 다르면 FE를 실서버에 맞추지 않는다. BE 담당과 PM에게 알린다.
+- 해당 MSW 핸들러를 지울지 남길지는 BE 담당과 정한다(②, 두 사람이 다르면 ③).
+
+---
+
+## 8. PR과 기획 세션 전달
+
+- 브랜치 `<작업자>-feat/<무엇을>`, PR 제목·본문 한국어, `Closes #이슈번호`
+- PR 본문에 화면 ID, 확인한 상태 목록(화면설계서 상태 기준), 스크린샷
+- 작업이 끝나면 BE 개발 가이드 8.2와 같은 형식의 전달 문서를 만든다. ③ PM 결정은 "A", 아직 답을 못 받은 ③은 "C", ② 팀원 결정은 "D"
+
+---
+
+## 9. 화면 하나를 끝냈을 때 체크리스트
+
+- [ ] 화면설계서의 구성 요소·상태·문구를 모두 그렸다(빈 목록, 로딩, 오류, 권한 없음, 페이지네이션 1쪽·여러 쪽)
+- [ ] 요청 함수의 경로·메서드·필드가 명세 API 표·스키마와 같다
+- [ ] 요청·응답 타입은 기존 스키마의 `z.infer`만 썼다
+- [ ] 조회는 쿼리 옵션을 거치고, 변경 후 관련 쿼리 키를 무효화한다
+- [ ] 폼 스키마는 요청 스키마에서 만들었고, 서버 `fields`가 폼 에러로 붙는다
+- [ ] 서버 에러는 `code`로 분기하고 `message`를 그대로 보여 준다
+- [ ] 시간은 KST로 표시하고, 판정은 서버 값을 쓴다
+- [ ] 사용자 평문을 HTML로 넣지 않았다
+- [ ] `@repo/ui`·공용 패키지를 새로 만들거나 고친 것은 PM 확인(③)을 받았다
+- [ ] lint·typecheck·test 통과
+- [ ] web: MSW 핸들러가 명세와 같고, BE가 있으면 실서버로도 확인했다
+- [ ] 결정 목록의 ③은 모두 답을 받았고, ② 결정은 전달 문서 "D"에 적었다
