@@ -11,6 +11,7 @@ export { consentSchema } from './consent';
 export { Course, type CourseDoc } from './courses';
 export { Inquiry, type InquiryDoc } from './inquiries';
 export { InviteCode, type InviteCodeDoc } from './invite-codes';
+export { PublicFormRateLimit, type PublicFormRateLimitDoc } from './public-form-rate-limits';
 export { ReportExport, type ReportExportDoc } from './report-exports';
 export { Schedule, type ScheduleDoc } from './schedules';
 export { Student, type StudentDoc } from './students';

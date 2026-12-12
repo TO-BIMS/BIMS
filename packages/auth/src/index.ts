@@ -2,9 +2,5 @@
 import 'server-only';
 
 export { auth, memberAuthHandler, type MemberSession } from './lib/auth';
-export {
-  getMemberSession,
-  requireActiveMember,
-  requireMember,
-  type SessionResult,
-} from './lib/session';
+export { isBannedMember } from './lib/is-banned-member';
+export { getMemberSession, requireActiveMember, requireMember } from './lib/session';
