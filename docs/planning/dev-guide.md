@@ -597,7 +597,9 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | `packages/ui` | 공통 UI 컴포넌트 (+ `*.stories.tsx`) |
 | `packages/tailwind-config` | Tailwind v4 공용 진입 CSS와 px 확장 설정 (`@repo/tailwind-config`) |
 | `packages/db` | DB 연결, Mongoose 모델, 공용 Zod 스키마 (서버 전용) |
-| `packages/auth` | Better Auth 회원 로그인 공통 설정 (web, qr이 사용, 서버 전용) |
+| `packages/auth` | Better Auth 회원 로그인 공통 설정·회원 권한 헬퍼 (web, qr이 사용, 서버 전용) |
+| `packages/api` | Route Handler 공통 처리: 응답 헬퍼, `ApiError`, `createRouteHandler`, 공개 폼 보호 (`@repo/api`, 서버 전용) |
+| `packages/utils` | 여러 앱이 쓰는 순수 유틸 함수 (`@repo/utils`, 예: `getClientIp`) |
 | `packages/eslint-config` | 공통 ESLint 설정 |
 | `packages/typescript-config` | 공통 tsconfig |
 
@@ -1245,7 +1247,7 @@ packages/tailwind-config/
 
 - `apps/admin/.env.local`의 `MONGODB_URI`만 써요. 따로 넣을 환경 변수는 없어요.
 - **development 클러스터에서만 실행돼요.** 접속 주소 호스트에 `-dev`가 없으면 거부해요. prod에는 쓰지 않아요.
-- dev DB는 팀 공용이라 시드를 돌리면 14개 컬렉션이 통째로 다시 깔려요(팀원 테스트 데이터, Preview·Staging 화면도 함께 바뀌어요). 시드가 아닌 회원 계정은 남지만 그 계정의 글·연결은 사라지고, 데모가 아닌 관리자 계정은 지워져요. **실행 전에 팀에 알려 주세요.**
+- dev DB는 팀 공용이라 시드를 돌리면 14개 컬렉션이 통째로 다시 깔려요(로그인 실패·공개 폼 횟수 기록 컬렉션은 비우기만 해요)(팀원 테스트 데이터, Preview·Staging 화면도 함께 바뀌어요). 시드가 아닌 회원 계정은 남지만 그 계정의 글·연결은 사라지고, 데모가 아닌 관리자 계정은 지워져요. **실행 전에 팀에 알려 주세요.**
 - 한 명이 시드하면 다른 팀원은 다시 돌릴 필요 없이 데모 계정(`packages/db/src/seed/data/accounts.ts`)으로 바로 로그인할 수 있어요.
 - 두 명이 동시에 실행하면 중복 키 오류로 중간에 멈출 수 있어요. 한 번 더 실행하면 정상이에요.
 - 초대 코드·QR 토큰은 실행할 때마다 새로 만들어져요. 출력해 둔 QR과 적어 둔 초대 코드는 시드 후 다시 확인해요.

@@ -9,7 +9,7 @@
 ## 작업 순서 (반드시 지킬 것)
 
 1. 요청받은 작업이 어느 기능인지 아래 "기능 명세 색인"에서 찾는다.
-2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.**
+2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.** 서버 코드(Route Handler, 서버 로직, DB) 작업이면 `docs/conventions/backend-guide.md`도 읽는다.
 3. **요청(Payload)·응답(Response) 타입은 직접 쓰기 전에 이미 있는 스키마부터 찾는다 (MUST).** 1차 API의 요청·응답 Zod 스키마는 모두 코드에 있다(명세 "API 스키마" 절과 1:1).
    - 찾는 곳: `packages/db/src/schemas/`(`@repo/db/schemas`, 여러 앱 공용) → `apps/<앱>/src/lib/schema/<관심사>/`(그 앱 전용). 명세 "API 스키마" 절의 타입 이름(예: `PostListItem` → `postListItemSchema`)으로 검색한다.
    - 있으면 그 스키마를 import하고 타입은 `z.infer`로 쓴다. 같은 모양의 `interface`·`type`·Zod 스키마를 새로 만들지 않는다.
@@ -18,6 +18,7 @@
 4. 명세에 `TBD`·`[제안]`으로 표시된 항목을 만나면 아래 "기획 문서와 다를 때" 기준으로 처리한다.
 5. 명세와 요청이 다르면 구현 전에 차이를 알리고 확인받는다.
 6. 구현 후 명세의 "완료 기준"을 하나씩 확인한다.
+7. **BE 기능을 만들었으면 PR 전에 더미 요청으로 크로스체크한다 (MUST).** 로컬 서버에 성공·에러·권한별 요청을 보내 응답이 명세, 응답 스키마, FE 요청 함수, web MSW 핸들러와 어긋나지 않는지 확인하고 결과 표를 PR에 남긴다. 방법은 `docs/conventions/backend-guide.md` 7.1.
 
 ## 기능 명세 색인
 
@@ -53,7 +54,8 @@ apps/qr          QR 출결 페이지 (모의 구현)       :3002  qr.bims.kr
 apps/about       홍보 사이트 T/O                  :3003  about.bims.kr
 apps/storybook   Storybook                        :6006
 packages/ui      공통 UI (+ *.stories.tsx)
-packages/utils   여러 앱이 쓰는 순수 유틸 함수 (@repo/utils, 처음 필요할 때 만든다)
+packages/utils   여러 앱이 쓰는 순수 유틸 함수 (@repo/utils)
+packages/api     서버 공통 처리: 응답 헬퍼, ApiError, 라우트 래퍼, 공개 폼 보호 (@repo/api, 서버 전용)
 packages/tailwind-config  Tailwind v4 공용 CSS + px 확장 설정 (@repo/tailwind-config)
 packages/db      DB 연결, Mongoose 모델, 공용 Zod 스키마, 공용 상수 (본체는 서버 전용, `/constants`·`/schemas` 진입점은 클라이언트에서도 import 가능)
 packages/auth    Better Auth 회원 인스턴스 설정 (web·qr 공용, 서버 전용)
@@ -136,11 +138,12 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 ### 유틸 함수 위치 (MUST, 모든 앱 공통)
 
 - 한 앱만 쓰는 유틸: `apps/<앱>/src/lib/utils/<관심사>/<함수>.ts` + barrel (예: `src/lib/utils/date/iso-date-to-string.ts` → `import { isoDateToString } from '@/lib/utils/date'`).
-- 여러 앱이 쓰는 유틸: `packages/utils/src/<관심사>/<함수>.ts`, 패키지 이름 `@repo/utils` (예: `getClientIp`, 전화번호 표시 형식). 아직 패키지가 없으면 처음 필요한 PR에서 만든다(`packages/ui`와 같은 workspace 패키지 구성, 관심사 폴더별 barrel, Vitest 테스트 포함).
+- 여러 앱이 쓰는 유틸: `packages/utils/src/<관심사>/<함수>.ts`, 패키지 이름 `@repo/utils` (예: `getClientIp`, 전화번호 표시 형식). 관심사 폴더별 barrel, Vitest 테스트 포함.
   - `@repo/utils`는 의존성이 없는 순수 함수만 둔다. DB·mongoose·React·Next.js를 import하지 않는다. 스키마와 상수는 `@repo/db`(`/schemas`, `/constants`), 컴포넌트는 `@repo/ui`에 둔다.
   - 처음에 한 앱에만 두었다가 다른 앱도 쓰게 되면 `@repo/utils`로 옮긴다(복사하지 않는다).
 - MSW 핸들러만 쓰는 코드(가짜 데이터, 핸들러 안 헬퍼)는 `src/mocks/`에 둔다(아래 "MSW 목업 구조"). 판단 기준: **실서버로 바꾸면 필요 없어지는 코드**는 `src/mocks/`, 실서버에서도 계속 쓰는 순수 함수는 `src/lib/utils/<관심사>/`(여러 앱이면 `@repo/utils`).
-- BE API: `apps/<앱>/src/app/api/<엔드포인트>/route.ts`(Next.js Route Handlers). FE 요청 함수를 이 폴더에 두지 않는다(Next.js가 라우트로 해석).
+- BE API: `apps/<앱>/src/app/api/<엔드포인트>/route.ts`(Next.js Route Handlers). FE 요청 함수를 이 폴더에 두지 않는다(Next.js가 라우트로 해석). `src/app/api/` 아래에는 `route.ts`만 두고, Route Handler는 `@repo/api`의 `createRouteHandler`로 만든다.
+- 서버 로직: 그 앱만 쓰면 `apps/<앱>/src/lib/server/<관심사>/<함수>.ts`(`import 'server-only'`), 여러 앱이 쓰는 DB 로직은 `packages/db/src/services/<관심사>/`(예: `getMemberBadges`). 자세히는 `docs/conventions/backend-guide.md` 2장.
 
 ### MSW 목업 구조 (MUST, web)
 

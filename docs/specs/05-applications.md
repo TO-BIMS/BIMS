@@ -55,6 +55,8 @@
 
 ### 승인 (MUST, 한 트랜잭션으로 처리)
 
+정원(`capacity`)을 넘어도 승인할 수 있다(04번 "기수 상태").
+
 1. `status === SUBMITTED` 아니면 409.
 2. `students` 생성: `name`, `email`은 신청서 값, `status: ENROLLED`, `userId: null`.
 3. `invite_codes` 생성: `expiresAt = now + 30일`.

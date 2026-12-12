@@ -86,7 +86,7 @@ MUST, 두 단계:
    - 요청 **후**(`hooks.after`): 실패면 `count += 1`, `count >= 3`이면 `blockedUntil = now + 15분`, `count = 0`. 성공이면 문서 삭제.
    - 기준: IP(`getClientIp`). 자동 해제만 있고 수동 해제 기능은 만들지 않는다.
 - 회원 로그인에는 1단계(내장 rateLimit)만 적용.
-- 일정이 부족하면 2단계는 2차로 미룰 수 있다(사람 확인).
+- 2단계도 1차에 만든다(2026-12-13 확정. `admin_login_failures` 모델이 이미 있다).
 
 ## 규칙
 

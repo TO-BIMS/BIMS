@@ -39,6 +39,10 @@
 | POST | `/api/students/[id]/unlink` | admin+ | 06번 |
 | POST | `/api/students/[id]/restore` | admin+ | 하차 복귀(아래 "하차 복귀"). DROPPED가 아니면 409 |
 
+## 수료 처리
+
+- 수료(`COMPLETED`)는 관리자가 상태 변경 API로 바꾼다. 기수가 끝나도 자동으로 바뀌지 않는다(00번 "예약 작업 없음").
+
 ## DROP 처리 (MUST)
 
 1. `status: DROPPED`, `drop { type, reason, droppedBy, droppedAt }`, `statusHistory` 추가.
