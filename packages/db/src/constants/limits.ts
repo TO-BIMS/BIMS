@@ -22,3 +22,5 @@ export const NAME_MAX_LENGTH = 20;
 export const INQUIRY_CONTENT_MAX_LENGTH = 1000;
 /** 배너 대체 텍스트 최대 길이 (09번, 1~100자) */
 export const BANNER_ALT_MAX_LENGTH = 100;
+/** 관리자 이미지 FHD 상한: 긴 변 1920, 짧은 변 1080 (12번). 판정은 @repo/utils `isWithinDimensions` */
+export const ADMIN_IMAGE_MAX_DIMENSIONS = { width: 1920, height: 1080 } as const;

@@ -3,8 +3,8 @@ const SRC_ATTR = /(\bsrc=")([^"]*)(")/i;
 /** 이미 전체 주소이거나 data·blob 주소면 키가 아니다 */
 const NOT_A_KEY = /^([a-z][a-z0-9+.-]*:|\/\/|\/)/i;
 
-// SPEC: 10·12 "삭제된 이미지" 안내 자리의 마크업. 명세에 형식이 없어 web 본문 sanitize가 허용하는 span 하나로 정했다.
-export const DELETED_IMAGE_HTML = '<span>삭제된 이미지입니다</span>';
+// 12번 `toDisplayHtml`: 지워진 본문 이미지 안내 자리. 스타일은 화면에서 deleted-image 클래스로 준다.
+export const DELETED_IMAGE_HTML = '<span class="deleted-image">삭제된 이미지입니다</span>';
 
 /**
  * 저장된 본문 HTML의 이미지 키 → 표시용 공개 주소 (12번 `toDisplayHtml`의 순수 부분).

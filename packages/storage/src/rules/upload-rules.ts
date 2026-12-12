@@ -1,4 +1,4 @@
-import { PORTFOLIO_MAX_BYTES } from '@repo/db/constants';
+import { ADMIN_IMAGE_MAX_DIMENSIONS, PORTFOLIO_MAX_BYTES } from '@repo/db/constants';
 import type { UploadPurpose } from '@repo/db/schemas';
 
 // 12번 "API 스키마"의 purpose별 표. 발급 검사(형식·크기)와 저장 단계 재확인이 이 표 하나를 쓴다.
@@ -34,9 +34,6 @@ const MEMBER_IMAGE: Omit<UploadRule, 'destPrefix'> = {
     size: '5MB 이하 이미지만 올릴 수 있습니다',
   },
 };
-
-/** FHD(1920×1080) 이하 */
-export const ADMIN_IMAGE_MAX_DIMENSIONS = { width: 1920, height: 1080 } as const;
 
 // SPEC: 12 표가 "등"으로 남긴 관리자 이미지 문구는 회원 이미지 문구와 같은 형식으로 정했다.
 const ADMIN_IMAGE: Omit<UploadRule, 'destPrefix'> = {

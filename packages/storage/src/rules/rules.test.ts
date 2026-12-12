@@ -2,8 +2,7 @@ import type { UploadRequest } from '@repo/db/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { buildTempKey, TEMP_KEY_PATTERN, toPermanentKey } from './build-temp-key';
-import { isWithinDimensions } from './is-within-dimensions';
-import { ADMIN_IMAGE_MAX_DIMENSIONS, UPLOAD_RULES } from './upload-rules';
+import { UPLOAD_RULES } from './upload-rules';
 import { validateUploadRequest } from './validate-upload-request';
 
 const MB = 1024 * 1024;
@@ -169,19 +168,5 @@ describe('buildTempKey·toPermanentKey', () => {
 
   it('같은 파일 이름으로 정식 경로', () => {
     expect(toPermanentKey('temp/abc.png', 'board/')).toBe('board/abc.png');
-  });
-});
-
-describe('isWithinDimensions (FHD)', () => {
-  it('1920×1080 통과, 넘으면 실패', () => {
-    expect(isWithinDimensions({ width: 1920, height: 1080 }, ADMIN_IMAGE_MAX_DIMENSIONS)).toBe(
-      true,
-    );
-    expect(isWithinDimensions({ width: 1921, height: 1080 }, ADMIN_IMAGE_MAX_DIMENSIONS)).toBe(
-      false,
-    );
-    expect(isWithinDimensions({ width: 1920, height: 1081 }, ADMIN_IMAGE_MAX_DIMENSIONS)).toBe(
-      false,
-    );
   });
 });

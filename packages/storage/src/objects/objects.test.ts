@@ -105,12 +105,25 @@ describe('commitUpload', () => {
     await expect(commitUpload(TEMP_KEY, 'BANNER')).rejects.toMatchObject({
       status: 400,
       code: 'IMAGE_TOO_LARGE',
-      message: '1920×1080 이하 이미지만 올릴 수 있습니다',
+      message: '긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다',
     });
 
     mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1920, 1080));
     await expect(commitUpload(TEMP_KEY, 'INSTRUCTOR')).resolves.toBe(
       'cms/instructors/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.png',
+    );
+  });
+
+  it('세로형 관리자 이미지: 1080×1920 통과, 1081×1921 거부', async () => {
+    mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1081, 1921));
+    await expect(commitUpload(TEMP_KEY, 'BANNER')).rejects.toMatchObject({
+      status: 400,
+      code: 'IMAGE_TOO_LARGE',
+    });
+
+    mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1080, 1920));
+    await expect(commitUpload(TEMP_KEY, 'CMS_THUMBNAIL')).resolves.toBe(
+      'cms/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.png',
     );
   });
 
