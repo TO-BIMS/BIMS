@@ -1,38 +1,40 @@
 import 'server-only';
 
-import { auth, type AdminSession } from './auth';
-import type { AdminRole } from './permissions';
+import { apiErrors } from '@repo/api';
+import type { AdminRole } from '@repo/db/constants';
 
-// 관리자 세션 헬퍼 (docs/specs/00-conventions.md "인증·권한 헬퍼").
-// Route Handler에서: const result = await requireAdmin(request.headers, ['super_admin']); if (!result.ok) return result.response;
+import { auth, type AdminSession } from './auth';
+import { hasAdminRole } from './has-admin-role';
+
+// 관리자 세션 헬퍼 (docs/specs/00-conventions.md "인증·권한 헬퍼", 03번 admin).
+// 실패하면 ApiError를 던지고, createRouteHandler(@repo/api)가 00번 실패 응답으로 바꾼다.
+// Route Handler에서: const { session, role } = await requireAdmin(request.headers, ['super_admin']);
 
 export { auth, adminAuthHandler, type AdminSession } from './auth';
+export { hasAdminRole } from './has-admin-role';
 export { ADMIN_ROLES, type AdminRole } from './permissions';
 
-export type AdminSessionResult =
-  { ok: true; session: AdminSession; role: AdminRole } | { ok: false; response: Response };
-
-const errorResponse = (status: 401 | 403, code: string, message: string): Response =>
-  Response.json({ error: { code, message } }, { status });
+export type AdminContext = { session: AdminSession; role: AdminRole };
 
 /** 관리자 세션. 없으면 null */
 export const getAdminSession = async (headers: Headers): Promise<AdminSession | null> =>
   auth.api.getSession({ headers });
 
-/** 관리자 세션이 없으면 401, roles가 있고 역할이 맞지 않으면 403 */
+/**
+ * 관리자 세션이 없으면 401 UNAUTHENTICATED, 역할이 allowed에 없으면 403 FORBIDDEN.
+ * allowed를 생략하면 세 역할(super_admin·admin·manager) 모두 허용. 메뉴별 역할은 각 기능 명세의 권한 표를 따른다.
+ */
 export const requireAdmin = async (
   headers: Headers,
   allowed?: readonly AdminRole[],
-): Promise<AdminSessionResult> => {
+): Promise<AdminContext> => {
   const session = await getAdminSession(headers);
   if (!session) {
-    return { ok: false, response: errorResponse(401, 'UNAUTHENTICATED', '로그인이 필요합니다.') };
+    throw apiErrors.unauthenticated();
   }
-
-  const role = session.user.role as AdminRole;
-  if (allowed && !allowed.includes(role)) {
-    return { ok: false, response: errorResponse(403, 'FORBIDDEN', '권한이 없습니다.') };
+  const { role } = session.user;
+  if (!hasAdminRole(role, allowed)) {
+    throw apiErrors.forbidden();
   }
-
-  return { ok: true, session, role };
+  return { session, role };
 };

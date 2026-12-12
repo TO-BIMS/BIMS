@@ -18,9 +18,11 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
     "@next/third-parties": "^16.5.1",
+    "@repo/api": "workspace:*",
     "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/ui": "workspace:*",
+    "@repo/utils": "workspace:*",
     "@sentry/nextjs": "^11.24.0",
     "@tanstack/react-query": "^5.108.6",
     "axios": "^1.22.0",

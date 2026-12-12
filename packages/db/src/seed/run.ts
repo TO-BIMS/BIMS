@@ -68,6 +68,8 @@ const main = async () => {
 
   await db.collection('admin_login_failures').deleteMany({});
   await models.AdminLoginFailure.syncIndexes();
+  await db.collection('public_form_rate_limits').deleteMany({});
+  await models.PublicFormRateLimit.syncIndexes();
   await db.collection('rateLimit').deleteMany({});
 
   const memberCount = await replaceMemberUsers(db, seed.memberUsers, SEED_MEMBER_PASSWORD, now);

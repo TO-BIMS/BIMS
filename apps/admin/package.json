@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",
+    "@repo/api": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/ui": "workspace:*",
     "@sentry/nextjs": "^11.24.0",
