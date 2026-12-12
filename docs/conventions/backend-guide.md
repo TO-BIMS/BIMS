@@ -84,7 +84,9 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `packages/api` (`@repo/api`) | `ApiError`·`apiErrors`, 응답 헬퍼(`respondData`·`respondPage`·`respondError`·`buildPageMeta`), `createRouteHandler` | 금지 |
 | `packages/auth` (`@repo/auth`) | Better Auth 회원 설정, `requireMember`·`requireActiveMember` | 금지 |
 | `packages/utils` (`@repo/utils`) | 의존성 없는 순수 함수(`getClientIp` 등) | 가능 |
-| `apps/<앱>/src/lib/storage`, `lib/email` | R2, 메일 발송 | 금지 |
+| `packages/storage` (`@repo/storage`) | R2 발급·이동·삭제, `toStorageHtml`·`toDisplayHtml`. 앱은 `src/lib/storage`에서 다시 export해 `@/lib/storage`로 쓴다 | 금지 |
+| `apps/<앱>/src/lib/email` | 메일 발송 | 금지 |
+| `apps/web/src/lib/public-form` | 공개 POST 보호(`publicFormGuard`) | 금지 |
 | `apps/<앱>/src/lib/schema/<관심사>/` | 그 앱만 쓰는 요청·응답 스키마 | 가능 |
 
 - **여러 앱이 쓰는 서버 로직의 판단**: DB를 읽거나 쓰면 `packages/db/src/services/<관심사>/`, 순수 계산이면 `@repo/utils` 또는 `@repo/db/constants`. 예: `getMemberBadges`(web 게시판·`/api/me`, admin 회원 관리)는 `packages/db/src/services/members/`. `calcAttendanceRate`는 지금 admin(14·15번)만 쓰므로 `apps/admin/src/lib/server/attendance/`에 두고, 다른 앱이 쓰게 되면 옮긴다.
@@ -165,7 +167,7 @@ export const GET = createRouteHandler({
 
 ### 3.5 공개 POST (신청, 신청용 업로드, 문의)
 
-`before`에 공개 폼 보호 함수(이슈 #64의 `publicFormGuard`, 위치는 코드에서 확인)를 붙인다. 순서는 ① 횟수 제한(폼별 `APPLICATION`·`APPLICATION_UPLOAD`·`INQUIRY`) → ② honeypot `website` → ③ 요청 검증이다(00번 "공개 POST 보호"). honeypot에 걸리면 저장 없이 성공처럼 응답한다.
+`before`에 `apps/web/src/lib/public-form`의 `publicFormGuard`를 붙인다. 신청용 업로드 발급은 횟수 제한만 적용한다(00번). 순서는 ① 횟수 제한(폼별 `APPLICATION`·`APPLICATION_UPLOAD`·`INQUIRY`) → ② honeypot `website` → ③ 요청 검증이다(00번 "공개 POST 보호"). honeypot에 걸리면 저장 없이 성공처럼 응답한다.
 
 ---
 
@@ -239,7 +241,8 @@ export const GET = createRouteHandler({
 - 기능 명세의 **"완료 기준"마다 Vitest 테스트**를 만든다. 테스트 이름에 완료 기준 문장을 그대로 쓰면 리뷰가 쉽다
 - 반드시 단위 테스트할 것: 판정·계산 함수(모집 상태, 출결 판정, 출석률, 뱃지, 다음 초기화 시각), 입력 스키마의 경계값(길이 1·최대, 최대+1)
 - 경계 시각: 지각·조퇴 기준 정각, KST 자정 전후, 모집 시작·마감 정각
-- Route Handler는 `createRouteHandler`를 거친 응답 모양(상태 코드, `error.code`, `fields`)까지 확인한다
+- Route Handler는 `createRouteHandler`를 거친 응답 모양(상태 코드, `error.code`, `fields`)까지 확인한다. 테스트 파일은 `apps/<앱>/src/tests/api/<관심사>.test.ts`에 두고 첫 줄에 `// @vitest-environment node`를 쓴다(`src/app/api/` 아래에는 `route.ts`만 둔다)
+- 참고: `createRouteHandler`는 요청 본문 검사가 인증 확인보다 먼저라, 비로그인이 잘못된 본문을 보내면 401이 아니라 400을 받는다. 테스트 기대값을 이 순서에 맞춘다
 - DB가 필요한 테스트를 위해 새 테스트 도구(메모리 MongoDB 등)가 필요하면 새 라이브러리 규칙대로 먼저 PM에게 묻는다
 - 끝내기 전에 `pnpm lint`, `pnpm typecheck`, `pnpm test`를 통과시킨다
 

@@ -632,7 +632,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 애니메이션 | Motion | `import { motion } from "motion/react"` |
 | 데이터 | MongoDB Atlas + Mongoose | 데이터 저장과 모델 정의 |
 | 인증 | Better Auth | 로그인·회원가입·세션 (세션은 DB, 쿠키는 HttpOnly·Secure) |
-| 파일 | Cloudflare R2 | 이미지·포트폴리오 파일 저장 (S3 호환) |
+| 파일 | Cloudflare R2 | 이미지·포트폴리오 파일 저장 (S3 호환). SDK `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size` (`@repo/storage`) |
 | 이메일 | Resend (+ React Email) | 신청 완료·합격·불합격·문의 답변 메일 (14장) |
 | 운영 | GA4 + GTM, Sentry | 방문 분석, 실제 사용자 에러 수집 (17장) |
 | 개발 도구 | MSW(web만), Storybook, Vitest, Playwright | 가짜 API(사용자 홈페이지에서만), 컴포넌트 카탈로그, 단위·E2E 테스트 |
@@ -839,7 +839,7 @@ packages/tailwind-config/
 **핵심 규칙**
 
 - Route Handler에서는 반드시 `@repo/db`의 `connectDB()`로 연결해요.
-- `@repo/db`, `lib/storage`, `lib/email`은 **서버 전용**이에요. `"use client"`에서 import 금지.
+- `@repo/db`, `@repo/api`, `@repo/storage`, `lib/storage`, `lib/email`은 **서버 전용**이에요. `"use client"`에서 import 금지.
 - 로그인하는 **회원**과 기수에 등록된 **수강생**은 서로 다른 데이터예요.
 
 </div>

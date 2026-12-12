@@ -58,7 +58,11 @@
 - 화면 표시와 에디터 로드 때 키를 `publicUrl(key)`로 되돌린다(`toDisplayHtml`).
 - 첨부 키 목록(`imageKeys`)은 본문과 따로 저장해 삭제(글 삭제, 수정으로 빠진 이미지, 작성자 탈퇴)에 쓴다.
 
-## 헬퍼 (`lib/storage`)
+## 헬퍼 (`@repo/storage`)
+
+- 본체는 `packages/storage`(`@repo/storage`, 서버 전용)이고, web·admin의 `src/lib/storage/index.ts`는 다시 export만 한다. 앱 코드는 `@/lib/storage`로 import한다.
+- R2 SDK: `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`. 이미지 가로·세로 확인: `image-size` (2026-12-13 승인).
+- `toDisplayHtml`: 지워진 본문 이미지(작성자 탈퇴 등)는 `<img>`를 `<span class="deleted-image">삭제된 이미지입니다</span>`로 바꾼다. 스타일은 화면에서 이 클래스로 준다.
 
 - `publicUrl(key)`: `R2_PUBLIC_URL + '/' + key`. 공개 버킷 키에만 쓴다. 비공개 버킷 객체는 GET presigned URL로만 연다.
 - 삭제: `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).
@@ -81,7 +85,7 @@ type UploadPurpose =
 // 엔드포인트와 맞지 않는 purpose는 400 VALIDATION_ERROR, fields.purpose = "이 화면에서 올릴 수 없는 파일 종류입니다."
 
 type UploadResponse = {
-  uploadUrl: string         // PUT presigned URL, 5분 만료. 요청 헤더 Content-Type = mime
+  uploadUrl: string         // PUT presigned URL, 5분 만료. 요청 헤더 Content-Type = mime (서명에 포함: 다른 Content-Type으로 PUT하면 R2가 403)
   key: StorageKey           // 'temp/<uuid>.<ext>'. 저장 API에 이 값을 보낸다
   publicUrl: PublicUrl | null  // 공개 버킷이면 에디터·미리보기용 주소, PORTFOLIO는 null
 }
@@ -91,13 +95,20 @@ type UploadResponse = {
 | --- | --- | --- | --- |
 | `PORTFOLIO` | pdf, docx | 10MB | 비공개 버킷 |
 | `BOARD`, `PROFILE` | jpg, png, webp, gif | 5MB | |
-| `BANNER`, `INSTRUCTOR`, `CMS_THUMBNAIL`, `CMS_BODY` | jpg, png, webp | 10MB | FHD(1920×1080) 이하. 브라우저가 업로드 전에 검사하고, 서버가 저장 단계에서 다시 확인(넘으면 400 `IMAGE_TOO_LARGE` "1920×1080 이하 이미지만 올릴 수 있습니다") |
+| `BANNER`, `INSTRUCTOR`, `CMS_THUMBNAIL`, `CMS_BODY` | jpg, png, webp | 10MB | FHD 이하 = **긴 변 1920px 이하, 짧은 변 1080px 이하**(가로형 1920×1080, 세로형 1080×1920까지, 2026-12-13 확정). 브라우저가 업로드 전에 검사하고, 서버가 저장 단계에서 다시 확인(넘으면 400 `IMAGE_TOO_LARGE` "긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다") |
 
 | 상황 | HTTP · code | message |
 | --- | --- | --- |
-| 형식 | 400 `VALIDATION_ERROR` (`fields.mime`) | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" 등 purpose별 문구 |
-| 크기 | 400 `VALIDATION_ERROR` (`fields.size`) | "5MB 이하 이미지만 올릴 수 있습니다" / "10MB 이하 파일만 올릴 수 있습니다" |
+| 형식 | 400 `VALIDATION_ERROR` (`fields.mime`) | 아래 purpose별 문구 |
+| 크기 | 400 `VALIDATION_ERROR` (`fields.size`) | 아래 purpose별 문구 |
 | 저장 단계에서 키가 없거나 `temp/`가 아님 | 400 `INVALID_UPLOAD` | "파일 업로드가 만료되었습니다. 다시 올려 주세요." |
+| 저장 단계에서 R2 객체의 실제 크기·형식이 규칙 밖(우회 업로드) | 400 `INVALID_UPLOAD` | 위와 같음 |
+
+| purpose | 형식 (`fields.mime`) | 크기 (`fields.size`) |
+| --- | --- | --- |
+| `BOARD`, `PROFILE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" | "5MB 이하 이미지만 올릴 수 있습니다" |
+| `BANNER`, `INSTRUCTOR`, `CMS_BODY`, `CMS_THUMBNAIL` | "jpg, png, webp 이미지만 올릴 수 있습니다" | "10MB 이하 이미지만 올릴 수 있습니다" |
+| `PORTFOLIO` | "pdf, docx 파일만 올릴 수 있습니다" | "10MB 이하 파일만 올릴 수 있습니다" |
 
 ## 완료 기준
 
