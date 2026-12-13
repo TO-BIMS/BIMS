@@ -95,7 +95,7 @@ type UploadResponse = {
 | purpose | 허용 형식 | 최대 크기 | 기타 |
 | --- | --- | --- | --- |
 | `PORTFOLIO` | pdf, docx | 10MB | 비공개 버킷 |
-| `BOARD`, `PROFILE` | jpg, png, webp, gif | 5MB | |
+| `BOARD`, `PROFILE` | jpg, png, webp, gif | 5MB | 값·문구는 `@repo/db/constants`의 `MEMBER_IMAGE_*` (2026-12-13) |
 | `BANNER`, `INSTRUCTOR`, `CMS_THUMBNAIL`, `CMS_BODY` | jpg, png, webp | 10MB | FHD 이하 = **긴 변 1920px 이하, 짧은 변 1080px 이하**(가로형 1920×1080, 세로형 1080×1920까지, 2026-12-13 확정). 브라우저가 업로드 전에 검사하고, 서버가 저장 단계에서 다시 확인(넘으면 400 `IMAGE_TOO_LARGE` "긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다") |
 
 | 상황 | HTTP · code | message |
@@ -107,7 +107,7 @@ type UploadResponse = {
 
 | purpose | 형식 (`fields.mime`) | 크기 (`fields.size`) |
 | --- | --- | --- |
-| `BOARD`, `PROFILE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" | "5MB 이하 이미지만 올릴 수 있습니다" |
+| `BOARD`, `PROFILE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" (`MEMBER_IMAGE_TYPE_MESSAGE`) | "5MB 이하 이미지만 올릴 수 있습니다" (`MEMBER_IMAGE_SIZE_MESSAGE`) |
 | `BANNER`, `INSTRUCTOR`, `CMS_BODY`, `CMS_THUMBNAIL` | "jpg, png, webp 이미지만 올릴 수 있습니다" | "10MB 이하 이미지만 올릴 수 있습니다" |
 | `PORTFOLIO` | "pdf, docx 파일만 올릴 수 있습니다" | "10MB 이하 파일만 올릴 수 있습니다" |
 

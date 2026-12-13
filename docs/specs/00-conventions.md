@@ -24,7 +24,7 @@
 
 | HTTP | code 예시 | 의미 |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이) |
+| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이). 변환은 `@repo/utils`의 `zodErrorToFields(issues)` 하나로 한다(zod를 import하지 않고 `{ path, message }[]`를 받음, 서버 `@repo/api`와 web MSW 공용, 2026-12-13) |
 | 401 | `UNAUTHENTICATED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 권한 없음 (역할 부족, 밴 상태 등) |
 | 404 | `NOT_FOUND` | 대상 없음 |
@@ -160,7 +160,11 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `ADMIN_SESSION_HOURS` | 12 | 관리자 세션 | admin (인증 인스턴스 설정) |
 | `HOME_LATEST_COUNT` | 4 | 메인 뉴스·후기 최신 개수 (09번) | web `src/lib/constants/` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
-| `BOARD_IMAGE_MAX`·`MEMBER_IMAGE_MAX_BYTES` | 5·5MB | 게시판 이미지 장수, 회원 업로드 용량 | web `src/lib/constants/board.ts` |
+| `BOARD_IMAGE_MAX` | 5 | 게시판 글당 이미지 장수 (10번) | web `src/lib/constants/board.ts` |
+| `MEMBER_IMAGE_MAX_MB`·`MEMBER_IMAGE_MAX_BYTES` | 5·`5 * 1024 * 1024` | 회원 이미지(BOARD·PROFILE) 용량 (12번) | `@repo/db/constants` (2026-12-13) |
+| `MEMBER_IMAGE_EXTENSIONS_BY_MIME` | jpeg → jpg·jpeg, png → png, webp → webp, gif → gif | 회원 이미지 허용 형식 (12번) | `@repo/db/constants` |
+| `MEMBER_IMAGE_TYPE_MESSAGE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" | 회원 이미지 형식 오류 문구 | `@repo/db/constants` |
+| `MEMBER_IMAGE_SIZE_MESSAGE` | "5MB 이하 이미지만 올릴 수 있습니다" | 회원 이미지 용량 오류 문구 | `@repo/db/constants` |
 | `COMMENT_CONTENT_MAX` | 500 | 댓글 길이 (10번). 모델은 검사하지 않고 API 스키마에서만 검사 | web `src/lib/constants/board.ts` |
 | `LATE_EARLY_PER_ABSENCE` | 3 | 지각·조퇴 3회 = 결석 1회 (14번) | admin `src/lib/constants/attendance.ts` |
 | `ATTENDANCE_RATE_MIN` | 80 | 기준 미달 출석률(%) (14·15번) | admin `src/lib/constants/attendance.ts` |
