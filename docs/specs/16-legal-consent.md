@@ -13,7 +13,7 @@
 
 마케팅 수신 동의는 없다.
 
-요청 필드 이름(00번 `agree`): 회원가입 `agreeTerms`·`agreePrivacy`·`agreeAge14`, 수강신청 `agreeApplication`, 계정 연동 `agreeLink`, 문의 `agreeInquiry`. 모두 `true`만 허용. 서버가 `LEGAL_VERSIONS`로 `Consent`를 만들어 저장한다(요청으로 버전을 받지 않는다).
+요청 필드 이름(00번 `agree`): 회원가입 `agreeTerms`·`agreePrivacy`·`agreeAge14`, 수강신청 `agreeApplication`, 계정 연동 `agreeLink`, 문의 `agreeInquiry`. 모두 `true`만 허용하고, 아니면 `fields`에 "필수 약관에 동의해 주세요."(2026-12-14 확정). 서버가 `LEGAL_VERSIONS`로 `Consent`를 만들어 저장한다(요청으로 버전을 받지 않는다).
 
 ## 실제 이메일 사용 확인 (동의와 별도)
 
