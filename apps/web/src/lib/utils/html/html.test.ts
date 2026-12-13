@@ -1,5 +1,4 @@
 import { countHtmlImages } from './count-html-images';
-import { getHtmlTextLength } from './get-html-text-length';
 import { sanitizePostHtml } from './sanitize-post-html';
 
 const R2 = 'https://cdn-dev.bims.kr';
@@ -7,12 +6,6 @@ const R2 = 'https://cdn-dev.bims.kr';
 describe('html utils', () => {
   beforeAll(() => vi.stubEnv('NEXT_PUBLIC_R2_PUBLIC_URL', R2));
   afterAll(() => vi.unstubAllEnvs());
-
-  it('태그를 빼고 글자 수를 센다', () => {
-    expect(getHtmlTextLength('<p>안녕 <strong>하세요</strong></p>')).toBe(6);
-    expect(getHtmlTextLength('<p>a &amp; b</p>')).toBe(5);
-    expect(getHtmlTextLength('<p><img src="x"></p>')).toBe(0);
-  });
 
   it('이미지 수를 센다', () => {
     expect(countHtmlImages('<p><img src="a"><IMG src="b"></p>')).toBe(2);
@@ -38,10 +31,10 @@ describe('html utils', () => {
 
   it('허용한 서식 style은 남기고 나머지 style은 지운다', () => {
     const clean = sanitizePostHtml(
-      '<p style="text-align: center; position: fixed"><span style="color: #dc2626; background-image: url(x)">빨강</span></p><span style="position:absolute">x</span>',
+      '<p style="text-align: center; position: fixed"><span style="color: #b91c1c; background-image: url(x)">빨강</span></p><span style="position:absolute">x</span>',
     );
     expect(clean).toBe(
-      '<p style="text-align: center"><span style="color: #dc2626">빨강</span></p><span>x</span>',
+      '<p style="text-align: center"><span style="color: #b91c1c">빨강</span></p><span>x</span>',
     );
   });
 

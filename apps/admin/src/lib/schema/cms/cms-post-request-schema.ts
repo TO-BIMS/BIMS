@@ -1,9 +1,10 @@
 import { CMS_POST_TYPES } from '@repo/db/constants';
 import { storageKeySchema } from '@repo/db/schemas';
+import { getHtmlTextLength } from '@repo/utils';
 import { z } from 'zod';
 
 import { CMS_IMAGE_MAX } from '@/lib/constants';
-import { countHtmlImages, getHtmlTextLength } from '@/lib/utils/html';
+import { countHtmlImages } from '@/lib/utils/html';
 
 const CMS_CONTENT_TEXT_MAX = 20_000;
 

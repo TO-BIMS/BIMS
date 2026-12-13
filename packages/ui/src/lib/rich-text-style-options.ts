@@ -79,21 +79,11 @@ export const RICH_TEXT_COLOR_PALETTE: RichTextStyleOption[] = [
   ),
 ];
 
-/** 이전 선택지에 있던 색. 이미 저장된 글의 색이 sanitize에서 지워지지 않도록 허용만 해 둔다 */
-const LEGACY_COLORS: RichTextStyleOption[] = [
-  { label: '회색', value: '#6b7280' },
-  { label: '빨강', value: '#dc2626' },
-  { label: '주황', value: '#ea580c' },
-  { label: '초록', value: '#16a34a' },
-  { label: '파랑', value: '#2563eb' },
-  { label: '보라', value: '#7c3aed' },
-];
-
-/** 글자 색 허용 목록 (기본 + 팔레트 + 이전 색). sanitize가 쓴다 */
+// SPEC: 10 PM 결정(2026-12-13) 이전 선택지 색(LEGACY_COLORS)은 seed·DB에 없어 허용 목록에서 뺀다
+/** 글자 색 허용 목록 (기본 + 팔레트). sanitize가 쓴다 */
 export const RICH_TEXT_COLORS: RichTextStyleOption[] = [
   { label: '기본 색', value: '' },
   ...RICH_TEXT_COLOR_PALETTE,
-  ...LEGACY_COLORS,
 ];
 
 /** 배경색(형광펜) 팔레트. 글자가 잘 읽히도록 연한 색만 둔다. 줄마다 연한 → 진한 형광 */
@@ -143,8 +133,8 @@ const hexToRgb = (hex: string) => {
 };
 
 /**
- * 서식 값을 비교용으로 맞춘다. 저장된 HTML을 다시 읽으면 브라우저가 '#dc2626'을
- * 'rgb(220, 38, 38)'로, 글꼴을 따옴표 붙은 값으로 바꾸므로 둘 다 같은 값으로 본다.
+ * 서식 값을 비교용으로 맞춘다. 저장된 HTML을 다시 읽으면 브라우저가 '#b91c1c'을
+ * 'rgb(185, 28, 28)'로, 글꼴을 따옴표 붙은 값으로 바꾸므로 둘 다 같은 값으로 본다.
  */
 export const normalizeStyleValue = (value: string) => {
   const compact = value
