@@ -664,7 +664,7 @@ web, admin, qr 공통 구조예요.
 | `src/app/` | 페이지와 라우팅, `error.tsx`, `not-found.tsx` |
 | `src/app/api/` | 이 앱의 백엔드 API (Route Handlers) |
 | `src/api/core/` | axios instance |
-| `src/api/<관심사>/<함수>.ts` | FE 요청 함수. 함수 하나에 파일 하나(예: `src/api/board/get-posts.ts`), axios instance 사용, 관심사 폴더의 `index.ts`로 내보내요. 백엔드 `src/app/api/`와 다른 폴더예요 |
+| `src/api/<관심사>/<리소스>.ts` | FE 요청 함수. 같은 리소스의 요청 함수는 한 파일에 묶어요(예: `src/api/board/posts.ts`에 게시글 요청 함수 5개, 2026-12-13), axios instance 사용, 관심사 폴더의 `index.ts`로 내보내요. 백엔드 `src/app/api/`와 다른 폴더예요 |
 | `src/components/pages/` | 페이지별 컴포넌트 |
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
 | `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |

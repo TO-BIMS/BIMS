@@ -151,14 +151,14 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - 새 파일을 만들 때 **같은 관심사의 폴더가 이미 있으면 그 아래에** 만들고, 없으면 관심사 이름(kebab-case)으로 폴더를 새로 만든다. 다른 관심사 폴더에 끼워 넣지 않는다.
 - **컴포넌트·훅은 한 파일에 하나**, 파일 이름은 그 이름의 kebab-case로 한다(`useCreatePost` → `use-create-post.ts`).
 - **요청 함수·쿼리 옵션·스키마·유틸은 같은 리소스의 작은 함수끼리 한 파일에 묶어도 된다 (2026-12-13).** 파일 이름은 묶은 리소스 이름(kebab-case)으로 하고, 한 파일이 150줄을 넘으면 나눈다. 함수가 하나뿐이면 지금처럼 함수 이름 파일(`get-posts.ts`)로 둔다. 어느 쪽이든 관심사 폴더의 barrel로 내보내므로 import 경로(`@/api/board`)는 같다.
-  - 예: `src/api/board/posts.ts`(`getPosts`·`getPost`·`createPost`·`editPost`·`deletePost`), `src/api/board/comments.ts`, `src/lib/query/query-options/board/post-query-options.ts`(`postListQueryOptions`·`postDetailQueryOptions`), `src/lib/schema/board/post-form-schemas.ts`.
+  - 예: `src/api/board/posts.ts`(`getPosts`·`getPost`·`createPost`·`updatePost`·`deletePost`), `src/api/board/comments.ts`, `src/lib/query/query-options/board/post-query-options.ts`(`postListQueryOptions`·`postDetailQueryOptions`), `src/lib/schema/board/post-schemas.ts`·`post-form-schemas.ts`.
   - 묶지 않는 것: 서로 다른 관심사의 함수, 서버 전용 코드와 `'use client'` 코드.
 - 폴더마다 `index.ts`(barrel)를 두고 밖으로 내보낼 것을 다시 export한다(아래 export 규칙).
-- 적용 예: `src/api/board/posts.ts`, `src/hooks/board/use-posts.ts`, `src/lib/schema/board/create-post-schema.ts`, `src/components/pages/board/post-list.tsx`.
+- 적용 예: `src/api/board/posts.ts`, `src/hooks/board/use-posts.ts`, `src/lib/schema/board/post-schemas.ts`, `src/components/pages/board/post-list.tsx`.
 
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
-- FE 요청 함수: `apps/<앱>/src/api/<관심사>/<함수>.ts`(예: `apps/web/src/api/board/get-posts.ts`), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
+- FE 요청 함수: `apps/<앱>/src/api/<관심사>/<리소스 또는 함수>.ts`(예: `apps/web/src/api/board/posts.ts`. 같은 리소스의 요청 함수는 한 파일에 묶는다, 위 "폴더는 관심사 묶음"), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
 - MUST: **`src/api/`에는 실제 BE API(우리 앱의 Route Handler `/api/...`)와 통신하는 비동기 함수만 둔다.** 파일에는 요청을 보내고 `Promise`를 돌려주는 함수만 둔다(같은 리소스의 요청 함수는 한 파일에 묶을 수 있다, 위 "폴더는 관심사 묶음"). 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
   - 예외: presigned URL로 R2에 직접 올리는 함수(`src/api/uploads/upload-to-presigned-url.ts`). 우리 BE가 발급한 URL로만 보내는 업로드 흐름의 일부라 `src/api/uploads/`에 둔다. 그 밖의 외부 주소로 요청하는 함수는 두지 않는다.
   - BE가 아직 없어도 FE 요청 함수는 **처음부터 실제 엔드포인트(명세 API 표의 경로)로** `src/api/<관심사>/`에 쓴다. 개발 중 응답은 MSW 핸들러가 가로채 돌려준다. 목업용 fetch 함수나 목업 전용 요청 함수를 따로 만들지 않는다. BE Route Handler가 생기면 MSW만 끄면 되고 FE 코드는 바꾸지 않는다.
@@ -203,7 +203,7 @@ src/lib/query/
     index.ts            // barrel → import { postKeys } from '@/lib/query/query-key'
   query-options/
     board/
-      post-detail-query-options.ts   // export const postDetailQueryOptions = (id) => queryOptions({ queryKey: postKeys.detail(id), queryFn: () => getPost(id) })
+      post-query-options.ts   // export const postListQueryOptions = (page) => queryOptions({...}); export const postDetailQueryOptions = (id) => queryOptions({ queryKey: postKeys.detail(id), queryFn: () => getPost(id) })
       index.ts          // barrel → import { postDetailQueryOptions } from '@/lib/query/query-options/board'
 ```
 
