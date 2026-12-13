@@ -12,7 +12,7 @@ Closes #
 
 ## 단순화 확인
 
-- `/ponytail-review` 결과: 
+- `/ponytail-review` 결과:
 - [ ] 삭제 목록을 처리했어요(남긴 항목은 이유를 적어요)
 
 ## 스크린샷 (선택)
