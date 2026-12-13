@@ -90,6 +90,10 @@ export const PostForm = ({
 
   const contentError = imageError ?? errors.contentHtml?.message;
 
+  let submitText = submitLabel;
+  if (isSubmitting) submitText = '저장 중…';
+  else if (uploadImage.isPending) submitText = '이미지 올리는 중…';
+
   return (
     <form
       onSubmit={handleSubmit((values) =>
@@ -180,7 +184,7 @@ export const PostForm = ({
           disabled={isSubmitting || uploadImage.isPending}
           className="min-h-44 rounded-md bg-neutral-900 px-20 py-10 text-15 leading-[22px] font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
         >
-          {isSubmitting ? '저장 중…' : uploadImage.isPending ? '이미지 올리는 중…' : submitLabel}
+          {submitText}
         </button>
       </div>
     </form>

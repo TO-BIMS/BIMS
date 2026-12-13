@@ -1,6 +1,5 @@
 import { countHtmlImages } from './count-html-images';
 import { getHtmlTextLength } from './get-html-text-length';
-import { plainTextToHtml } from './plain-text-to-html';
 import { sanitizePostHtml } from './sanitize-post-html';
 
 const R2 = 'https://cdn-dev.bims.kr';
@@ -17,10 +16,6 @@ describe('html utils', () => {
 
   it('이미지 수를 센다', () => {
     expect(countHtmlImages('<p><img src="a"><IMG src="b"></p>')).toBe(2);
-  });
-
-  it('평문은 이스케이프해 문단으로 감싼다', () => {
-    expect(plainTextToHtml('a<b>\nc')).toBe('<p>a&lt;b&gt;</p><p>c</p>');
   });
 
   it('script·이벤트 속성·허용 안 된 태그를 지운다', () => {

@@ -1,6 +1,6 @@
 import { BOARD_IMAGE_COUNT_MESSAGE } from '@/lib/constants';
 
-import { postFormSchema } from './post-form-schema';
+import { postFormSchema } from './post-form-schemas';
 
 const img = '<img src="data:image/jpeg;base64,AAAA" alt="">';
 

@@ -1,4 +1,4 @@
-import { idParam, okSchema, pageQuerySchema, pageResponse } from '@repo/db/schemas';
+import { idParam, okSchema, pageQuerySchema } from '@repo/db/schemas';
 import { http, HttpResponse } from 'msw';
 
 import { POSTS_PER_PAGE } from '@/lib/constants';
@@ -9,6 +9,7 @@ import {
   postDetailSchema,
   postIdResponseSchema,
   postListItemSchema,
+  postPageSchema,
   updatePostRequestSchema,
   type BoardAuthor,
 } from '@/lib/schema/board';
@@ -37,8 +38,6 @@ const forbidden = () => errorResponse(403, 'FORBIDDEN', '권한이 없습니다.
 const invalidId = () => errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.');
 const invalidUpload = () =>
   errorResponse(400, 'INVALID_UPLOAD', '파일 업로드가 만료되었습니다. 다시 올려 주세요.');
-
-const postPageSchema = pageResponse(postListItemSchema);
 
 const isVisible = (record: { hidden: boolean; deleted: boolean }) =>
   !record.hidden && !record.deleted;

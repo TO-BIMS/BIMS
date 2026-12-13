@@ -17,6 +17,34 @@ export const CommentSection = ({ postId }: { postId: string }) => {
     deleteComment.mutate(commentId);
   };
 
+  const renderComments = () => {
+    if (isPending) return <LoadingState message="댓글을 불러오는 중입니다…" />;
+    if (isError) {
+      return <ErrorState message="댓글을 불러오지 못했습니다." onRetry={() => refetch()} />;
+    }
+    if (comments.length === 0) {
+      return (
+        <p className="py-24 text-center text-14 leading-[20px] text-neutral-500">
+          아직 댓글이 없습니다.
+        </p>
+      );
+    }
+    return (
+      <ul className="border-t-1 border-neutral-200">
+        {comments.map((comment) => (
+          <CommentItem
+            key={comment.id}
+            postId={postId}
+            comment={comment}
+            canManage={canWrite && comment.isMine}
+            isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
+            onDelete={() => handleDelete(comment.id)}
+          />
+        ))}
+      </ul>
+    );
+  };
+
   return (
     <section aria-labelledby="comments-heading" className="mt-40">
       <h2
@@ -27,28 +55,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         {comments && <span className="text-blue-600 tabular-nums">{comments.length}</span>}
       </h2>
 
-      {isPending ? (
-        <LoadingState message="댓글을 불러오는 중입니다…" />
-      ) : isError ? (
-        <ErrorState message="댓글을 불러오지 못했습니다." onRetry={() => refetch()} />
-      ) : comments.length === 0 ? (
-        <p className="py-24 text-center text-14 leading-[20px] text-neutral-500">
-          아직 댓글이 없습니다.
-        </p>
-      ) : (
-        <ul className="border-t-1 border-neutral-200">
-          {comments.map((comment) => (
-            <CommentItem
-              key={comment.id}
-              postId={postId}
-              comment={comment}
-              canManage={canWrite && comment.isMine}
-              isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
-              onDelete={() => handleDelete(comment.id)}
-            />
-          ))}
-        </ul>
-      )}
+      {renderComments()}
 
       {deleteComment.isError && (
         <p role="alert" className="mt-8 text-14 leading-[20px] text-red-600">
