@@ -89,6 +89,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 | 변경(`useMutation`, POST·PATCH·PUT·DELETE) | 재시도하지 않는다 |
 
 - 세 앱(web·admin·qr)의 `QueryClient` 기본 설정(`src/providers/query-provider.tsx`)을 이 규칙으로 맞춘다. 훅마다 `retry`를 따로 정하지 않는다.
+- 판정은 `@repo/utils`의 `shouldRetryQuery(failureCount, error)`(`packages/utils/src/query/`) 하나로 한다: `queries.retry = shouldRetryQuery`, `mutations.retry = 0`. 에러의 `status`만 보고(0 = `NETWORK_ERROR`, 500 이상 = 5xx), `status`가 없거나 숫자가 아닌 에러는 재시도하지 않는다(#88, 2026-12-13). 세 앱의 provider 파일 내용은 같게 둔다.
 - `retryAfterSec`(429)는 **자동 재시도 간격이 아니다.** 사람에게 "N분 후 다시 시도해 주세요"를 보여 주고 버튼을 막는 데만 쓴다(3.4).
 
 ### 3.3 폼
