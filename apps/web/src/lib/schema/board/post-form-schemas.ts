@@ -1,4 +1,4 @@
-import { getHtmlTextLength } from '@repo/utils';
+import { countHtmlImages, getHtmlTextLength } from '@repo/utils';
 import { z } from 'zod';
 
 import {
@@ -8,7 +8,6 @@ import {
   POST_CONTENT_TEXT_MAX,
   POST_TITLE_MAX,
 } from '@/lib/constants';
-import { countHtmlImages } from '@/lib/utils/html';
 
 // 게시글 작성·수정 규칙 (docs/specs/10 "게시판 규칙"). 화면과 서버가 같은 스키마를 쓴다.
 export const postFormSchema = z.object({

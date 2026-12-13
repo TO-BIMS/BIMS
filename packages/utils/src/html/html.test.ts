@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { countHtmlImages } from './count-html-images';
 import { getHtmlTextLength } from './get-html-text-length';
 import { DELETED_IMAGE_HTML, replaceImageKeysWithUrls } from './replace-image-keys-with-urls';
 import { replaceImageUrlsWithKeys } from './replace-image-urls-with-keys';
@@ -60,5 +61,11 @@ describe('getHtmlTextLength', () => {
     expect(getHtmlTextLength('<p>안녕 <strong>하세요</strong></p>')).toBe(6);
     expect(getHtmlTextLength('<p>a &amp; b</p>')).toBe(5);
     expect(getHtmlTextLength('<p><img src="x"></p>')).toBe(0);
+  });
+});
+
+describe('countHtmlImages', () => {
+  it('이미지 수를 센다', () => {
+    expect(countHtmlImages('<p><img src="a"><IMG src="b"></p>')).toBe(2);
   });
 });
