@@ -17,6 +17,7 @@
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",
     "@repo/api": "workspace:*",
+    "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/storage": "workspace:*",
     "@repo/ui": "workspace:*",

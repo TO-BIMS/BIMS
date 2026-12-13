@@ -267,6 +267,9 @@ importers:
       '@repo/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@repo/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@repo/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -594,6 +597,9 @@ importers:
       '@repo/db':
         specifier: workspace:*
         version: link:../db
+      '@repo/utils':
+        specifier: workspace:*
+        version: link:../utils
       server-only:
         specifier: ^0.0.1
         version: 0.0.1

@@ -27,3 +27,16 @@ export const ADMIN_IMAGE_MAX_DIMENSIONS = { width: 1920, height: 1080 } as const
 /** 400 IMAGE_TOO_LARGE 문구. 서버(@repo/storage)와 브라우저 사전 검사가 같이 쓴다 (00·12번) */
 export const IMAGE_TOO_LARGE_MESSAGE =
   '긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다';
+
+// SPEC: 12 PM 결정(2026-12-13) 회원 이미지(BOARD·PROFILE) 규칙은 web·MSW·storage 공용
+export const MEMBER_IMAGE_MAX_MB = 5;
+export const MEMBER_IMAGE_MAX_BYTES = MEMBER_IMAGE_MAX_MB * 1024 * 1024;
+/** 허용 MIME → 허용 확장자(첫 값이 서버가 만드는 키의 확장자) */
+export const MEMBER_IMAGE_EXTENSIONS_BY_MIME = {
+  'image/jpeg': ['jpg', 'jpeg'],
+  'image/png': ['png'],
+  'image/webp': ['webp'],
+  'image/gif': ['gif'],
+} as const;
+export const MEMBER_IMAGE_TYPE_MESSAGE = 'jpg, png, webp, gif 이미지만 올릴 수 있습니다';
+export const MEMBER_IMAGE_SIZE_MESSAGE = `${MEMBER_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있습니다`;

@@ -1,9 +1,11 @@
 import { APIError } from 'better-auth/api';
 
 // 데모 계정 보호 (docs/specs/02-auth-accounts.md "데모 계정 보호").
-// isDemo 회원(접속 정보 공개 계정)은 Better Auth 기본 경로로도 비밀번호·이메일 변경·삭제를 할 수 없다.
+// isDemo 계정(접속 정보 공개)은 Better Auth 기본 경로로도 비밀번호·이메일 변경·삭제를 할 수 없다.
+// 회원·관리자 인스턴스가 함께 쓴다. admin은 `@repo/auth/demo-guard`로만 가져온다
+// (이 파일은 회원 인스턴스를 불러오지 않는다).
 
-/** 세션 사용자가 isDemo면 막는 회원 인스턴스 경로 */
+/** 세션 사용자(본인)가 isDemo면 막는 경로 */
 const SELF_LOCKED_PATHS = new Set([
   '/change-password',
   '/change-email',

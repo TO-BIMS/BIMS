@@ -1,4 +1,11 @@
-import { ADMIN_IMAGE_MAX_DIMENSIONS, PORTFOLIO_MAX_BYTES } from '@repo/db/constants';
+import {
+  ADMIN_IMAGE_MAX_DIMENSIONS,
+  MEMBER_IMAGE_EXTENSIONS_BY_MIME,
+  MEMBER_IMAGE_MAX_BYTES,
+  MEMBER_IMAGE_SIZE_MESSAGE,
+  MEMBER_IMAGE_TYPE_MESSAGE,
+  PORTFOLIO_MAX_BYTES,
+} from '@repo/db/constants';
 import type { UploadPurpose } from '@repo/db/schemas';
 
 // 12번 "API 스키마"의 purpose별 표. 발급 검사(형식·크기)와 저장 단계 재확인이 이 표 하나를 쓴다.
@@ -27,12 +34,9 @@ const JPG_PNG_WEBP = {
 
 const MEMBER_IMAGE: Omit<UploadRule, 'destPrefix'> = {
   bucket: 'public',
-  extensionsByMime: { ...JPG_PNG_WEBP, 'image/gif': ['gif'] },
-  maxBytes: 5 * MB,
-  messages: {
-    mime: 'jpg, png, webp, gif 이미지만 올릴 수 있습니다',
-    size: '5MB 이하 이미지만 올릴 수 있습니다',
-  },
+  extensionsByMime: MEMBER_IMAGE_EXTENSIONS_BY_MIME,
+  maxBytes: MEMBER_IMAGE_MAX_BYTES,
+  messages: { mime: MEMBER_IMAGE_TYPE_MESSAGE, size: MEMBER_IMAGE_SIZE_MESSAGE },
 };
 
 // SPEC: 12 표가 "등"으로 남긴 관리자 이미지 문구는 회원 이미지 문구와 같은 형식으로 정했다.

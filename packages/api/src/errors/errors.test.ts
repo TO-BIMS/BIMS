@@ -1,11 +1,11 @@
 import { errorResponseSchema } from '@repo/db/schemas';
+import { zodErrorToFields } from '@repo/utils';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { toErrorBody } from '../response/respond-error';
 import { ApiError, isApiError } from './api-error';
 import { apiErrors, COMMON_ERROR_MESSAGES } from './api-errors';
-import { zodErrorToFields } from './zod-error-to-fields';
 
 describe('apiErrors (00번 공통 에러 코드 8개)', () => {
   it.each([
@@ -62,7 +62,7 @@ describe('zodErrorToFields', () => {
     const result = schema.safeParse({ title: 'a', tags: ['', ''] });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(zodErrorToFields(result.error)).toEqual({
+      expect(zodErrorToFields(result.error.issues)).toEqual({
         title: '제목은 2자 이상',
         tags: '태그 필수',
       });
@@ -73,7 +73,7 @@ describe('zodErrorToFields', () => {
     const result = z.string().safeParse(1);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(zodErrorToFields(result.error)).toEqual({});
+      expect(zodErrorToFields(result.error.issues)).toEqual({});
     }
   });
 });
