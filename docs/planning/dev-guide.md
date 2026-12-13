@@ -1122,7 +1122,7 @@ packages/tailwind-config/
 
 - 4종 메일을 알림 함수 하나씩으로 만들어요(`notify.applicationReceived`, `notify.accepted`, `notify.rejected`, `notify.inquiryReply`).
 - 발송 키(`RESEND_API_KEY`)는 **production Environment와, 메일을 실제로 받아 볼 사람의 `.env.local`에만** 넣어요. Resend 무료 한도(하루 100통)는 팀 계정 전체가 같이 쓰거든요. Preview·Staging에는 넣지 않아서 자연스럽게 발송이 막혀요. 키가 없으면 발송을 건너뛰고 오류를 내지 않아요. 초대 링크는 `pnpm dev` 터미널 로그로 확인하면 돼요.
-- 메일 코드는 `packages/email`(`@repo/email`)에 한 벌 있고, web·admin은 `@/lib/email`로 가져다 써요. 보내는 주소는 `T/O Camp <no-reply@mail.bims.kr>`(`EMAIL_FROM`)예요.
+- 메일 코드는 `packages/email`(`@repo/email`)에 한 벌 있고, web·admin은 `@/lib/email`로 가져다 써요. 보내는 주소는 `T/O Camp <no-reply@mail.bims.kr>`(`EMAIL_FROM`)예요. 로컬에서 키를 넣는다면 `EMAIL_FROM`도 같은 `.env.local`에 꼭 같이 넣어요. 비어 있으면 Resend가 거절해서 모두 실패(`FAILED`)로 나오고, 실패도 하루 80통에 세져요.
 - 초대 링크의 기준 주소는 `APP_BASE_URL`로 관리해요. Preview 주소가 메일에 들어가지 않게요.
 - 로컬에서 실제 발송을 테스트할 때는 **내가 받을 수 있는 주소**로 해요. 시드 데이터의 이메일은 가짜 도메인이라 가지 않아요.
 
@@ -1130,7 +1130,17 @@ packages/tailwind-config/
 
 <div class="callout warn" markdown="1">
 
-**도메인 인증이 필요해요** · 신청자 아무에게나 메일을 보내려면 메일용 서브도메인 `mail.bims.kr`을 Resend에 등록하고 DNS 레코드(SPF·DKIM)를 추가해야 해요. DNS는 호스팅KR이 아니라 Cloudflare에서 추가해요. 도메인 인증 전에는 테스트 주소에서 내 계정 이메일로만 보낼 수 있어요. 시연 전에 꼭 설정해요.
+**도메인 인증 (완료, 2026-12-13)** · Resend에는 메일용 서브도메인 `mail.bims.kr` **하나만** 등록돼 있고 verified 상태예요(지역 Tokyo, ap-northeast-1). Resend는 등록한 도메인과 정확히 같은 도메인 주소로만 보낼 수 있어서, 보내는 주소는 `no-reply@mail.bims.kr`이에요. 열람·클릭 추적과 수신은 꺼 두었어요. DNS는 호스팅KR이 아니라 Cloudflare에 있고, 레코드는 모두 DNS only예요.
+
+| Type | Name | 용도 |
+| --- | --- | --- |
+| TXT | `resend._domainkey.mail` | DKIM |
+| MX | `send.mail` → `feedback-smtp.ap-northeast-1.amazonses.com` (10) | SPF용 반송 주소 |
+| TXT | `send.mail` → `v=spf1 include:amazonses.com ~all` | SPF |
+| CNAME | `rsend.mail` → `send.forge.rmta.net` | Resend 인증용 |
+| TXT | `_dmarc` → `v=DMARC1; p=none;` | DMARC(스팸 분류 줄이기, 막지는 않음). **시연 전 PM이 추가** |
+
+API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 
 </div>
 
@@ -1453,7 +1463,7 @@ DISCORD_WEBHOOK_PR, DISCORD_WEBHOOK_DEPLOY
 MONGODB_URI, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 BETTER_AUTH_SECRET                  # web·qr 공용
 BETTER_AUTH_SECRET_ADMIN            # admin 전용 (공용 값으로 대체하지 않음)
-RESEND_API_KEY                      # production에만 등록 (로컬은 .env.local)
+RESEND_API_KEY                      # production에만 등록 (로컬은 받아 볼 사람의 .env.local)
 NEXT_PUBLIC_SENTRY_DSN_<APP>, SENTRY_AUTH_TOKEN   # production에만 등록
 
 # GitHub Environments - 설정값: variable
@@ -1461,7 +1471,8 @@ APP_BASE_URL, QR_BASE_URL, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX
 BETTER_AUTH_URL_WEB, BETTER_AUTH_URL_QR, BETTER_AUTH_URL_ADMIN
 R2_BUCKET_PUBLIC, R2_BUCKET_PRIVATE, R2_PUBLIC_URL
 # NEXT_PUBLIC_R2_PUBLIC_URL(web)은 따로 등록하지 않음: 배포 워크플로가 vars.R2_PUBLIC_URL 값을 이 이름으로 넣는다
-EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production에만 등록
+EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production에만 등록 (EMAIL_FROM은 로컬 키를 넣는 사람의 .env.local에도)
+# 메일 값은 Vercel이 아니라 GitHub production Environment에서 고친다: RESEND_API_KEY = secret, EMAIL_FROM = variable "T/O Camp <no-reply@mail.bims.kr>" (deploy-production.yml이 Vercel로 넘김)
 ```
 
 | 값 | production | development (Staging = web dev.bims.kr) |
