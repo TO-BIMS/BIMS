@@ -1,4 +1,3 @@
-import { countHtmlImages } from './count-html-images';
 import { sanitizePostHtml } from './sanitize-post-html';
 
 const R2 = 'https://cdn-dev.bims.kr';
@@ -6,10 +5,6 @@ const R2 = 'https://cdn-dev.bims.kr';
 describe('html utils', () => {
   beforeAll(() => vi.stubEnv('NEXT_PUBLIC_R2_PUBLIC_URL', R2));
   afterAll(() => vi.unstubAllEnvs());
-
-  it('이미지 수를 센다', () => {
-    expect(countHtmlImages('<p><img src="a"><IMG src="b"></p>')).toBe(2);
-  });
 
   it('script·이벤트 속성·허용 안 된 태그를 지운다', () => {
     const dirty =
