@@ -1,7 +1,5 @@
-import { boardCommentSchema } from './board-comment-schema';
-import { commentRequestSchema } from './comment-request-schema';
-import { createPostRequestSchema } from './create-post-request-schema';
-import { postDetailSchema } from './post-detail-schema';
+import { boardCommentSchema, commentRequestSchema } from './comment-schemas';
+import { createPostRequestSchema, postDetailSchema } from './post-schemas';
 
 const ID = '6751a1b2c3d4e5f6a7b8c9d0';
 const at = '2026-12-01T00:00:00.000Z';

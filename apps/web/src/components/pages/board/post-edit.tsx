@@ -3,18 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { ApiError, isNotFoundError } from '@/api/core';
+import { isNotFoundError } from '@/api/core';
 import { useCurrentUser } from '@/hooks/auth';
 import { useEditPost, usePost } from '@/hooks/board';
+import { getSubmitErrorMessage } from '@/lib/utils/board';
 
 import { PostForm } from './post-form';
 import { ErrorState, LoadingState } from './status-message';
-
-const getErrorMessage = (error: Error | null) =>
-  // 서버가 알려 준 이유(검사 실패·업로드 만료·밴 등)는 그대로 보여 준다
-  error instanceof ApiError && error.status >= 400 && error.status < 500
-    ? error.message
-    : '글을 수정하지 못했습니다. 다시 시도해 주세요.';
 
 export const PostEdit = ({ postId }: { postId: string }) => {
   const router = useRouter();
@@ -44,7 +39,11 @@ export const PostEdit = ({ postId }: { postId: string }) => {
         initialImageKeys={post.imageKeys}
         submitLabel="수정"
         isSubmitting={editPost.isPending}
-        errorMessage={editPost.isError ? getErrorMessage(editPost.error) : undefined}
+        errorMessage={
+          editPost.isError
+            ? getSubmitErrorMessage(editPost.error, '글을 수정하지 못했습니다. 다시 시도해 주세요.')
+            : undefined
+        }
         // 뒤로 가기 대신 상세로: 수정 주소로 바로 들어온 경우 사이트 밖으로 나가지 않게 한다
         onCancel={() => router.push(`/board/${postId}`)}
         onSubmit={(request) =>

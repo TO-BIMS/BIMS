@@ -1,10 +1,28 @@
-export { boardAuthorSchema, type BoardAuthor } from './board-author-schema';
-export { boardCommentSchema, type BoardComment } from './board-comment-schema';
-export { commentFormSchema, type CommentFormValues } from './comment-form-schema';
-export { commentRequestSchema, type CommentRequest } from './comment-request-schema';
-export { createPostRequestSchema, type CreatePostRequest } from './create-post-request-schema';
-export { postDetailSchema, type PostDetail } from './post-detail-schema';
-export { postFormSchema, type PostFormValues } from './post-form-schema';
-export { postIdResponseSchema, type PostIdResponse } from './post-id-response-schema';
-export { postListItemSchema, type PostListItem } from './post-list-item-schema';
-export { updatePostRequestSchema, type UpdatePostRequest } from './update-post-request-schema';
+export {
+  boardCommentSchema,
+  commentRequestSchema,
+  type BoardComment,
+  type CommentRequest,
+} from './comment-schemas';
+export {
+  commentFormSchema,
+  postFormSchema,
+  type CommentFormValues,
+  type PostFormValues,
+} from './post-form-schemas';
+export {
+  boardAuthorSchema,
+  createPostRequestSchema,
+  postDetailSchema,
+  postIdResponseSchema,
+  postListItemSchema,
+  postPageSchema,
+  updatePostRequestSchema,
+  type BoardAuthor,
+  type CreatePostRequest,
+  type PostDetail,
+  type PostIdResponse,
+  type PostListItem,
+  type PostPage,
+  type UpdatePostRequest,
+} from './post-schemas';

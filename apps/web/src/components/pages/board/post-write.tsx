@@ -3,18 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { ApiError } from '@/api/core';
 import { useCurrentUser } from '@/hooks/auth';
 import { useCreatePost } from '@/hooks/board';
+import { getSubmitErrorMessage } from '@/lib/utils/board';
 
 import { PostForm } from './post-form';
 import { LoadingState } from './status-message';
-
-const getErrorMessage = (error: Error | null) =>
-  // 서버가 알려 준 이유(검사 실패·업로드 만료·밴 등)는 그대로 보여 준다
-  error instanceof ApiError && error.status >= 400 && error.status < 500
-    ? error.message
-    : '글을 등록하지 못했습니다. 다시 시도해 주세요.';
 
 export const PostWrite = () => {
   const router = useRouter();
@@ -36,7 +30,14 @@ export const PostWrite = () => {
       <PostForm
         submitLabel="등록하기"
         isSubmitting={createPost.isPending}
-        errorMessage={createPost.isError ? getErrorMessage(createPost.error) : undefined}
+        errorMessage={
+          createPost.isError
+            ? getSubmitErrorMessage(
+                createPost.error,
+                '글을 등록하지 못했습니다. 다시 시도해 주세요.',
+              )
+            : undefined
+        }
         // 뒤로 가기 대신 목록으로: 작성 주소로 바로 들어온 경우 사이트 밖으로 나가지 않게 한다
         onCancel={() => router.push('/board')}
         onSubmit={(request) =>

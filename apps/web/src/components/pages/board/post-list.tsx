@@ -79,6 +79,36 @@ export const PostList = () => {
     if (isInvalidPage) router.replace(getPageHref(1));
   }, [isInvalidPage, router]);
 
+  const renderPosts = () => {
+    if (isPending || isInvalidPage) {
+      return <LoadingState message="게시글을 불러오는 중입니다…" />;
+    }
+    if (isError) {
+      return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
+    }
+    if (!posts || posts.length === 0) {
+      return <p className="py-40 text-center text-neutral-500">아직 작성된 글이 없습니다.</p>;
+    }
+    return (
+      <>
+        {/* sm 이상에서만 보이는 열 제목 (모바일은 항목이 두 줄로 쌓인다) */}
+        <div
+          aria-hidden
+          className="hidden border-b-2 border-neutral-900 px-4 pb-8 text-14 leading-[20px] font-medium text-neutral-500 sm:grid sm:grid-cols-[minmax(0,1fr)_96px] sm:gap-16"
+        >
+          <span>제목 · 작성자</span>
+          <span className="text-right">작성일</span>
+        </div>
+        <ul className="border-t-1 border-neutral-900 sm:border-t-0">
+          {posts.map((post) => (
+            <PostListItem key={post.id} post={post} />
+          ))}
+        </ul>
+        <Pagination currentPage={currentPage} totalPages={totalPages} getHref={getPageHref} />
+      </>
+    );
+  };
+
   return (
     <section>
       <header className="mb-24">
@@ -102,30 +132,7 @@ export const PostList = () => {
         redirectTo="/board/write"
       />
 
-      {isPending || isInvalidPage ? (
-        <LoadingState message="게시글을 불러오는 중입니다…" />
-      ) : isError ? (
-        <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />
-      ) : !posts || posts.length === 0 ? (
-        <p className="py-40 text-center text-neutral-500">아직 작성된 글이 없습니다.</p>
-      ) : (
-        <>
-          {/* sm 이상에서만 보이는 열 제목 (모바일은 항목이 두 줄로 쌓인다) */}
-          <div
-            aria-hidden
-            className="hidden border-b-2 border-neutral-900 px-4 pb-8 text-14 leading-[20px] font-medium text-neutral-500 sm:grid sm:grid-cols-[minmax(0,1fr)_96px] sm:gap-16"
-          >
-            <span>제목 · 작성자</span>
-            <span className="text-right">작성일</span>
-          </div>
-          <ul className="border-t-1 border-neutral-900 sm:border-t-0">
-            {posts.map((post) => (
-              <PostListItem key={post.id} post={post} />
-            ))}
-          </ul>
-          <Pagination currentPage={currentPage} totalPages={totalPages} getHref={getPageHref} />
-        </>
-      )}
+      {renderPosts()}
     </section>
   );
 };
