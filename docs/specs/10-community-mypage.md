@@ -40,7 +40,7 @@
 ## 게시판 규칙 (확정 2026-12-10)
 
 - 카테고리 없음. 목록은 최신순(`createdAt` desc). 조회수·좋아요 없음.
-- 길이: 제목 1~100자(앞뒤 공백 제거 후), 본문은 텍스트 기준 1~10,000자(HTML 태그 제외), 댓글 1~500자. 화면과 서버가 같은 Zod 스키마(`apps/web/src/lib/schema/board/`, 스키마마다 파일 하나, 00번 "API 스키마")를 쓴다.
+- 길이: 제목 1~100자(앞뒤 공백 제거 후), 본문은 텍스트 기준 1~10,000자(HTML 태그 제외), 댓글 1~500자. 화면과 서버가 같은 Zod 스키마(`apps/web/src/lib/schema/board/`의 `post-schemas.ts`·`comment-schemas.ts`·`post-form-schemas.ts`, 00번 "API 스키마")를 쓴다. 본문 글자 수(태그 제외)는 `@repo/utils`의 `getHtmlTextLength` 하나로 센다(web·admin 공용, 2026-12-13).
 - 대댓글 없음. 댓글은 작성순(`createdAt` asc).
 - **댓글 수** (2026-12-11 확정): 목록의 각 글 제목 옆과 상세의 댓글 영역 제목에 댓글 수를 보여 준다(예: 목록 `글 제목 [3]`, 상세 `댓글 3`). 0개면 목록에는 표시하지 않고, 상세에는 `댓글 0`으로 보여 준다.
   - 사용자 화면의 댓글 수는 **숨김·삭제된 댓글을 뺀** 수다. 상세에 보이는 댓글 개수와 항상 같아야 한다.
@@ -49,7 +49,7 @@
 - 상수: `BOARD_IMAGE_MAX = 5`는 web만 쓰므로 `apps/web/src/lib/constants/`. 장당 용량·형식·오류 문구는 업로드 서버(`@repo/storage`)와 같이 쓰므로 `@repo/db/constants`의 `MEMBER_IMAGE_*`를 쓴다(00번 공용 상수, 2026-12-13). web의 `BOARD_IMAGE_*` 이름은 값을 이 상수에서 가져온다.
 - HTML 정리(sanitize): 서버 저장 때와 화면 표시 때 모두 한다. **`class` 속성은 `<span class="deleted-image">`(12번 삭제 이미지 안내)만 남기고 나머지는 모두 지운다**(2026-12-13 확정, `apps/web/src/lib/utils/html/sanitize-post-html.ts`).
 - 에디터: Tiptap. 게시판은 굵게·기울임·목록(번호·글머리)·링크·이미지 + **글꼴·글자 크기(10~72px)·글자 색·배경색·정렬**을 연다(2026-12-13 확정). 에디터 컴포넌트는 web·admin 공용이라 `packages/ui`에 두고, 기능 범위는 props로 정한다(CMS는 09번).
-- MUST: **에디터에서 적용한 서식은 모두 읽기 화면에 그대로 보여야 한다.** 서식은 태그(`strong`, `em`, `ul`, `ol`, `li`, `a`)와 인라인 `style`(글꼴·크기·색·배경색·정렬)로 저장된다. sanitize는 이 태그와 `style`을 남기되, `style` 값은 **에디터 선택지(`packages/ui`의 `rich-text-style-options`)에 있는 값만** 남긴다(`url()` 같은 위험한 값 차단). 서버 저장과 화면 표시가 같은 허용 목록을 쓴다.
+- MUST: **에디터에서 적용한 서식은 모두 읽기 화면에 그대로 보여야 한다.** 서식은 태그(`strong`, `em`, `ul`, `ol`, `li`, `a`)와 인라인 `style`(글꼴·크기·색·배경색·정렬)로 저장된다. sanitize는 이 태그와 `style`을 남기되, `style` 값은 **에디터 선택지(`packages/ui`의 `rich-text-style-options`)에 있는 값만** 남긴다(이전 팔레트 색 예외 없음. `LEGACY_COLORS`는 2026-12-13 삭제)(`url()` 같은 위험한 값 차단). 서버 저장과 화면 표시가 같은 허용 목록을 쓴다.
 - 에디터에 서식을 새로 추가하면, sanitize 허용 태그·`style` 목록을 **같은 PR에서 함께** 고친다. 둘 중 하나만 바꾸면 작성 화면과 읽기 화면이 달라진다.
 
 ## 회원 탈퇴 (MUST, 순서대로)
