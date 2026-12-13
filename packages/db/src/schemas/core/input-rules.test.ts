@@ -48,6 +48,11 @@ describe('00번 공통 입력 규칙', () => {
     expect(agree.safeParse('true').success).toBe(false);
   });
 
+  it('agree: 빠지거나 false면 "필수 약관에 동의해 주세요."', () => {
+    expect(agree.safeParse(false).error?.issues[0]?.message).toBe('필수 약관에 동의해 주세요.');
+    expect(agree.safeParse(undefined).error?.issues[0]?.message).toBe('필수 약관에 동의해 주세요.');
+  });
+
   it('optionalQueryText: 빈 문자열은 없는 것으로 본다', () => {
     expect(optionalQueryText.parse('')).toBeUndefined();
     expect(optionalQueryText.parse('   ')).toBeUndefined();
