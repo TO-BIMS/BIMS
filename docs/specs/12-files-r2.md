@@ -62,7 +62,8 @@
 
 - 본체는 `packages/storage`(`@repo/storage`, 서버 전용)이고, web·admin의 `src/lib/storage/index.ts`는 다시 export만 한다. 앱 코드는 `@/lib/storage`로 import한다.
 - R2 SDK: `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`. 이미지 가로·세로 확인: `image-size` (2026-12-13 승인).
-- `toDisplayHtml`: 지워진 본문 이미지(작성자 탈퇴 등)는 `<img>`를 `<span class="deleted-image">삭제된 이미지입니다</span>`로 바꾼다. 스타일은 화면에서 이 클래스로 준다.
+- `toDisplayHtml`: 지워진 본문 이미지(작성자 탈퇴 등)는 `<img>`를 `<span class="deleted-image">삭제된 이미지입니다</span>`로 바꾼다. 스타일은 화면에서 이 클래스로 준다. 화면 쪽 sanitize도 이 클래스만은 남긴다(10번 "게시판 규칙").
+- FHD 판정은 서버와 브라우저가 **같은 함수·같은 값**을 쓴다: 판정 함수 `isWithinDimensions(size, max)`는 `@repo/utils`(`packages/utils/src/image/`), 상한값 `ADMIN_IMAGE_MAX_DIMENSIONS`와 문구 `IMAGE_TOO_LARGE_MESSAGE`는 `@repo/db/constants`. `@repo/storage`(서버)와 admin 업로드 화면(브라우저 사전 검사)이 모두 이것을 import한다(2026-12-13 확정).
 
 - `publicUrl(key)`: `R2_PUBLIC_URL + '/' + key`. 공개 버킷 키에만 쓴다. 비공개 버킷 객체는 GET presigned URL로만 연다.
 - 삭제: `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).

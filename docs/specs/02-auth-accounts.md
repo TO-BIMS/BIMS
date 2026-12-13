@@ -85,6 +85,7 @@ MUST, 두 단계:
    - 로그인 요청 **전**(Better Auth `hooks.before`, 경로 `/sign-in/email`): `blockedUntil > now`면 429 `RATE_LIMITED`, 메시지 "로그인 시도가 너무 많습니다. N분 후 다시 시도해 주세요." (`retryAfterSec`)
    - 요청 **후**(`hooks.after`): 실패면 `count += 1`, `count >= 3`이면 `blockedUntil = now + 15분`, `count = 0`. 성공이면 문서 삭제.
    - 기준: IP(`getClientIp`). 자동 해제만 있고 수동 해제 기능은 만들지 않는다.
+   - 화면(ADM-01): 429면 **로그인 버튼 바로 아래**에 서버 문구를 그대로 보여 주고(분이 문구에 들어 있으므로 남은 시간 줄은 따로 쓰지 않음) `retryAfterSec` 동안 버튼을 막는다(2026-12-13 확정, FE 가이드 3.4.1).
 - 회원 로그인에는 1단계(내장 rateLimit)만 적용.
 - 2단계도 1차에 만든다(2026-12-13 확정. `admin_login_failures` 모델이 이미 있다).
 
@@ -186,6 +187,7 @@ type ChangeAdminPasswordRequest = {
 - [ ] admin 세션으로 web API를 호출하면 401, 회원 세션으로 admin API를 호출하면 401.
 - [ ] 관리자 비밀번호 3회 연속 실패 시 4번째 시도부터 15분간 429, 15분 뒤 정상.
 - [ ] 로그인 성공 시 실패 횟수 초기화.
+- [ ] 차단 중 ADM-01은 로그인 버튼 바로 아래에 차단 문구를 보여 주고, 남은 시간 동안 버튼이 비활성이다.
 - [ ] 데모 계정은 비밀번호 변경·삭제 시도 시 403, 최초 로그인 후 바로 모든 메뉴 사용 가능.
 - [ ] 데모 계정으로 Better Auth `/change-password`를 직접 호출하면 403 `DEMO_ACCOUNT_LOCKED`.
 - [ ] 데모 super_admin이 다른 데모 계정에 `/admin/set-role`·`/admin/ban-user`를 호출하면 403, 방문자가 만든 관리자 계정에는 200.
