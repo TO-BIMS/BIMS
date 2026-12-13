@@ -13,7 +13,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `email` | string | 아이디. 소문자 정규화. 탈퇴 시 `withdrawn+<userId>@deleted.local`로 바꿔 같은 이메일 재가입 허용 |
-| `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용. 2~12자, unique, 탈퇴 시 `withdrawn-<userId>` |
+| `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용. 2~12자, unique(대소문자 구분 없음), 탈퇴 시 `withdrawn-<userId>` |
 | `image` | string? | 프로필 이미지 키 (`profile/<uuid>.webp`, 공개 버킷) |
 | `status` | `'ACTIVE' \| 'BANNED'` | 기본 ACTIVE |
 | `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보 |
@@ -231,6 +231,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `admin_login_failures (ip)` unique, `purgeAt` TTL
 - `public_form_rate_limits (key)` unique, `expiresAt` TTL
 - `email_daily_counts (date)` unique, `expiresAt` TTL
+- `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
 - `schedules (cohortId, startAt)`
 - `courses (code)` unique, `courses (slug)` unique
 - `cohorts (courseId)`

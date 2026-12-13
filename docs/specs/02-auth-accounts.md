@@ -35,7 +35,7 @@
 - 입력: `email`(아이디), `password`, `passwordConfirm`, `nickname`. 다른 필드 받지 않음.
 - 필수 동의: 이용약관(`TERMS`), 개인정보 수집·이용(`PRIVACY`), 만 14세 이상(`AGE_14`). 버전·시각을 `user.consents`에 저장.
 - **회원 비밀번호 규칙 (MUST)**: 8자 이상, 영문·숫자 모두 포함. Zod `z.string().min(8).regex(/[A-Za-z]/).regex(/\d/)`. 최대 길이는 Better Auth 기본(128). 필드 아래 "8자 이상, 영문과 숫자를 모두 포함해 주세요." 표시. Better Auth `emailAndPassword.minPasswordLength: 8`도 함께 설정하고, 서버에서 같은 Zod 스키마로 검증.
-- **닉네임 규칙 (MUST)**: 2~12자(앞뒤 공백 제거 후), 한글·영문·숫자만, **중복 불가**(`user.name` unique 인덱스. 탈퇴 계정은 `withdrawn-<userId>`라 충돌하지 않음), 변경 횟수 제한 없음. 중복이면 409 `NICKNAME_TAKEN` "이미 사용 중인 닉네임입니다."
+- **닉네임 규칙 (MUST)**: 2~12자(앞뒤 공백 제거 후), 한글·영문·숫자만, **중복 불가, 대소문자 구분 없음**(`Abc`와 `abc`는 같은 닉네임. `user.name` unique 인덱스를 collation `{ locale: 'en', strength: 2 }`로 만들고, 가입·변경 때 중복 조회도 같은 collation으로 한다. 탈퇴 계정은 `withdrawn-<userId>`라 충돌하지 않음, 2026-12-13 확정), 변경 횟수 제한 없음. 중복이면 409 `NICKNAME_TAKEN` "이미 사용 중인 닉네임입니다."
 - 이메일은 소문자로 정규화해 저장·비교한다.
 - 가입 성공 시 자동 로그인. `returnTo`가 있으면 그 주소로 이동(03번 명세의 허용 목록 검사).
 - 로그인 화면의 "로그인 유지" 체크박스는 **기본 해제**. 해제 상태로 로그인하면 브라우저 세션 쿠키(Better Auth `rememberMe: false`, 브라우저 닫으면 로그아웃), 체크하면 7일.
@@ -83,7 +83,8 @@ MUST, 두 단계:
 1. Better Auth 내장 rateLimit을 관리자 인스턴스에서 켠다. `storage: "database"` (메모리 저장은 서버리스에서 무효).
 2. 실패 횟수 차단: `admin_login_failures` 사용.
    - 로그인 요청 **전**(Better Auth `hooks.before`, 경로 `/sign-in/email`): `blockedUntil > now`면 429 `RATE_LIMITED`, 메시지 "로그인 시도가 너무 많습니다. N분 후 다시 시도해 주세요." (`retryAfterSec`)
-   - 요청 **후**(`hooks.after`): 실패면 `count += 1`, `count >= 3`이면 `blockedUntil = now + 15분`, `count = 0`. 성공이면 문서 삭제.
+   - 메시지의 N은 남은 시간(`blockedUntil - now`)을 **분 단위로 올림**한다(14분 1초 → 15분, 30초 → 1분. 2026-12-13 확정).
+   - 요청 **후**(`hooks.after`): 이메일·비밀번호가 틀린 응답(401 `INVALID_EMAIL_OR_PASSWORD`)**만** 실패로 센다. 입력 형식 오류, 비활성 계정(403 `BANNED_USER`)은 세지 않는다(2026-12-13 확정). 실패면 `count += 1`, `count >= 3`이면 `blockedUntil = now + 15분`, `count = 0`. 성공이면 문서 삭제.
    - 기준: IP(`getClientIp`). 자동 해제만 있고 수동 해제 기능은 만들지 않는다.
    - 화면(ADM-01): 429면 **로그인 버튼 바로 아래**에 서버 문구를 그대로 보여 주고(분이 문구에 들어 있으므로 남은 시간 줄은 따로 쓰지 않음) `retryAfterSec` 동안 버튼을 막는다(2026-12-13 확정, FE 가이드 3.4.1).
 - 회원 로그인에는 1단계(내장 rateLimit)만 적용.
@@ -98,7 +99,7 @@ MUST, 두 단계:
 
 ## API 스키마 (확정 2026-12-11)
 
-00번 "스키마 표기법". 회원 스키마는 `apps/web/src/lib/schema/auth/`, 관리자 스키마는 `apps/admin/src/lib/schema/auth/`·`admin-users/`.
+00번 "스키마 표기법". 회원가입 검사 스키마(`signUpRequestSchema`·`memberPasswordSchema`·`nicknameSchema`)와 그 상수(회원 비밀번호 최소 길이·안내 문구, 닉네임 2~12자)는 회원 인스턴스의 hook(`packages/auth`)과 web 화면이 같이 쓰므로 `@repo/db/schemas`에 둔다. web의 `apps/web/src/lib/schema/auth/`는 이것을 다시 export하고 화면 전용 스키마(`signUpFormSchema` 등)만 직접 둔다(2026-12-13 확정). 관리자 스키마는 `apps/admin/src/lib/schema/auth/`·`admin-users/`.
 
 ### 회원 (web, Better Auth 경로)
 
@@ -131,6 +132,10 @@ type SignInRequest = { email: string; password: string; rememberMe: boolean }  /
 | `USER_ALREADY_EXISTS` | "이미 가입된 이메일입니다." |
 | `NICKNAME_TAKEN` (hooks.before, 409) | "이미 사용 중인 닉네임입니다." |
 | `VALIDATION_ERROR` (hooks.before, 400) | 필드별 메시지 |
+
+- 회원가입 hook 에러의 응답 본문은 Better Auth 형식에 맞춘 `{ code, message, fields? }`다(2026-12-13 확정). 화면은 `authClient` 결과의 `error.code`·`error.fields`로 읽는다. `fields`는 우리 API와 같은 규칙(최상위 필드마다 첫 메시지, `@repo/utils`의 `zodErrorToFields`).
+  - 검증 오류: `{ code: 'VALIDATION_ERROR', message: '입력값을 확인해 주세요.', fields: { name: '닉네임은 한글, 영문, 숫자만 사용할 수 있습니다.' } }`
+  - 닉네임 중복: `{ code: 'NICKNAME_TAKEN', message: '이미 사용 중인 닉네임입니다.' }`
 | `RATE_LIMITED` / HTTP 429 | 회원: "잠시 후 다시 시도해 주세요." / 관리자: "로그인 시도가 너무 많습니다. N분 후 다시 시도해 주세요." |
 | `BANNED_USER` (관리자 비활성 계정) | "비활성화된 계정입니다. super_admin에게 문의해 주세요." |
 
@@ -177,7 +182,7 @@ type ChangeAdminPasswordRequest = {
 | `GET /api/admin-users` | super_admin | | `AdminUser[]` (생성순, 페이지 없음) | 403 |
 | `POST /api/admin-users` | super_admin | `CreateAdminUserRequest` | 201 `AdminUser` | 400, 403, 409 `EMAIL_TAKEN` "이미 사용 중인 이메일입니다." |
 | `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 403 `FORBIDDEN`(super_admin 대상), 403 `DEMO_ACCOUNT_LOCKED`, 404 |
-| `POST /api/admin-users/me/password` | 본인 | `ChangeAdminPasswordRequest` | `Ok` | 400 `INVALID_PASSWORD` "현재 비밀번호가 올바르지 않습니다.", 403 `DEMO_ACCOUNT_LOCKED` |
+| `POST /api/admin-users/me/password` | 본인 | `ChangeAdminPasswordRequest` | `Ok`. 성공하면 **다른 기기의 관리자 세션을 끊는다**(Better Auth `revokeOtherSessions: true`, 지금 기기는 유지, 2026-12-13 확정) | 400 `INVALID_PASSWORD` "현재 비밀번호가 올바르지 않습니다.", 403 `DEMO_ACCOUNT_LOCKED` |
 
 - admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
 
@@ -194,7 +199,9 @@ type ChangeAdminPasswordRequest = {
 - [ ] 위 "데모 계정 보호" 표의 모든 경로(본인·대상·우리 API)를 더미 요청 크로스체크(backend-guide 7.1) 표에 넣고, 데모 계정 403·일반 계정 200을 확인한다. 자동 테스트는 판정 함수 단위 테스트로 하고, 경로 통합은 이 크로스체크로 확인한다(2026-12-13).
 - [ ] 회원가입에 필수 동의 3개가 없으면 400.
 - [ ] 비밀번호 `abcdefg1`(8자)은 통과, `abcdefgh`·`12345678`·`abc1`은 400.
-- [ ] 이미 있는 닉네임으로 가입·변경하면 409.
+- [ ] 이미 있는 닉네임으로 가입·변경하면 409. 대소문자만 다른 닉네임(`Abc` 있을 때 `abc`)도 409.
+- [ ] 관리자 로그인: 틀린 비밀번호 3번이면 차단되고, 형식 오류·비활성 계정 응답은 횟수에 들어가지 않는다. 차단 문구의 N은 올림이다.
+- [ ] 관리자 비밀번호를 바꾸면 다른 기기의 세션이 끊기고 지금 기기는 유지된다.
 - [ ] "로그인 유지" 해제로 로그인 후 브라우저를 다시 열면 로그아웃 상태.
 - [ ] 관리자 세션은 12시간 뒤 만료된다.
 - [ ] 회원가입이 성공하면 `trackEvent('sign_up')`를 보낸다(개인정보 값 없음, dev-guide 17장).
