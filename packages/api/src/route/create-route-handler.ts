@@ -1,7 +1,7 @@
+import { zodErrorToFields } from '@repo/utils';
 import type { z } from 'zod';
 
 import { apiErrors } from '../errors/api-errors';
-import { zodErrorToFields } from '../errors/zod-error-to-fields';
 import { toErrorResponse } from './to-error-response';
 
 // 모든 Route Handler가 쓰는 래퍼 (이슈 #64, 00번 "API 응답 형식"·"API 스키마").
@@ -88,7 +88,7 @@ const parseWith = <S extends AnySchema | undefined>(
   }
   const result = schema.safeParse(value);
   if (!result.success) {
-    throw apiErrors.validation(zodErrorToFields(result.error));
+    throw apiErrors.validation(zodErrorToFields(result.error.issues));
   }
   return result.data as Parsed<S>;
 };

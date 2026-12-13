@@ -1,3 +1,4 @@
+import { MEMBER_IMAGE_EXTENSIONS_BY_MIME } from '@repo/db/constants';
 import { uploadRequestSchema, uploadResponseSchema } from '@repo/db/schemas';
 import { http, HttpResponse } from 'msw';
 
@@ -17,13 +18,8 @@ import {
 } from '@/mocks/utils';
 
 // 12번: 확장자와 MIME을 함께 검사한다
-const EXTENSION_BY_MIME: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-};
-const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+const EXTENSIONS_BY_MIME: Record<string, readonly string[]> = MEMBER_IMAGE_EXTENSIONS_BY_MIME;
+const ALLOWED_EXTENSIONS: string[] = Object.values(EXTENSIONS_BY_MIME).flat();
 
 const getKeyFromUrl = (url: string) => decodeURIComponent(new URL(url).pathname.slice(1));
 
@@ -54,7 +50,7 @@ export const uploadHandlers = [
       });
     }
 
-    const key = `temp/${crypto.randomUUID()}.${EXTENSION_BY_MIME[mime]}`;
+    const key = `temp/${crypto.randomUUID()}.${EXTENSIONS_BY_MIME[mime]?.[0]}`;
     return HttpResponse.json({
       data: uploadResponseSchema.parse({
         uploadUrl: `${MOCK_PRESIGNED_ORIGIN}/${key}`,
