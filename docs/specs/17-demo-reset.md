@@ -24,6 +24,8 @@
 
 applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
 
+컬렉션은 drop하지 않고 문서만 지운다. 인덱스(특히 Better Auth `user`의 닉네임 unique 인덱스, 01번 "인덱스 요약")가 그대로 남아야 한다.
+
 대상이 아닌 컬렉션: `email_daily_counts`는 **비우지 않는다**. 초기화 뒤에도 그날 보낸 메일 수를 이어서 세야 Resend 하루 100통(계정 공용)을 넘지 않는다. 지난 날짜 문서는 TTL(7일)로 저절로 지워진다(2026-12-13 확정).
 
 ## 시드 데이터 목록 [제안 개수]
