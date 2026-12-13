@@ -107,7 +107,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `packages/auth` (`@repo/auth`) | Better Auth 회원 설정, `requireMember`·`requireActiveMember` | 금지 |
 | `packages/utils` (`@repo/utils`) | 의존성 없는 순수 함수(`getClientIp` 등) | 가능 |
 | `packages/storage` (`@repo/storage`) | R2 발급·이동·삭제, `toStorageHtml`·`toDisplayHtml`. 앱은 `src/lib/storage`에서 다시 export해 `@/lib/storage`로 쓴다 | 금지 |
-| `apps/<앱>/src/lib/email` | 메일 발송 | 금지 |
+| `packages/email` (`@repo/email`) | 메일 발송(Resend)·템플릿(React Email)·`notify` 4종(13번). 앱은 `src/lib/email`에서 다시 export해 `@/lib/email`로 쓴다 | 금지 |
 | `apps/web/src/lib/public-form` | 공개 POST 보호(`publicFormGuard`) | 금지 |
 | `apps/<앱>/src/lib/schema/<관심사>/` | 그 앱만 쓰는 요청·응답 스키마 | 가능 |
 

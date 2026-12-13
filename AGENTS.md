@@ -67,6 +67,7 @@ packages/ui      공통 UI (+ *.stories.tsx)
 packages/utils   여러 앱이 쓰는 순수 유틸 함수 (@repo/utils)
 packages/api     서버 공통 처리: 응답 헬퍼, ApiError, 라우트 래퍼 (@repo/api, 서버 전용)
 packages/storage R2 업로드·저장·삭제 헬퍼 (@repo/storage, 서버 전용. 앱은 src/lib/storage에서 다시 export)
+packages/email   메일 발송(Resend)·템플릿(React Email)·notify 4종 (@repo/email, 서버 전용. 앱은 src/lib/email에서 다시 export)
 packages/tailwind-config  Tailwind v4 공용 CSS + px 확장 설정 (@repo/tailwind-config)
 packages/db      DB 연결, Mongoose 모델, 공용 Zod 스키마, 공용 상수 (본체는 서버 전용, `/constants`·`/schemas` 진입점은 클라이언트에서도 import 가능)
 packages/auth    Better Auth 회원 인스턴스 설정 (web·qr 공용, 서버 전용)
@@ -99,10 +100,10 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **회원(users)과 수강생(students)은 다른 데이터**다. 수강생은 신청 승인으로 생기고, 초대 코드 연동으로 회원과 연결된다.
 - 수강생의 전화번호·성별은 **수강생용 API로 조회·수정할 수 없다.** 입력은 계정 연동 POST에서 한 번뿐이다.
 - 신청 이력, 수강생(DROP 포함), 출결 기록은 **삭제하지 않는다.** 상태로 표현한다.
-- DB 연결은 `@repo/db`의 `connectDB()`만 쓴다. `@repo/db`, `@repo/api`, `@repo/storage`, `lib/storage`, `lib/email`은 `"use client"`에서 import 금지.
+- DB 연결은 `@repo/db`의 `connectDB()`만 쓴다. `@repo/db`, `@repo/api`, `@repo/storage`, `@repo/email`, `lib/storage`, `lib/email`은 `"use client"`에서 import 금지.
 - R2 파일은 정식 경로 키(예: `board/<uuid>.webp`)만 DB에 저장한다(`temp/` 금지, 전체 URL 금지). 삭제 시점은 `docs/specs/12-files-r2.md`.
 - WYSIWYG HTML과 사용자 입력 HTML은 **서버에서 sanitize** 후 저장한다.
-- `console.log` 금지(CI 실패). 예외는 `lib/email/notify.ts`의 **개발 모드 전용** 초대 링크 로그 한 곳뿐(`docs/specs/13-notifications-email.md`). Production에는 console 출력이 없어야 한다.
+- `console.log` 금지(CI 실패). 예외는 `packages/email/src/notify.ts`의 **개발 모드 전용** 합격 메일(초대 링크) 로그 한 곳뿐(`docs/specs/13-notifications-email.md`). Production에는 console 출력이 없어야 한다.
 - import 규칙: apps → packages만 허용. 앱끼리, packages → apps, 패키지 내부 경로(`@repo/ui/src/...`) import 금지.
 - 파일·폴더 이름은 소문자 kebab-case.
 - 이벤트·로그·에러 리포트에 이름·이메일·전화번호를 넣지 않는다.

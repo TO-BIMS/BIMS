@@ -11,7 +11,9 @@
 | `notify.rejected({ to, name, cohort })` | admin 불합격 API | 불합격 확정 후 |
 | `notify.inquiryReply({ to, name, inquiryType, inquiryContent, answer })` | admin 문의 답변 API | "답변 보내기" |
 
-구현 위치: `apps/<app>/src/lib/email/notify.ts`(web·admin이 같은 인터페이스). 템플릿은 React Email 컴포넌트, 서비스는 Resend.
+- `cohort`: `{ courseCode: string; number: number }`. 본문 `{{course}}`에는 과정 코드(`courses.code`, 예: FE), `{{cohortNo}}`에는 기수 번호(예: 16)를 넣는다 → "FE 16기"(2026-12-13 확정). 호출하는 API(05·07·11)는 이 모양으로 넘긴다.
+
+구현 위치: 새 패키지 `packages/email`(`@repo/email`, 서버 전용)에 발송·템플릿·`notify` 4종을 한 벌 둔다. 앱은 `apps/<app>/src/lib/email/notify.ts`(+ barrel)에서 다시 export만 하고 `@/lib/email`로 쓴다(`@repo/storage`와 같은 방식, 2026-12-13 확정). 템플릿은 React Email 컴포넌트, 서비스는 Resend.
 
 ## 환경별 동작 (MUST)
 
@@ -21,6 +23,7 @@
 | Preview · Staging | 하지 않음 (키를 넣지 않음) | 출력하지 않음 |
 | Production | **발송** | **출력하지 않음** (console 전부 제거) |
 
+- 로그는 **합격 메일(`accepted`)만** 남긴다(받는 주소와 초대 링크). 나머지 3종은 로그를 남기지 않는다(2026-12-13 확정).
 - 로그 출력은 **개발 모드에서만** 실행한다: `if (process.env.NODE_ENV === 'development') { ... }`.
 - 그 외의 `console.log`는 ESLint(CI에서 error)가 막으므로 별도의 console 제거 빌드 설정(`removeConsole` 등)은 두지 않는다.
 
@@ -32,12 +35,13 @@ if (process.env.NODE_ENV === 'development') {
 }
 ```
 
-- 이 파일 밖에서 `console.*`로 초대 링크를 찍지 않는다.
-- 발송 실패는 호출한 처리(신청, 승인, 불합격)를 실패시키지 않는다. 실패를 기록하고 관리자 화면에 경고를 보여 준다. 문의 답변은 발송 실패 시 상태를 ANSWERED로 바꾸지 않는다.
+- 이 로그는 `packages/email/src/notify.ts` 한 곳에만 둔다. 그 밖에서 `console.*`로 초대 링크를 찍지 않는다.
+- 발송 실패는 호출한 처리(신청, 승인, 불합격)를 실패시키지 않는다. 실패는 `EmailResult`(`FAILED`)로 돌려줘 호출한 API가 관리자 화면에 경고를 보여 주게 하고, Sentry에도 보고한다. Sentry에는 메일 종류와 Resend 에러 이름만 보내고 받는 주소·이름 같은 개인정보는 넣지 않는다(2026-12-13 확정). 문의 답변은 발송 실패 시 상태를 ANSWERED로 바꾸지 않는다.
 
 ## 규칙
 
-- 보내는 이름: **T/O Camp**. 발신 전용 주소. 발신 도메인 SPF·DKIM 설정 필요.
+- 보내는 주소: **`T/O Camp <no-reply@mail.bims.kr>`**(발신 전용, 환경 변수 `EMAIL_FROM`, production에만). Resend에 서브도메인 `mail.bims.kr`를 등록하고 Cloudflare DNS에 SPF·DKIM을 추가한다(PM 작업, BE가 DNS 값과 절차를 정리해 전달, 2026-12-13 확정).
+- 로컬 `RESEND_API_KEY`는 **메일을 실제로 받아 볼 사람만** `.env.local`에 넣는다. Resend 무료 한도(하루 100통)는 계정 전체가 같이 쓰고, dev DB와 prod DB는 따로 세기 때문이다. 키가 없으면 `SKIPPED_NO_KEY`로 건너뛰고 초대 링크는 개발 로그로 확인한다(2026-12-13 확정).
 - 일일 발송 상한 `EMAIL_DAILY_LIMIT = 80`(KST 하루 기준, Resend 무료 100통보다 낮게). 초과 시 발송 생략 + 관리자 화면 경고. 신청·승인 처리 자체는 성공한다.
   - 세는 법: 발송 직전에 `email_daily_counts`(01번)의 오늘(KST) 문서를 `$inc: { count: 1 }`·upsert로 올리고, 올린 값이 80을 넘으면 보내지 않고 `SKIPPED_DAILY_LIMIT`. 실패한 발송도 1통으로 센다. 키가 없는 환경(`SKIPPED_NO_KEY`)은 세지 않는다.
 - 템플릿: 콘텐츠 기획서 **7.4장 문구를 그대로**. 구조: 공통 안내문(한·영) → 본문(한) → 본문(영) → 공통 바닥글(한·영).
@@ -51,4 +55,5 @@ if (process.env.NODE_ENV === 'development') {
 - [ ] Production에서 승인해도 `[notify]` 로그가 찍히지 않는다(개발 모드 조건).
 - [ ] Production에서 신청·승인·불합격·답변 보내기 시 메일이 실제로 도착한다(템플릿 7.4 문구).
 - [ ] 키가 없는 환경(Preview·Staging)에서는 발송하지 않고 오류도 나지 않는다.
-- [ ] CI ESLint 통과(예외 주석은 notify 파일에만).
+- [ ] CI ESLint 통과(예외 주석은 `packages/email/src/notify.ts`에만).
+- [ ] Resend 발송이 실패하면 `FAILED`를 돌려주고 Sentry에 메일 종류·에러 이름만 보고된다(개인정보 없음).

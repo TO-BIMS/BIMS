@@ -1121,7 +1121,8 @@ packages/tailwind-config/
 **How**
 
 - 4종 메일을 알림 함수 하나씩으로 만들어요(`notify.applicationReceived`, `notify.accepted`, `notify.rejected`, `notify.inquiryReply`).
-- 발송 키(`RESEND_API_KEY`)는 **production Environment와 내 `.env.local`에만** 넣어요. Preview·Staging에는 넣지 않아서 자연스럽게 발송이 막혀요. 키가 없으면 발송을 건너뛰고 오류를 내지 않아요.
+- 발송 키(`RESEND_API_KEY`)는 **production Environment와, 메일을 실제로 받아 볼 사람의 `.env.local`에만** 넣어요. Resend 무료 한도(하루 100통)는 팀 계정 전체가 같이 쓰거든요. Preview·Staging에는 넣지 않아서 자연스럽게 발송이 막혀요. 키가 없으면 발송을 건너뛰고 오류를 내지 않아요. 초대 링크는 `pnpm dev` 터미널 로그로 확인하면 돼요.
+- 메일 코드는 `packages/email`(`@repo/email`)에 한 벌 있고, web·admin은 `@/lib/email`로 가져다 써요. 보내는 주소는 `T/O Camp <no-reply@mail.bims.kr>`(`EMAIL_FROM`)예요.
 - 초대 링크의 기준 주소는 `APP_BASE_URL`로 관리해요. Preview 주소가 메일에 들어가지 않게요.
 - 로컬에서 실제 발송을 테스트할 때는 **내가 받을 수 있는 주소**로 해요. 시드 데이터의 이메일은 가짜 도메인이라 가지 않아요.
 
@@ -1129,7 +1130,7 @@ packages/tailwind-config/
 
 <div class="callout warn" markdown="1">
 
-**도메인 인증이 필요해요** · 신청자 아무에게나 메일을 보내려면 우리 도메인(예: bims.kr)을 Resend에 등록하고 DNS 레코드(SPF·DKIM)를 추가해야 해요. DNS는 호스팅KR이 아니라 Cloudflare에서 추가해요. 도메인 인증 전에는 테스트 주소에서 내 계정 이메일로만 보낼 수 있어요. 시연 전에 꼭 설정해요.
+**도메인 인증이 필요해요** · 신청자 아무에게나 메일을 보내려면 메일용 서브도메인 `mail.bims.kr`을 Resend에 등록하고 DNS 레코드(SPF·DKIM)를 추가해야 해요. DNS는 호스팅KR이 아니라 Cloudflare에서 추가해요. 도메인 인증 전에는 테스트 주소에서 내 계정 이메일로만 보낼 수 있어요. 시연 전에 꼭 설정해요.
 
 </div>
 
