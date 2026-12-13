@@ -128,9 +128,9 @@ type SignInRequest = { email: string; password: string; rememberMe: boolean }  /
 
 | Better Auth `error.code` 또는 우리 hook 코드 | 화면 문구 |
 | --- | --- |
-| `INVALID_EMAIL_OR_PASSWORD` (탈퇴 계정 로그인도 같은 코드로 응답) | "이메일 또는 비밀번호가 올바르지 않습니다." |
-| `USER_ALREADY_EXISTS` | "이미 가입된 이메일입니다." |
-| `NICKNAME_TAKEN` (hooks.before, 409) | "이미 사용 중인 닉네임입니다." |
+| `INVALID_EMAIL_OR_PASSWORD` (401. 탈퇴 계정 로그인도 틀린 비밀번호와 똑같은 응답이라 탈퇴 여부가 드러나지 않음) | "이메일 또는 비밀번호가 올바르지 않습니다." |
+| `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` (422, Better Auth 기본 응답) | "이미 가입된 이메일입니다." |
+| `NICKNAME_TAKEN` (hooks.before, 409. 거의 동시에 같은 닉네임으로 가입해 unique 인덱스 충돌(E11000)이 나도 같은 409로 응답, 2026-12-14 확정) | "이미 사용 중인 닉네임입니다." |
 | `VALIDATION_ERROR` (hooks.before, 400) | 필드별 메시지 |
 
 - 회원가입 hook 에러의 응답 본문은 Better Auth 형식에 맞춘 `{ code, message, fields? }`다(2026-12-13 확정). 화면은 `authClient` 결과의 `error.code`·`error.fields`로 읽는다. `fields`는 우리 API와 같은 규칙(최상위 필드마다 첫 메시지, `@repo/utils`의 `zodErrorToFields`).
@@ -179,9 +179,9 @@ type ChangeAdminPasswordRequest = {
 | 엔드포인트 | 권한 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- | --- |
 | `GET /api/admin-users/me` | 전체 관리자 | | `AdminMe` | 401 |
-| `GET /api/admin-users` | super_admin | | `AdminUser[]` (생성순, 페이지 없음) | 403 |
+| `GET /api/admin-users` | super_admin | | `AdminUser[]` (생성순, 페이지 없음. 최대 1000명) | 403 |
 | `POST /api/admin-users` | super_admin | `CreateAdminUserRequest` | 201 `AdminUser` | 400, 403, 409 `EMAIL_TAKEN` "이미 사용 중인 이메일입니다." |
-| `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 403 `FORBIDDEN`(super_admin 대상), 403 `DEMO_ACCOUNT_LOCKED`, 404 |
+| `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 404(대상 없음) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다. 데모 super_admin은 `DEMO_ACCOUNT_LOCKED` |
 | `POST /api/admin-users/me/password` | 본인 | `ChangeAdminPasswordRequest` | `Ok`. 성공하면 **다른 기기의 관리자 세션을 끊는다**(Better Auth `revokeOtherSessions: true`, 지금 기기는 유지, 2026-12-13 확정) | 400 `INVALID_PASSWORD` "현재 비밀번호가 올바르지 않습니다.", 403 `DEMO_ACCOUNT_LOCKED` |
 
 - admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).

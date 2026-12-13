@@ -82,7 +82,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 | `personNameInput` | trim, 2~20자 (`NAME_MIN_LENGTH`·`NAME_MAX_LENGTH`) — 수강신청·문의·수강생 이름 |
 | `phoneInput` | 한국 휴대폰 `/^01[016789]-?\d{3,4}-?\d{4}$/`, 하이픈을 지운 숫자만 결과로 낸다 |
 | `idParam` | `Id` 형식. 경로의 `[id]`도 이 규칙으로 검사(틀리면 400) |
-| `agree` | `z.literal(true)` — 필수 동의 체크. 요청 필드 이름은 `agreeTerms`·`agreePrivacy`·`agreeAge14`·`agreeApplication`·`agreeLink`·`agreeInquiry`(16번) |
+| `agree` | `z.literal(true)` — 필수 동의 체크. 실패 문구 "필수 약관에 동의해 주세요."(모든 동의 필드 공통, 2026-12-14 확정). 요청 필드 이름은 `agreeTerms`·`agreePrivacy`·`agreeAge14`·`agreeApplication`·`agreeLink`·`agreeInquiry`(16번) |
 
 공통 에러 코드 (모든 API):
 
