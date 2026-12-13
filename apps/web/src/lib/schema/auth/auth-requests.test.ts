@@ -1,5 +1,6 @@
+import { signUpRequestSchema } from '@repo/db/schemas';
+
 import { signInRequestSchema } from './sign-in-request-schema';
-import { signUpRequestSchema } from './sign-up-request-schema';
 
 const signUp = {
   email: ' Member@Example.com ',

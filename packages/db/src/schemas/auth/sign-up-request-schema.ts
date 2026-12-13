@@ -1,6 +1,6 @@
-import { agree, emailInput } from '@repo/db/schemas';
 import { z } from 'zod';
 
+import { agree, emailInput } from '../core';
 import { memberPasswordSchema } from './member-password-schema';
 import { nicknameSchema } from './nickname-schema';
 

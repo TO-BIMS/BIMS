@@ -1,3 +1,4 @@
+import { NICKNAME_COLLATION } from '../constants';
 import { connectDB, getMongoClient, getMongoDb } from '../lib/connect';
 import * as models from '../models';
 import { replaceMemberUsers, resetAdminUsers } from './auth-users';
@@ -73,6 +74,10 @@ const main = async () => {
   await db.collection('email_daily_counts').deleteMany({});
   await models.EmailDailyCount.syncIndexes();
   await db.collection('rateLimit').deleteMany({});
+  // Better Auth 컬렉션이라 syncIndexes가 닿지 않는다(01번 "인덱스 요약")
+  await db
+    .collection('user')
+    .createIndex({ name: 1 }, { unique: true, collation: NICKNAME_COLLATION });
 
   const memberCount = await replaceMemberUsers(db, seed.memberUsers, SEED_MEMBER_PASSWORD, now);
   write(`  ${'user (회원)'.padEnd(16)} ${memberCount}`);

@@ -1,22 +1,18 @@
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { getMongoClient, getMongoDb } from '@repo/db';
+import { MEMBER_PASSWORD_MIN } from '@repo/db/constants';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { nextCookies, toNextJsHandler } from 'better-auth/next-js';
 
-import {
-  MEMBER_PASSWORD_MIN,
-  MEMBER_SESSION_EXPIRES_IN,
-  MEMBER_SESSION_UPDATE_AGE,
-} from './constants';
+import { MEMBER_SESSION_EXPIRES_IN, MEMBER_SESSION_UPDATE_AGE } from './constants';
 import { buildMemberCookieOptions } from './cookie-options';
 import { demoAccountLocked, isDemoSelfLockedRequest } from './demo-guard';
+import { checkSignUpRequest, saveSignUpConsents } from './sign-up-guard';
 
 // 회원 Better Auth 인스턴스 (web·qr 공용). docs/specs/02-auth-accounts.md
 // - 핸들러는 web(`/api/auth/*`)에만 있다. qr은 세션 읽기만 한다.
 // - 컬렉션: user, session, account, verification, rateLimit (관리자는 admin_* 로 분리)
-
-const LOGIN_FAILED_MESSAGE = '이메일 또는 비밀번호가 올바르지 않습니다.';
 
 const trustedOrigins = [process.env.APP_BASE_URL, process.env.QR_BASE_URL].filter(
   (origin): origin is string => Boolean(origin),
@@ -58,9 +54,11 @@ export const auth = betterAuth({
   }),
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      // 회원가입은 필수 동의·닉네임 중복 검사를 붙이는 회원가입 작업 전까지 막는다.
+      // MUST: 서버에서 필수 동의·비밀번호·닉네임 규칙과 닉네임 중복을 검사한다(02·16번)
       if (ctx.path === '/sign-up/email') {
-        throw new APIError('FORBIDDEN', { message: '회원가입은 아직 준비 중입니다.' });
+        const data = await checkSignUpRequest(ctx.body);
+        // 앞뒤 공백을 뺀 닉네임·소문자 이메일로 저장한다
+        return { context: { body: { ...ctx.body, email: data.email, name: data.name } } };
       }
       // MUST: isDemo 회원은 비밀번호·이메일 변경, 탈퇴 불가
       if (isDemoSelfLockedRequest(ctx.path, ctx.body)) {
@@ -72,13 +70,24 @@ export const auth = betterAuth({
     }),
   },
   databaseHooks: {
+    user: {
+      create: {
+        // 회원 user는 회원가입으로만 만들어진다(시드는 DB에 직접 쓴다).
+        after: async (user) => {
+          await saveSignUpConsents(user.id);
+        },
+      },
+    },
     session: {
       create: {
-        // MUST: 탈퇴한 회원은 로그인할 수 없다.
+        // MUST: 탈퇴한 회원은 로그인할 수 없다. 계정 존재가 드러나지 않게 로그인 실패와 같은 응답
         before: async (session, ctx) => {
           const user = await ctx?.context.internalAdapter.findUserById(session.userId);
           if (user && (user as { withdrawnAt?: Date | null }).withdrawnAt) {
-            throw new APIError('UNAUTHORIZED', { message: LOGIN_FAILED_MESSAGE });
+            throw new APIError('UNAUTHORIZED', {
+              code: 'INVALID_EMAIL_OR_PASSWORD',
+              message: 'Invalid email or password',
+            });
           }
         },
       },

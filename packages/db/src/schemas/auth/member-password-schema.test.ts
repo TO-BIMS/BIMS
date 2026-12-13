@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+
 import { memberPasswordSchema } from './member-password-schema';
 
 describe('memberPasswordSchema', () => {
