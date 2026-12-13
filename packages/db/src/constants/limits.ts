@@ -24,3 +24,6 @@ export const INQUIRY_CONTENT_MAX_LENGTH = 1000;
 export const BANNER_ALT_MAX_LENGTH = 100;
 /** 관리자 이미지 FHD 상한: 긴 변 1920, 짧은 변 1080 (12번). 판정은 @repo/utils `isWithinDimensions` */
 export const ADMIN_IMAGE_MAX_DIMENSIONS = { width: 1920, height: 1080 } as const;
+/** 400 IMAGE_TOO_LARGE 문구. 서버(@repo/storage)와 브라우저 사전 검사가 같이 쓴다 (00·12번) */
+export const IMAGE_TOO_LARGE_MESSAGE =
+  '긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다';

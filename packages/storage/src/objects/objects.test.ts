@@ -1,3 +1,4 @@
+import { IMAGE_TOO_LARGE_MESSAGE } from '@repo/db/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { commitUpload } from './commit-upload';
@@ -105,7 +106,7 @@ describe('commitUpload', () => {
     await expect(commitUpload(TEMP_KEY, 'BANNER')).rejects.toMatchObject({
       status: 400,
       code: 'IMAGE_TOO_LARGE',
-      message: '긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다',
+      message: IMAGE_TOO_LARGE_MESSAGE,
     });
 
     mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1920, 1080));
