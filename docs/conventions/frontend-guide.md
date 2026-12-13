@@ -99,6 +99,26 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 - 서버가 400 `VALIDATION_ERROR` + `fields`를 돌려주면 `fields`의 키를 그대로 `setError(field, { message })`로 폼에 붙인다.
 - 공개 폼(수강신청·문의)에는 화면에 보이지 않는 honeypot 입력 `website`를 둔다(00번 "공개 POST 보호"). 사람에게는 보이지 않고 스크린리더·탭 이동에서도 빠지게 한다.
 
+#### 3.3.1 폼은 따로, 필드는 공용 (MUST, 2026-12-13)
+
+- **폼 컴포넌트는 폼마다 하나**: `login-form.tsx`, `signup-form.tsx`, `inquiry-form.tsx`, `apply-form.tsx`, `comment-form.tsx`, `comment-edit-form.tsx`처럼 화면의 폼마다 따로 둔다. 여러 폼을 공용 폼 하나로 합치고 `variant`·`mode`·`type` prop으로 필드나 흐름을 바꾸지 않는다. 두 폼이 비슷해 보여도 합치지 않는다.
+- **입력 필드는 공용 필드 컴포넌트를 쓴다**: 라벨, 입력, 안내 문구, 에러 문구를 한 번에 그리는 필드를 만들어 모든 폼이 같이 쓴다.
+  - 위치: 처음에는 web의 `src/components/common/form/`(+ barrel). admin·qr도 쓰게 되면 `@repo/ui`로 옮긴다(복사하지 않는다. `@repo/ui`에 react-hook-form 의존성을 넣는 일은 그때 ③).
+  - 종류: 실제로 쓰는 것만 만든다. 우선 `TextField`(text·email·password), `TextareaField`(글자 수 표시 포함), `CheckboxField`(동의·실제 이메일 확인). 파일 선택·셀렉트는 그 필드가 처음 필요한 화면 이슈에서 만든다.
+  - 모양: `<T extends FieldValues>`를 받고 props는 `control: Control<T>`, `name: FieldPath<T>`, `label`, 선택 `description`과 그 입력에 필요한 HTML 속성(`type`, `placeholder`, `maxLength`, `autoComplete`)만 둔다. 안에서는 `useController`로 값과 `fieldState.error`를 읽어 에러 문구를 입력 아래에 보여 준다.
+  - 접근성: `label`과 입력을 `htmlFor`·`id`로 잇고, 에러가 있으면 `aria-invalid`와 `aria-describedby`(에러 문구 id)를 단다.
+  - 공용 필드 안에서 폼마다 다른 규칙(이메일 확인 비교, 글자 수 한도 같은 검증)을 처리하지 않는다. 검증은 폼 스키마(Zod)가 하고, 필드는 받은 에러를 보여 주기만 한다.
+- 이 공용 필드의 제네릭은 AGENTS.md "코드 단순성"의 "새 타입 기교 금지"에서 허용한 유일한 예외다. 다른 곳에 같은 방식의 제네릭을 만들지 않는다.
+
+```tsx
+// 사용 예 (문의 폼)
+const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchema) });
+
+<TextField control={form.control} name="email" label="답변받을 이메일" type="email" />
+<TextareaField control={form.control} name="content" label="문의 내용" maxLength={1000} />
+<CheckboxField control={form.control} name="agreeInquiry" label="개인정보 수집·이용에 동의합니다" />
+```
+
 ### 3.4 에러 표시
 
 - `src/api/core/axios-instance.ts`가 실패 응답을 `ApiError`(`status`, `code`, `message`, `fields`, `retryAfterSec`)로 바꾼다(web·admin·qr 같음). 화면은 `code`로 분기하고 **문구는 서버의 `message`를 그대로** 보여 준다. 서버 에러 문구를 화면에서 다시 쓰지 않는다.
