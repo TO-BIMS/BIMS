@@ -166,6 +166,8 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `ATTENDANCE_RATE_MIN` | 80 | 기준 미달 출석률(%) (14·15번) | admin `src/lib/constants/attendance.ts` |
 | `CONSECUTIVE_ABSENCE_ALERT` | 2 | 기준 미달 연속 결석 일수 | admin `src/lib/constants/attendance.ts` |
 | `CMS_IMAGE_MAX`·`ADMIN_IMAGE_MAX_BYTES` | 5·10MB | CMS 본문 이미지 장수, 관리자 업로드 용량 | admin `src/lib/constants/cms.ts` |
+| `ADMIN_IMAGE_MAX_DIMENSIONS` | `{ width: 1920, height: 1080 }` | 관리자 이미지 FHD 상한(긴 변 1920·짧은 변 1080으로 판정, 12번) | `@repo/db/constants` |
+| `IMAGE_TOO_LARGE_MESSAGE` | "긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다" | 400 `IMAGE_TOO_LARGE` 문구. 서버와 브라우저 사전 검사가 같이 씀 | `@repo/db/constants` |
 
 - `REPORT_FORMATS` enum은 `['PDF', 'DOCX', 'XLSX']`를 유지하되(2차 Word 대비), 1차 API는 `PDF`·`XLSX`만 받는다(14번).
 

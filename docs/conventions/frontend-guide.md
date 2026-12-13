@@ -81,6 +81,16 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 - 성공 후 이동·안내 문구는 화면설계서와 콘텐츠 기획서를 따른다. 없으면 ③.
 - 같은 버튼을 두 번 누르지 못하게 요청 중에는 버튼을 막는다(`isPending`).
 
+### 3.2.1 재시도 규칙 (MUST, 2026-12-13)
+
+| 요청 | 재시도 |
+| --- | --- |
+| 조회(`useQuery`) | `NETWORK_ERROR`, 5xx(`INTERNAL` 등)일 때만 **1번**. 4xx(400·401·403·404·409·410·429)는 재시도하지 않는다(다시 보내도 결과가 같고, 429는 횟수만 더 쌓인다) |
+| 변경(`useMutation`, POST·PATCH·PUT·DELETE) | 재시도하지 않는다 |
+
+- 세 앱(web·admin·qr)의 `QueryClient` 기본 설정(`src/providers/query-provider.tsx`)을 이 규칙으로 맞춘다. 훅마다 `retry`를 따로 정하지 않는다.
+- `retryAfterSec`(429)는 **자동 재시도 간격이 아니다.** 사람에게 "N분 후 다시 시도해 주세요"를 보여 주고 버튼을 막는 데만 쓴다(3.4).
+
 ### 3.3 폼
 
 - React Hook Form + Zod. 폼 스키마는 **요청 스키마에서 시작한다**: `createPostRequestSchema.extend(...)`, `.pick(...)`처럼 만들고, 같은 규칙(길이·형식)을 다시 쓰지 않는다.
@@ -90,7 +100,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 
 ### 3.4 에러 표시
 
-- `src/api/core/axios-instance.ts`가 실패 응답을 `ApiError`(`status`, `code`, `message`, `fields`)로 바꾼다. 화면은 `code`로 분기하고 **문구는 서버의 `message`를 그대로** 보여 준다. 서버 에러 문구를 화면에서 다시 쓰지 않는다.
+- `src/api/core/axios-instance.ts`가 실패 응답을 `ApiError`(`status`, `code`, `message`, `fields`, `retryAfterSec`)로 바꾼다(web·admin·qr 같음). 화면은 `code`로 분기하고 **문구는 서버의 `message`를 그대로** 보여 준다. 서버 에러 문구를 화면에서 다시 쓰지 않는다.
 - 화면에서만 생기는 코드는 `NETWORK_ERROR`(네트워크 끊김) 하나다. 그 밖의 코드를 화면에서 만들지 않는다.
 - 자주 쓰는 분기:
 
@@ -101,8 +111,30 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 | `FORBIDDEN` | 권한 없음 안내 |
 | `NOT_FOUND` | 404 화면 또는 "삭제되었거나 존재하지 않는" 안내 |
 | `VALIDATION_ERROR` | 폼 필드 에러(3.3) |
-| `RATE_LIMITED` | 서버 문구 + `retryAfterSec`가 있으면 남은 시간 |
+| `RATE_LIMITED` | 폼 안의 **제출 버튼 바로 아래**에 요청 제한 안내를 보여 주고 버튼을 막는다(3.4.1) |
 | `INTERNAL`, `NETWORK_ERROR` | 일시 오류 안내, 다시 시도 |
+
+### 3.4.1 요청 제한 안내 (MUST, 2026-12-13)
+
+횟수 제한(429 `RATE_LIMITED`)에 걸리면 **얼마 동안 막혔는지**를 폼 안에서 바로 알 수 있게 한다.
+
+| 화면 | 막히는 조건 | 안내 위치 |
+| --- | --- | --- |
+| WEB-03 수강신청 폼 | IP당 10분에 5회 초과(00번) | "신청하기" 버튼 바로 아래 |
+| WEB-10 문의 폼 | IP당 10분에 5회 초과(00번) | 제출 버튼 바로 아래 |
+| ADM-01 관리자 로그인 | 3회 연속 실패 후 15분(02번) | "로그인" 버튼 바로 아래 |
+
+- **위치**: 폼 안, 제출 버튼 바로 아래 한 곳에만 보여 준다. 토스트·모달·폼 맨 위 배너·필드 에러 자리에 쓰지 않는다(버튼을 누른 자리에서 바로 보이게).
+- **내용**:
+  - 1줄: 서버 `message` 그대로(수강신청·문의 "잠시 후 다시 시도해 주세요.", 관리자 로그인 "로그인 시도가 너무 많습니다. N분 후 다시 시도해 주세요.").
+  - 2줄: 남은 시간 "약 N분 후 다시 시도할 수 있어요". N은 `retryAfterSec / 60`을 **올림**(1분 미만도 "약 1분"). 관리자 로그인은 서버 문구에 이미 분이 들어 있으므로 2줄을 쓰지 않는다.
+- **버튼**: 남은 시간 동안 제출 버튼을 비활성화한다. 입력한 값은 지우지 않는다.
+- **갱신**: 남은 분은 1분마다 다시 계산해 줄여 보여 준다. 시간이 다 되면 안내를 지우고 버튼을 다시 연다.
+- **`retryAfterSec`가 없을 때**: 1줄(서버 문구)만 보여 주고 버튼은 막지 않는다.
+- **저장하지 않음**: 남은 시간을 localStorage·Zustand에 저장하지 않는다. 새로고침 후 다시 제출하면 서버가 남은 시간을 새로 알려 준다.
+- **접근성**: 안내 영역은 `role="status"`(`aria-live="polite"`)로 읽히게 한다.
+- 글자 색·크기·아이콘은 화면설계서를 따르고, 화면설계서에 없으면 담당 팀원이 정한다(②). 위치·문구·동작은 바꾸지 않는다.
+- 남은 분 계산 함수는 web·admin이 함께 쓰므로 `@repo/utils`(`packages/utils/src/time/`)에 둔다.
 
 ### 3.5 시간·날짜
 
@@ -112,9 +144,9 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 
 ### 3.6 HTML·이미지
 
-- 글·CMS 본문은 서버가 sanitize하고 표시용으로 바꾼 `contentHtml`만 HTML로 렌더링한다. 사용자가 입력한 평문(댓글, 문의, 이름 등)은 **절대 HTML로 넣지 않는다**(텍스트로 출력, 줄바꿈만 유지).
+- 글·CMS 본문은 서버가 sanitize하고 표시용으로 바꾼 `contentHtml`만 HTML로 렌더링한다. 에디터에서 적용한 서식(글꼴·크기·색·배경색·정렬 등)은 읽기 화면에 그대로 보여야 하고, 에디터 서식을 추가하면 sanitize 허용 목록도 같은 PR에서 고친다(10번 "게시판 규칙"). 사용자가 입력한 평문(댓글, 문의, 이름 등)은 **절대 HTML로 넣지 않는다**(텍스트로 출력, 줄바꿈만 유지).
 - 삭제된 본문 이미지는 서버가 `<span class="deleted-image">삭제된 이미지입니다</span>`로 바꿔 준다. 스타일은 이 클래스로 준다(12번).
-- 업로드는 12번 흐름 그대로: 발급(`POST /api/uploads/*`) → `uploadToPresignedUrl`(발급 때의 `mime`을 `Content-Type`으로) → 저장 요청에 `key`. 미리보기는 발급 응답의 `publicUrl`. 형식·크기·FHD(긴 변 1920·짧은 변 1080)는 업로드 전에 브라우저에서 먼저 검사한다.
+- 업로드는 12번 흐름 그대로: 발급(`POST /api/uploads/*`) → `uploadToPresignedUrl`(발급 때의 `mime`을 `Content-Type`으로) → 저장 요청에 `key`. 미리보기는 발급 응답의 `publicUrl`. 형식·크기·FHD(긴 변 1920·짧은 변 1080)는 업로드 전에 브라우저에서 먼저 검사한다. FHD 판정은 서버와 같은 `@repo/utils`의 `isWithinDimensions`, 상한값·문구는 `@repo/db/constants`의 `ADMIN_IMAGE_MAX_DIMENSIONS`·`IMAGE_TOO_LARGE_MESSAGE`를 쓴다(12번). 화면에 같은 값·문구를 따로 두지 않는다.
 
 ### 3.7 목록·페이지네이션
 
