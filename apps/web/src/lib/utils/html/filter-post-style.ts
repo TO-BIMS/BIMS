@@ -20,11 +20,8 @@ const ALLOWED_STYLES: Record<string, RichTextStyleOption[]> = {
   'text-align': toOptions(RICH_TEXT_ALIGNMENTS),
 };
 
-/**
- * 게시글 HTML의 style 속성에서 허용한 서식만 남긴다. 남는 것이 없으면 ''.
- * SPEC: 10 명세는 굵게·기울임·목록·링크·이미지만 열지만, 사용자 결정(2026-12-10)으로
- * style로 저장되는 글꼴·글자 크기·글자 색·배경색·정렬을 추가했다. 명세 수정 필요.
- */
+// SPEC: 10 에디터 서식 전체 허용 확정(2026-12-13)
+/** 게시글 HTML의 style 속성에서 허용한 서식만 남긴다. 남는 것이 없으면 '' */
 export const filterPostStyle = (style: string) =>
   style
     .split(';')

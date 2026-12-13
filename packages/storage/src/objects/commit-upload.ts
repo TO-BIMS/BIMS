@@ -5,6 +5,7 @@ import {
   HeadObjectCommand,
 } from '@aws-sdk/client-s3';
 import { ApiError } from '@repo/api';
+import { IMAGE_TOO_LARGE_MESSAGE } from '@repo/db/constants';
 import type { UploadPurpose } from '@repo/db/schemas';
 import { isWithinDimensions } from '@repo/utils';
 import { imageSize } from 'image-size';
@@ -16,12 +17,7 @@ import { UPLOAD_RULES } from '../rules/upload-rules';
 // 12번 "API 스키마" 에러 표
 export const invalidUpload = () =>
   new ApiError(400, 'INVALID_UPLOAD', '파일 업로드가 만료되었습니다. 다시 올려 주세요.');
-export const imageTooLarge = () =>
-  new ApiError(
-    400,
-    'IMAGE_TOO_LARGE',
-    '긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다',
-  );
+export const imageTooLarge = () => new ApiError(400, 'IMAGE_TOO_LARGE', IMAGE_TOO_LARGE_MESSAGE);
 
 const isNotFound = (error: unknown) => {
   const { name, $metadata } = error as { name?: string; $metadata?: { httpStatusCode?: number } };
