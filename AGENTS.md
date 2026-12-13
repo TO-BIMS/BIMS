@@ -88,7 +88,7 @@ pnpm seed                    # development DB 시드
 
 ## 기술 스택
 
-Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL, `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size`), MSW(web만), Vitest, Playwright(web만), Storybook, Resend(이메일).
+Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL, `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size`), MSW(web만), Vitest, Playwright(web만), Storybook, Resend(이메일). 코딩 에이전트에는 Claude Code 플러그인 Ponytail(코드 단순화, 아래 "코드 단순성")을 쓴다.
 
 ## 절대 규칙
 
@@ -109,6 +109,21 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **목업은 web의 MSW만 쓴다 (2026-12-11).** MockAPI(mockapi.io), json-server 같은 외부 목업 서버·가짜 API 서비스는 쓰지 않는다. admin·qr은 목업 없이 development DB의 실제 API로 개발한다.
 - 기획 문서에 정해진 **도구·라이브러리·외부 서비스를 바꾸거나 새로 들이려면 코드를 쓰기 전에 PM에게 알리고 승인**을 받는다(대체 이유와 영향 범위를 적는다). 승인 없이 바꾼 코드는 PR에서 되돌린다.
 - 모든 `.env*` 파일은 커밋하지 않는다(`.gitignore`가 막음). 새 환경 변수는 `.env.example`에 이름만 추가한다.
+
+## 코드 단순성 (MUST, 2026-12-13)
+
+목표는 **이 팀의 주니어 팀원이 처음 읽어도 이해할 수 있는 코드**다. 명세를 똑같이 만족한다면 짧고 평범한 코드를 고른다.
+
+- **지금 필요한 것만** 만든다. "나중에 쓸지도 모르는" 옵션·인자·설정·확장 지점·범용화를 넣지 않는다.
+- **새 추상화는 두 곳 이상에서 실제로 쓸 때만** 만든다(래퍼, 팩토리, 고차 함수, 공용 헬퍼, 공용 컴포넌트). 한 곳에서만 쓰면 그 자리에 바로 쓴다.
+- **새 타입 기교를 만들지 않는다**: 새 제네릭 타입 매개변수, 조건부 타입, 매핑된 타입, `infer`를 새로 만들지 않는다. 라이브러리나 이미 있는 공용 코드의 제네릭을 쓰는 것은 된다. 타입은 스키마의 `z.infer`와 평범한 `type`으로 충분하다.
+- **읽히는 흐름**: 함수 하나는 한 화면(약 40줄) 안에 들어오게, 중첩은 3단계까지, 조건은 early return으로 쓴다. 중첩 삼항, 길게 이어 붙인 체이닝, `reduce`로 객체 만들기 같은 영리한 코드보다 풀어 쓴 `if`·`for...of`를 쓴다.
+- **라이브러리가 하는 일을 다시 만들지 않는다**: TanStack Query, React Hook Form, Zod, Better Auth, Next.js가 이미 하는 캐시·폼 상태·검증·세션·라우팅을 직접 구현하지 않는다.
+- **주석은 "왜"만** 한국어 한 줄로 쓴다. 코드가 하는 일을 다시 설명하거나 모든 함수에 JSDoc을 붙이지 않는다. `// SPEC:` 주석은 그대로 둔다.
+- **줄이지 않는 것**: 명세의 MUST(입력 검증, 권한 확인, 에러 코드·문구, sanitize, 트랜잭션, 응답에서 개인정보 빼기)와 완료 기준 테스트는 단순화 대상이 아니다.
+- **폴더·barrel 구조는 그대로 둔다**(아래 "앱 내부 구조"). 폴더 경로만 보고 코드 위치를 알 수 있게 하려는 규칙이다. 단순화는 파일 **안**의 코드를 줄이는 일이지 폴더 경로를 바꾸는 일이 아니다.
+- **Ponytail (PM 승인 2026-12-13)**: 저장소 `.claude/settings.json`에 Ponytail 플러그인이 켜져 있다(켜지지 않았으면 `/plugin marketplace add DietrichGebert/ponytail` → `/plugin install ponytail@ponytail`). 코드를 쓸 때 Ponytail 규칙을 따르고, PR을 열기 전에 `/ponytail-review`를 실행해 나온 삭제 목록을 처리한 뒤 결과를 PR 본문 "단순화 확인"에 적는다. Ponytail 제안이 이 문서·명세와 부딪히면 **이 문서·명세가 우선**한다(예: 폴더·barrel을 없애자는 제안, 명세 MUST 검증을 빼자는 제안은 따르지 않는다).
+- **단순화(리팩토링) PR**은 동작, API 요청·응답, DB 모양을 바꾸지 않고 기존 테스트를 그대로 통과해야 한다. 이 중 하나라도 바뀌어야 하면 ③이다.
 
 ## 코드 스타일 요약 (자세히: `docs/conventions/code-style.md`)
 
@@ -133,14 +148,17 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - 폴더 하나는 **관심사 하나**(예: `board`, `auth`, `attendance`)를 묶는다. 같은 관심사의 파일은 그 폴더 아래에 둔다.
 - 새 파일을 만들 때 **같은 관심사의 폴더가 이미 있으면 그 아래에** 만들고, 없으면 관심사 이름(kebab-case)으로 폴더를 새로 만든다. 다른 관심사 폴더에 끼워 넣지 않는다.
-- 함수·훅·스키마는 **한 파일에 하나**를 원칙으로 하고, 파일 이름은 그 함수 이름의 kebab-case로 한다(`getPosts` → `get-posts.ts`).
+- **컴포넌트·훅은 한 파일에 하나**, 파일 이름은 그 이름의 kebab-case로 한다(`useCreatePost` → `use-create-post.ts`).
+- **요청 함수·쿼리 옵션·스키마·유틸은 같은 리소스의 작은 함수끼리 한 파일에 묶어도 된다 (2026-12-13).** 파일 이름은 묶은 리소스 이름(kebab-case)으로 하고, 한 파일이 150줄을 넘으면 나눈다. 함수가 하나뿐이면 지금처럼 함수 이름 파일(`get-posts.ts`)로 둔다. 어느 쪽이든 관심사 폴더의 barrel로 내보내므로 import 경로(`@/api/board`)는 같다.
+  - 예: `src/api/board/posts.ts`(`getPosts`·`getPost`·`createPost`·`editPost`·`deletePost`), `src/api/board/comments.ts`, `src/lib/query/query-options/board/post-query-options.ts`(`postListQueryOptions`·`postDetailQueryOptions`), `src/lib/schema/board/post-form-schemas.ts`.
+  - 묶지 않는 것: 서로 다른 관심사의 함수, 서버 전용 코드와 `'use client'` 코드.
 - 폴더마다 `index.ts`(barrel)를 두고 밖으로 내보낼 것을 다시 export한다(아래 export 규칙).
-- 적용 예: `src/api/board/get-posts.ts`, `src/hooks/board/use-posts.ts`, `src/lib/schema/board/create-post-schema.ts`, `src/components/pages/board/post-list.tsx`.
+- 적용 예: `src/api/board/posts.ts`, `src/hooks/board/use-posts.ts`, `src/lib/schema/board/create-post-schema.ts`, `src/components/pages/board/post-list.tsx`.
 
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
 - FE 요청 함수: `apps/<앱>/src/api/<관심사>/<함수>.ts`(예: `apps/web/src/api/board/get-posts.ts`), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
-- MUST: **`src/api/`에는 실제 BE API(우리 앱의 Route Handler `/api/...`)와 통신하는 비동기 함수만 둔다.** 한 파일 = 요청을 보내고 `Promise`를 돌려주는 함수 하나. 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
+- MUST: **`src/api/`에는 실제 BE API(우리 앱의 Route Handler `/api/...`)와 통신하는 비동기 함수만 둔다.** 파일에는 요청을 보내고 `Promise`를 돌려주는 함수만 둔다(같은 리소스의 요청 함수는 한 파일에 묶을 수 있다, 위 "폴더는 관심사 묶음"). 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
   - 예외: presigned URL로 R2에 직접 올리는 함수(`src/api/uploads/upload-to-presigned-url.ts`). 우리 BE가 발급한 URL로만 보내는 업로드 흐름의 일부라 `src/api/uploads/`에 둔다. 그 밖의 외부 주소로 요청하는 함수는 두지 않는다.
   - BE가 아직 없어도 FE 요청 함수는 **처음부터 실제 엔드포인트(명세 API 표의 경로)로** `src/api/<관심사>/`에 쓴다. 개발 중 응답은 MSW 핸들러가 가로채 돌려준다. 목업용 fetch 함수나 목업 전용 요청 함수를 따로 만들지 않는다. BE Route Handler가 생기면 MSW만 끄면 되고 FE 코드는 바꾸지 않는다.
   - TanStack Query 코드(`queryOptions`, `mutationOptions`, 쿼리 키)도 `src/api/`에 두지 않는다(아래 "TanStack Query 코드 위치").
@@ -190,7 +208,7 @@ src/lib/query/
 
 - 쿼리 키: `src/lib/query/query-key/<관심사>.ts`. 파일은 관심사마다 하나, 그 안의 키 팩토리 객체는 리소스별로 둔다(예: `board.ts`에 `postKeys`·`commentKeys`).
 - MUST: 조회 훅(`useQuery`)은 모두 쿼리 옵션을 거친다. 훅 안에서 `queryKey`·`queryFn`을 직접 쓰지 않는다.
-- 쿼리 옵션: `src/lib/query/query-options/<관심사>/<이름>-query-options.ts`, 한 파일에 하나. `queryFn`은 `src/api/<관심사>/`의 요청 함수만 쓴다.
+- 쿼리 옵션: `src/lib/query/query-options/<관심사>/<이름>-query-options.ts`. 같은 리소스의 쿼리 옵션은 한 파일에 묶을 수 있다(예: `post-query-options.ts`에 목록·상세). `queryFn`은 `src/api/<관심사>/`의 요청 함수만 쓴다.
 - 훅(`src/hooks/<관심사>/`)은 쿼리 옵션과 쿼리 키를 가져다 쓴다. 컴포넌트에서 `queryKey` 배열을 직접 쓰지 않는다.
 
 ### 커스텀 훅 위치 (MUST, 모든 앱 공통)
@@ -204,12 +222,13 @@ src/lib/query/
 
 ## Git
 
-브랜치 `<작업자>-<feat|fix|docs>/<무엇을>`, dev에서 분기. PR은 Draft로 열고 본문에 `Closes #이슈번호`. 커밋·PR은 사람이 요청할 때만 만든다.
+브랜치 `<작업자>-<feat|fix|docs>/<무엇을>`, dev에서 분기. PR은 Draft로 열고 본문에 `Closes #이슈번호`. 커밋·PR은 사람이 요청할 때만 만든다. PR 제목과 본문은 한국어로 쓴다(코드, 파일 경로, 명령어, 라이브러리 이름 같은 고유명사는 원문 그대로).
 
-- **docs 전용 PR 예외 (2026-12-13)**: `docs/`·`AGENTS.md`·`CLAUDE.md`만 바꾸는 PR(기획 세션이 쓴 문서 반영)은 Draft 없이 연다. 사람이 병합을 요청하면 CI 통과를 확인한 뒤 바로 병합한다. 코드 파일이 하나라도 섞이면 일반 PR과 같다(Draft).
-- **이슈가 없는 PR (2026-12-13)**: 전달 사항 반영·후속 수정·docs PR처럼 이슈 없이 만든 PR은 `Closes` 대신 본문 첫 줄에 출발점 번호를 적는다(예: `관련: #65 후속`, `관련: #88 전달 사항`). 새 기능은 지금처럼 이슈를 먼저 만들고 `Closes`를 쓴다. PR 제목과 본문은 한국어로 쓴다(코드, 파일 경로, 명령어, 라이브러리 이름 같은 고유명사는 원문 그대로).
+- **docs 전용 PR 예외 (2026-12-13)**: `docs/`·`AGENTS.md`·`CLAUDE.md`·`.claude/`·`.github/pull_request_template.md`만 바꾸는 PR(기획 세션이 쓴 문서 반영)은 Draft 없이 연다. 사람이 병합을 요청하면 CI 통과를 확인한 뒤 바로 병합한다. 코드 파일이 하나라도 섞이면 일반 PR과 같다(Draft).
+- **이슈가 없는 PR (2026-12-13)**: 전달 사항 반영·후속 수정·docs PR처럼 이슈 없이 만든 PR은 `Closes` 대신 본문 첫 줄에 출발점 번호를 적는다(예: `관련: #65 후속`, `관련: #88 전달 사항`). 새 기능은 지금처럼 이슈를 먼저 만들고 `Closes`를 쓴다.
 
 - **CI Auto-fix 금지 (MUST, 2026-12-13)**: PR의 CI(lint·typecheck·test)가 실패해도 에이전트가 스스로 고쳐 다시 push하지 않는다. 실패한 검사와 로그 요약을 사람에게 보여 주고, 사람이 원인을 본 뒤 고칠지 정한다. 테스트를 통과시키려고 테스트를 고치거나 지우지 않는다.
+- **PR 전 단순화 확인 (MUST, 2026-12-13)**: 코드 PR은 `/ponytail-review` 결과(삭제 목록과 처리 여부)를 PR 본문 "단순화 확인"에 적는다(위 "코드 단순성").
 - **`gh pr merge --admin`은 CI 통과 후에만 (MUST, 2026-12-13)**: 사람이 병합을 요청했고, `gh pr checks <번호>`로 모든 검사가 통과한 것을 확인한 뒤에만 쓴다. 실패·진행 중인 검사가 하나라도 있으면 병합하지 않고 알린다.
 
 ## 기획 문서와 다를 때 (MUST)

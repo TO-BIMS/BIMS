@@ -28,8 +28,10 @@
 
 - 폴더 하나는 관심사 하나를 묶는다. 같은 관심사의 파일은 그 폴더 아래에 두고, 새 파일도 관련 관심사 폴더가 있으면 그 아래에 만든다. 없으면 관심사 이름(kebab-case)으로 폴더를 만든다.
 - 커스텀 훅은 모두 `src/hooks/<관심사>/`에 둔다. TanStack Query 훅은 도메인 폴더로 묶는다(`hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 camelCase.
-- 함수·훅·스키마는 한 파일에 하나. 파일 이름은 그 이름의 kebab-case(`getPosts` → `get-posts.ts`).
-- 예: `src/api/board/get-posts.ts`, `src/hooks/board/use-create-post.ts`(`useCreatePost`), `src/lib/schema/board/create-post-schema.ts`, `src/lib/utils/date/iso-date-to-string.ts`.
+- 컴포넌트·훅은 한 파일에 하나. 파일 이름은 그 이름의 kebab-case(`useCreatePost` → `use-create-post.ts`).
+- 요청 함수·쿼리 옵션·스키마·유틸은 같은 리소스의 작은 함수끼리 한 파일에 묶어도 된다. 파일 이름은 리소스 이름(`posts.ts`, `post-query-options.ts`), 150줄을 넘으면 나눈다. 하나뿐이면 함수 이름 파일(`get-posts.ts`). 폴더와 barrel은 그대로 둔다(AGENTS.md "폴더는 관심사 묶음", 2026-12-13).
+- 코드는 주니어가 처음 읽어도 이해할 수 있게 쓴다(AGENTS.md "코드 단순성").
+- 예: `src/api/board/posts.ts`, `src/hooks/board/use-create-post.ts`(`useCreatePost`), `src/lib/schema/board/create-post-schema.ts`, `src/lib/utils/date/iso-date-to-string.ts`.
 - `src/api/`에는 비동기 API 통신 함수만 둔다. 변환·계산 같은 순수 함수는 `src/lib/utils/<관심사>/`(한 앱 전용) 또는 `packages/utils`(`@repo/utils`, 여러 앱 공용)에 둔다(AGENTS.md "유틸 함수 위치").
 - TanStack Query의 쿼리 키·쿼리 옵션은 `src/lib/query/query-key/`·`src/lib/query/query-options/<관심사>/`에 둔다. 목업은 MSW만 쓰고, 핸들러와 가짜 데이터는 `src/mocks/handlers/`·`src/mocks/data/`에 둔다(AGENTS.md "API 코드 위치", "TanStack Query 코드 위치", "MSW 목업 구조").
 

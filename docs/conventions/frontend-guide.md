@@ -228,5 +228,6 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 - [ ] 사용자 평문을 HTML로 넣지 않았다
 - [ ] `@repo/ui`·공용 패키지를 새로 만들거나 고친 것은 PM 확인(③)을 받았다
 - [ ] lint·typecheck·test 통과
+- [ ] `/ponytail-review`를 실행해 삭제 목록을 처리했고, 결과를 PR "단순화 확인"에 적었다(AGENTS.md "코드 단순성")
 - [ ] web: MSW 핸들러가 명세와 같고, BE가 있으면 실서버로도 확인했다
 - [ ] 결정 목록의 ③은 모두 답을 받았고, ② 결정은 전달 문서 "D"에 적었다

@@ -682,7 +682,7 @@ web, admin, qr 공통 구조예요.
 
 **핵심 규칙**
 
-- **폴더는 관심사 묶음**이에요. 게시판 관련이면 `board/` 아래에 두고, 새 파일도 같은 관심사 폴더가 있으면 그 아래에 만들어요. 함수·훅·스키마는 한 파일에 하나씩(예: `src/api/board/get-posts.ts`). 커스텀 훅은 모두 `src/hooks/<관심사>/`에 두고, 게시판 조회·작성·수정·삭제 훅은 `src/hooks/board/` 한 폴더에 모아요.
+- **폴더는 관심사 묶음**이에요. 게시판 관련이면 `board/` 아래에 두고, 새 파일도 같은 관심사 폴더가 있으면 그 아래에 만들어요. 컴포넌트·훅은 한 파일에 하나씩 두고, 요청 함수·쿼리 옵션·스키마·유틸은 같은 리소스끼리 한 파일에 묶어도 돼요(예: `src/api/board/posts.ts`에 게시글 요청 함수 다섯 개). 폴더와 `index.ts`는 그대로 둬서 경로만 보고 위치를 알 수 있게 해요. 커스텀 훅은 모두 `src/hooks/<관심사>/`에 두고, 게시판 조회·작성·수정·삭제 훅은 `src/hooks/board/` 한 폴더에 모아요.
 - **named export**만 써요. `export default`는 `page.tsx`·`layout.tsx` 같은 Next.js 규약 파일, 설정 파일, Storybook meta처럼 꼭 필요한 곳에서만 써요.
 - 폴더마다 `index.ts`(barrel)로 묶어 내보내고, 다른 폴더에서는 `import { getPosts } from '@/api/board'`처럼 가져와요. 같은 폴더 안에서는 파일을 직접 import해요.
 - 서버 전용 코드(DB, Better Auth 서버)와 `'use client'` 코드는 한 `index.ts`에 섞지 않아요. 섞이면 서버 코드가 브라우저 번들에 들어가요.
