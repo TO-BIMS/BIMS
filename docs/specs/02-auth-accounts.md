@@ -65,7 +65,7 @@
 - MUST: `isDemo` 계정은 비밀번호 변경·이메일 변경·삭제(탈퇴)가 불가하다 → 403 `DEMO_ACCOUNT_LOCKED` "데모 계정은 변경하거나 삭제할 수 없습니다."
 - MUST: 데모 super_admin을 포함해 누구도 다른 `isDemo` 계정의 역할 변경·비활성화(밴)·비밀번호 설정·정보 수정·삭제를 할 수 없다(403). 방문자가 만든 관리자 계정(`isDemo: false`)은 관리할 수 있다.
 - MUST: `isDemo` 값을 바꾸는 API는 만들지 않는다. 값은 시드(`pnpm seed`, 24시간 초기화)만 쓴다. `POST /api/admin-users`로 만든 계정은 항상 `isDemo: false`.
-- 구현: 두 인스턴스의 `hooks.before`에서 막는다. 경로 판정은 `demo-guard.ts`(회원 `packages/auth/src/lib/`, 관리자 `apps/admin/src/lib/auth/`).
+- 구현: 두 인스턴스의 `hooks.before`에서 막는다. 본인 경로 판정 `isDemoSelfLockedRequest`와 403 에러 `demoAccountLocked`는 `@repo/auth/demo-guard` 진입점 하나를 회원·관리자가 같이 쓴다(`packages/auth/src/lib/demo-guard.ts`). 관리자만 쓰는 대상 경로 판정 `demoLockedTargetId`는 `apps/admin/src/lib/auth/demo-guard.ts`에 둔다(2026-12-13). admin은 이 진입점만 import하고 회원 인스턴스는 불러오지 않는다.
 
 | 구분 | 경로 | 판정 |
 | --- | --- | --- |
@@ -191,6 +191,7 @@ type ChangeAdminPasswordRequest = {
 - [ ] 데모 계정은 비밀번호 변경·삭제 시도 시 403, 최초 로그인 후 바로 모든 메뉴 사용 가능.
 - [ ] 데모 계정으로 Better Auth `/change-password`를 직접 호출하면 403 `DEMO_ACCOUNT_LOCKED`.
 - [ ] 데모 super_admin이 다른 데모 계정에 `/admin/set-role`·`/admin/ban-user`를 호출하면 403, 방문자가 만든 관리자 계정에는 200.
+- [ ] 위 "데모 계정 보호" 표의 모든 경로(본인·대상·우리 API)를 더미 요청 크로스체크(backend-guide 7.1) 표에 넣고, 데모 계정 403·일반 계정 200을 확인한다. 자동 테스트는 판정 함수 단위 테스트로 하고, 경로 통합은 이 크로스체크로 확인한다(2026-12-13).
 - [ ] 회원가입에 필수 동의 3개가 없으면 400.
 - [ ] 비밀번호 `abcdefg1`(8자)은 통과, `abcdefgh`·`12345678`·`abc1`은 400.
 - [ ] 이미 있는 닉네임으로 가입·변경하면 409.
