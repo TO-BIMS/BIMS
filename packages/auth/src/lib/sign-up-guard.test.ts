@@ -44,7 +44,7 @@ describe('checkSignUpRequest', () => {
     expect(error.statusCode).toBe(400);
     expect(error.body).toMatchObject({
       code: 'VALIDATION_ERROR',
-      fields: { agreeAge14: expect.any(String) },
+      fields: { agreeAge14: '필수 약관에 동의해 주세요.' },
     });
   });
 
