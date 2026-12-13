@@ -70,6 +70,8 @@ const main = async () => {
   await models.AdminLoginFailure.syncIndexes();
   await db.collection('public_form_rate_limits').deleteMany({});
   await models.PublicFormRateLimit.syncIndexes();
+  await db.collection('email_daily_counts').deleteMany({});
+  await models.EmailDailyCount.syncIndexes();
   await db.collection('rateLimit').deleteMany({});
 
   const memberCount = await replaceMemberUsers(db, seed.memberUsers, SEED_MEMBER_PASSWORD, now);

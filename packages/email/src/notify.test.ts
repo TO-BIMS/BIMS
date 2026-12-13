@@ -1,0 +1,145 @@
+import * as Sentry from '@sentry/nextjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { countEmailToday } from './count-email-today';
+import { notify } from './notify';
+import { toKstDate } from './to-kst-date';
+
+const send = vi.fn();
+vi.mock('resend', () => ({
+  Resend: class {
+    emails = { send };
+  },
+}));
+vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }));
+vi.mock('./count-email-today', () => ({ countEmailToday: vi.fn() }));
+
+const cohort = { courseCode: 'FE', number: 16 };
+const accepted = {
+  to: 'applicant@example.com',
+  name: '홍길동',
+  cohort,
+  inviteUrl: 'https://bims.kr/invite/abc123',
+  // KST로는 2027-01-06 23:00
+  expiresAt: new Date('2027-01-06T14:00:00Z'),
+};
+
+beforeEach(() => {
+  vi.stubEnv('RESEND_API_KEY', 're_test');
+  vi.stubEnv('EMAIL_FROM', 'T/O Camp <no-reply@mail.bims.kr>');
+  vi.mocked(countEmailToday).mockResolvedValue(1);
+  send.mockResolvedValue({ data: { id: 'email_1' }, error: null });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+  vi.restoreAllMocks();
+});
+
+describe('notify (13번)', () => {
+  it('키가 없는 환경에서는 발송하지 않고 오류도 나지 않는다 (세지도 않는다)', async () => {
+    vi.stubEnv('RESEND_API_KEY', '');
+
+    await expect(notify.rejected({ to: 'a@example.com', name: '홍길동', cohort })).resolves.toBe(
+      'SKIPPED_NO_KEY',
+    );
+    expect(countEmailToday).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('오늘 80통째까지는 보내고 81통째부터 SKIPPED_DAILY_LIMIT', async () => {
+    vi.mocked(countEmailToday).mockResolvedValueOnce(80).mockResolvedValueOnce(81);
+
+    await expect(
+      notify.applicationReceived({ to: 'a@example.com', name: 'A', cohort }),
+    ).resolves.toBe('SENT');
+    await expect(
+      notify.applicationReceived({ to: 'a@example.com', name: 'A', cohort }),
+    ).resolves.toBe('SKIPPED_DAILY_LIMIT');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('Resend 발송이 실패하면 FAILED를 돌려주고 Sentry에 메일 종류·에러 이름만 보고된다(개인정보 없음)', async () => {
+    send.mockResolvedValue({ data: null, error: { name: 'validation_error', message: 'bad' } });
+
+    await expect(notify.accepted(accepted)).resolves.toBe('FAILED');
+    expect(Sentry.captureMessage).toHaveBeenCalledWith('Email send failed', {
+      level: 'error',
+      tags: { emailKind: 'accepted', emailError: 'validation_error' },
+    });
+    const reported = JSON.stringify(vi.mocked(Sentry.captureMessage).mock.calls);
+    expect(reported).not.toContain(accepted.to);
+    expect(reported).not.toContain(accepted.name);
+  });
+
+  it('Resend 호출이 예외를 던져도 FAILED', async () => {
+    send.mockRejectedValue(new TypeError('fetch failed'));
+
+    await expect(notify.rejected({ to: 'a@example.com', name: 'A', cohort })).resolves.toBe(
+      'FAILED',
+    );
+    expect(Sentry.captureMessage).toHaveBeenCalledOnce();
+  });
+
+  it('로컬 개발에서 승인하면 [notify] accepted → 이메일 / 초대 링크 로그가 찍힌다', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await notify.accepted(accepted);
+    expect(info).toHaveBeenCalledWith(`[notify] accepted → ${accepted.to} / ${accepted.inviteUrl}`);
+  });
+
+  it('Production에서 승인해도 [notify] 로그가 찍히지 않는다', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await notify.accepted(accepted);
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it('합격 메일: 7.4 제목·문구, 초대 링크, KST 만료일, HTML과 텍스트 버전', async () => {
+    await notify.accepted(accepted);
+
+    const mail = send.mock.calls[0]![0];
+    expect(mail.from).toBe('T/O Camp <no-reply@mail.bims.kr>');
+    expect(mail.to).toBe(accepted.to);
+    expect(mail.subject).toBe(
+      '[T/O Camp] FE 16기 합격을 축하드립니다 / Congratulations on your acceptance',
+    );
+    expect(mail.html).toContain(`href="${accepted.inviteUrl}"`);
+    expect(mail.text).toContain(
+      '홍길동님 안녕하세요, T/O Camp FE 16기에 지원해 주셔서 감사합니다.',
+    );
+    expect(mail.text).toContain('2027-01-06까지 유효합니다');
+    expect(mail.text).toContain('valid until 2027-01-06');
+    expect(mail.text).toContain('You have been accepted to FE Cohort 16.');
+    expect(mail.text).toContain(
+      '본 메시지는 이스트캠프 FE 16기 팀 프로젝트에서 발송된 메시지입니다.',
+    );
+    expect(mail.text).toContain('This is a send-only address.');
+  });
+
+  it('문의 답변: 유형을 한국어·영어로 바꿔 넣는다', async () => {
+    await notify.inquiryReply({
+      to: 'a@example.com',
+      name: '홍길동',
+      inquiryType: 'COST',
+      inquiryContent: '지원금이 있나요?',
+      answer: '네, 있습니다.',
+    });
+
+    const mail = send.mock.calls[0]![0];
+    expect(mail.subject).toBe('[T/O Camp] 문의하신 내용에 답변드립니다 / Reply to your inquiry');
+    expect(mail.text).toContain('· 문의 유형: 비용·지원금');
+    expect(mail.text).toContain('· Type: Cost and funding');
+    expect(mail.text).toContain('· 답변: 네, 있습니다.');
+  });
+});
+
+describe('toKstDate', () => {
+  it('KST 자정 전후', () => {
+    expect(toKstDate(new Date('2026-12-13T14:59:59Z'))).toBe('2026-12-13');
+    expect(toKstDate(new Date('2026-12-13T15:00:00Z'))).toBe('2026-12-14');
+  });
+});

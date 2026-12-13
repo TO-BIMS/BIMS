@@ -9,6 +9,7 @@ export { CohortQr, type CohortQrDoc } from './cohort-qr';
 export { Cohort, type CohortDoc } from './cohorts';
 export { consentSchema } from './consent';
 export { Course, type CourseDoc } from './courses';
+export { EmailDailyCount, type EmailDailyCountDoc } from './email-daily-counts';
 export { Inquiry, type InquiryDoc } from './inquiries';
 export { InviteCode, type InviteCodeDoc } from './invite-codes';
 export { PublicFormRateLimit, type PublicFormRateLimitDoc } from './public-form-rate-limits';
