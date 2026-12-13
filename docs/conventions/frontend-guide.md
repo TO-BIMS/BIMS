@@ -210,7 +210,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 
 ## 8. PR과 기획 세션 전달
 
-- 브랜치 `<작업자>-feat/<무엇을>`, PR 제목·본문 한국어, `Closes #이슈번호`
+- 브랜치 `<작업자>-<feat|fix|docs>/<무엇을>`, PR 제목·본문 한국어, `Closes #이슈번호`(이슈가 없는 후속·docs PR은 `관련: #번호`, AGENTS.md "Git")
 - PR 본문에 화면 ID, 확인한 상태 목록(화면설계서 상태 기준), 스크린샷
 - 작업이 끝나면 BE 개발 가이드 8.2와 같은 형식의 전달 문서를 만든다. ③ PM 결정은 "A", 아직 답을 못 받은 ③은 "C", ② 팀원 결정은 "D"
 
