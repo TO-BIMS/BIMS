@@ -130,7 +130,8 @@ type SignInRequest = { email: string; password: string; rememberMe: boolean }  /
 | --- | --- |
 | `INVALID_EMAIL_OR_PASSWORD` (401. 탈퇴 계정 로그인도 틀린 비밀번호와 똑같은 응답이라 탈퇴 여부가 드러나지 않음) | "이메일 또는 비밀번호가 올바르지 않습니다." |
 | `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` (422, Better Auth 기본 응답) | "이미 가입된 이메일입니다." |
-| `NICKNAME_TAKEN` (hooks.before, 409. 거의 동시에 같은 닉네임으로 가입해 unique 인덱스 충돌(E11000)이 나도 같은 409로 응답, 2026-12-14 확정) | "이미 사용 중인 닉네임입니다." |
+| `NICKNAME_TAKEN` (hooks.before, 409) | "이미 사용 중인 닉네임입니다." |
+| `FAILED_TO_CREATE_USER` (422, Better Auth 기본 응답. 거의 동시에 같은 닉네임이나 이메일로 가입해 한쪽 저장이 실패한 경우. 중복 저장은 unique 인덱스가 막는다. 무엇이 겹쳤는지 가릴 수 없어 코드로 바꾸지 않는다, 2026-12-14 확정) | "잠시 후 다시 시도해 주세요." (다시 제출하면 `NICKNAME_TAKEN`이나 이메일 중복이 정확히 나온다) |
 | `VALIDATION_ERROR` (hooks.before, 400) | 필드별 메시지 |
 
 - 회원가입 hook 에러의 응답 본문은 Better Auth 형식에 맞춘 `{ code, message, fields? }`다(2026-12-13 확정). 화면은 `authClient` 결과의 `error.code`·`error.fields`로 읽는다. `fields`는 우리 API와 같은 규칙(최상위 필드마다 첫 메시지, `@repo/utils`의 `zodErrorToFields`).
