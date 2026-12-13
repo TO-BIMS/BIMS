@@ -3,7 +3,6 @@ import { queryOptions } from '@tanstack/react-query';
 import { getPost } from '@/api/board';
 import { postKeys } from '@/lib/query/query-key';
 
-/** 서버 prefetch(page.tsx)와 usePost가 같은 키·요청을 쓰도록 공유한다 */
 export const postDetailQueryOptions = (postId: string) =>
   queryOptions({
     queryKey: postKeys.detail(postId),
