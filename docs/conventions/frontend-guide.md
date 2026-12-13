@@ -63,7 +63,7 @@ BIMS의 화면 코드(web, admin, qr, about의 페이지·컴포넌트·훅·요
 ### 3.1 조회
 
 ```ts
-// src/lib/query/query-options/board/post-list-query-options.ts
+// src/lib/query/query-options/board/post-query-options.ts (목록·상세를 한 파일에)
 export const postListQueryOptions = (page: number) =>
   queryOptions({ queryKey: postKeys.list(page), queryFn: () => getPosts({ page }) });
 
