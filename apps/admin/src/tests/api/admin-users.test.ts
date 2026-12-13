@@ -52,7 +52,13 @@ describe('GET /api/admin-users/me', () => {
   it('본인 정보와 역할', async () => {
     const response = await getMe(new Request('http://localhost'), ctx());
     expect(await read(response)).toEqual({
-      data: { id: 'aaaaaaaaaaaaaaaaaaaaaaaa', email: 's@example.com', name: '관리자', role: 'super_admin', isDemo: true },
+      data: {
+        id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+        email: 's@example.com',
+        name: '관리자',
+        role: 'super_admin',
+        isDemo: true,
+      },
     });
   });
 
