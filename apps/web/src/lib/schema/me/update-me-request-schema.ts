@@ -1,7 +1,5 @@
-import { storageKeySchema } from '@repo/db/schemas';
+import { nicknameSchema, storageKeySchema } from '@repo/db/schemas';
 import { z } from 'zod';
-
-import { nicknameSchema } from '../auth/nickname-schema';
 
 /** 10번 `UpdateMeRequest` (PATCH /api/me) */
 export const updateMeRequestSchema = z.object({

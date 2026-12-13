@@ -10,6 +10,7 @@ import { admin } from 'better-auth/plugins';
 import { ADMIN_PASSWORD_MIN, ADMIN_SESSION_HOURS } from '@/lib/constants/auth';
 
 import { demoAccountLocked, demoLockedTargetId, isDemoSelfLockedRequest } from './demo-guard';
+import { checkLoginBlocked, recordLoginResult } from './login-failures';
 import { ac, roles } from './permissions';
 
 // 관리자 Better Auth 인스턴스 (docs/specs/02-auth-accounts.md)
@@ -50,6 +51,10 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // MUST: 로그인 3번 실패하면 15분 차단
+      if (ctx.path === '/sign-in/email') {
+        await checkLoginBlocked(ctx.headers ?? new Headers());
+      }
       // MUST: isDemo 계정은 본인 비밀번호·이메일 변경, 삭제 불가
       if (isDemoSelfLockedRequest(ctx.path, ctx.body)) {
         const session = await getSessionFromCtx(ctx);
@@ -65,6 +70,11 @@ export const auth = betterAuth({
         if ((target as { isDemo?: boolean } | null)?.isDemo) {
           throw demoAccountLocked();
         }
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/sign-in/email') {
+        await recordLoginResult(ctx.headers ?? new Headers(), ctx.context.returned);
       }
     }),
   },

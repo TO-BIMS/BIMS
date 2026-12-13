@@ -16,6 +16,7 @@
     "@better-auth/mongo-adapter": "^1.7.30",
     "@repo/api": "workspace:*",
     "@repo/db": "workspace:*",
+    "@repo/utils": "workspace:*",
     "better-auth": "^1.7.30",
     "mongodb": "~7.9.1",
     "server-only": "^0.0.1"
