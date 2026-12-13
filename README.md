@@ -23,7 +23,7 @@ pnpm dev         # 전체 앱 개발 서버 실행
 | `apps/web`       | 3000 | 사용자 홈페이지 (T/O Camp) |
 | `apps/admin`     | 3001 | 관리자 시스템              |
 | `apps/qr`        | 3002 | QR 출결 페이지             |
-| `apps/advertise` | 3003 | 홍보 사이트 T/O            |
+| `apps/about`     | 3003 | 홍보 사이트 T/O            |
 | `apps/storybook` | 6006 | 공통 UI 카탈로그           |
 
 ## 자주 쓰는 명령어

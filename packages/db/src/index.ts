@@ -1,6 +1,5 @@
-// 서버 전용: "use client" 파일에서 import하면 빌드 오류가 난다.
 import 'server-only';
 
-export { connectDB } from './connect';
-
-// 모델·Zod 스키마·공용 상수는 docs/specs/01-data-model.md 작업에서 추가한다.
+export { connectDB, getMongoClient, getMongoDb } from './lib/connect';
+export * from './models';
+export * from './constants';

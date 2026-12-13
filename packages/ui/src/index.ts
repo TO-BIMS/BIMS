@@ -1,2 +1,22 @@
 export { Button, buttonVariants, type ButtonProps } from './components/button';
+export {
+  RichTextEditor,
+  richTextContentClass,
+  type RichTextEditorFeatures,
+  type RichTextEditorProps,
+} from './components/rich-text-editor';
 export { cn } from './lib/cn';
+export {
+  findStyleOptionValue,
+  normalizeStyleValue,
+  RICH_TEXT_ALIGNMENTS,
+  RICH_TEXT_BACKGROUND_COLORS,
+  RICH_TEXT_BACKGROUND_PALETTE,
+  RICH_TEXT_COLOR_PALETTE,
+  RICH_TEXT_COLORS,
+  RICH_TEXT_FONT_FAMILIES,
+  RICH_TEXT_FONT_SIZES,
+  RICH_TEXT_PALETTE_COLUMNS,
+  type RichTextAlignment,
+  type RichTextStyleOption,
+} from './lib/rich-text-style-options';

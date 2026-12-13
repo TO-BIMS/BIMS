@@ -12,16 +12,18 @@
 
 | 필드 | 검증 |
 | --- | --- |
-| `name` | 필수 |
+| `name` | 필수, 2~20자(앞뒤 공백 제거) |
 | `email` | 필수, 형식 (답변받을 이메일) |
 | `type` | 필수: `APPLY`(수강 신청) / `CURRICULUM`(커리큘럼) / `COST`(비용·지원금) / `ETC`(기타) |
 | `courseId` | 선택 (관련 과정) |
-| `content` | 필수, 최대 길이 TBD (제안 2000자) |
-| `consent` | 필수 (`INQUIRY`) |
+| `content` | 필수, 1~1,000자 (글자 수 표시) |
+| `agreeInquiry` | 필수 (`INQUIRY` 동의) |
 | `realEmailConfirmed` | 필수 체크(약관과 별도, 16번) |
 | honeypot | 00번 |
 
 안내 문구: 공개 질문은 커뮤니티, 비공개 1:1 문의는 이 폼.
+
+429 `RATE_LIMITED`이면 제출 버튼 바로 아래에 서버 문구와 남은 시간("약 N분 후 다시 시도할 수 있어요")을 보여 주고 그동안 버튼을 막는다(2026-12-13 확정, FE 가이드 3.4.1).
 
 ## API
 
@@ -33,12 +35,71 @@
 | admin | PATCH | `/api/inquiries/[id]` | 전체 관리자 | `{ status: 'OPEN' | 'IN_PROGRESS' | 'ANSWERED' }`, `statusHistory` 추가 |
 | admin | POST | `/api/inquiries/[id]/reply` | 전체 관리자 | `{ body }` → `notify.inquiryReply` 발송 성공 시 `reply { body, sentBy, sentAt }` 저장, 상태 ANSWERED |
 
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". web `apps/web/src/lib/schema/inquiries/`, admin `apps/admin/src/lib/schema/inquiries/`.
+
+```ts
+type InquiryType = 'APPLY' | 'CURRICULUM' | 'COST' | 'ETC'
+type InquiryStatus = 'OPEN' | 'IN_PROGRESS' | 'ANSWERED'
+
+// web
+type CreateInquiryRequest = {
+  name: string              // personNameInput
+  email: string             // emailInput
+  type: InquiryType
+  courseId: Id | null       // 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId)
+  content: string           // trim 1~1000자 (INQUIRY_CONTENT_MAX_LENGTH)
+  agreeInquiry: true
+  realEmailConfirmed: true
+  website?: string          // honeypot
+}
+
+// admin
+type AdminInquiryListItem = {
+  id: Id
+  name: string
+  email: string
+  type: InquiryType
+  course: { id: Id; name: string } | null
+  status: InquiryStatus
+  contentPreview: string    // 내용 앞 50자
+  createdAt: IsoDateTime
+  repliedAt: IsoDateTime | null
+}
+type InquiryListQuery = AdminPageQuery & {
+  type?: InquiryType
+  courseId?: Id
+  status?: InquiryStatus
+  q?: string                // 이름·이메일·내용 부분 일치
+}
+type AdminInquiryDetail = AdminInquiryListItem & {
+  content: string
+  statusHistory: { from: InquiryStatus | null; to: InquiryStatus; by: AdminRef | null; at: IsoDateTime }[]  // by null = 접수(시스템)
+  reply: { body: string; sentBy: AdminRef; sentAt: IsoDateTime } | null
+}
+type UpdateInquiryStatusRequest = { status: InquiryStatus }
+type ReplyInquiryRequest = { body: string }  // trim 1~5,000자
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `POST /api/inquiries` (web) | `CreateInquiryRequest` | 201 `Ok` | 400, 429 |
+| `GET /api/inquiries` | `InquiryListQuery` | `Page<AdminInquiryListItem>` (접수일 내림차순) | 400 |
+| `GET /api/inquiries/[id]` | | `AdminInquiryDetail` | 404 |
+| `PATCH /api/inquiries/[id]` | `UpdateInquiryStatusRequest` | `AdminInquiryDetail` | 404, 409 `SAME_STATUS` "이미 같은 상태입니다." |
+| `POST /api/inquiries/[id]/reply` | `ReplyInquiryRequest` | `{ inquiry: AdminInquiryDetail; email: EmailResult }` | 404, 409 `ALREADY_REPLIED` "이미 답변한 문의입니다.", 429 `EMAIL_DAILY_LIMIT` "오늘 발송 한도를 넘었습니다. 내일 다시 시도해 주세요.", 502 `EMAIL_FAILED` "메일 발송에 실패했습니다. 잠시 후 다시 시도해 주세요." |
+
+- 답변은 한 번만 보낸다. 발송이 실패하면(`EMAIL_FAILED`, `EMAIL_DAILY_LIMIT`) `reply`를 저장하지 않고 상태도 바꾸지 않는다. 키가 없는 환경(Preview·Staging)은 `email: 'SKIPPED_NO_KEY'`로 저장·ANSWERED 처리한다.
+
 ## 완료 기준
 
 - [ ] 비로그인 문의 접수 가능, 필수 동의 없으면 400.
+- [ ] 10분 안에 6번째 제출하면 429와 `retryAfterSec`가 오고, 화면은 제출 버튼 바로 아래에 남은 분을 보여 주며 그동안 버튼이 비활성이다.
 - [ ] 관리자 목록에서 유형·과정·상태 필터가 동작한다.
 - [ ] 대시보드 "미처리 문의"는 `status = OPEN` 개수.
+- [ ] 문의 접수가 성공하면 `trackEvent('inquiry_submit')`를 보낸다(문의 유형만 값으로 허용, 개인정보 값 없음).
 
 ## TBD
 
-내용 최대 길이, 횟수 제한 값.
+없음(2026-12-11 확정). 횟수 제한은 00번(IP당 10분에 5회).

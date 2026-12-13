@@ -17,7 +17,7 @@
 ## 상시 QR
 
 - 기수마다 `cohort_qr` 문서 1개(`cohortId` unique, `token` 추측 불가). 기수 생성 시 만든다(없으면 첫 조회 때 생성).
-- 시간 제한이 없다. `qrPayload`는 스캔 시 서버로 보낼 값(`token` 또는 `${QR_BASE_URL}/?t=<token>`) [제안].
+- 시간 제한이 없다. `qrPayload`는 `${QR_BASE_URL}/?t=<token>` 형식의 문자열로 확정한다(휴대폰 기본 카메라로 찍어도 qr 페이지가 열린다). 스캔 API는 이 문자열 전체를 받고, 서버가 `t` 값을 꺼내 조회한다.
 - 재발급은 제안 단계(1차에서 만들지 않음). 만든다면 새 `token`으로 교체 → 이전 QR 스캔은 410.
 
 ## API (qr 앱)
@@ -27,23 +27,14 @@
 1. `requireMember`. 회원과 연동된 수강생(`userId = me`, `status != DROPPED`) 조회. 없으면 `{ state: 'NOT_STUDENT' }`.
 2. 수강생의 기수마다 `cohort_qr`과 오늘 CLASS 일정(없으면 null), 오늘 내 출결을 담아 응답.
 
-```ts
-{ data: {
-  state: 'ACTIVE' | 'NOT_STUDENT',
-  cohorts: Array<{
-    cohortName, qrPayload,
-    today: { title, startAt, endAt } | null,          // 오늘 수업 (KST 날짜)
-    myAttendance: { checkInAt?, entryResult?, checkOutAt?, exitResult? } | null
-  }>
-}}
-```
+응답은 아래 "API 스키마"의 `QrMe`.
 
 `POST /api/qr/scan` (회원 인증), 요청 `{ payload: string }`
 
-1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회 [제안]).
+1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회).
 2. `payload`로 `cohort_qr` 조회. 없거나 재발급으로 바뀐 토큰 → 410 "유효하지 않은 QR입니다".
 3. 회원과 연동된, 그 기수의 수강생(`status != DROPPED`) 찾기. 없으면 403 "이 기수의 수강생이 아닙니다".
-4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정 [제안].
+4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정.
 5. `attendances (scheduleId, studentId)` upsert 후 판정:
 
 | 기존 기록 | 조건 | 결과 |
@@ -54,14 +45,17 @@
 | 입실만 (두 번째 스캔) | `now >= endAt` | `checkOutAt = now`, `exitResult: CHECKED_OUT` |
 | 입실·퇴실 모두 있음 | - | 409 "오늘 출결이 이미 끝났습니다" |
 
-6. `source: QR`. 응답 `{ data: { result: 'PRESENT' | 'LATE' | 'EARLY_LEAVE' | 'CHECKED_OUT', at } }`.
+6. `source: QR`. 응답은 아래 "API 스키마"의 `ScanResponse`.
 7. 동시에 두 번 스캔해도 결과가 꼬이지 않게 조건부 업데이트(`checkInAt` 없음 조건 등)로 처리한다.
 
 판정은 순수 함수 `judgeScan(existing, schedule, now)`로 분리해 테스트한다.
 
 ## finalStatus 계산
 
-`computeFinalStatus(att, schedule, now)`. 관리자가 확정한 값이 있으면 우선.
+`computeFinalStatus(att, schedule, now)`. 관리자가 확정한 값(`source: ADMIN`)이 있으면 우선.
+
+- 예약 작업이 없으므로(00번) 미확인은 **조회할 때 계산**한다. 출결 문서가 없는 수강생도 `att = null`로 이 함수를 거친다. 관리자 출결 화면·미확인 목록·보고서·대시보드는 모두 이 함수 하나를 쓴다.
+- 스캔·관리자 수정 때 저장하는 `finalStatus`는 그 시점 결과다. 응답에 저장값을 그대로 내보내지 않는다.
 
 | 조건 | finalStatus |
 | --- | --- |
@@ -79,12 +73,124 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만) |
-| GET | `/api/attendances` | 전체 관리자 | `?scheduleId=` 또는 `?cohortId=&from=&to=`. `updatedSince` 지원 [제안] |
+| GET | `/api/attendances` | 전체 관리자 | `?scheduleId=`(일정 하나의 현황) |
+| GET | `/api/attendances/grid` | 전체 관리자 | `?cohortId=&from=&to=`(기간 표) |
 | GET | `/api/attendances/unconfirmed` | 전체 관리자 | 미확인 목록 |
-| PATCH | `/api/attendances/[id]` | 전체 관리자 | `{ finalStatus, reason }` → `source: ADMIN`, `history` 추가 |
+| PUT | `/api/attendances` | 전체 관리자 | `{ scheduleId, studentId, finalStatus, reason }` → 출결 문서가 없으면 만들고 있으면 고친다. `source: ADMIN`, `history` 추가 |
 
-- **자동 반영 (MUST)**: 출결 현황 화면은 TanStack Query `refetchInterval`(예: 5초 [제안])로 갱신하고, 마지막 갱신 이후 새로 들어온 기록을 강조 표시한다. Vercel 환경이라 WebSocket·SSE 대신 폴링을 쓴다.
+- **자동 반영 (MUST)**: 출결 현황 화면은 TanStack Query `refetchInterval`(예: 5초)로 갱신하고, 마지막 갱신 이후 새로 들어온 기록을 강조 표시한다. Vercel 환경이라 WebSocket·SSE 대신 폴링을 쓴다.
 - 출결이 없는 수강생도 "기록 없음"으로 보이게 수강생 목록과 합쳐 응답한다. DROP 제외. 수강생 정보는 **이름과 id만**(manager도 쓰는 화면).
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". `FinalStatus` 등 enum은 admin·qr이 함께 쓰므로 `@repo/db/schemas/attendance/`, 나머지는 각 앱 `src/lib/schema/attendance/`.
+
+```ts
+type EntryResult = 'PRESENT' | 'LATE'
+type ExitResult = 'CHECKED_OUT' | 'EARLY_LEAVE'
+type ScanResult = 'PRESENT' | 'LATE' | 'EARLY_LEAVE' | 'CHECKED_OUT'
+type FinalStatus = 'PRESENT' | 'LATE' | 'EARLY_LEAVE' | 'ABSENT' | 'EXCUSED' | 'UNCONFIRMED'
+type AttendanceSource = 'QR' | 'ADMIN' | 'EXTERNAL'
+```
+
+### qr
+
+```ts
+type QrMe = {
+  state: 'ACTIVE' | 'NOT_STUDENT'
+  serverTime: IsoDateTime   // 화면의 "서버 기준" 표시용
+  cohorts: {                // NOT_STUDENT면 []
+    cohortId: Id
+    cohortName: string
+    qrPayload: string       // `${QR_BASE_URL}/?t=<token>`
+    today: { scheduleId: Id; title: string; startAt: IsoDateTime; endAt: IsoDateTime } | null
+    myAttendance: {
+      checkInAt: IsoDateTime | null
+      entryResult: EntryResult | null
+      checkOutAt: IsoDateTime | null
+      exitResult: ExitResult | null
+    } | null                // 오늘 기록이 없으면 null
+  }[]
+}
+
+type ScanRequest = { payload: string }  // 1~500자. strict: 다른 필드(시각 등)가 있으면 400
+
+type ScanResponse = {
+  cohortName: string
+  result: ScanResult
+  at: IsoDateTime           // 이번 스캔의 서버 시각
+  checkInAt: IsoDateTime    // 퇴실 화면에서 입실 결과를 작게 보여 줄 때 쓴다
+  entryResult: EntryResult
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/qr/me` | | `QrMe` | 401 |
+| `POST /api/qr/scan` | `ScanRequest` | `ScanResponse` | 400, 401, 410 `INVALID_QR` "유효하지 않은 QR입니다.", 403 `NOT_COHORT_STUDENT` "이 기수의 수강생이 아닙니다.", 409 `NO_CLASS_TODAY` "오늘은 수업이 없습니다.", 409 `ATTENDANCE_DONE` "오늘 출결이 이미 끝났습니다.", 429 |
+
+### admin
+
+```ts
+type AttendanceOptions = {
+  cohorts: { id: Id; name: string; status: CohortStatus }[]   // 진행 중 기수 먼저
+  schedules: { id: Id; title: string; startAt: IsoDateTime; endAt: IsoDateTime; canceledAt: IsoDateTime | null }[]
+  // cohortId를 주면 그 기수의 date(기본 오늘, KST) CLASS 일정, 안 주면 []
+}
+type AttendanceOptionsQuery = { cohortId?: Id; date?: IsoDate }
+
+type AttendanceRow = {
+  studentId: Id
+  studentName: string       // 수강생 정보는 이름과 id만 (manager도 보는 화면)
+  attendanceId: Id | null   // null = 기록 없음
+  checkInAt: IsoDateTime | null
+  entryResult: EntryResult | null
+  checkOutAt: IsoDateTime | null
+  exitResult: ExitResult | null
+  finalStatus: FinalStatus | null   // null = 기록 없음이고 아직 판정 전(수업 전·진행 중)
+  source: AttendanceSource | null
+  updatedAt: IsoDateTime | null     // 이 값이 직전 응답의 serverTime보다 크면 "새로 들어온 기록"으로 강조
+}
+type ScheduleAttendance = {
+  schedule: { id: Id; cohortId: Id; cohortName: string; title: string; startAt: IsoDateTime; endAt: IsoDateTime; canceledAt: IsoDateTime | null }
+  rows: AttendanceRow[]     // DROP 제외 수강생 전원, 이름순
+  serverTime: IsoDateTime
+}
+
+type AttendanceGrid = {
+  students: { id: Id; name: string }[]
+  schedules: { id: Id; startAt: IsoDateTime; canceledAt: IsoDateTime | null }[]  // CLASS만
+  cells: { studentId: Id; scheduleId: Id; attendanceId: Id | null; finalStatus: FinalStatus | null }[]
+}
+type AttendanceGridQuery = { cohortId: Id; from: IsoDate; to: IsoDate }  // 최대 62일
+
+type UnconfirmedItem = {
+  attendanceId: Id | null
+  studentId: Id
+  studentName: string
+  cohortId: Id
+  cohortName: string
+  scheduleId: Id
+  date: IsoDate
+  startAt: IsoDateTime
+  reason: 'NO_CHECK_IN' | 'NO_CHECK_OUT'
+}
+
+type UpdateAttendanceRequest = {
+  scheduleId: Id
+  studentId: Id
+  finalStatus: Exclude<FinalStatus, 'UNCONFIRMED'>
+  reason: string            // trim 1~200자 (history에 남는다)
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/attendances/options` | `AttendanceOptionsQuery` | `AttendanceOptions` | 400 |
+| `GET /api/attendances` | `{ scheduleId: Id }` | `ScheduleAttendance` | 404 |
+| `GET /api/attendances/grid` | `AttendanceGridQuery` | `AttendanceGrid` | 400, 404 |
+| `GET /api/attendances/unconfirmed` | `{ cohortId?: Id }` | `UnconfirmedItem[]` (날짜 내림차순) | |
+| `PUT /api/attendances` | `UpdateAttendanceRequest` | `AttendanceRow` | 400, 404, 409 `CLASS_NOT_STARTED` "아직 시작하지 않은 수업입니다.", 409 `STUDENT_DROPPED` |
 
 ## qr 페이지 (루트 `/` 하나)
 
@@ -112,7 +218,8 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 - [ ] 요청에 시각 값을 넣어도 판정이 바뀌지 않는다(스키마에서 거부).
 - [ ] 스캔 후 관리자 출결 화면이 새로고침 없이 몇 초 안에 결과를 보여 준다.
 - [ ] DROP 수강생은 QR 조회·스캔 모두 제외.
+- [ ] QR 스캔이 성공해 출결 결과를 받으면 `trackEvent('qr_scan')`를 보낸다(판정 결과만 값으로 허용, 학생 정보 없음).
 
 ## TBD
 
-관리자 화면 갱신 간격(제안 5초), 하루 여러 수업일 때 선택 규칙, 출석률 계산식(14번).
+없음(2026-12-11 확정). 관리자 화면 갱신 간격 5초(`ATTENDANCE_REFETCH_MS`), 하루에 수업이 여러 개면 `now`에 가장 가까운 일정, 출석률 계산식은 14번.

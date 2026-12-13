@@ -1,0 +1,13 @@
+import { idSchema, publicUrlSchema } from '@repo/db/schemas';
+import { z } from 'zod';
+
+/** 09번 `Banner` (GET /api/banners: 활성, order 순) */
+export const bannerSchema = z.object({
+  id: idSchema,
+  imageUrl: publicUrlSchema,
+  alt: z.string(),
+  /** null이면 눌러도 이동하지 않음 */
+  linkUrl: z.string().nullable(),
+});
+
+export type Banner = z.infer<typeof bannerSchema>;

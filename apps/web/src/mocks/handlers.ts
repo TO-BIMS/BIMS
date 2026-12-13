@@ -1,4 +1,6 @@
-import type { RequestHandler } from 'msw';
+import { boardHandlers } from './handlers/board';
+import { meHandlers } from './handlers/me';
+import { uploadHandlers } from './handlers/uploads';
 
-// 가짜 API 응답. 기능 작업 때 http.get('/api/...', ...) 형태로 추가한다.
-export const handlers: RequestHandler[] = [];
+// 관심사별 MSW 핸들러 (AGENTS.md "MSW 목업 구조"). 명세 API 표의 경로·메서드 그대로 가로챈다.
+export const handlers = [...boardHandlers, ...meHandlers, ...uploadHandlers];

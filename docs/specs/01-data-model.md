@@ -12,20 +12,21 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `email` | string | 아이디. 소문자 정규화 |
-| `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용 |
-| `image` | string? | 프로필 이미지 정식 URL (`profile/`) |
+| `email` | string | 아이디. 소문자 정규화. 탈퇴 시 `withdrawn+<userId>@deleted.local`로 바꿔 같은 이메일 재가입 허용 |
+| `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용. 2~12자, unique(대소문자 구분 없음), 탈퇴 시 `withdrawn-<userId>` |
+| `image` | string? | 프로필 이미지 키 (`profile/<uuid>.webp`, 공개 버킷) |
 | `status` | `'ACTIVE' \| 'BANNED'` | 기본 ACTIVE |
 | `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보 |
 | `withdrawnAt` | Date? | 탈퇴 시각. 탈퇴 시 로그인 불가 처리 |
 | `consents` | `Consent[]` | 가입 동의 기록 (16번 명세) |
+| `isDemo` | boolean | 기본 false. 공개 데모 회원 계정(`demo-student`, `member`)만 true. 비밀번호·이메일 변경·탈퇴 불가(02·10번). 값은 시드만 쓴다 |
 
 ### 관리자 admin_user 추가 필드
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `role` | `'super_admin' \| 'admin' \| 'manager'` | |
-| `isDemo` | boolean | 데모 계정. **역할과 관계없이** 비밀번호 변경·삭제 불가 |
+| `isDemo` | boolean | 데모 계정(3개). **역할과 관계없이** 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제 불가(02번). 초기화 때 원래 상태로 덮어쓴다. 값은 시드만 쓰고 `POST /api/admin-users`로 만든 계정은 항상 false |
 
 ### admin_login_failures
 
@@ -35,6 +36,27 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `count` | number | 연속 실패 횟수 |
 | `blockedUntil` | Date? | 차단 해제 시각 |
 | `purgeAt` | Date | TTL 인덱스 (마지막 실패 + 1일) |
+
+### email_daily_counts
+
+메일 하루 발송 수(13번 `EMAIL_DAILY_LIMIT`). 서버리스라 메모리로 셀 수 없어 DB에 둔다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `date` | string | unique. KST 날짜 `'YYYY-MM-DD'` |
+| `count` | number | 그날 발송을 시도한 수 |
+| `expiresAt` | Date | TTL 인덱스. 날짜 + 7일 |
+
+### public_form_rate_limits
+
+공개 POST 횟수 제한 기록(00번 "공개 POST 보호"). Vercel 서버리스는 메모리 저장이 요청마다 사라지므로 DB에 둔다. 모델 `PublicFormRateLimit`.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `key` | string | unique. `<폼 이름>:<IP>` (폼 이름: `APPLICATION`, `APPLICATION_UPLOAD`, `INQUIRY`) |
+| `count` | number | 현재 창의 요청 수 |
+| `windowStart` | Date | 창 시작 시각(UTC) |
+| `expiresAt` | Date | TTL 인덱스. 창이 끝나면 자동 삭제 |
 
 ## 과정·기수·일정
 
@@ -54,7 +76,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `startDate`, `endDate` | Date | 교육 기간 |
 | `status` | `'RECRUITING' \| 'IN_PROGRESS' \| 'ENDED'` | 운영 상태 (관리자가 변경) |
 | `classTime` | `{ days: ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN')[], start: 'HH:mm', end: 'HH:mm' }` | 상세 페이지 표시용 수업 시간 (KST). 출결 판정은 `schedules` 기준 |
-| `instructors` | `{ name: string, imageUrl: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 대체 텍스트는 `강사 {name} 소개` |
+| `instructors` | `{ name: string, imageKey: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 대체 텍스트는 `강사 {name} 소개` |
 | `options.portfolio` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
 | `options.essay` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
 | `optionsLockedAt` | Date? | 첫 신청 시각. 이후 옵션 변경 불가 |
@@ -69,8 +91,9 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `type` | `'CLASS' \| 'SPECIAL' \| 'PROJECT' \| 'HOLIDAY'` | QR은 CLASS만 |
 | `title` | string | |
 | `startAt`, `endAt` | Date | 수업 시작·종료 (UTC) |
-| `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) [제안] |
+| `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) |
 | `canceledAt` | Date? | 휴강 처리 |
+| `source` | `'AUTO' \| 'MANUAL'` | `AUTO`: 기수 수업 시간으로 자동 생성한 CLASS 일정(04번). 수업 시간이 바뀌면 오늘 이후의 `AUTO`만 다시 만든다. 캘린더에서 직접 만든 일정은 `MANUAL`. 기본 `MANUAL` |
 
 ## 신청·수강생·초대
 
@@ -102,8 +125,9 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `userId` | ObjectId? | 연동된 회원. 미연동이면 null |
 | `linkedAt` | Date? | |
 | `status` | `'ENROLLED' \| 'ON_LEAVE' \| 'COMPLETED' \| 'DROPPED'` | 재적, 휴학, 수료, DROP |
-| `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt }`? | |
+| `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt, restoredBy?, restoredAt? }`? | 복귀해도 지우지 않고 `restored*`를 채운다(07번) |
 | `statusHistory` | `{ from, to, by, at, reason? }[]` | |
+| `infoHistory` | `{ field: 'name' \| 'email' \| 'phone' \| 'gender', from, to, by, at }[]` | 관리자가 수강생 정보를 고친 기록(07번). `from`·`to`는 바뀌기 전·후 값(없으면 null) |
 | `linkConsent` | `Consent`? | 연동 시 개인정보 동의 |
 
 인증 수강생 = `userId != null && status != 'DROPPED'`.
@@ -143,13 +167,13 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `source` | `'QR' \| 'ADMIN' \| 'EXTERNAL'` | 마지막 변경 출처 |
 | `history` | `{ field, from, to, by, at, reason? }[]` | 관리자 수정 이력 |
 
-삭제하지 않는다. 계산 규칙은 08번 명세.
+삭제하지 않는다. 계산 규칙은 08번 명세. 저장된 `finalStatus`는 스캔 시점 결과 또는 관리자 확정값이고, 응답·집계는 항상 `computeFinalStatus`로 다시 계산한다(08번).
 
 ## CMS
 
 ### banners
 
-`imageUrl`(정식 `cms/`), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개 [제안]).
+`imageKey`(정식 `cms/` 키, 공개 버킷), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
 
 ### cms_posts
 
@@ -158,7 +182,8 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `type` | `'NEWS' \| 'INTERVIEW'` | 뉴스, 수강생 인터뷰(후기) |
 | `title` | string | |
 | `contentHtml` | string | sanitize된 HTML |
-| `thumbnailUrl` | string? | |
+| `thumbnailKey` | string? | 썸네일 이미지 키 (`cms/`, 공개 버킷) |
+| `imageKeys` | string[] | 본문 이미지 키 (`cms/`, 글당 5개 이하). 글 삭제·수정으로 빠진 이미지를 R2에서 지울 때 쓴다 |
 | `status` | `'DRAFT' \| 'PUBLISHED' \| 'HIDDEN'` | |
 | `publishedAt` | Date? | 처음 게시한 시각 (정렬 기준) |
 | `authorId` | ObjectId | 관리자 |
@@ -171,13 +196,14 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | --- | --- | --- |
 | `authorId` | ObjectId? | 탈퇴 시 null |
 | `authorWithdrawn` | boolean | 탈퇴 시 true → "탈퇴한 사용자" 표시 |
-| `title`(글만), `contentHtml` | string | sanitize |
-| `imageKeys` | string[] | 본문 이미지 (`board/`) |
-| `postId`(댓글만) | ObjectId | |
+| `title`, `contentHtml` (글만) | string | sanitize한 HTML |
+| `imageKeys` (글만) | string[] | 본문 이미지 (`board/`) |
+| `content` (댓글만) | string | **평문** 1~500자. HTML·이미지 없음(2026-12-11 확정) |
+| `postId` (댓글만) | ObjectId | |
 | `hiddenAt`, `hiddenBy` | Date?, ObjectId? | 관리자 숨김 |
 | `deletedAt` | Date? | 삭제(soft) |
 
-작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다.
+작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다(뱃지 부여 대상은 10번 "기수 뱃지": 인증 수강생만, 밴 중·탈퇴는 제외).
 
 ## 문의
 
@@ -189,7 +215,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### report_exports
 
-`type`, `cohortId`, `format`(`'PDF' | 'DOCX' | 'XLSX'`), `periodFrom`, `periodTo`, `exportedBy`, `exportedAt`.
+`type`(`'MONTHLY_ATTENDANCE' | 'ATTENDANCE_RATE' | 'DROPOUTS' | 'ROSTER'`, 14번 보고서 4종), `cohortId`, `format`(`'PDF' | 'DOCX' | 'XLSX'`), `periodFrom`, `periodTo`, `exportedBy`, `exportedAt`.
 
 ### Consent (임베디드)
 
@@ -203,4 +229,10 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `cohort_qr (cohortId)` unique, `(token)` unique
 - `attendances (scheduleId, studentId)` unique
 - `admin_login_failures (ip)` unique, `purgeAt` TTL
+- `public_form_rate_limits (key)` unique, `expiresAt` TTL
+- `email_daily_counts (date)` unique, `expiresAt` TTL
+- `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
 - `schedules (cohortId, startAt)`
+- `courses (code)` unique, `courses (slug)` unique
+- `cohorts (courseId)`
+- `board_comments (postId)`

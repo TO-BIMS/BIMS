@@ -1,4 +1,4 @@
-// @repo/eslint-config/next: Next.js 앱(web, admin, qr, advertise)용
+// @repo/eslint-config/next: Next.js 앱(web, admin, qr, about)용
 import nextPlugin from '@next/eslint-plugin-next';
 import globals from 'globals';
 

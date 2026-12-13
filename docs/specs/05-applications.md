@@ -11,17 +11,18 @@
 
 | 필드 | 노출 | 검증 |
 | --- | --- | --- |
-| `name` | 항상 | 필수, 1~30자 [제안] |
+| `name` | 항상 | 필수, 2~20자(앞뒤 공백 제거) |
 | `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치 |
-| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 `temp/` 키 |
+| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키 |
 | `essay` | `options.essay != OFF` | REQUIRED면 필수, ≤ 1000자. 질문 문구: "지원 이유와 바라는 목표" |
-| `consent` | 항상 | 필수 체크. 없으면 제출 불가 |
+| `agreeApplication` | 항상 | 필수 체크(`APPLICATION` 동의). 없으면 제출 불가 |
 | `realEmailConfirmed` | 항상 | 필수 체크(약관과 별도, 16번). 이메일 필드 아래 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내 |
 | 숨김 필드 | 항상 | honeypot (00번) |
 
-- 로그인 불필요. 로그인 상태여도 같은 폼, 같은 처리(회원 정보 자동 채움 없음 [제안]).
+- 로그인 불필요. 로그인 상태여도 같은 폼, 같은 처리(회원 정보 자동 채움 없음).
 - 과정·기수는 URL로 정해지므로 입력받지 않는다.
 - 제출 후 "접수 완료" 화면만 보여 준다. 신청번호는 만들지 않는다.
+- 429 `RATE_LIMITED`이면 제출 버튼 바로 아래에 서버 문구와 남은 시간("약 N분 후 다시 시도할 수 있어요")을 보여 주고 그동안 버튼을 막는다(2026-12-13 확정, FE 가이드 3.4.1).
 
 ## API
 
@@ -29,6 +30,7 @@
 
 | 메서드 | 경로 | 인증 | 설명 |
 | --- | --- | --- | --- |
+| GET | `/api/apply/[cohortId]` | 없음 | 신청 폼에 필요한 기수 정보(모집 옵션·모집 상태) |
 | POST | `/api/applications` | 없음 | 신청 저장 |
 
 처리 순서 (MUST):
@@ -37,7 +39,7 @@
 2. Zod 검증. 기수 존재, `getRecruitState(cohort, now) === 'OPEN'` 아니면 409.
 3. 모집 옵션에 맞게 portfolio/essay 필수·금지 검사(OFF인데 값이 오면 400).
 4. `(cohortId, email)` 중복이면 409 "이미 이 기수에 지원하셨습니다."
-5. 포트폴리오: `temp/` 키가 존재하는지 확인 후 `applications/<cohortId>/<applicationId>.<ext>`로 복사. 확장자·MIME·크기 재검사.
+5. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/<cohortId>/<applicationId>.<ext>`로 복사. 확장자·MIME·크기 재검사.
 6. 저장(`status: SUBMITTED`, `consent`). 기수에 `optionsLockedAt`이 없으면 설정.
 7. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번).
 8. 201 `{ data: { ok: true } }`. 응답에 개인정보를 되돌려 주지 않는다.
@@ -48,11 +50,13 @@
 | --- | --- | --- | --- |
 | GET | `/api/applications` | admin+ | `?cohortId=&status=&q=` 목록 |
 | GET | `/api/applications/[id]` | admin+ | 상세(자소서 포함) |
-| GET | `/api/applications/[id]/portfolio` | admin+ | 짧은 만료의 다운로드 URL 반환. 삭제됐으면 410 |
+| GET | `/api/applications/[id]/portfolio` | admin+ | 비공개 버킷 객체의 짧은 만료(예: 5분) GET presigned URL 반환. 삭제됐으면 410 |
 | POST | `/api/applications/[id]/accept` | admin+ | 승인 |
 | POST | `/api/applications/[id]/reject` | admin+ | 불합격 확정 |
 
 ### 승인 (MUST, 한 트랜잭션으로 처리)
+
+정원(`capacity`)을 넘어도 승인할 수 있다(04번 "기수 상태").
 
 1. `status === SUBMITTED` 아니면 409.
 2. `students` 생성: `name`, `email`은 신청서 값, `status: ENROLLED`, `userId: null`.
@@ -70,7 +74,86 @@
 - MUST: 신청 문서는 삭제하지 않는다(통계: 신청자 수, 합격률).
 - MUST: 처리 전에는 포트폴리오를 언제든 내려받을 수 있다. 처리 후에는 "파일 삭제됨" 표시.
 - MUST: 승인·불합격 버튼은 "OOO@…로 발송됩니다" 확인 창을 띄운다.
-- 이미 처리된 신청의 상태를 되돌리는 기능은 없다(필요하면 TBD).
+- 이미 처리된 신청의 상태를 되돌리는 기능은 없다(확정). 처리하면 메일이 나가고 포트폴리오가 삭제되므로, 화면에서 처리 전 확인창으로 실수를 막는다.
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". web 스키마는 `apps/web/src/lib/schema/applications/`, admin은 `apps/admin/src/lib/schema/applications/`.
+
+### web
+
+```ts
+type ApplyForm = {
+  cohortId: Id
+  cohortName: string
+  courseName: string
+  recruitState: RecruitState      // OPEN이 아니면 폼 대신 안내("모집 기간이 아닙니다")
+  recruitEndAt: IsoDateTime
+  options: { portfolio: RecruitOption; essay: RecruitOption }
+}
+
+type CreateApplicationRequest = {
+  cohortId: Id
+  name: string              // personNameInput
+  email: string             // emailInput
+  portfolioKey?: StorageKey // 비공개 버킷 'temp/...' (12번 PORTFOLIO 업로드). OFF면 보내면 400
+  essay?: string            // trim 1~1000자. OFF면 보내면 400
+  agreeApplication: true
+  realEmailConfirmed: true
+  website?: string          // honeypot
+}
+// emailConfirm은 화면 폼 스키마(applicationFormSchema)에만 있다.
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/apply/[cohortId]` | | `ApplyForm` | 404 (없음·과정 비공개) |
+| `POST /api/applications` | `CreateApplicationRequest` | 201 `Ok` | 400, 409 `RECRUIT_CLOSED` "모집 기간이 아닙니다.", 409 `ALREADY_APPLIED` "이미 이 기수에 지원하셨습니다.", 400 `INVALID_UPLOAD`(12번), 429 |
+
+### admin
+
+```ts
+type ApplicationStatus = 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
+
+type AdminApplicationListItem = {
+  id: Id
+  cohortId: Id
+  cohortName: string
+  name: string
+  email: string
+  status: ApplicationStatus
+  hasPortfolio: boolean
+  hasEssay: boolean
+  createdAt: IsoDateTime    // 신청일
+  decidedAt: IsoDateTime | null
+}
+type ApplicationListQuery = AdminPageQuery & {
+  cohortId?: Id
+  status?: ApplicationStatus
+  q?: string                // 이름·이메일 부분 일치
+}
+
+type AdminApplicationDetail = AdminApplicationListItem & {
+  essay: string | null
+  portfolio: {
+    fileName: string
+    size: number
+    mime: string
+    state: 'AVAILABLE' | 'DELETED'   // 처리 후 DELETED → "파일 삭제됨"
+    deleteError: string | null       // R2 삭제 실패 기록. 있으면 관리자 화면 경고
+  } | null
+  decidedBy: AdminRef | null
+  studentId: Id | null
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/applications` | `ApplicationListQuery` | `Page<AdminApplicationListItem>` (신청일 내림차순) | 400 |
+| `GET /api/applications/[id]` | | `AdminApplicationDetail` | 404 |
+| `GET /api/applications/[id]/portfolio` | | `{ url: string; expiresAt: IsoDateTime }` (GET presigned, 5분) | 404, 410 `PORTFOLIO_DELETED` "파일이 삭제되었습니다." |
+| `POST /api/applications/[id]/accept` | | `{ studentId: Id; email: EmailResult }` | 404, 409 `ALREADY_DECIDED` "이미 처리된 신청입니다." |
+| `POST /api/applications/[id]/reject` | | `{ email: EmailResult }` | 404, 409 `ALREADY_DECIDED` |
 
 ## 완료 기준
 
@@ -79,7 +162,9 @@
 - [ ] 승인 시 수강생 1명과 초대 코드 1개가 생기고 합격 메일이 발송된다(로컬 개발은 서버 로그에도 링크).
 - [ ] 승인·불합격 후 포트폴리오 다운로드 API는 410, R2 객체도 없다.
 - [ ] 비로그인으로 신청 가능, 로그인 상태에서도 동일.
+- [ ] 10분 안에 6번째 제출하면 429와 `retryAfterSec`가 오고, 화면은 제출 버튼 바로 아래에 남은 분을 보여 주며 그동안 버튼이 비활성이다.
+- [ ] 기수 상세의 수강신청 버튼을 누르면 `trackEvent('enroll_click')`, 접수가 성공하면 `trackEvent('enroll_submit')`를 보낸다(개인정보 값 없음, dev-guide 17장).
 
 ## TBD
 
-이름 길이 제한, 처리 취소 기능 필요 여부, 공개 POST 횟수 제한 값.
+없음(2026-12-11 확정). 공개 POST 횟수 제한은 00번(IP당 10분에 5회).

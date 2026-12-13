@@ -1,0 +1,1 @@
+export { mockObjects } from './objects';

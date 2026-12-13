@@ -13,23 +13,26 @@
 
 마케팅 수신 동의는 없다.
 
+요청 필드 이름(00번 `agree`): 회원가입 `agreeTerms`·`agreePrivacy`·`agreeAge14`, 수강신청 `agreeApplication`, 계정 연동 `agreeLink`, 문의 `agreeInquiry`. 모두 `true`만 허용. 서버가 `LEGAL_VERSIONS`로 `Consent`를 만들어 저장한다(요청으로 버전을 받지 않는다).
+
 ## 실제 이메일 사용 확인 (동의와 별도)
 
 메일을 실제로 받는 이메일을 입력하는 제출 화면(**수강신청, 문의**)에만 약관 동의와 **별도의** 필수 체크박스 `realEmailConfirmed`를 둔다. 회원가입은 로그인용 이메일이라 두지 않는다. 개인정보 동의가 아니라 입력 확인이므로 `Consent`로 저장하지 않는다.
 
 - 요청 스키마에 `realEmailConfirmed: z.literal(true)`. 없거나 false면 400 `VALIDATION_ERROR`.
 - 기본 해제, "(필수)" 표시, 약관 동의와 이 체크박스가 모두 체크돼야 제출 버튼 활성.
-- 문구는 콘텐츠 기획서 9장(메일 발송이 1차이므로 "…실제 발송됩니다"까지 전체 문구 사용). 쿠키·GA4·Sentry는 동의를 받지 않고 처리방침에 고지한다.
+- 문구는 콘텐츠 기획서 9장(메일 발송이 1차이므로 "…실제 발송됩니다"까지 전체 문구 사용). 쿠키·GA4·Sentry는 동의를 받지 않고 처리방침에 고지한다. Sentry는 사용자 정보·쿠키·요청 본문을 수집하지 않고(`dataCollection`), 프로젝트 설정 "Prevent Storing of IP Addresses"로 IP와 IP 기반 접속 위치도 저장하지 않는다. 처리방침의 에러 수집 항목은 "오류 내용, 브라우저·기기 종류"로 적는다. GA4는 데이터 보관 14개월, Google 신호 데이터 끔, 세부 위치 및 기기 데이터 수집은 기본값(켜짐)으로 두고(GA4는 IP를 저장하지 않음), 처리방침의 방문 분석 항목에 "방문 페이지, 이용 행동(버튼 클릭·신청 완료 등), 브라우저·기기 정보(기기 모델·화면 해상도 포함), 대략적인 지역(도시 단위) / 보관 14개월"로 적는다. 관리자 시스템은 측정하지 않는다.
 
 ## 구현 규칙
 
 - 화면에는 현재 버전과 시행일만 보여 준다(이전 버전 보기 없음). 동의 기록에는 동의한 버전이 남는다.
-- 약관 문서는 버전 관리한다: `src/content/legal/<kind>/<version>.md` [제안], 현재 버전 상수 `LEGAL_VERSIONS`.
+- 약관 문서는 버전 관리한다: `src/content/legal/<kind>/<version>.md`, 현재 버전 상수 `LEGAL_VERSIONS`.
+- `LEGAL_VERSIONS`는 `packages/db/src/constants/legal.ts`(`@repo/db/constants`)에 둔다. 모든 kind를 `'1.0'`으로 시작한다. 약관을 고치면 **바뀐 kind의 버전만** 올린다.
 - 동의 저장: `{ kind, version, agreedAt: now }`를 해당 문서(`user.consents`, `applications.consent`, `students.linkConsent`, `inquiries.consent`)에 저장.
 - MUST: 서버에서 필수 동의 누락 시 400. 클라이언트 체크만 믿지 않는다.
 - 체크박스는 기본 해제, "(필수)" 표시, 필수가 모두 체크돼야 제출 버튼 활성.
 - 화면에는 세 줄 요약 + "자세히 보기"로 전문.
-- 페이지: web `/terms`, `/privacy`. 모든 앱 footer에서 링크(qr, advertise는 web 주소로).
+- 페이지: web `/terms`, `/privacy`. 모든 앱 footer에서 링크(qr, about는 web 주소로).
 
 ## 문구 (디자인 단계에서 생성, 콘텐츠 기획서 9장 규칙)
 

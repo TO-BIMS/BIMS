@@ -1,5 +1,6 @@
 'use client';
 
+import { shouldRetryQuery } from '@repo/utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useState, type ReactNode } from 'react';
@@ -11,7 +12,11 @@ export const QueryProvider = ({ children }: { children: ReactNode }) => {
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000,
-            retry: 1,
+            // SPEC: FE 가이드 3.2.1 PM 결정(2026-12-13) 재시도 판정은 @repo/utils shouldRetryQuery로 세 앱 공용
+            retry: shouldRetryQuery,
+          },
+          mutations: {
+            retry: 0,
           },
         },
       }),

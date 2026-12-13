@@ -4,15 +4,17 @@
 
 ## 범위
 
-- 1차: 배너 CRUD(최대 8장, 드래그 앤 드롭 순서), 뉴스·인터뷰 WYSIWYG 작성, 임시저장·미리보기·게시·비공개, 사용자 화면 목록·상세·메인 최신 n개
+- 1차: 배너 CRUD(최대 8장, 드래그 앤 드롭 순서), 뉴스·인터뷰 WYSIWYG 작성, 임시저장·미리보기·게시·비공개, 사용자 화면 목록·상세·메인 최신 4개
 - 2~3차(미확정): 로고 변경, GNB·푸터, 섹션 콘텐츠, FAQ, 상세 소개
-- 미정: 후기 게시 동의 절차(인터뷰 대상자 동의)
+- 후기: CMS로 관리자가 등록하는 인터뷰가 **공식 후기**다. 별도의 게시 동의 확인 절차는 두지 않는다. 커뮤니티 게시판에 회원이 쓴 후기는 **일반 게시글**로 취급하고 CMS 후기에 포함하지 않는다.
 
 ## 배너
 
 - 최대 8개. 9번째 생성 시 409 "배너는 최대 8장까지 등록할 수 있습니다".
 - 순서: 드래그 앤 드롭 후 전체 순서를 한 번에 저장(`PUT /api/banners/order { ids: string[] }`, 배열 순서대로 `order` 0..n-1).
-- 이미지: 12번 명세의 관리자 업로드(`cms/`), **jpg·png·webp, FHD(1920×1080) 이하, 10MB 이하**. 해상도는 업로드 후 서버에서 확인. 삭제 시 R2 파일도 삭제.
+- 이미지: 12번 명세의 관리자 업로드(`cms/`), **jpg·png·webp, FHD 이하(긴 변 1920px·짧은 변 1080px, 12번), 10MB 이하**. 해상도는 업로드 후 서버에서 확인. 삭제 시 R2 파일도 삭제.
+- 이미지 값(배너 `imageKey`, 썸네일 `thumbnailKey`, 강사 `imageKey`)은 키만 저장(12번 MUST). 뉴스·인터뷰 본문 HTML의 이미지는 12번 `toStorageHtml`/`toDisplayHtml` 규칙을 따른다.
+- 입력: 대체 텍스트(`alt`) **필수**(1~100자), 링크(`linkUrl`) **선택**. 링크가 없는 배너는 눌러도 이동하지 않는다.
 - 사용자 화면: `isActive`인 배너를 `order` 순으로, 2장 이상이면 슬라이더.
 
 ## 뉴스·인터뷰 상태
@@ -29,7 +31,10 @@
 - 미리보기: 저장 전 내용도 미리보기 가능. admin에서 **사용자 화면과 같은 렌더링 컴포넌트**(`packages/ui`)로 보여 준다.
 - MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장.
 - 게시물 수 제한 없음.
-- 에디터 라이브러리: TBD(개발 단계에서 선정). 이미지 삽입은 12번 관리자 업로드 사용.
+- 본문 글자 수(태그 제외)와 본문 이미지 수는 게시판과 같은 `@repo/utils`의 `getHtmlTextLength`·`countHtmlImages`로 센다(2026-12-13).
+- 이미지: 본문 이미지 **글당 5장**, 썸네일 1장. 모두 jpg·png·webp, **FHD(1920×1080) 이하, 10MB 이하**(12번 관리자 업로드).
+- 메인 홈: 뉴스·후기(인터뷰) 각각 **최신순 4개**(`limit=4`). 후기는 게시된 인터뷰 전체 중 최신 4개.
+- 에디터: Tiptap(게시판과 공용 컴포넌트, `packages/ui`). CMS에서는 게시판 기능(굵게·기울임·목록·링크·이미지·글꼴·글자 크기·글자 색·배경색·정렬, 10번)에 제목(H2·H3)·인용을 더 연다. 에디터 서식이 모두 읽기 화면에 그대로 보여야 하는 규칙(10번 "게시판 규칙")도 같고, CMS sanitize는 `h2`·`h3`·`blockquote`도 허용한다. 이미지 삽입은 12번 관리자 업로드 사용.
 
 ## API
 
@@ -48,10 +53,120 @@
 | GET/POST | `/api/banners` | admin+ | |
 | PATCH/DELETE | `/api/banners/[id]` | admin+ | |
 | PUT | `/api/banners/order` | admin+ | 순서 일괄 저장 |
-| GET/POST | `/api/cms-posts` | admin+ | POST `{ type, title, contentHtml, thumbnailUrl?, action: 'DRAFT' | 'PUBLISH' }` |
+| GET/POST | `/api/cms-posts` | admin+ | POST `CreateCmsPostRequest`(아래) |
+| GET | `/api/cms-posts/[id]` | admin+ | 상세(수정 폼, 모든 상태) |
 | PATCH | `/api/cms-posts/[id]` | admin+ | 내용 수정 |
 | POST | `/api/cms-posts/[id]/publish` · `/hide` | admin+ | 상태 전이 |
 | DELETE | `/api/cms-posts/[id]` | admin+ | |
+
+## API 스키마 (확정 2026-12-11)
+
+00번 "스키마 표기법". `CmsPostCard`는 web 04번 템플릿도 쓰지만 같은 앱이라 `apps/web/src/lib/schema/cms/`, admin은 `apps/admin/src/lib/schema/cms/`·`banners/`.
+
+### web
+
+```ts
+type Banner = {
+  id: Id
+  imageUrl: PublicUrl
+  alt: string
+  linkUrl: string | null    // null이면 눌러도 이동하지 않음
+}
+
+type CmsPostType = 'NEWS' | 'INTERVIEW'
+
+type CmsPostCard = {
+  id: Id
+  type: CmsPostType
+  title: string
+  thumbnailUrl: PublicUrl | null   // 없으면 화면 기본 이미지
+  excerpt: string           // 본문 텍스트 앞 100자(태그 제거, 넘으면 끝에 …)
+  publishedAt: IsoDateTime
+}
+type CmsPostDetail = CmsPostCard & {
+  contentHtml: string       // 표시용 HTML (toDisplayHtml)
+}
+type CmsPostListQuery = {
+  type: CmsPostType
+  page?: number
+  limit?: number            // 1~10, 기본 10. 메인 홈은 limit=4(HOME_LATEST_COUNT)
+}
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/banners` | | `Banner[]` (활성, `order` 순) | |
+| `GET /api/cms-posts` | `CmsPostListQuery` | `Page<CmsPostCard>` (`publishedAt` 내림차순) | 400 |
+| `GET /api/cms-posts/[id]` | | `CmsPostDetail` | 404 (DRAFT·HIDDEN 포함) |
+
+### admin
+
+```ts
+type AdminBanner = {
+  id: Id
+  imageKey: StorageKey
+  imageUrl: PublicUrl
+  alt: string
+  linkUrl: string | null
+  order: number
+  isActive: boolean
+  createdAt: IsoDateTime
+}
+type BannerRequest = {
+  imageKey: StorageKey      // 새 이미지 'temp/...', 기존 'cms/...'
+  alt: string               // trim 1~100자 (BANNER_ALT_MAX_LENGTH)
+  linkUrl: string | null    // 'https://...' 또는 '/'로 시작하는 사이트 안 경로, 500자 이하
+  isActive: boolean
+}
+type UpdateBannerRequest = Partial<BannerRequest>
+type BannerOrderRequest = { ids: Id[] }   // 모든 배너 id를 빠짐없이, 화면 순서대로
+
+type CmsPostStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
+type AdminCmsPostListItem = {
+  id: Id
+  type: CmsPostType
+  title: string
+  status: CmsPostStatus
+  thumbnailUrl: PublicUrl | null
+  publishedAt: IsoDateTime | null
+  updatedAt: IsoDateTime
+  author: AdminRef
+}
+type AdminCmsPostListQuery = AdminPageQuery & {
+  type?: CmsPostType
+  status?: CmsPostStatus
+  q?: string                // 제목 부분 일치
+}
+type AdminCmsPostDetail = AdminCmsPostListItem & {
+  contentHtml: string       // 에디터 로드용 표시 HTML
+  imageKeys: StorageKey[]
+  thumbnailKey: StorageKey | null
+}
+type CmsPostRequest = {
+  type: CmsPostType
+  title: string             // trim 1~100자
+  contentHtml: string       // 텍스트 1~20,000자, <img> 5개 이하. 서버 sanitize + toStorageHtml
+  imageKeys: StorageKey[]   // 0~5개 (CMS_IMAGE_MAX)
+  thumbnailKey: StorageKey | null
+}
+type CreateCmsPostRequest = CmsPostRequest & { action: 'DRAFT' | 'PUBLISH' }
+type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체, 상태는 그대로
+```
+
+| 엔드포인트 | 요청 | 응답 | 에러 |
+| --- | --- | --- | --- |
+| `GET /api/banners` | | `AdminBanner[]` (`order` 순) | |
+| `POST /api/banners` | `BannerRequest` | 201 `AdminBanner` (맨 뒤 순서) | 400, 409 `BANNER_LIMIT` "배너는 최대 8장까지 등록할 수 있습니다" |
+| `PATCH /api/banners/[id]` | `UpdateBannerRequest` | `AdminBanner` | 400, 404 |
+| `DELETE /api/banners/[id]` | | `Ok` | 404 |
+| `PUT /api/banners/order` | `BannerOrderRequest` | `AdminBanner[]` | 400 `ORDER_MISMATCH` "배너 목록이 바뀌었습니다. 새로고침 후 다시 시도해 주세요." |
+| `GET /api/cms-posts` | `AdminCmsPostListQuery` | `Page<AdminCmsPostListItem>` (수정일 내림차순) | 400 |
+| `GET /api/cms-posts/[id]` | | `AdminCmsPostDetail` | 404 |
+| `POST /api/cms-posts` | `CreateCmsPostRequest` | 201 `AdminCmsPostDetail` | 400 |
+| `PATCH /api/cms-posts/[id]` | `UpdateCmsPostRequest` | `AdminCmsPostDetail` | 400, 404 |
+| `POST /api/cms-posts/[id]/publish` | | `AdminCmsPostDetail` | 404, 409 `INVALID_TRANSITION` "이 상태에서는 할 수 없는 작업입니다." |
+| `POST /api/cms-posts/[id]/hide` | | `AdminCmsPostDetail` | 404, 409 `INVALID_TRANSITION` |
+| `DELETE /api/cms-posts/[id]` | | `Ok` | 404 |
 
 ## 완료 기준
 
@@ -64,4 +179,4 @@
 
 ## TBD
 
-에디터 라이브러리, 배너 링크·대체 텍스트 필수 여부, 후기 게시 동의 절차, 메인 최신 n의 값.
+없음(2026-12-11 확정).
