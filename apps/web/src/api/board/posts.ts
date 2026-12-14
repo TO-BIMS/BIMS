@@ -9,9 +9,9 @@ import type {
   UpdatePostRequest,
 } from '@/lib/schema/board';
 
-/** GET /api/board/posts?page= (10번, 페이지당 10개, 최신순) */
-export const getPosts = async (page: number): Promise<PostPage> => {
-  const response = await axiosInstance.get<PostPage>('/board/posts', { params: { page } });
+/** GET /api/board/posts?page=&q= (10번, 페이지당 10개, 최신순. q는 제목·작성자 닉네임 검색) */
+export const getPosts = async (page: number, q?: string): Promise<PostPage> => {
+  const response = await axiosInstance.get<PostPage>('/board/posts', { params: { page, q } });
   return response.data;
 };
 

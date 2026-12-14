@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { apiErrors, buildPageMeta } from '@repo/api';
-import { BoardComment, BoardPost, connectDB, type BoardPostDoc } from '@repo/db';
+import { BoardComment, BoardPost, connectDB, memberUsers, type BoardPostDoc } from '@repo/db';
+import { escapeRegex } from '@repo/utils';
 
 import { POSTS_PER_PAGE } from '@/lib/constants';
 import type { CreatePostRequest, PostDetail, PostPage } from '@/lib/schema/board';
@@ -34,15 +35,26 @@ export const findVisiblePost = async (id: string) => {
   return post;
 };
 
-export const listPosts = async (page: number): Promise<PostPage> => {
+/** 제목 또는 작성자 닉네임 부분 일치 (00번 검색어 규칙). 탈퇴 회원은 닉네임으로 찾지 않는다 */
+const buildSearch = async (q: string | undefined) => {
+  if (!q) return {};
+  const pattern = { $regex: escapeRegex(q), $options: 'i' };
+  const authors = await memberUsers()
+    .find({ name: pattern, withdrawnAt: null }, { projection: { _id: 1 } })
+    .toArray();
+  return { $or: [{ title: pattern }, { authorId: { $in: authors.map((user) => user._id) } }] };
+};
+
+export const listPosts = async (page: number, q?: string): Promise<PostPage> => {
   await connectDB();
+  const filter = { ...VISIBLE, ...(await buildSearch(q)) };
   const [posts, total] = await Promise.all([
-    BoardPost.find(VISIBLE)
+    BoardPost.find(filter)
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * POSTS_PER_PAGE)
       .limit(POSTS_PER_PAGE)
       .lean<PostRecord[]>(),
-    BoardPost.countDocuments(VISIBLE),
+    BoardPost.countDocuments(filter),
   ]);
   const counts = await countVisibleComments(posts.map((post) => post._id));
   const authorOf = await loadBoardAuthors(posts);

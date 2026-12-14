@@ -3,11 +3,11 @@ import 'server-only';
 import { ApiError, apiErrors, buildPageMeta } from '@repo/api';
 import { connectDB, getMemberBadges, memberUsers, toObjectId, type MemberUserDoc } from '@repo/db';
 import { isBannedMember } from '@repo/db/constants';
+import { escapeRegex } from '@repo/utils';
 import type { z } from 'zod';
 
 import { memberListQuerySchema, type BanRequest, type MemberListItem } from '@/lib/schema/members';
 import { toKstDate } from '@/lib/utils/date';
-import { escapeRegex } from '@/lib/utils/text';
 
 type ListQuery = z.infer<typeof memberListQuerySchema>;
 
