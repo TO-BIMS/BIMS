@@ -6,6 +6,7 @@ export {
   createUpload,
   deleteObject,
   deleteObjects,
+  removeObjects,
   publicUrl,
   toDisplayHtml,
   toStorageHtml,
