@@ -58,9 +58,9 @@
 - MUST: `isDemo` 회원(공개 데모 계정)은 탈퇴(`DELETE /api/me`)·이메일 변경·비밀번호 변경이 불가하다 → 403 `DEMO_ACCOUNT_LOCKED`(탈퇴는 이 검사가 비밀번호 확인 400보다 먼저, 2026-12-13)(02번 "데모 계정 보호"). 닉네임·프로필 이미지 변경은 허용한다(확정. 다음 초기화 때 시드 값으로 돌아간다). 닉네임 변경도 가입과 같은 규칙(02번 "닉네임 규칙", 대소문자 구분 없는 중복 검사)을 쓴다.
 
 1. 회원이 작성한 글·댓글: `authorId = null`, `authorWithdrawn = true`. 문서는 남긴다.
-2. 회원의 프로필 이미지와 그 회원 글에 첨부된 `board/` 이미지 R2 삭제. 본문의 해당 이미지 자리는 "삭제된 이미지" 안내로 렌더링.
+2. 회원의 프로필 이미지와 그 회원 글에 첨부된 `board/` 이미지 R2 삭제, `user.image = null`. 탈퇴한 작성자의 글은 본문 이미지를 모두 "삭제된 이미지" 안내로 렌더링한다(`seed/` 이미지는 R2에서 지우지 않지만 화면은 같은 안내, #74).
 3. 연동된 수강생: `userId`, `linkedAt` 제거(수강생·출결 기록은 유지).
-4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. **같은 이메일 재가입 허용**: `user.email`을 `withdrawn+<userId>@deleted.local`로, `user.name`(닉네임)을 `withdrawn-<userId>`로 바꿔 원래 이메일·닉네임을 비운다(`null`은 닉네임 unique 인덱스에서 서로 충돌하므로 쓰지 않는다. 화면에는 "탈퇴한 사용자"로 표시). `account`의 비밀번호 해시도 삭제한다.
+4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. **같은 이메일 재가입 허용**: `user.email`을 `withdrawn+<userId>@deleted.local`로, `user.name`(닉네임)을 `withdrawn-<userId>`로 바꿔 원래 이메일·닉네임을 비운다(`null`은 닉네임 unique 인덱스에서 서로 충돌하므로 쓰지 않는다. 화면에는 "탈퇴한 사용자"로 표시). `account`의 비밀번호 해시도 삭제한다(`account` 문서는 남기고 `password` 필드만 `$unset`, #74).
 5. 화면은 홈으로 이동하고 "탈퇴가 완료되었습니다" 안내.
 
 ## API (web)
