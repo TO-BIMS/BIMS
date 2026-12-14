@@ -10,6 +10,7 @@ export const ac = createAccessControl(defaultStatements);
 
 export const roles = {
   super_admin: ac.newRole(adminAc.statements),
+  // SPEC: 02 PM 결정(2026-12-14) user 권한이 비어 있어 admin·manager는 /admin/set-user-password 등 admin 플러그인 경로에서 403
   admin: ac.newRole({ user: [], session: [] }),
   manager: ac.newRole({ user: [], session: [] }),
 };

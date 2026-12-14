@@ -3,7 +3,7 @@ import 'server-only';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { getMongoClient, getMongoDb } from '@repo/db';
 import { betterAuth } from 'better-auth';
-import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { nextCookies, toNextJsHandler } from 'better-auth/next-js';
 import { admin } from 'better-auth/plugins';
 
@@ -61,6 +61,13 @@ export const auth = betterAuth({
         if ((session?.user as { isDemo?: boolean } | undefined)?.isDemo) {
           throw demoAccountLocked();
         }
+      }
+      // SPEC: 02 PM 결정(2026-12-14) 관리자 본인 비밀번호 변경은 없다. 데모 검사 뒤라 데모 계정은 DEMO_ACCOUNT_LOCKED가 먼저
+      if (ctx.path === '/change-password') {
+        throw new APIError('FORBIDDEN', {
+          code: 'FORBIDDEN',
+          message: '관리자 비밀번호는 super_admin만 변경할 수 있습니다.',
+        });
       }
       // MUST: 누구도(데모 super_admin 포함) isDemo 계정의 비밀번호·역할·활성 상태를 바꾸거나 지울 수 없다.
       // 방문자가 만든 관리자 계정(isDemo false)은 관리할 수 있다.

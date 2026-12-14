@@ -3,8 +3,8 @@ import { apiErrors } from '@repo/api';
 import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { POST as setPassword } from '@/app/api/admin-users/[id]/password/route';
 import { PATCH } from '@/app/api/admin-users/[id]/route';
-import { POST as changePassword } from '@/app/api/admin-users/me/password/route';
 import { GET as getMe } from '@/app/api/admin-users/me/route';
 import { POST as createUser, GET as listUsers } from '@/app/api/admin-users/route';
 import { auth, requireAdmin } from '@/lib/auth';
@@ -25,7 +25,8 @@ vi.mock('@/lib/auth', () => ({
       setRole: vi.fn(),
       banUser: vi.fn(),
       unbanUser: vi.fn(),
-      changePassword: vi.fn(),
+      setUserPassword: vi.fn(),
+      revokeUserSessions: vi.fn(),
     },
   },
 }));
@@ -164,40 +165,48 @@ describe('PATCH /api/admin-users/[id]', () => {
   });
 });
 
-describe('POST /api/admin-users/me/password', () => {
-  const body = { currentPassword: 'Old1234!@#', newPassword: 'Newpass123!' };
+describe('POST /api/admin-users/[id]/password', () => {
+  const post = (body: unknown) => setPassword(json('POST', body), ctx({ id: ID }));
+  const body = { newPassword: 'Newpass123!' };
 
-  it('성공하면 다른 기기 세션을 끊도록 요청한다', async () => {
-    loginAs({ id: 'u', isDemo: false }, 'manager');
-    const response = await changePassword(json('POST', body), ctx());
+  it('super_admin만, 비밀번호를 바꾸고 대상 계정의 모든 세션을 끊는다', async () => {
+    findUserById.mockResolvedValue(manager);
+    const response = await post(body);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin']);
     expect(await read(response)).toEqual({ data: { ok: true } });
-    expect(api.changePassword.mock.calls[0]?.[0]).toMatchObject({
-      body: { ...body, revokeOtherSessions: true },
+    expect(api.setUserPassword.mock.calls[0]?.[0]).toMatchObject({
+      body: { userId: ID, newPassword: 'Newpass123!' },
     });
+    expect(api.revokeUserSessions.mock.calls[0]?.[0]).toMatchObject({ body: { userId: ID } });
   });
 
-  it('데모 계정 → 403 DEMO_ACCOUNT_LOCKED', async () => {
-    const response = await changePassword(json('POST', body), ctx());
+  it('admin·manager가 부르면 403 FORBIDDEN', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    const response = await post(body);
+    expect(response.status).toBe(403);
+    expect(api.setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it('없는 계정 → 404', async () => {
+    findUserById.mockResolvedValue(null);
+    expect((await post(body)).status).toBe(404);
+  });
+
+  it('데모 계정 대상 → 403 DEMO_ACCOUNT_LOCKED', async () => {
+    findUserById.mockResolvedValue({ ...manager, isDemo: true });
+    const response = await post(body);
     expect((await read(response)).error?.code).toBe('DEMO_ACCOUNT_LOCKED');
-    expect(api.changePassword).not.toHaveBeenCalled();
+    expect(api.setUserPassword).not.toHaveBeenCalled();
   });
 
-  it('현재 비밀번호가 틀리면 400 INVALID_PASSWORD', async () => {
-    loginAs({ id: 'u', isDemo: false }, 'manager');
-    api.changePassword.mockRejectedValue(
-      APIError.from('BAD_REQUEST', { code: 'INVALID_PASSWORD', message: 'Invalid password' }),
-    );
-    const response = await changePassword(json('POST', body), ctx());
-    expect(response.status).toBe(400);
-    expect((await read(response)).error).toEqual({
-      code: 'INVALID_PASSWORD',
-      message: '현재 비밀번호가 올바르지 않습니다.',
-    });
+  it('super_admin 대상 → 403 FORBIDDEN', async () => {
+    findUserById.mockResolvedValue({ ...manager, role: 'super_admin' });
+    const response = await post(body);
+    expect((await read(response)).error?.code).toBe('FORBIDDEN');
+    expect(api.setUserPassword).not.toHaveBeenCalled();
   });
 
   it('새 비밀번호가 규칙에 맞지 않으면 400', async () => {
-    loginAs({ id: 'u', isDemo: false }, 'manager');
-    const response = await changePassword(json('POST', { ...body, newPassword: 'short' }), ctx());
-    expect(response.status).toBe(400);
+    expect((await post({ newPassword: 'short' })).status).toBe(400);
   });
 });
