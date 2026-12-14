@@ -46,7 +46,7 @@
 | --- | --- | --- | --- |
 | web | `POST /api/uploads/application` | **없음** (+ 공개 POST 보호) | pdf, docx, ≤ 10MB |
 | web | `POST /api/uploads/member` | 활성 회원 | 이미지 jpg·png·webp·gif, 장당 5MB 이하 — 게시판(글당 5장, 10번)·프로필 |
-| admin | `POST /api/uploads/admin` | admin+ | 이미지 — 배너·강사 소개(jpg·png·webp, FHD 이하, 10MB 이하), 뉴스·인터뷰 본문 |
+| admin | `POST /api/uploads/admin` | admin+ | 이미지 — 배너·강사 소개(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하), 뉴스·인터뷰 본문 |
 
 - MUST: 확장자와 MIME을 함께 검사하고, 저장 단계에서 R2 객체의 실제 크기·Content-Type을 다시 확인.
 - 포트폴리오 다운로드는 관리자 API가 짧은 만료의 GET presigned URL을 발급(05번). 버킷 목록은 공개하지 않는다.
@@ -122,4 +122,4 @@ type UploadResponse = {
 
 ## TBD
 
-없음(2026-12-11 확정). CMS 본문 이미지는 글당 5장, 썸네일 1장, jpg·png·webp, FHD 이하·10MB 이하(09번). 게시판·프로필 이미지는 10번 게시판 규칙.
+없음(2026-12-11 확정). CMS 본문 이미지는 글당 5장, 썸네일 1장, jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하·10MB 이하(09번). 게시판·프로필 이미지는 10번 게시판 규칙.
