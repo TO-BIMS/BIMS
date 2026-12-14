@@ -108,7 +108,7 @@ type PostListQuery = PageQuery & {
   q?: string                // 제목·작성자 닉네임 부분 일치(00번 검색어 규칙, optionalQueryText). 탈퇴 회원의 글은 닉네임으로 찾지 않는다(내부 닉네임 withdrawn-…가 걸리지 않게, 제목으로는 찾힘)(2026-12-14)
 }
 // 게시판 검색 조건(제목·닉네임 부분 일치, 탈퇴 회원 닉네임 제외)은 admin·web이 같이 쓰는 서버 로직이라
-// packages/db/src/services/board/ 한 곳에 둔다(2026-12-14 PM 결정). 정규식 escape는 @repo/utils의 escapeRegex.
+// packages/db/src/services/board/build-board-post-search.ts의 buildBoardPostSearch(q) 한 곳에 둔다(2026-12-14 PM 결정, #130). 정규식 escape는 @repo/utils의 escapeRegex.
 
 type PostListItem = {
   id: Id
