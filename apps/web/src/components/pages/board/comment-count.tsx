@@ -1,7 +1,7 @@
 /** 말풍선 아이콘 + 댓글 수 (목록·상세 공용). 기수 뱃지와 헷갈리지 않게 테두리 없이 채운다. */
 export const CommentCount = ({ count }: { count: number }) => (
   <span
-    className="inline-flex shrink-0 items-center gap-4 rounded-full bg-neutral-100 px-8 py-2 text-12 leading-[16px] font-semibold text-neutral-600"
+    className="inline-flex shrink-0 items-center gap-4 rounded-full bg-[#EDEDFD] px-8 py-2 text-12 leading-[16px] font-bold text-[#4A55E0]"
     aria-label={`댓글 ${count}개`}
   >
     <svg

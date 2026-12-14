@@ -20,8 +20,12 @@ const getVisiblePages = (currentPage: number, totalPages: number) => {
 
 const boxClass =
   'flex h-36 min-w-36 items-center justify-center rounded-md border-1 px-8 text-14 leading-[20px]';
-const linkClass = cn(boxClass, 'border-neutral-200 text-neutral-600 hover:bg-neutral-100');
-const disabledClass = cn(boxClass, 'border-neutral-100 text-neutral-300');
+// 색은 Figma 목록 디자인 hex(공용 색 토큰이 생기면 바꾼다)
+const linkClass = cn(
+  boxClass,
+  'border-[#D9DEE7] bg-white font-bold text-[#43465C] hover:bg-[#F6F7FB]',
+);
+const disabledClass = cn(boxClass, 'border-[#ECEEF4] bg-white text-[#B9BED0]');
 
 /**
  * 쪽 번호 페이지네이션. 2쪽 미만이면 그리지 않는다.
@@ -46,7 +50,7 @@ export const Pagination = ({ currentPage, totalPages, getHref }: PaginationProps
           <span
             key={page}
             aria-current="page"
-            className={cn(boxClass, 'border-neutral-900 bg-neutral-900 font-semibold text-white')}
+            className={cn(boxClass, 'border-[#5B67F5] bg-[#5B67F5] font-bold text-white')}
           >
             {page}
           </span>
