@@ -35,6 +35,7 @@ describe('05번 web', () => {
     expect(message({ essay: '  ' })).toBe('자기소개서를 입력해 주세요.');
     expect(message({ essay: 'a'.repeat(1001) })).toBe('자기소개서는 1,000자 이내로 입력해 주세요.');
     expect(message({ name: '' })).toBe('이름을 입력해 주세요.');
+    expect(message({ email: 'not-email' })).toBe('올바른 이메일 주소를 입력해 주세요.');
   });
 
   it('CreateApplicationRequest: 자기소개서 1~1000자, 동의·이메일 확인은 true만', () => {

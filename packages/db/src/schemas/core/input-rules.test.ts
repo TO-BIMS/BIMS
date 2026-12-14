@@ -19,6 +19,13 @@ describe('00번 공통 입력 규칙', () => {
     expect(emailInput.safeParse(`a${at254}`).success).toBe(false);
   });
 
+  it('emailInput: 실패 문구 (00번 2026-12-14)', () => {
+    const message = (value: string) => emailInput.safeParse(value).error?.issues[0]?.message;
+    expect(message('  ')).toBe('이메일을 입력해 주세요.');
+    expect(message('not-email')).toBe('올바른 이메일 주소를 입력해 주세요.');
+    expect(message(`${'a'.repeat(250)}@b.com`)).toBe('올바른 이메일 주소를 입력해 주세요.');
+  });
+
   it('personNameInput: trim 후 2~20자', () => {
     expect(personNameInput.parse('  홍길동 ')).toBe('홍길동');
     expect(personNameInput.safeParse('가나').success).toBe(true);
