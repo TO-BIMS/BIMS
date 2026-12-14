@@ -29,6 +29,14 @@ describe('05번 web', () => {
     expect(parsed).toMatchObject({ name: '홍길동', email: 'a@example.com' });
   });
 
+  it('CreateApplicationRequest: 자기소개서·이름 실패 문구 (00·05번 2026-12-14)', () => {
+    const message = (patch: object) =>
+      createApplicationRequestSchema.safeParse({ ...request, ...patch }).error?.issues[0]?.message;
+    expect(message({ essay: '  ' })).toBe('자기소개서를 입력해 주세요.');
+    expect(message({ essay: 'a'.repeat(1001) })).toBe('자기소개서는 1,000자 이내로 입력해 주세요.');
+    expect(message({ name: '' })).toBe('이름을 입력해 주세요.');
+  });
+
   it('CreateApplicationRequest: 자기소개서 1~1000자, 동의·이메일 확인은 true만', () => {
     expect(
       createApplicationRequestSchema.safeParse({ ...request, essay: 'a'.repeat(1000) }).success,

@@ -10,7 +10,11 @@ export const createInquiryRequestSchema = z.object({
   /** 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId) — route에서 확인 */
   courseId: idSchema.nullable(),
   /** trim 1~1000자 */
-  content: z.string().trim().min(1).max(INQUIRY_CONTENT_MAX_LENGTH),
+  content: z
+    .string()
+    .trim()
+    .min(1, '문의 내용을 입력해 주세요.')
+    .max(INQUIRY_CONTENT_MAX_LENGTH, '문의 내용은 1,000자 이내로 입력해 주세요.'),
   agreeInquiry: agree,
   realEmailConfirmed: z.literal(true),
   /** honeypot */
