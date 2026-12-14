@@ -45,7 +45,8 @@
 - 관리자 계정은 **데모 계정 3개(super_admin·admin·manager)뿐**이다. prod에도 비공개 super_admin을 두지 않는다. 셋 다 접속 정보를 공개한다(super_admin 아이디 `super_admin@example.com`, 값은 `packages/db/src/seed/data/accounts.ts`).
 - dev는 `pnpm seed`, prod는 24시간 초기화(17번)가 만들고, 매번 원래 상태로 덮어쓴다.
 - **최초 로그인 비밀번호 강제 변경은 없다.** 여러 사람이 같은 데모 계정을 쓰기 때문(콘텐츠 기획서 4.2).
-- admin·manager 계정 생성과 역할 부여는 super_admin만. 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
+- admin·manager 계정 생성과 역할 부여는 super_admin만.
+- **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
 - **관리자 비밀번호 규칙 (MUST)**: 10자 이상, 대문자·숫자·특수문자 각 1개 이상. Zod: `z.string().min(10).regex(/[A-Z]/).regex(/\d/).regex(/[^A-Za-z0-9]/)`. 생성·변경 화면의 비밀번호 필드 아래에 항상 "10자 이상, 대문자·숫자·특수문자를 각각 1개 이상 포함해 주세요." 표시. 서버에서도 같은 스키마로 검증. super_admin은 삭제·비활성화 불가.
 - 데모 계정 제한은 아래 "데모 계정 보호"를 따른다.
 
@@ -56,7 +57,7 @@
 | GET | `/api/admin-users` | super_admin | 관리자 목록 |
 | POST | `/api/admin-users` | super_admin | `{ email, name, role, tempPassword }` 생성. 초기 비밀번호는 SA가 담당자에게 직접 전달(메일 발송 없음) |
 | PATCH | `/api/admin-users/[id]` | super_admin | 역할·활성 변경 (super_admin 대상 불가, `isDemo` 대상이면 403 `DEMO_ACCOUNT_LOCKED`) |
-| POST | `/api/admin-users/me/password` | 본인 | 비밀번호 변경. `isDemo`면 403 |
+| POST | `/api/admin-users/[id]/password` | super_admin | 하위 계정 비밀번호 변경. 성공하면 그 계정의 모든 세션을 끊는다(2026-12-14) |
 
 ## 데모 계정 보호 (MUST)
 
@@ -72,7 +73,7 @@
 | 본인 (회원·관리자) | `/change-password`, `/change-email`, `/delete-user`, `/unlink-account` | 세션 사용자가 `isDemo`면 403 |
 | 본인 (회원·관리자) | `/update-user` | body에 `email`이 있을 때만 403(이름 변경은 허용) |
 | 대상 (관리자 admin 플러그인) | `/admin/set-user-password`, `/admin/remove-user`, `/admin/set-role`, `/admin/ban-user`, `/admin/update-user` | `body.userId` 대상이 `isDemo`면 403 |
-| 우리 API | `POST /api/admin-users/me/password`, `PATCH /api/admin-users/[id]`, `DELETE /api/me`, 닉네임 외 프로필 이메일 변경 | Route Handler에서도 같은 검사 |
+| 우리 API | `POST /api/admin-users/[id]/password`, `PATCH /api/admin-users/[id]`, `DELETE /api/me`, 닉네임 외 프로필 이메일 변경 | Route Handler에서도 같은 검사 |
 
 - 비밀번호 재설정(`/request-password-reset`, `/reset-password`)은 `sendResetPassword`를 설정하지 않아 1차에서는 쓸 수 없다. 2차에서 비밀번호 찾기를 만들 때 데모 계정 차단을 같이 넣는다.
 
@@ -171,10 +172,10 @@ type UpdateAdminUserRequest = {
   role?: 'admin' | 'manager'
   active?: boolean
 }                           // 둘 중 하나 이상
-type ChangeAdminPasswordRequest = {
-  currentPassword: string   // 1자 이상
-  newPassword: string       // adminPasswordSchema
+type SetAdminPasswordRequest = {
+  newPassword: string       // adminPasswordSchema. "새 비밀번호 확인"은 화면 폼 스키마에만 둔다
 }
+// ChangeAdminPasswordRequest(본인 변경)는 2026-12-14 삭제
 ```
 
 | 엔드포인트 | 권한 | 요청 | 응답 | 에러 |
@@ -183,7 +184,7 @@ type ChangeAdminPasswordRequest = {
 | `GET /api/admin-users` | super_admin | | `AdminUser[]` (생성순, 페이지 없음. 최대 1000명) | 403 |
 | `POST /api/admin-users` | super_admin | `CreateAdminUserRequest` | 201 `AdminUser` | 400, 403, 409 `EMAIL_TAKEN` "이미 사용 중인 이메일입니다." |
 | `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 404(대상 없음) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다. 데모 super_admin은 `DEMO_ACCOUNT_LOCKED` |
-| `POST /api/admin-users/me/password` | 본인 | `ChangeAdminPasswordRequest` | `Ok`. 성공하면 **다른 기기의 관리자 세션을 끊는다**(Better Auth `revokeOtherSessions: true`, 지금 기기는 유지, 2026-12-13 확정) | 400 `INVALID_PASSWORD` "현재 비밀번호가 올바르지 않습니다.", 403 `DEMO_ACCOUNT_LOCKED` |
+| `POST /api/admin-users/[id]/password` | super_admin | `SetAdminPasswordRequest` | `Ok`. 성공하면 **대상 계정의 모든 세션을 끊는다**(2026-12-14) | 400 `VALIDATION_ERROR`, 404(대상 없음) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인(PATCH와 같음) |
 
 - admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
 
@@ -202,7 +203,8 @@ type ChangeAdminPasswordRequest = {
 - [ ] 비밀번호 `abcdefg1`(8자)은 통과, `abcdefgh`·`12345678`·`abc1`은 400.
 - [ ] 이미 있는 닉네임으로 가입·변경하면 409. 대소문자만 다른 닉네임(`Abc` 있을 때 `abc`)도 409.
 - [ ] 관리자 로그인: 틀린 비밀번호 3번이면 차단되고, 형식 오류·비활성 계정 응답은 횟수에 들어가지 않는다. 차단 문구의 N은 올림이다.
-- [ ] 관리자 비밀번호를 바꾸면 다른 기기의 세션이 끊기고 지금 기기는 유지된다.
+- [ ] super_admin이 하위 계정 비밀번호를 바꾸면 그 계정의 모든 세션이 끊기고 새 비밀번호로만 로그인된다. 데모 계정·super_admin 대상은 403.
+- [ ] super_admin이 아닌 관리자가 어떤 경로로든(우리 API, Better Auth `/change-password`, `/admin/set-user-password`) 비밀번호를 바꾸면 403.
 - [ ] "로그인 유지" 해제로 로그인 후 브라우저를 다시 열면 로그아웃 상태.
 - [ ] 관리자 세션은 12시간 뒤 만료된다.
 - [ ] 회원가입이 성공하면 `trackEvent('sign_up')`를 보낸다(개인정보 값 없음, dev-guide 17장).
