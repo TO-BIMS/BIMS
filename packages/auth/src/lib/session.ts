@@ -1,7 +1,8 @@
 import { apiErrors } from '@repo/api';
+import { memberUsers, toObjectId } from '@repo/db';
+import { isBannedMember } from '@repo/db/constants';
 
 import { auth, type MemberSession } from './auth';
-import { isBannedMember } from './is-banned-member';
 
 // 회원 세션 헬퍼 (docs/specs/00-conventions.md "인증·권한 헬퍼").
 // 실패하면 ApiError를 던지고, createRouteHandler(@repo/api)가 00번 실패 응답으로 바꾼다.
@@ -20,10 +21,18 @@ export const requireMember = async (headers: Headers): Promise<MemberSession> =>
   return session;
 };
 
-/** requireMember + 밴 회원이면 403 BANNED (글쓰기 등) */
+/** requireMember + 밴 중인 회원이면 403 BANNED (글쓰기 등). 밴 기간이 지났으면 통과 */
 export const requireActiveMember = async (headers: Headers): Promise<MemberSession> => {
   const session = await requireMember(headers);
-  if (isBannedMember(session.user)) {
+  if (session.user.status !== 'BANNED') {
+    return session;
+  }
+  // ban은 Better Auth 추가 필드가 아니라 세션 user에 없다. 만료 확인을 위해 문서에서 읽는다.
+  const user = await memberUsers().findOne(
+    { _id: toObjectId(session.user.id) },
+    { projection: { status: 1, ban: 1 } },
+  );
+  if (user && isBannedMember(user)) {
     throw apiErrors.banned();
   }
   return session;

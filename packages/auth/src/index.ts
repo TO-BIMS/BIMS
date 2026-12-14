@@ -2,5 +2,5 @@
 import 'server-only';
 
 export { auth, memberAuthHandler, type MemberSession } from './lib/auth';
-export { isBannedMember } from './lib/is-banned-member';
+export { isBannedMember } from '@repo/db/constants';
 export { getMemberSession, requireActiveMember, requireMember } from './lib/session';
