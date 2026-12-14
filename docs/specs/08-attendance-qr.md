@@ -31,7 +31,7 @@
 
 `POST /api/qr/scan` (회원 인증), 요청 `{ payload: string }`
 
-1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회).
+1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회, `QR_SCAN_RATE_LIMIT`, 키 `QR_SCAN:<userId>`, 기록은 `public_form_rate_limits`. 초과면 429 `RATE_LIMITED`, 00번 "공개 POST 보호"와 같은 응답).
 2. `payload`로 `cohort_qr` 조회. 없거나 재발급으로 바뀐 토큰 → 410 "유효하지 않은 QR입니다".
 3. 회원과 연동된, 그 기수의 수강생(`status != DROPPED`) 찾기. 없으면 403 "이 기수의 수강생이 아닙니다".
 4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정.
@@ -72,7 +72,7 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만) |
+| GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만). 캘린더(ADM-06)의 기수 필터도 이 목록을 쓴다(manager 포함, 2026-12-14) |
 | GET | `/api/attendances` | 전체 관리자 | `?scheduleId=`(일정 하나의 현황) |
 | GET | `/api/attendances/grid` | 전체 관리자 | `?cohortId=&from=&to=`(기간 표) |
 | GET | `/api/attendances/unconfirmed` | 전체 관리자 | 미확인 목록 |

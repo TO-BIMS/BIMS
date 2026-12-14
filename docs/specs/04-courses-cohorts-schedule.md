@@ -9,9 +9,9 @@
 
 ## 과정별 템플릿 (MUST)
 
-- 템플릿 컴포넌트: `apps/web/src/components/pages/course-templates/{fe,be,ai}-template.tsx`. 레지스트리 `templates: Record<TemplateKey, Component>`로 `course.templateKey`에 맞는 템플릿을 고른다. admin 미리보기도 같은 컴포넌트를 써야 하므로 템플릿은 `packages/ui`에 두는 것을 검토한다.
+- 템플릿 컴포넌트: `apps/web/src/components/pages/course-templates/{fe,be,ai}-template.tsx`. 레지스트리 `templates: Record<TemplateKey, Component>`로 `course.templateKey`에 맞는 템플릿을 고른다. 템플릿은 web에만 둔다. admin(ADM-05)의 "상세 페이지 미리보기"는 **저장된 기수의 web 상세 페이지를 새 탭으로 여는 링크**다(`APP_BASE_URL` + `/courses/<slug>/<cohortNo>`). 저장 전 입력값 미리보기는 없다(2026-12-14 PM 결정).
 - 템플릿 props(바인딩 데이터): `{ cohortName, recruitState, recruitStartAt, recruitEndAt, startDate, endDate, classTime, capacity, instructors[], applyHref, interviews[] }`.
-- 고정 콘텐츠(과정 소개, 커리큘럼, FAQ)는 템플릿 안에 둔다. 테마 색상은 템플릿별 토큰(디자인 단계에서 값 결정).
+- 고정 콘텐츠(과정 소개, 커리큘럼, FAQ)는 템플릿 안에 둔다. 문구는 `docs/planning/course-template-texts.md` 원문을 바꾸지 않고 각 템플릿 파일 안 상수로 옮긴다(2026-12-14). 테마 색상은 템플릿별 토큰(값은 디자이너가 Figma에서 정함, 2026-12-14 PM 결정).
 - 섹션 순서: Hero → 과정 소개 → 커리큘럼 → **강사진** → 교육 정보 요약 → 수강생 후기 → FAQ → 하단 신청 안내. 상단 고정 신청 버튼(모집 기간 밖이면 비활성).
 - 강사 이미지: `alt="강사 {name} 소개"`, PC 2~3열·모바일 1열, 클릭 시 확대.
 - 주소: `/courses/[slug]/[cohortNo]`. `/courses/[slug]`는 모집 중 기수(없으면 최근 기수)로 리다이렉트. `isVisible=false` 과정은 목록·상세 모두 404.
@@ -62,7 +62,7 @@
 | --- | --- | --- | --- |
 | GET/POST | `/api/courses` | admin+ | 목록, 생성 `{ name, slug, templateKey }` |
 | PATCH/DELETE | `/api/courses/[id]` | admin+ | PATCH로 `name`, `slug`, `templateKey`, `isVisible` 변경. DELETE는 기수가 있으면 409 |
-| GET/POST | `/api/cohorts` | admin+ | `?courseId=`. manager는 쓰지 않음(출결 화면의 기수 선택 목록은 08번 출결 API가 이름만 제공) |
+| GET/POST | `/api/cohorts` | admin+ | `?courseId=`. manager는 쓰지 않음(출결 화면과 캘린더 ADM-06의 기수 필터는 08번 `GET /api/attendances/options`가 이름만 제공, 2026-12-14) |
 | GET | `/api/cohorts/[id]` | admin+ | 기수 상세(수정 폼) |
 | PATCH | `/api/cohorts/[id]` | admin+ | 잠긴 뒤 옵션 변경 시 409 |
 | GET | `/api/schedules` | 전체 관리자 | `?cohortId=&from=&to=` |
@@ -269,4 +269,4 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 
 ## TBD
 
-없음(2026-12-11 확정). 템플릿 고정 콘텐츠 문구와 테마 색상은 Figma 디자인을 따르고, 코드에서는 각 템플릿 파일 안 상수로 둔다.
+없음(2026-12-11 확정). 템플릿 고정 콘텐츠 문구는 `course-template-texts.md` 원문, 테마 색상은 Figma 디자인을 따르고, 코드에서는 각 템플릿 파일 안 상수로 둔다(2026-12-14).
