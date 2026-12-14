@@ -34,7 +34,7 @@
 
 - 입력: `email`(아이디), `password`, `passwordConfirm`, `nickname`. 다른 필드 받지 않음.
 - 필수 동의: 이용약관(`TERMS`), 개인정보 수집·이용(`PRIVACY`), 만 14세 이상(`AGE_14`). 버전·시각을 `user.consents`에 저장.
-- **회원 비밀번호 규칙 (MUST)**: 8자 이상, 영문·숫자 모두 포함. Zod `z.string().min(8).regex(/[A-Za-z]/).regex(/\d/)`. 최대 길이는 Better Auth 기본(128). 필드 아래 "8자 이상, 영문과 숫자를 모두 포함해 주세요." 표시. Better Auth `emailAndPassword.minPasswordLength: 8`도 함께 설정하고, 서버에서 같은 Zod 스키마로 검증.
+- **회원 비밀번호 규칙 (MUST)**: 8자 이상, 영문·숫자 모두 포함. Zod `z.string().min(8).regex(/[A-Za-z]/).regex(/\d/)`. 최대 길이는 Better Auth 기본(128). 필드 아래 "8자 이상, 영문과 숫자를 모두 포함해 주세요." 표시. 비밀번호 확인이 다르면 "비밀번호가 일치하지 않습니다."(화면 폼 스키마, 관리자 비밀번호 확인도 같은 문구, 2026-12-14). Better Auth `emailAndPassword.minPasswordLength: 8`도 함께 설정하고, 서버에서 같은 Zod 스키마로 검증.
 - **닉네임 규칙 (MUST)**: 2~12자(앞뒤 공백 제거 후), 한글·영문·숫자만, **중복 불가, 대소문자 구분 없음**(`Abc`와 `abc`는 같은 닉네임. `user.name` unique 인덱스를 collation `{ locale: 'en', strength: 2 }`로 만들고, 가입·변경 때 중복 조회도 같은 collation으로 한다. 탈퇴 계정은 `withdrawn-<userId>`라 충돌하지 않음, 2026-12-13 확정), 변경 횟수 제한 없음. 중복이면 409 `NICKNAME_TAKEN` "이미 사용 중인 닉네임입니다."
 - 이메일은 소문자로 정규화해 저장·비교한다.
 - 가입 성공 시 자동 로그인. `returnTo`가 있으면 그 주소로 이동(03번 명세의 허용 목록 검사).

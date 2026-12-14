@@ -43,7 +43,7 @@
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | GET | `/api/banners` | 활성 배너 |
-| GET | `/api/cms-posts?type=NEWS|INTERVIEW&page=` | 목록 (`publishedAt` 내림차순, 페이지당 10개). 메인 최신 n개는 `limit=n` |
+| GET | `/api/cms-posts?type=NEWS|INTERVIEW&page=&q=` | 목록 (`publishedAt` 내림차순, 페이지당 10개). 메인 최신 n개는 `limit=n`. `q`는 **제목** 부분 일치 검색(00번 검색어 규칙, 2026-12-14) |
 | GET | `/api/cms-posts/[id]` | 상세. DRAFT·HIDDEN이면 404 |
 
 ### admin
@@ -90,6 +90,7 @@ type CmsPostListQuery = {
   type: CmsPostType
   page?: number
   limit?: number            // 1~10, 기본 10. 메인 홈은 limit=4(HOME_LATEST_COUNT)
+  q?: string                // 제목 부분 일치(00번 검색어 규칙, optionalQueryText). 게시 중인 글 안에서만 찾는다(2026-12-14)
 }
 ```
 
@@ -174,6 +175,8 @@ type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체, 상태는 그대�
 - [ ] 순서 저장 후 사용자 화면 슬라이더 순서가 같다.
 - [ ] HIDDEN·DRAFT 글은 web 목록·상세에서 보이지 않는다(상세는 404).
 - [ ] web 목록은 페이지당 10개, 글이 없으면 "아직 작성된 글이 없습니다."
+- [ ] web 목록 `q`는 같은 `type`의 게시 중인 글 제목에서만 찾는다(대소문자 무시, 정규식 특수문자는 글자로 취급). DRAFT·HIDDEN 글은 제목이 맞아도 나오지 않는다. 51자 이상은 400.
+- [ ] 검색 결과가 없으면 "검색 결과가 없습니다." + "전체 목록 보기"(검색어를 지운 목록).
 - [ ] `<script>`, `onerror=` 등이 포함된 HTML은 저장 시 제거된다.
 - [ ] 다시 게시해도 `publishedAt`이 바뀌지 않는다.
 
