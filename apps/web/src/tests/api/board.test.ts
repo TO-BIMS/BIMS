@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
-import { BoardComment, BoardPost, findMemberUsers, getMemberBadges, memberUsers } from '@repo/db';
+import {
+  BoardComment,
+  BoardPost,
+  buildBoardPostSearch,
+  findMemberUsers,
+  getMemberBadges,
+} from '@repo/db';
 import { errorResponseSchema } from '@repo/db/schemas';
 import { replaceImageKeysWithUrls, replaceImageUrlsWithKeys } from '@repo/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +41,7 @@ vi.mock('@repo/db', () => ({
   connectDB: vi.fn(),
   findMemberUsers: vi.fn(),
   getMemberBadges: vi.fn(),
-  memberUsers: vi.fn(),
+  buildBoardPostSearch: vi.fn(async () => ({})),
   BoardPost: {
     find: vi.fn(),
     findOne: vi.fn(),
@@ -151,7 +157,8 @@ describe('GET /api/board/posts', () => {
 });
 
 describe('GET /api/board/posts?q= (검색)', () => {
-  const findUsers = vi.fn();
+  // 검색 조건 자체(escape·탈퇴 회원 제외)는 packages/db buildBoardPostSearch 테스트에서 확인한다
+  const SEARCH = { $or: [{ title: 'search' }] };
   const list = (q: string) =>
     listPosts(
       req('GET', undefined, `http://localhost/api/board/posts?q=${encodeURIComponent(q)}`),
@@ -159,35 +166,22 @@ describe('GET /api/board/posts?q= (검색)', () => {
     );
 
   beforeEach(() => {
-    vi.mocked(memberUsers).mockReturnValue({
-      find: (...args: unknown[]) => ({ toArray: async () => findUsers(...args) }),
-    } as never);
-    findUsers.mockResolvedValue([{ _id: OTHER }]);
+    vi.mocked(buildBoardPostSearch).mockResolvedValue(SEARCH as never);
     vi.mocked(BoardPost.find).mockReturnValue(query([]));
     vi.mocked(BoardPost.countDocuments).mockResolvedValue(0 as never);
   });
 
-  it('숨김·삭제를 뺀 글에서 제목 또는 탈퇴하지 않은 회원의 닉네임으로 찾는다', async () => {
-    const response = await list(' a.b ');
-    expect(response.status).toBe(200);
-    const pattern = { $regex: 'a\\.b', $options: 'i' };
-    expect(findUsers.mock.calls[0]?.[0]).toEqual({ name: pattern, withdrawnAt: null });
-    const filter = {
-      hiddenAt: null,
-      deletedAt: null,
-      $or: [{ title: pattern }, { authorId: { $in: [OTHER] } }],
-    };
+  it('trim한 q를 넘기고, 돌려받은 조건을 숨김·삭제 제외 조건과 합쳐 쓴다', async () => {
+    expect((await list(' a.b ')).status).toBe(200);
+    expect(buildBoardPostSearch).toHaveBeenCalledWith('a.b');
+    const filter = { hiddenAt: null, deletedAt: null, ...SEARCH };
     expect(vi.mocked(BoardPost.find).mock.calls[0]?.[0]).toEqual(filter);
     expect(vi.mocked(BoardPost.countDocuments).mock.calls[0]?.[0]).toEqual(filter);
   });
 
-  it('빈 검색어는 없는 것으로 보고 전체 목록', async () => {
+  it('빈 검색어는 없는 것으로 넘긴다', async () => {
     await list('   ');
-    expect(memberUsers).not.toHaveBeenCalled();
-    expect(vi.mocked(BoardPost.find).mock.calls[0]?.[0]).toEqual({
-      hiddenAt: null,
-      deletedAt: null,
-    });
+    expect(buildBoardPostSearch).toHaveBeenCalledWith(undefined);
   });
 });
 

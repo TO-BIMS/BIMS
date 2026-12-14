@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
-import { BoardComment, BoardPost, findMemberUsers, getMemberBadges, memberUsers } from '@repo/db';
+import {
+  BoardComment,
+  BoardPost,
+  buildBoardPostSearch,
+  findMemberUsers,
+  getMemberBadges,
+} from '@repo/db';
 import { errorResponseSchema, pageResponse } from '@repo/db/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,8 +19,6 @@ import { requireAdmin } from '@/lib/auth';
 import { adminPostDetailSchema, adminPostListItemSchema } from '@/lib/schema/board';
 import { removeObjects } from '@/lib/storage';
 
-const memberFind = vi.fn();
-
 vi.mock('server-only', () => ({}));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
@@ -26,7 +30,7 @@ vi.mock('@repo/db', () => ({
   connectDB: vi.fn(),
   findMemberUsers: vi.fn(),
   getMemberBadges: vi.fn(),
-  memberUsers: vi.fn(),
+  buildBoardPostSearch: vi.fn(async () => ({})),
   BoardPost: { find: vi.fn(), findOne: vi.fn(), countDocuments: vi.fn(), updateOne: vi.fn() },
   BoardComment: { aggregate: vi.fn(), find: vi.fn(), findOne: vi.fn(), updateOne: vi.fn() },
 }));
@@ -75,8 +79,6 @@ beforeEach(() => {
     ]) as never,
   );
   vi.mocked(getMemberBadges).mockResolvedValue(new Map([[AUTHOR, []]]));
-  vi.mocked(memberUsers).mockReturnValue({ find: memberFind } as never);
-  memberFind.mockReturnValue({ toArray: async () => [{ _id: AUTHOR }] });
   vi.mocked(BoardComment.aggregate).mockResolvedValue([{ _id: POST_ID, count: 2 }]);
   vi.mocked(BoardPost.findOne).mockReturnValue(query(postDoc()));
 });
@@ -100,15 +102,18 @@ describe('GET /api/board/posts (admin)', () => {
     });
   });
 
-  it('q는 제목·작성자 닉네임 부분 일치(정규식 escape), visibility=HIDDEN', async () => {
+  it('q를 넘기고 돌려받은 검색 조건을 visibility 조건과 합쳐 쓴다(visibility=HIDDEN)', async () => {
+    // 검색 조건 자체(escape·탈퇴 회원 제외)는 packages/db buildBoardPostSearch 테스트에서 확인한다
+    const search = { $or: [{ title: 'search' }] };
+    vi.mocked(buildBoardPostSearch).mockResolvedValue(search as never);
     vi.mocked(BoardPost.find).mockReturnValue(query([]));
     vi.mocked(BoardPost.countDocuments).mockResolvedValue(0 as never);
     await listPosts(req('GET', 'http://localhost/api/board/posts?q=a.b&visibility=HIDDEN'), ctx());
-    const pattern = { $regex: 'a\\.b', $options: 'i' };
+    expect(buildBoardPostSearch).toHaveBeenCalledWith('a.b');
     expect(vi.mocked(BoardPost.find).mock.calls[0]?.[0]).toEqual({
       deletedAt: null,
       hiddenAt: { $ne: null },
-      $or: [{ title: pattern }, { authorId: { $in: [AUTHOR] } }],
+      ...search,
     });
   });
 

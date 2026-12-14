@@ -704,6 +704,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@repo/utils':
+        specifier: workspace:*
+        version: link:../utils
       mongoose:
         specifier: ^9.13.2
         version: 9.13.2
