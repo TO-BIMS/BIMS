@@ -46,7 +46,7 @@
 - dev는 `pnpm seed`, prod는 24시간 초기화(17번)가 만들고, 매번 원래 상태로 덮어쓴다.
 - **최초 로그인 비밀번호 강제 변경은 없다.** 여러 사람이 같은 데모 계정을 쓰기 때문(콘텐츠 기획서 4.2).
 - admin·manager 계정 생성과 역할 부여는 super_admin만.
-- **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
+- **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). 로그인하지 않고 불러도 401이 아니라 같은 403 `FORBIDDEN`이다(이 경로는 누구에게도 열지 않으므로 hook이 세션 확인보다 먼저 막는다, 2026-12-14). super_admin이 아닌 관리자가 `/admin/set-user-password`를 직접 부르면 Better Auth 기본 403(`YOU_ARE_NOT_ALLOWED_TO_SET_USERS_PASSWORD`, 영어 문구)을 그대로 둔다(화면에서 부르지 않는 경로, 2026-12-14). super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
 - **관리자 비밀번호 규칙 (MUST)**: 10자 이상, 대문자·숫자·특수문자 각 1개 이상. Zod: `z.string().min(10).regex(/[A-Z]/).regex(/\d/).regex(/[^A-Za-z0-9]/)`. 생성·변경 화면의 비밀번호 필드 아래에 항상 "10자 이상, 대문자·숫자·특수문자를 각각 1개 이상 포함해 주세요." 표시. 서버에서도 같은 스키마로 검증. super_admin은 삭제·비활성화 불가.
 - 데모 계정 제한은 아래 "데모 계정 보호"를 따른다.
 
@@ -205,6 +205,7 @@ type SetAdminPasswordRequest = {
 - [ ] 관리자 로그인: 틀린 비밀번호 3번이면 차단되고, 형식 오류·비활성 계정 응답은 횟수에 들어가지 않는다. 차단 문구의 N은 올림이다.
 - [ ] super_admin이 하위 계정 비밀번호를 바꾸면 그 계정의 모든 세션이 끊기고 새 비밀번호로만 로그인된다. 데모 계정·super_admin 대상은 403.
 - [ ] super_admin이 아닌 관리자가 어떤 경로로든(우리 API, Better Auth `/change-password`, `/admin/set-user-password`) 비밀번호를 바꾸면 403.
+- [ ] 로그인하지 않고 관리자 `/change-password`를 부르면 403 `FORBIDDEN`.
 - [ ] "로그인 유지" 해제로 로그인 후 브라우저를 다시 열면 로그아웃 상태.
 - [ ] 관리자 세션은 12시간 뒤 만료된다.
 - [ ] 회원가입이 성공하면 `trackEvent('sign_up')`를 보낸다(개인정보 값 없음, dev-guide 17장).
