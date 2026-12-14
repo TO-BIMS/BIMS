@@ -49,7 +49,7 @@ type CreateInquiryRequest = {
   email: string             // emailInput
   type: InquiryType
   courseId: Id | null       // 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId)
-  content: string           // trim 1~1000자 (INQUIRY_CONTENT_MAX_LENGTH)
+  content: string           // trim 1~1000자 (INQUIRY_CONTENT_MAX_LENGTH). 실패 문구: 빈 값 "문의 내용을 입력해 주세요.", 길이 "문의 내용은 1,000자 이내로 입력해 주세요."(2026-12-14). 화면에 글자 수 "0/1000"
   agreeInquiry: true
   realEmailConfirmed: true
   website?: string          // honeypot

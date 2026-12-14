@@ -190,7 +190,7 @@ type SetAdminPasswordRequest = {
 
 ## 완료 기준
 
-- [ ] web에서 로그인하면 qr.도메인에서도 같은 세션이 읽힌다(로컬은 `localhost:3000`/`localhost:3002`로 확인. 브라우저가 `Domain=localhost` 쿠키를 거부해 `web.localhost`/`qr.localhost` 사이 공유는 로컬에서 재현할 수 없다).
+- [ ] web에서 로그인하면 `qr.bims.kr`에서도 같은 세션이 읽힌다(로컬은 `localhost:3000`/`localhost:3002`로 확인. 브라우저가 `Domain=localhost` 쿠키를 거부해 `web.localhost`/`qr.localhost` 사이 공유는 로컬에서 재현할 수 없다).
 - [ ] admin 세션으로 web API를 호출하면 401, 회원 세션으로 admin API를 호출하면 401.
 - [ ] 관리자 비밀번호 3회 연속 실패 시 4번째 시도부터 15분간 429, 15분 뒤 정상.
 - [ ] 로그인 성공 시 실패 횟수 초기화.
