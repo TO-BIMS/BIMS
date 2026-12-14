@@ -23,7 +23,7 @@
 - **slug 변경**: 기수 문서에는 slug를 복사해 두지 않는다(URL은 요청 시 `course.slug + cohort.number`로 조합). 그래서 slug PATCH 한 번으로 모든 기수 주소가 바뀌고, 이전 slug를 정리할 DB 기록도 없다. 리다이렉트는 만들지 않는다(예전 주소는 404). admin은 변경 저장 전 경고 확인창을 띄운다.
 - 기수 폼 수업 시간: `classTime.days`(1개 이상) + `start`~`end`('HH:mm'). Zod `.refine(v => v.end > v.start)`, 메시지 "종료 시간은 시작 시간보다 늦어야 합니다".
 - 과정 삭제: 기수가 있으면 409 "기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다". 대신 `isVisible=false`(비공개).
-- 강사진: 기수 생성·수정에서 이름 + 이미지(jpg·png·webp, FHD 이하, 10MB 이하), 여러 명, 순서 변경. 강사를 빼거나 이미지를 바꾸면 이전 R2 파일 삭제.
+- 강사진: 기수 생성·수정에서 이름 + 이미지(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하, 12번), 여러 명, 순서 변경. 강사를 빼거나 이미지를 바꾸면 이전 R2 파일 삭제.
 - 모집 표시 계산(서버 시각 `now`):
   - `now < recruitStartAt` → 예정 (`UPCOMING`)
   - `recruitStartAt ≤ now ≤ recruitEndAt` → 모집 중 (`OPEN`)

@@ -164,7 +164,7 @@ type Me = {
   badges: string[]          // BoardAuthor.badges와 같은 규칙(밴 중이면 []). []이면 마이페이지에 뱃지 영역을 그리지 않는다
   status: 'ACTIVE' | 'BANNED'   // 밴 만료가 지났으면 ACTIVE
   ban: { expiresAt: IsoDateTime | null } | null  // BANNED일 때만. null이면 "해제 시까지"
-  isDemo: boolean           // true면 탈퇴·비밀번호·이메일 변경 버튼을 숨긴다
+  isDemo: boolean           // true면 탈퇴 진입을 숨긴다(회원 비밀번호·이메일 변경 화면은 1차에 없음)
 }
 // phone, gender, 밴 사유는 Me에 없다
 

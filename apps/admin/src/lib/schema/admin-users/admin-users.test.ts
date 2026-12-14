@@ -1,7 +1,7 @@
 import { AT, ID } from '../test-fixtures';
 import { adminUserSchema } from './admin-user-schema';
-import { changeAdminPasswordRequestSchema } from './change-admin-password-request-schema';
 import { createAdminUserRequestSchema } from './create-admin-user-request-schema';
+import { setAdminPasswordRequestSchema } from './set-admin-password-request-schema';
 import { updateAdminUserRequestSchema } from './update-admin-user-request-schema';
 
 const create = {
@@ -35,6 +35,9 @@ describe('02번 관리자 계정', () => {
       createAdminUserRequestSchema.safeParse({ ...create, tempPassword: 'abcdefgh1' }).success,
     ).toBe(false);
     expect(createAdminUserRequestSchema.safeParse({ ...create, name: '김' }).success).toBe(false);
+    expect(
+      createAdminUserRequestSchema.safeParse({ ...create, name: '김' }).error?.issues[0]?.message,
+    ).toBe('이름은 2~20자로 입력해 주세요.');
   });
 
   it('UpdateAdminUserRequest: 하나 이상', () => {
@@ -43,16 +46,12 @@ describe('02번 관리자 계정', () => {
     expect(updateAdminUserRequestSchema.safeParse({ role: 'super_admin' }).success).toBe(false);
   });
 
-  it('ChangeAdminPasswordRequest: 현재 비밀번호 1자 이상', () => {
-    expect(
-      changeAdminPasswordRequestSchema.safeParse({ currentPassword: '', newPassword: 'Abcdefgh1!' })
-        .success,
-    ).toBe(false);
-    expect(
-      changeAdminPasswordRequestSchema.safeParse({
-        currentPassword: 'x',
-        newPassword: 'Abcdefgh1!',
-      }).success,
-    ).toBe(true);
+  it('SetAdminPasswordRequest: 관리자 비밀번호 규칙', () => {
+    expect(setAdminPasswordRequestSchema.safeParse({ newPassword: 'Abcdefgh1!' }).success).toBe(
+      true,
+    );
+    expect(setAdminPasswordRequestSchema.safeParse({ newPassword: 'abcdefgh1!' }).success).toBe(
+      false,
+    );
   });
 });

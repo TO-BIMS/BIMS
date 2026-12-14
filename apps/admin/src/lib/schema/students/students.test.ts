@@ -72,6 +72,13 @@ describe('07번 수강생', () => {
     ).toBe(false);
   });
 
+  it('UpdateStudentRequest: 이름 실패 문구 (00번 2026-12-14)', () => {
+    const message = (name: string) =>
+      updateStudentRequestSchema.safeParse({ name }).error?.issues[0]?.message;
+    expect(message(' ')).toBe('이름을 입력해 주세요.');
+    expect(message('가'.repeat(21))).toBe('이름은 2~20자로 입력해 주세요.');
+  });
+
   it('DropStudentRequest: 사유 trim 1~200자', () => {
     expect(dropStudentRequestSchema.safeParse({ type: 'DROP_OUT', reason: '  ' }).success).toBe(
       false,

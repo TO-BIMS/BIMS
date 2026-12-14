@@ -3,3 +3,4 @@ export * from './auth';
 export * from './enums';
 export * from './legal';
 export * from './limits';
+export * from './member-ban';

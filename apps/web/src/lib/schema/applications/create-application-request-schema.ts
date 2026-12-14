@@ -14,7 +14,12 @@ export const createApplicationRequestSchema = z.object({
   /** 비공개 버킷 'temp/...' (12번 PORTFOLIO 업로드) */
   portfolioKey: storageKeySchema.optional(),
   /** trim 1~1000자 */
-  essay: z.string().trim().min(1).max(ESSAY_MAX_LENGTH).optional(),
+  essay: z
+    .string()
+    .trim()
+    .min(1, '자기소개서를 입력해 주세요.')
+    .max(ESSAY_MAX_LENGTH, '자기소개서는 1,000자 이내로 입력해 주세요.')
+    .optional(),
   agreeApplication: agree,
   realEmailConfirmed: z.literal(true),
   /** honeypot. 값 검사로 400을 내지 않는다(00번 "공개 POST 보호") */

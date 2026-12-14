@@ -22,6 +22,16 @@ describe('11번 CreateInquiryRequest', () => {
     );
   });
 
+  it('내용·이름 실패 문구 (00·11번 2026-12-14)', () => {
+    const message = (patch: object) =>
+      createInquiryRequestSchema.safeParse({ ...request, ...patch }).error?.issues[0]?.message;
+    expect(message({ content: '   ' })).toBe('문의 내용을 입력해 주세요.');
+    expect(message({ content: 'a'.repeat(1001) })).toBe(
+      '문의 내용은 1,000자 이내로 입력해 주세요.',
+    );
+    expect(message({ name: '가' })).toBe('이름은 2~20자로 입력해 주세요.');
+  });
+
   it('내용 trim 후 1~1000자, type은 4개 값', () => {
     expect(
       createInquiryRequestSchema.safeParse({ ...request, content: 'a'.repeat(1001) }).success,

@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.7 · 2026-12-11 · 데모 초기화 GitHub Actions, GA4 이벤트 6개·속성 설정 확정, Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v0.9 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.8 · 2026-12-14 · 기술 스택 확정 반영(Tiptap·Recharts·exceljs·@react-pdf/renderer), 이미지 한도, 보고서 형식 PDF·Excel, 관리자 비밀번호는 super_admin만 변경, 닉네임 대소문자 무시, Resend 도메인 인증 완료 · 데모 초기화 GitHub Actions, GA4 이벤트 6개·속성 설정 확정, Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v1.0 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -627,8 +627,10 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 스타일 | TailwindCSS, tailwind-merge, clsx, CVA | 클래스로 스타일 작성, 조건부 클래스, 컴포넌트 Variants |
 | 상태·통신 | TanStack Query, Zustand, Axios | 서버 데이터 캐싱, 화면 상태, API 요청 |
 | 폼 | React Hook Form + Zod | 폼 입력과 검증 (`@hookform/resolvers`) |
-| 에디터 | WYSIWYG 에디터 (선정 필요) | 뉴스·후기 작성 (임시저장·미리보기·비공개) |
-| 드래그 앤 드롭 | dnd 라이브러리 (선정 필요, 예: dnd-kit) | Hero Banner 순서 변경 |
+| 에디터 | Tiptap (`@repo/ui`의 `RichTextEditor`) | 게시판 글쓰기, 뉴스·인터뷰 작성. 서식은 읽기 화면에 그대로 보여요 |
+| 차트 | Recharts | admin 대시보드 출석률 추이 |
+| 보고서 파일 | exceljs, @react-pdf/renderer | Excel·PDF 보고서 만들기 (Word는 2차) |
+| 드래그 앤 드롭 | **아직 선정 전**(후보 dnd-kit). 배너(ADM-13)·강사(ADM-05) 이슈의 구현 전 결정 목록에서 PM이 정해요(③) | Hero Banner·강사 순서 변경 |
 | 애니메이션 | Motion | `import { motion } from "motion/react"` |
 | 데이터 | MongoDB Atlas + Mongoose | 데이터 저장과 모델 정의 |
 | 인증 | Better Auth | 로그인·회원가입·세션 (세션은 DB, 쿠키는 HttpOnly·Secure) |
@@ -725,7 +727,7 @@ web, admin, qr 공통 구조예요.
 
 - 내 PC·Husky: 경고만 → WIP push 가능
 - CI: error → console.log가 남은 PR은 병합 불가
-- 1차 메일 대신 쓰는 `lib/email`의 `console.info` 한 줄은 `// eslint-disable-next-line no-console`로 예외 처리(14장).
+- `console` 예외는 `packages/email/src/notify.ts`의 개발 모드 합격 메일(초대 링크) 로그 한 줄뿐이에요. `// eslint-disable-next-line no-console`로 예외 처리(14장).
 
 </div>
 
@@ -902,7 +904,7 @@ packages/tailwind-config/
 - 수강생이 DROP되어도 삭제하지 않고 상태(`DROPPED`)와 사유·구분·처리자·일시를 기록해요.
 - 초대 코드는 1회용이고 만료 시각을 저장해요(기본 30일, 상수 `INVITE_CODE_EXPIRE_DAYS`). 등록은 계정 연동 페이지에서 **"계정 연동" 버튼을 눌러 POST로만** 처리하고, 링크를 여는 GET에서는 처리하지 않아요. 이 POST에 전화번호·성별·동의 정보가 함께 들어가요.
 - 한 회원이 여러 기수의 수강생과 연결될 수 있어요.
-- 회원가입은 이메일(아이디), 비밀번호(+확인), 닉네임만 받아요. 비밀번호는 8자 이상·영문+숫자, 닉네임은 2~12자·중복 불가예요.
+- 회원가입은 이메일(아이디), 비밀번호(+확인), 닉네임만 받아요. 비밀번호는 8자 이상·영문+숫자, 닉네임은 2~12자·한글·영문·숫자만, 대소문자만 다른 닉네임도 중복이라 쓸 수 없어요.
 - 수강생 정보는 이름·이메일(신청서)과 전화번호·성별(계정 연동 페이지) 4개예요. 주소는 받지 않아요.
 - 전화번호·성별은 `students`에 저장하고, **수강생용 API로는 조회·수정할 수 없게** 해요. 마이페이지에도 보여 주지 않아요. 정정은 admin에서 관리자만 해요.
 
@@ -930,7 +932,7 @@ packages/tailwind-config/
 
 **How**
 
-- 회원 쿠키는 `.bims.kr` 전체에서 공유돼서 www와 qr이 같은 로그인을 써요.
+- 회원 쿠키는 `.bims.kr` 전체에서 공유돼서 web(`bims.kr`)과 qr(`qr.bims.kr`)이 같은 로그인을 써요.
 - admin 코드에서는 `web.`으로 시작하는 쿠키를 절대 쓰지 않아요. 브라우저가 이 쿠키를 admin에도 보내기 때문이에요.
 - **쿠키 이름은 환경마다 달라요**: 배포에서는 `__Secure-web.session_token`, 로컬에서는 `web.session_token`이에요. 쿠키 이름을 직접 읽는 코드를 쓰지 말고 Better Auth의 `getSession`으로만 세션을 확인해요.
 - Preview 주소(`*.vercel.app`)에서는 web ↔ qr 로그인 공유가 동작하지 않아요. 고장이 아니에요. 로컬은 `localhost:3000`(web)과 `localhost:3002`(qr)로 띄우면 로그인이 공유돼요(쿠키는 포트를 구분하지 않아요). `web.localhost`·`qr.localhost`는 브라우저가 `Domain=localhost` 쿠키를 거부해서 공유되지 않아요.
@@ -942,7 +944,7 @@ packages/tailwind-config/
 | 회원 (수강생 포함) | 7일 안에 한 번이라도 접속하면 계속 유지. "로그인 유지"는 기본 해제이고, 체크하지 않으면 브라우저를 닫을 때 로그아웃 |
 | 관리자 | 12시간 (`ADMIN_SESSION_HOURS=12`). 지나면 다시 로그인 |
 
-관리자 계정은 회원가입이 없어요. **관리자 계정은 데모 3개(super_admin·admin·manager)뿐이에요.** dev는 `pnpm seed`, prod는 24시간 초기화가 만들고 매번 원래 상태로 덮어써요. 방문자가 데모 super_admin으로 만든 계정은 다음 초기화 때 지워져요. 최초 로그인 때 비밀번호를 강제로 바꾸게 하지 않고, **데모 계정은 역할과 관계없이 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제를 막아요**(Better Auth 기본 경로를 직접 호출해도 403). 여러 회사 담당자가 같은 날 같은 데모 계정으로 들어오는데, 한 사람이 비밀번호를 바꾸면 다른 사람이 로그인할 수 없기 때문이에요.
+관리자 계정은 회원가입이 없어요. **관리자 비밀번호는 super_admin만 바꿀 수 있어요**(관리자 본인이 바꾸는 화면 없음, 2026-12-14). **관리자 계정은 데모 3개(super_admin·admin·manager)뿐이에요.** dev는 `pnpm seed`, prod는 24시간 초기화가 만들고 매번 원래 상태로 덮어써요. 방문자가 데모 super_admin으로 만든 계정은 다음 초기화 때 지워져요. 최초 로그인 때 비밀번호를 강제로 바꾸게 하지 않고, **데모 계정은 역할과 관계없이 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제를 막아요**(Better Auth 기본 경로를 직접 호출해도 403). 여러 회사 담당자가 같은 날 같은 데모 계정으로 들어오는데, 한 사람이 비밀번호를 바꾸면 다른 사람이 로그인할 수 없기 때문이에요.
 
 <div class="wwh" markdown="1">
 
@@ -996,13 +998,13 @@ packages/tailwind-config/
 
 ### 업로드 두 종류
 
-| | 회원 업로드 | 신청 첨부 |
-| --- | --- | --- |
-| 쓰는 곳 | 게시글 이미지, 프로필 이미지 | 수강신청 포트폴리오 |
-| 로그인 | 필요 | **필요 없음** (회원·비회원 모두) |
-| 파일 | 이미지 (한도는 미정) | pdf, docx 1개, 최대 10MB. 모집 옵션에 따라 사용 안 함 / 선택 / 필수 |
-| 발급 API 검사 | 로그인 + 타입·크기 | 타입·크기만 |
-| 정식 경로 | 공개 버킷 `board/`, `profile/` | 비공개 버킷 `applications/` |
+| | 회원 업로드 | 신청 첨부 | 관리자 업로드 |
+| --- | --- | --- | --- |
+| 쓰는 곳 | 게시글 이미지, 프로필 이미지 | 수강신청 포트폴리오 | 배너, 강사 소개, 뉴스·인터뷰 썸네일·본문 |
+| 로그인 | 필요 | **필요 없음** (회원·비회원 모두) | 관리자(admin 이상) |
+| 파일 | 이미지 jpg·png·webp·gif, 장당 5MB (게시판은 글당 5장) | pdf, docx 1개, 최대 10MB. 모집 옵션에 따라 사용 안 함 / 선택 / 필수 | 이미지 jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하 (CMS 본문은 글당 5장) |
+| 발급 API 검사 | 로그인 + 타입·크기 | 타입·크기만 | 관리자 로그인 + 타입·크기, 규격은 브라우저와 서버가 같은 함수로 확인 |
+| 정식 경로 | 공개 버킷 `board/`, `profile/` | 비공개 버킷 `applications/` | 공개 버킷 `cms/`(강사는 `cms/instructors/`) |
 
 <div class="callout info" markdown="1">
 
@@ -1326,13 +1328,13 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 | 화면 | 동의 | 규칙 |
 | --- | --- | --- |
 | 회원가입 | 이용약관(게시판 운영 규칙 포함), 개인정보 수집·이용, **만 14세 이상 확인** (모두 필수) | 마케팅 수신 동의는 두지 않아요. |
-| 수강신청 | 약관·개인정보 수집·이용 (**필수**, 폼 마지막 단계) | **동의하지 않으면 신청할 수 없어요.** 관리자가 신청 정보와 포트폴리오를 열람하는 근거예요. |
+| 수강신청 | 개인정보 수집·이용 (**필수**, 폼 마지막 단계) | **동의하지 않으면 신청할 수 없어요.** 관리자가 신청 정보와 포트폴리오를 열람하는 근거예요. |
 | 계정 연동 | 개인정보 수집·이용 (**필수**) | 전화번호·성별과 이후 출결 기록 수집을 알려요. |
 | 문의 폼 | 개인정보 수집·이용 (**필수**) | |
 
 - 동의하면 동의한 약관 버전과 시각을 회원 정보·신청 정보·수강생 정보에 같이 저장해요.
 - **실제 이메일 사용 확인**: 메일을 받는 이메일을 입력하는 제출 화면(수강신청, 문의)에만 약관 동의와 별도로 "실제로 사용하는 이메일 주소를 입력했습니다" 필수 체크박스를 둬요. `asd@asd.com` 같은 아무 주소 입력을 줄이려는 장치예요. 서버에서도 `realEmailConfirmed: true`를 확인하고, 동의 기록(Consent)으로는 저장하지 않아요. 회원가입 이메일은 로그인용이라 이 체크박스가 없어요.
-- 약관 문구는 디자인 단계에서 콘텐츠 기획서 9장의 "약관·동의 문구 작성 규칙"으로 만들어요(토이 프로젝트, 제3자 제공 없음, 24시간 초기화 공통 문구 포함).
+- 약관 문구는 콘텐츠 기획서 9장의 "약관·동의 문구 작성 규칙"으로 만들었고, 원문은 `docs/planning/legal-texts.md`(v1.0, 2026-12-15 시행)예요.
 - 이용약관(`/terms`)과 개인정보처리방침(`/privacy`) 페이지를 두고, 모든 페이지 footer에 링크해요. qr과 about는 web의 페이지로 연결해요.
 - 약관·동의 문장의 원문은 `docs/planning/legal-texts.md`예요. 폼의 "자세히 보기"는 `/terms`나 `/legal/<문서>`를 새 탭으로 열어서 작성 중인 입력이 사라지지 않아요.
 - 처리방침에는 수집 항목(신청: 이름·이메일·포트폴리오·자소서, 문의: 이름·이메일·내용, 수강생: 이름·이메일·전화번호·성별, 출결 기록), 이용 목적, 보관 기간(포트폴리오는 승인·불합격 처리 시 삭제), 해외 서비스 저장 사실을 적어요.
@@ -1369,10 +1371,10 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 컴포넌트 이름이나 props를 바꾸고 스토리를 안 고친 경우가 많아요. `pnpm --filter storybook dev`로 확인하세요.
 
 **Q. Preview에서 qr 로그인이 안 이어져요.**
-정상이에요. `*.vercel.app` 주소에서는 web ↔ qr 로그인 공유가 동작하지 않아요. 로컬 서브도메인이나 Production에서 확인하세요.
+정상이에요. `*.vercel.app` 주소에서는 web ↔ qr 로그인 공유가 동작하지 않아요. 로컬에서는 `localhost:3000`(web)과 `localhost:3002`(qr)로 확인하세요(`web.localhost`·`qr.localhost` 사이 공유는 브라우저가 막아요, 12장). 실제 서브도메인 공유는 Production에서 확인해요.
 
 **Q. 로컬에서 신청했는데 이메일이 안 와요.**
-초대 링크는 `pnpm dev` 터미널 로그에서 바로 확인할 수 있어요. 실제 메일을 받으려면 `.env.local`에 `RESEND_API_KEY`가 있는지, 받는 주소가 실제 받을 수 있는 주소인지 확인하세요. 도메인 인증 전에는 내 Resend 계정 이메일로만 받을 수 있어요. 시드 데이터의 이메일은 가짜 도메인이라 가지 않아요.
+초대 링크는 `pnpm dev` 터미널 로그에서 바로 확인할 수 있어요. 실제 메일을 받으려면 `.env.local`에 `RESEND_API_KEY`가 있는지, 받는 주소가 실제 받을 수 있는 주소인지 확인하세요. (Resend 도메인 `mail.bims.kr`은 인증을 마쳤어요.) 시드 데이터의 이메일은 가짜 도메인이라 가지 않아요.
 
 **Q. 승인한 신청자의 포트폴리오가 "파일 삭제됨"으로 나와요.**
 정상이에요. 승인·불합격 처리 시 파일은 삭제하고 신청 이력만 남겨요. 확인이 필요하면 처리 전에 내려받으세요.
@@ -1415,7 +1417,7 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 | 회원 · 수강생 · 인증 수강생 | 가입한 계정 · 신청 승인으로 기수에 등록된 학생 · 초대 코드로 회원과 연결된 수강생 (11장). |
 | 모집 옵션 | 기수를 만들 때 신청서의 포트폴리오·자소서를 사용 안 함 / 선택 / 필수로 정하는 설정. |
 | DROP | 개강 전 취소 또는 하차. 데이터를 지우지 않고 `DROPPED` 상태와 사유를 기록해요. |
-| 예약 트리거 | MongoDB Atlas의 스케줄러. 정해진 시간마다 Atlas 안에서 함수를 실행해요 (16장). |
+| 예약 실행 | GitHub Actions의 `schedule`(CRON). 정해진 시간마다 데모 초기화 워크플로를 실행해요 (16장). |
 
 ## B. PM 설정 참고
 
@@ -1535,6 +1537,6 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 
 ### 개발 단계에서 확인할 것
 
-- 보고서(PDF·Word·Excel) 생성이 Vercel 함수의 실행 시간·메모리 제한 안에서 되는지 실제 기수 크기로 확인
-- Resend 발신 도메인 인증 (시연 전 필수)
+- 보고서(PDF·Excel, Word는 2차) 생성이 Vercel 함수의 실행 시간·메모리 제한 안에서 되는지 실제 기수 크기로 확인
+- ~~Resend 발신 도메인 인증~~ 완료(2026-12-13, `mail.bims.kr`). DMARC 레코드는 시연 전 PM이 추가
 - 데모 초기화 시 방문자가 올린 R2 파일 정리 방법
