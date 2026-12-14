@@ -9,11 +9,11 @@ import {
   type BoardCommentDoc,
   type BoardPostDoc,
 } from '@repo/db';
+import { escapeRegex } from '@repo/utils';
 import type { z } from 'zod';
 
 import { adminPostListQuerySchema, type AdminPostDetail } from '@/lib/schema/board';
 import { removeObjects, toDisplayHtml } from '@/lib/storage';
-import { escapeRegex } from '@/lib/utils/text';
 
 import { loadAdminBoardAuthors } from './admin-board-authors';
 

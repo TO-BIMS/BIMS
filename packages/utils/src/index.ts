@@ -3,3 +3,4 @@ export * from './image';
 export * from './query';
 export * from './request';
 export * from './validation';
+export * from './text';

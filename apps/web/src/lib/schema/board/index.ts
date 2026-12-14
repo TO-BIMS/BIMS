@@ -16,6 +16,7 @@ export {
   postDetailSchema,
   postIdResponseSchema,
   postListItemSchema,
+  postListQuerySchema,
   postPageSchema,
   updatePostRequestSchema,
   type BoardAuthor,
@@ -23,6 +24,7 @@ export {
   type PostDetail,
   type PostIdResponse,
   type PostListItem,
+  type PostListQuery,
   type PostPage,
   type UpdatePostRequest,
 } from './post-schemas';
