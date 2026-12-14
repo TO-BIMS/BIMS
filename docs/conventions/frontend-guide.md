@@ -202,7 +202,7 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 | 인증 | 토큰을 localStorage·헤더에 두지 않는다(쿠키). admin은 회원 쿠키를 읽지 않는다 | 02·03번 |
 | 개인정보 | 응답에 없는 개인정보를 다른 경로로 가져오지 않는다. 로그·이벤트·Sentry에 이름·이메일·전화번호 금지 | 00·16번 |
 | 뱃지 | 서버가 준 `badges`만 그린다. 비어 있으면 뱃지 UI 자체를 그리지 않는다. 다른 태그를 만들지 않는다 | 10번 |
-| 데모 | `isDemo`면 탈퇴·비밀번호·이메일 변경 버튼을 숨긴다(서버도 막는다) | 02·10번 |
+| 데모 | `isDemo`면 탈퇴 진입을 숨긴다(회원 비밀번호·이메일 변경 화면은 1차에 없음. 서버도 막는다) | 02·10번 |
 | 스타일 | Tailwind 숫자 클래스는 px(`p-16` = 16px), 범위 안 임의 값 금지 | code-style.md |
 | 함수 | 화살표 함수, named export, 폴더별 barrel | code-style.md |
 | 로그 | `console.log` 금지 | `AGENTS.md` |

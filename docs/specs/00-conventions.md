@@ -79,7 +79,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 | 이름 | 규칙 |
 | --- | --- |
 | `emailInput` | trim, 소문자로 변환, 이메일 형식, 254자 이하 |
-| `personNameInput` | trim, 2~20자 (`NAME_MIN_LENGTH`·`NAME_MAX_LENGTH`) — 수강신청·문의·수강생 이름 |
+| `personNameInput` | trim, 2~20자 (`NAME_MIN_LENGTH`·`NAME_MAX_LENGTH`) — 수강신청·문의·수강생 이름. 실패 문구: 빈 값 "이름을 입력해 주세요.", 길이 "이름은 2~20자로 입력해 주세요."(2026-12-14) |
 | `phoneInput` | 한국 휴대폰 `/^01[016789]-?\d{3,4}-?\d{4}$/`, 하이픈을 지운 숫자만 결과로 낸다 |
 | `idParam` | `Id` 형식. 경로의 `[id]`도 이 규칙으로 검사(틀리면 400) |
 | `agree` | `z.literal(true)` — 필수 동의 체크. 실패 문구 "필수 약관에 동의해 주세요."(모든 동의 필드 공통, 2026-12-14 확정). 요청 필드 이름은 `agreeTerms`·`agreePrivacy`·`agreeAge14`·`agreeApplication`·`agreeLink`·`agreeInquiry`(16번) |
