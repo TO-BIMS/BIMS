@@ -49,11 +49,11 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 
 ### public_form_rate_limits
 
-공개 POST 횟수 제한 기록(00번 "공개 POST 보호"). Vercel 서버리스는 메모리 저장이 요청마다 사라지므로 DB에 둔다. 모델 `PublicFormRateLimit`.
+공개 POST 횟수 제한 기록(00번 "공개 POST 보호"). QR 스캔 횟수 제한(회원당, 08번)도 같은 컬렉션을 쓴다(2026-12-14). Vercel 서버리스는 메모리 저장이 요청마다 사라지므로 DB에 둔다. 모델 `PublicFormRateLimit`.
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `key` | string | unique. `<폼 이름>:<IP>` (폼 이름: `APPLICATION`, `APPLICATION_UPLOAD`, `INQUIRY`) |
+| `key` | string | unique. `<폼 이름>:<IP>` (폼 이름: `APPLICATION`, `APPLICATION_UPLOAD`, `INQUIRY`) 또는 `QR_SCAN:<userId>` |
 | `count` | number | 현재 창의 요청 수 |
 | `windowStart` | Date | 창 시작 시각(UTC) |
 | `expiresAt` | Date | TTL 인덱스. 창이 끝나면 자동 삭제 |
