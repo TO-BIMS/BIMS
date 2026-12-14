@@ -15,7 +15,8 @@
   - 밴 중인 회원(`status: BANNED`이고 밴 기간이 남음). 밴이 풀리거나 만료되면 다시 보인다
   - 탈퇴한 회원
 - 조회 시 계산: 위에 해당하지 않으면 회원 `userId`와 연동된 `students` 중 `status != DROPPED`인 기수 이름 목록(예: "FE 16기", 기수 시작일 오름차순).
-- 계산은 한 함수 `getMemberBadges`로만 한다. 글·댓글 작성자, `GET /api/me`, 관리자 화면이 모두 이 함수를 쓴다.
+- 계산은 한 함수 `getMemberBadges`로만 한다. 글·댓글 작성자, `GET /api/me`, 관리자 화면이 모두 이 함수를 쓴다. user 문서 목록을 받아 `Map<userId, string[]>`를 돌려준다. 위치와 회원 조회 헬퍼(`memberUsers`·`findMemberUsers`·`toObjectId`)는 `packages/db/src/services/members/`.
+- 밴 판정은 `isBannedMember(user, now)`(`@repo/db/constants`, `member-ban.ts`) 하나로 한다. 만료된 밴은 ACTIVE로 본다. 밴 중인 회원도 `GET·PATCH /api/me`와 탈퇴는 할 수 있다(권한 "회원").
 - 저장하지 않는다. 목록 조회 시 N+1을 피하도록 작성자 id를 모아 한 번에 조회.
 
 ## 작성자 표시
@@ -33,7 +34,7 @@
 
 - `user.status = BANNED`, `ban { reason, bannedBy, bannedAt, expiresAt? }`.
 - MUST: `isDemo` 회원도 밴·해제할 수 있다(데모 계정 보호 대상이 아니다). 밴 화면 체험 흐름: 데모 관리자가 `member@example.com`을 밴한 뒤 그 계정으로 로그인해 확인한다. 밴 상태는 다음 초기화 때 풀린다(17번).
-- `banned@example.com`은 비공개 시드 계정(`isDemo: false`)이다. 관리자 회원 목록의 밴 상태 표시용이다.
+- `banned@example.com`은 비공개 시드 계정(`isDemo: false`)이다. 관리자 회원 목록의 밴 상태 표시용이다. 비밀번호는 시드마다 무작위라 로그인할 수 없다(17번, 2026-12-14).
 - 밴된 회원: 글·댓글 작성·수정 403, 읽기와 로그인은 가능, 화면 상단 안내 배너: "커뮤니티 이용이 제한된 계정입니다. 글과 댓글을 작성할 수 없습니다. 문의는 이메일 또는 Discord로 해 주세요." `expiresAt`이 있으면 `YYYY.MM.DD`(KST)까지로 표시. 만료일이 없으면 "해제 시까지".
 - `expiresAt`이 지나면 서버가 요청 시 ACTIVE로 간주(조회 시 계산, 확정).
 
@@ -54,7 +55,7 @@
 
 ## 회원 탈퇴 (MUST, 순서대로)
 
-- MUST: `isDemo` 회원(공개 데모 계정)은 탈퇴(`DELETE /api/me`)·이메일 변경·비밀번호 변경이 불가하다 → 403 `DEMO_ACCOUNT_LOCKED`(02번 "데모 계정 보호"). 닉네임·프로필 이미지 변경은 허용한다(확정. 다음 초기화 때 시드 값으로 돌아간다). 닉네임 변경도 가입과 같은 규칙(02번 "닉네임 규칙", 대소문자 구분 없는 중복 검사)을 쓴다.
+- MUST: `isDemo` 회원(공개 데모 계정)은 탈퇴(`DELETE /api/me`)·이메일 변경·비밀번호 변경이 불가하다 → 403 `DEMO_ACCOUNT_LOCKED`(탈퇴는 이 검사가 비밀번호 확인 400보다 먼저, 2026-12-13)(02번 "데모 계정 보호"). 닉네임·프로필 이미지 변경은 허용한다(확정. 다음 초기화 때 시드 값으로 돌아간다). 닉네임 변경도 가입과 같은 규칙(02번 "닉네임 규칙", 대소문자 구분 없는 중복 검사)을 쓴다.
 
 1. 회원이 작성한 글·댓글: `authorId = null`, `authorWithdrawn = true`. 문서는 남긴다.
 2. 회원의 프로필 이미지와 그 회원 글에 첨부된 `board/` 이미지 R2 삭제. 본문의 해당 이미지 자리는 "삭제된 이미지" 안내로 렌더링.
@@ -116,7 +117,7 @@ type PostListItem = {
   author: BoardAuthor
   commentCount: number      // 숨김·삭제 댓글 제외
   createdAt: IsoDateTime
-  updatedAt: IsoDateTime    // createdAt과 다르면 화면에 "(수정됨)"
+  updatedAt: IsoDateTime    // createdAt과 다르면 화면에 "(수정됨)". 작성자가 수정할 때만 바뀐다(관리자 숨김·탈퇴 처리로는 바뀌지 않음)
 }
 
 type PostDetail = PostListItem & {
@@ -156,7 +157,9 @@ type BoardComment = {
 type CreatePostRequest = {
   title: string             // trim 후 1~100자
   contentHtml: string       // HTML 태그를 뺀 텍스트 1~10,000자, <img> 5개 이하. 서버가 sanitize + toStorageHtml
-  imageKeys: StorageKey[]   // 0~5개. 새 이미지 'temp/...', 기존 이미지 'board/...'. 본문 <img>와 같은 목록
+  imageKeys: StorageKey[]   // 0~5개. 새 이미지 'temp/...', 기존 이미지 'board/...'. 본문 <img>와 같은 목록.
+                            // 다르면 둘 다에 있는 키만 저장하고 본문에만 있는 <img>는 지운다. 이 글의 것이 아닌 board/·seed/ 키는 400 INVALID_UPLOAD.
+                            // 이 검사는 temp/ 이동 전에 한다(2026-12-13 PM 결정, #74)
 }
 type UpdatePostRequest = CreatePostRequest  // 전체 교체. 빠진 board/ 키는 서버가 R2에서 삭제
 
@@ -193,6 +196,7 @@ type WithdrawRequest = { password: string }  // 1자 이상(형식 검사 없음
 | 탈퇴 비밀번호 틀림 | 400 `INVALID_PASSWORD` | "비밀번호가 올바르지 않습니다." |
 | 데모 계정 탈퇴 | 403 `DEMO_ACCOUNT_LOCKED` | 02번 문구 |
 | 길이·이미지 수 초과 | 400 `VALIDATION_ERROR` | 필드별 메시지(`fields.title` 등), 이미지 문구는 위 "게시판 규칙" |
+| sanitize 뒤 본문 글자가 0자 | 400 `VALIDATION_ERROR` | `fields.contentHtml` "본문을 입력해 주세요." |
 | 저장 단계에서 이미지 키가 없거나 만료됨(12번) | 400 `INVALID_UPLOAD` | "파일 업로드가 만료되었습니다. 다시 올려 주세요." |
 
 ### 요청·응답 (admin)
@@ -250,7 +254,7 @@ type MemberListQuery = AdminPageQuery & {
 
 type BanRequest = {
   reason: string            // trim 후 1~200자
-  expiresAt?: IsoDate       // 이 날짜(KST) 23:59:59까지 밴. 오늘 이후만. 생략하면 "해제 시까지"
+  expiresAt?: IsoDate       // 이 날짜(KST) 23:59:59까지 밴. 오늘(KST)부터 가능, 지난 날짜는 400 fields.expiresAt "오늘 이후 날짜를 선택해 주세요." 생략하면 "해제 시까지"
 }
 ```
 
@@ -263,8 +267,8 @@ type BanRequest = {
 | `POST /api/board/comments/[id]/hide` · `/unhide` | | `Ok` | 404 |
 | `DELETE /api/board/comments/[id]` | | `Ok` | 404 |
 | `GET /api/members` | `MemberListQuery` | `Page<MemberListItem>` | 400 |
-| `POST /api/members/[id]/ban` | `BanRequest` | `Ok` | 400, 404, 409(이미 밴) |
-| `POST /api/members/[id]/unban` | | `Ok` | 404, 409(밴 아님) |
+| `POST /api/members/[id]/ban` | `BanRequest` | `Ok` | 400, 404, 409 `CONFLICT` "이미 이용이 제한된 회원입니다." |
+| `POST /api/members/[id]/unban` | | `Ok` | 404, 409 `CONFLICT` "이용이 제한된 회원이 아닙니다." (만료된 밴은 "밴 아님"으로 본다) |
 
 ## 완료 기준
 

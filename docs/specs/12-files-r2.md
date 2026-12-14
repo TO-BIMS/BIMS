@@ -67,6 +67,7 @@
 
 - `publicUrl(key)`: `R2_PUBLIC_URL + '/' + key`. 공개 버킷 키에만 쓴다. 비공개 버킷 객체는 GET presigned URL로만 연다.
 - 삭제: `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).
+- 실패 기록이 필요 없는 정리 삭제(글 삭제, 수정으로 빠진 이미지, 탈퇴)는 `removeObjects(keys)`를 쓴다. 삭제가 실패해도 API 응답은 성공이고, Sentry에 실패한 키의 **개수만** 보낸다(키·사용자 정보는 보내지 않음, 2026-12-13 PM 결정, #74).
 
 ## API 스키마 (확정 2026-12-11)
 
