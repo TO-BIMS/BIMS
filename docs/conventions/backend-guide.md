@@ -111,7 +111,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `apps/web/src/lib/public-form` | 공개 POST 보호(`publicFormGuard`) | 금지 |
 | `apps/<앱>/src/lib/schema/<관심사>/` | 그 앱만 쓰는 요청·응답 스키마 | 가능 |
 
-- **여러 앱이 쓰는 서버 로직의 판단**: DB를 읽거나 쓰면 `packages/db/src/services/<관심사>/`, 순수 계산이면 `@repo/utils` 또는 `@repo/db/constants`. 예: `getMemberBadges`(web 게시판·`/api/me`, admin 회원 관리)는 `packages/db/src/services/members/`. `calcAttendanceRate`는 지금 admin(14·15번)만 쓰므로 `apps/admin/src/lib/server/attendance/`에 두고, 다른 앱이 쓰게 되면 옮긴다.
+- **여러 앱이 쓰는 서버 로직의 판단**: DB를 읽거나 쓰면 `packages/db/src/services/<관심사>/`, 순수 계산이면 `@repo/utils` 또는 `@repo/db/constants`. 예: `getMemberBadges`(web 게시판·`/api/me`, admin 회원 관리)와 회원 조회 헬퍼 `memberUsers()`·`findMemberUsers(ids)`·`toObjectId(id)`·타입 `MemberUserDoc`은 `packages/db/src/services/members/`(web이 `mongoose`·`mongodb`를 직접 의존하지 않게, #74). 밴 판정 `isBannedMember(user, now)`는 순수 함수라 `@repo/db/constants`(`member-ban.ts`)에 두고 `@repo/auth`가 다시 export한다(#74). `calcAttendanceRate`는 지금 admin(14·15번)만 쓰므로 `apps/admin/src/lib/server/attendance/`에 두고, 다른 앱이 쓰게 되면 옮긴다.
 - Route Handler 파일에 DB 조회 로직을 길게 쓰지 않는다. 같은 조회를 두 엔드포인트가 쓰면 서버 로직 파일로 뺀다.
 - `src/app/api/` 아래에는 `route.ts`만 둔다. 헬퍼 파일을 두면 Next.js 라우트와 섞인다.
 
