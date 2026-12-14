@@ -18,8 +18,7 @@ import {
 import { postFormSchema, type CreatePostRequest, type PostFormValues } from '@/lib/schema/board';
 import { collectImageKeys, isBoardImageSrc, validateBoardImage } from '@/lib/utils/image';
 
-// SPEC: 10 명세는 굵게·기울임·목록·링크·이미지만 열지만, 사용자 결정(2026-12-10)으로
-// HTML style로 저장되는 글꼴·글자 크기·글자 색·배경색·정렬을 추가했다(취소선 등 태그 서식은 제외).
+// SPEC: 10 게시판 에디터는 굵게·기울임·목록·링크·이미지와 글꼴·글자 크기·글자 색·배경색·정렬을 연다(2026-12-13 확정).
 const BOARD_EDITOR_FEATURES = {
   bold: true,
   italic: true,
