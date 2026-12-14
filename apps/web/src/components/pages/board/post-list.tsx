@@ -21,7 +21,8 @@ const getListHref = (q: string, page = 1) => {
   return `/board?${params}`;
 };
 
-const writeButtonClass = 'shrink-0 rounded-md px-16 py-8 text-14 leading-[20px] font-medium';
+const writeButtonClass =
+  'inline-flex h-36 shrink-0 items-center rounded-md px-16 text-14 leading-[20px] font-medium';
 
 type WriteButtonProps = {
   isLoggedIn: boolean;
@@ -137,19 +138,29 @@ export const PostList = () => {
 
   return (
     <section>
-      <header className="mb-24">
-        <p className="mb-4 text-14 leading-[20px] font-bold text-[#4A55E0]">COMMUNITY</p>
-        <div className="flex items-center justify-between gap-12">
+      <header className="mb-24 flex flex-col gap-16 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-4 text-14 leading-[20px] font-bold text-[#4A55E0]">COMMUNITY</p>
           <h1 className="text-24 leading-[32px] font-bold text-[#000029]">커뮤니티</h1>
+          <p className="mt-8 text-14 leading-[20px] text-[#43465C]">
+            공개 질문은 커뮤니티, 1:1 문의는 문의 폼을 이용해 주세요.
+          </p>
+        </div>
+        {/* 게시글 작성 버튼 위, 검색창 아래로 쌓는다 */}
+        <div className="flex w-full shrink-0 flex-col items-end gap-8 sm:w-300">
           <WriteButton
             isLoggedIn={isLoggedIn}
             isBanned={isBanned}
             onGuestClick={() => setIsLoginNoticeOpen(true)}
           />
+          <div className="w-full">
+            <PostSearchForm
+              key={q}
+              defaultValue={q}
+              onSearch={(next) => router.push(getListHref(next))}
+            />
+          </div>
         </div>
-        <p className="mt-8 text-14 leading-[20px] text-[#43465C]">
-          공개 질문은 커뮤니티, 1:1 문의는 문의 폼을 이용해 주세요.
-        </p>
       </header>
 
       <LoginRequiredDialog
@@ -157,12 +168,6 @@ export const PostList = () => {
         onClose={() => setIsLoginNoticeOpen(false)}
         message="로그인 후 글을 작성할 수 있습니다"
         redirectTo="/board/write"
-      />
-
-      <PostSearchForm
-        key={q}
-        defaultValue={q}
-        onSearch={(next) => router.push(getListHref(next))}
       />
 
       {renderPosts()}

@@ -21,7 +21,7 @@ export const PostSearchForm = ({ defaultValue, onSearch }: PostSearchFormProps) 
   };
 
   return (
-    <form role="search" onSubmit={handleSubmit} className="mb-16 flex items-center gap-8">
+    <form role="search" onSubmit={handleSubmit} className="flex items-center gap-8">
       <div className="relative flex-1">
         <input
           type="search"
