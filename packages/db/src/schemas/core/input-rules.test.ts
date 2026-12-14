@@ -65,5 +65,8 @@ describe('00번 공통 입력 규칙', () => {
     expect(optionalQueryText.parse('   ')).toBeUndefined();
     expect(optionalQueryText.parse(undefined)).toBeUndefined();
     expect(optionalQueryText.parse(' 홍 ')).toBe('홍');
+    // trim 뒤 50자까지, 51자는 실패
+    expect(optionalQueryText.safeParse(` ${'가'.repeat(50)} `).success).toBe(true);
+    expect(optionalQueryText.safeParse('가'.repeat(51)).success).toBe(false);
   });
 });

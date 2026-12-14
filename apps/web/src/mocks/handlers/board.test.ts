@@ -61,6 +61,7 @@ describe('읽기', () => {
     const none = await json(await api('/board/posts?q=없는검색어'));
     expect(none.data).toEqual([]);
     expect(none.page.total).toBe(0);
+    expect((await api(`/board/posts?q=${'가'.repeat(51)}`)).status).toBe(400);
   });
 
   it('잘못된 page는 400', async () => {
