@@ -6,7 +6,7 @@ import { z } from 'zod';
 export const createInquiryRequestSchema = z.object({
   name: personNameInput,
   email: emailInput,
-  type: z.enum(INQUIRY_TYPES),
+  type: z.enum(INQUIRY_TYPES, '문의 유형을 선택해 주세요.'),
   /** 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId) — route에서 확인 */
   courseId: idSchema.nullable(),
   /** trim 1~1000자 */
