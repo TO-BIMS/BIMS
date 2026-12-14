@@ -35,14 +35,14 @@ const WriteButton = ({ isLoggedIn, isBanned, onGuestClick }: WriteButtonProps) =
       <button
         type="button"
         disabled
-        className={cn(writeButtonClass, 'cursor-not-allowed bg-neutral-200 text-neutral-500')}
+        className={cn(writeButtonClass, 'cursor-not-allowed bg-[#ECEEF4] text-[#8D92A8]')}
       >
         게시글 작성
       </button>
     );
   }
 
-  const activeClass = cn(writeButtonClass, 'bg-neutral-900 text-white hover:bg-neutral-700');
+  const activeClass = cn(writeButtonClass, 'bg-[#5B67F5] text-white hover:bg-[#4A55E0]');
 
   if (!isLoggedIn) {
     return (
@@ -87,23 +87,26 @@ export const PostList = () => {
       return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
     }
     if (!posts || posts.length === 0) {
-      return <p className="py-40 text-center text-neutral-500">아직 작성된 글이 없습니다.</p>;
+      return <p className="py-40 text-center text-[#5A607A]">아직 작성된 글이 없습니다.</p>;
     }
     return (
       <>
-        {/* sm 이상에서만 보이는 열 제목 (모바일은 항목이 두 줄로 쌓인다) */}
-        <div
-          aria-hidden
-          className="hidden border-b-2 border-neutral-900 px-4 pb-8 text-14 leading-[20px] font-medium text-neutral-500 sm:grid sm:grid-cols-[minmax(0,1fr)_96px] sm:gap-16"
-        >
-          <span>제목 · 작성자</span>
-          <span className="text-right">작성일</span>
+        {/* 색은 Figma 목록 디자인 hex(공용 색 토큰이 생기면 바꾼다) */}
+        <div className="overflow-hidden rounded-[16px] border-1 border-[#D9DEE7] bg-white">
+          {/* sm 이상에서만 보이는 열 제목 (모바일은 항목이 두 줄로 쌓인다) */}
+          <div
+            aria-hidden
+            className="hidden border-b-1 border-[#D9DEE7] bg-[#F6F7FB] px-20 py-12 text-13 leading-[18px] font-bold text-[#5A607A] sm:grid sm:grid-cols-[minmax(0,1fr)_96px] sm:gap-16"
+          >
+            <span>제목 · 작성자</span>
+            <span className="text-right">작성일</span>
+          </div>
+          <ul>
+            {posts.map((post) => (
+              <PostListItem key={post.id} post={post} />
+            ))}
+          </ul>
         </div>
-        <ul className="border-t-1 border-neutral-900 sm:border-t-0">
-          {posts.map((post) => (
-            <PostListItem key={post.id} post={post} />
-          ))}
-        </ul>
         <Pagination currentPage={currentPage} totalPages={totalPages} getHref={getPageHref} />
       </>
     );
@@ -112,15 +115,16 @@ export const PostList = () => {
   return (
     <section>
       <header className="mb-24">
+        <p className="mb-4 text-14 leading-[20px] font-bold text-[#4A55E0]">COMMUNITY</p>
         <div className="flex items-center justify-between gap-12">
-          <h1 className="text-24 leading-[32px] font-bold">커뮤니티</h1>
+          <h1 className="text-24 leading-[32px] font-bold text-[#000029]">커뮤니티</h1>
           <WriteButton
             isLoggedIn={isLoggedIn}
             isBanned={isBanned}
             onGuestClick={() => setIsLoginNoticeOpen(true)}
           />
         </div>
-        <p className="mt-8 text-14 leading-[20px] text-neutral-500">
+        <p className="mt-8 text-14 leading-[20px] text-[#43465C]">
           공개 질문은 커뮤니티, 1:1 문의는 문의 폼을 이용해 주세요.
         </p>
       </header>

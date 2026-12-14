@@ -26,7 +26,7 @@ export const CommentForm = ({ postId }: { postId: string }) => {
     createComment.mutate(values.content, { onSuccess: () => reset() });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-8">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-10">
       <label htmlFor="comment-content" className="sr-only">
         댓글
       </label>
@@ -34,9 +34,9 @@ export const CommentForm = ({ postId }: { postId: string }) => {
         id="comment-content"
         rows={3}
         maxLength={COMMENT_CONTENT_MAX}
-        placeholder="댓글을 입력해 주세요."
+        placeholder="댓글을 입력하세요"
         aria-invalid={errors.content ? true : undefined}
-        className="resize-y rounded-md border-1 border-neutral-300 px-12 py-10 text-16 focus:border-neutral-900 focus:outline-none sm:text-14"
+        className="min-h-96 resize-y rounded-[10px] border-1 border-[#D9DEE7] px-16 py-16 text-16 leading-[22px] text-[#000029] placeholder:text-[#8D92A8] focus:border-[#4A55E0] focus:outline-none sm:text-15"
         {...register('content')}
       />
       <div className="flex items-center justify-between gap-8">
@@ -44,13 +44,13 @@ export const CommentForm = ({ postId }: { postId: string }) => {
           {errors.content?.message ?? (createComment.isError ? '댓글을 등록하지 못했습니다.' : '')}
         </p>
         <div className="flex shrink-0 items-center gap-12">
-          <span className="text-12 leading-[16px] text-neutral-400 tabular-nums">
+          <span className="text-12 leading-[16px] text-[#8D92A8] tabular-nums">
             {content.length}/{COMMENT_CONTENT_MAX}
           </span>
           <button
             type="submit"
             disabled={createComment.isPending}
-            className="rounded-md bg-neutral-900 px-16 py-8 text-14 leading-[20px] font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="h-46 rounded-[10px] bg-[#5B67F5] px-24 text-15 leading-[18px] font-bold text-white hover:bg-[#4A55E0] disabled:opacity-50"
           >
             {createComment.isPending ? '등록 중…' : '댓글 등록'}
           </button>

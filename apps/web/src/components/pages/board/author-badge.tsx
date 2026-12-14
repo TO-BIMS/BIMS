@@ -1,34 +1,35 @@
 import { cn } from '@repo/ui';
 
 /**
- * 기수 뱃지. 'FE 16기'처럼 트랙 접두사로 색을 고른다(docs/specs/10 "기수 뱃지": 뱃지는 기수 한 종류뿐).
- * 새 트랙이 생기면 BADGE_STYLES에 한 줄 추가한다. 알 수 없는 트랙은 회색.
+ * 기수 트랙별 색. 'FE 16기'처럼 트랙 접두사로 고른다(docs/specs/10 "기수 뱃지": 뱃지는 기수 한 종류뿐).
+ * badge는 뱃지 배경, avatar는 같은 작성자의 아바타 배경. FE·BE는 Figma 디자인 색, 나머지는 디자인이 없어 기존 계열 색.
+ * 새 트랙이 생기면 한 줄 추가한다. 알 수 없는 트랙·뱃지 없음은 DEFAULT_TRACK_STYLE.
  */
-const BADGE_STYLES: { prefix: string; className: string }[] = [
-  { prefix: 'FE', className: 'bg-blue-50 text-blue-700 ring-blue-200' },
-  { prefix: 'BE', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  { prefix: 'AI', className: 'bg-violet-50 text-violet-700 ring-violet-200' },
-  { prefix: 'DATA', className: 'bg-violet-50 text-violet-700 ring-violet-200' },
-  { prefix: 'UX', className: 'bg-pink-50 text-pink-700 ring-pink-200' },
-  { prefix: 'DESIGN', className: 'bg-pink-50 text-pink-700 ring-pink-200' },
-  { prefix: 'PM', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  { prefix: 'CLOUD', className: 'bg-sky-50 text-sky-700 ring-sky-200' },
+// 공용 색 토큰이 아직 없어 디자인 hex를 그대로 쓴다. 토큰이 생기면 바꾼다
+const TRACK_STYLES: { prefix: string; badge: string; avatar: string }[] = [
+  { prefix: 'FE', badge: 'bg-[#F6D5FB]', avatar: 'bg-[#E8A2F5]' },
+  { prefix: 'BE', badge: 'bg-[#FFEFB0]', avatar: 'bg-[#FFE48A]' },
+  { prefix: 'AI', badge: 'bg-violet-100', avatar: 'bg-violet-300' },
+  { prefix: 'DATA', badge: 'bg-violet-100', avatar: 'bg-violet-300' },
+  { prefix: 'UX', badge: 'bg-pink-100', avatar: 'bg-pink-300' },
+  { prefix: 'DESIGN', badge: 'bg-pink-100', avatar: 'bg-pink-300' },
+  { prefix: 'PM', badge: 'bg-amber-100', avatar: 'bg-amber-300' },
+  { prefix: 'CLOUD', badge: 'bg-sky-100', avatar: 'bg-sky-300' },
 ];
 
-const DEFAULT_STYLE = 'bg-neutral-50 text-neutral-600 ring-neutral-200';
+const DEFAULT_TRACK_STYLE = { badge: 'bg-[#ECEEF4]', avatar: 'bg-[#EDEDFD]' };
 
-const getBadgeStyle = (badge: string) => {
+export const getTrackStyle = (badge: string | undefined) => {
+  if (!badge) return DEFAULT_TRACK_STYLE;
   const normalized = badge.trim().toUpperCase();
-  return (
-    BADGE_STYLES.find(({ prefix }) => normalized.startsWith(prefix))?.className ?? DEFAULT_STYLE
-  );
+  return TRACK_STYLES.find(({ prefix }) => normalized.startsWith(prefix)) ?? DEFAULT_TRACK_STYLE;
 };
 
 export const AuthorBadge = ({ badge }: { badge: string }) => (
   <span
     className={cn(
-      'inline-flex items-center rounded-full px-8 py-2 text-12 leading-[16px] font-semibold whitespace-nowrap ring-1 ring-inset',
-      getBadgeStyle(badge),
+      'inline-flex h-24 items-center rounded-[4px] px-8 text-12 leading-[16px] font-bold whitespace-nowrap text-[#000029]',
+      getTrackStyle(badge).badge,
     )}
   >
     {badge}

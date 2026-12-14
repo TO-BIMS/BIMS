@@ -1,3 +1,5 @@
+import { cn } from '@repo/ui';
+
 import type { BoardAuthor } from '@/lib/schema/board';
 
 import { AuthorBadge } from './author-badge';
@@ -14,12 +16,14 @@ type AuthorLabelProps = {
  */
 export const AuthorLabel = ({ author, muted = false }: AuthorLabelProps) => {
   if (author.withdrawn || author.nickname === null) {
-    return <span className="text-neutral-400">탈퇴한 사용자</span>;
+    return (
+      <span className={muted ? 'text-[#8D92A8]' : 'font-bold text-[#5A607A]'}>탈퇴한 사용자</span>
+    );
   }
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-6">
-      <span className={muted ? 'text-neutral-500' : 'font-medium text-neutral-800'}>
+    <span className={cn('inline-flex flex-wrap items-center', muted ? 'gap-6' : 'gap-10')}>
+      <span className={muted ? 'text-[#000029]' : 'font-bold text-[#000029]'}>
         {author.nickname}
       </span>
       {author.badges.length > 0 && (

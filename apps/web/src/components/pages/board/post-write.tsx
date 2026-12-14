@@ -26,7 +26,11 @@ export const PostWrite = () => {
 
   return (
     <section>
-      <h1 className="mb-24 text-24 leading-[32px] font-bold">게시글 작성</h1>
+      <p className="mb-4 text-14 leading-[20px] font-bold text-[#4A55E0]">COMMUNITY</p>
+      <h1 className="text-24 leading-[32px] font-bold text-[#000029]">게시글 작성</h1>
+      <p className="mt-8 mb-24 text-16 leading-[24px] text-[#43465C]">
+        커뮤니티 이용 규칙을 지켜 주세요. 규칙을 어기면 이용이 제한될 수 있어요.
+      </p>
       <PostForm
         submitLabel="등록하기"
         isSubmitting={createPost.isPending}

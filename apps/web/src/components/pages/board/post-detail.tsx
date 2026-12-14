@@ -5,24 +5,24 @@ import { notFound, useRouter } from 'next/navigation';
 
 import { isNotFoundError } from '@/api/core';
 import { useCurrentUser } from '@/hooks/auth';
-import { useComments, useDeletePost, usePost } from '@/hooks/board';
+import { useDeletePost, usePost } from '@/hooks/board';
 import { isEdited } from '@/lib/utils/board';
-import { formatDate } from '@/lib/utils/date';
+import { formatDateTime } from '@/lib/utils/date';
 
+import { AuthorAvatar } from './author-avatar';
 import { AuthorLabel } from './author-label';
-import { CommentCount } from './comment-count';
 import { CommentSection } from './comment-section';
-import { LoginPrompt } from './login-prompt';
 import { PostContent } from './post-content';
 import { ErrorState, LoadingState } from './status-message';
 
+const manageButtonClass =
+  'inline-flex h-44 items-center rounded-[10px] border-1 border-[#D9DEE7] bg-white px-20 text-15 leading-[18px] font-bold text-[#000029] hover:bg-[#F6F7FB] disabled:opacity-50';
+
 export const PostDetail = ({ postId }: { postId: string }) => {
   const router = useRouter();
-  const { isLoggedIn, canWrite } = useCurrentUser();
+  const { canWrite } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const deletePost = useDeletePost(postId);
-  // 머리의 댓글 수도 댓글 영역과 같은 데이터로 센다(저장된 commentCount는 어긋날 수 있음)
-  const { data: comments } = useComments(postId);
 
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
@@ -40,86 +40,69 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   };
 
   return (
-    <article>
-      <div className="mb-20 flex items-center justify-between gap-12">
-        <Link
-          href="/board"
-          className="inline-flex items-center gap-4 rounded-md border-1 border-neutral-300 bg-white py-6 pr-14 pl-10 text-14 leading-[20px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900"
-        >
-          <svg
-            aria-hidden
-            viewBox="0 0 20 20"
-            fill="none"
-            className="size-16"
-            stroke="currentColor"
-            strokeWidth={1.8}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5 6.5 10l5.5 5.5" />
-          </svg>
-          목록으로
-        </Link>
-        {canManage && (
-          <div className="flex gap-4 text-14 leading-[20px] text-neutral-500">
-            <Link
-              href={`/board/${post.id}/edit`}
-              className="rounded-md px-8 py-8 hover:bg-neutral-50 hover:text-neutral-900"
-            >
-              수정
-            </Link>
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={deletePost.isPending}
-              className="rounded-md px-8 py-8 hover:bg-neutral-50 hover:text-red-600 disabled:opacity-50"
-            >
-              삭제
-            </button>
-          </div>
-        )}
-      </div>
+    // SPEC: Figma 상세 디자인의 본문 폭 976px. 색은 공용 색 토큰이 아직 없어 디자인 hex를 그대로 쓴다
+    <div className="mx-auto w-full max-w-976">
+      <Link
+        href="/board"
+        className="inline-flex items-center gap-6 text-15 leading-[18px] font-bold text-[#4A55E0] hover:underline"
+      >
+        <svg aria-hidden viewBox="0 0 16 16" fill="none" className="size-16" stroke="currentColor">
+          <path strokeWidth={1.33} strokeLinecap="round" strokeLinejoin="round" d="M10 4 6 8l4 4" />
+        </svg>
+        목록으로
+      </Link>
 
-      {/* 비로그인: 제목 위에 댓글 로그인 안내 */}
-      {!isLoggedIn && (
-        <div className="mb-20">
-          <LoginPrompt
-            message="로그인 후 댓글을 작성할 수 있습니다"
-            redirectTo={`/board/${post.id}`}
-          />
-        </div>
-      )}
-
-      <header className="border-b-1 border-neutral-200 pb-16">
-        <h1 className="text-24 leading-[32px] font-bold wrap-break-word">{post.title}</h1>
-        {/* sm 이상: 왼쪽 작성자 + 댓글 수, 오른쪽 작성일 / 모바일: 두 줄 */}
-        <div className="mt-12 flex flex-col gap-6 text-14 leading-[20px] text-neutral-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-16">
-          <div className="flex flex-wrap items-center gap-8">
-            <AuthorLabel author={post.author} />
-            {comments && <CommentCount count={comments.length} />}
-          </div>
-          <div className="flex flex-wrap items-center gap-8 sm:ml-auto sm:justify-end">
-            <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
-            {isEdited(post) && (
-              <>
-                <span aria-hidden>·</span>
-                <span className="text-neutral-400">
-                  <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time> 수정됨
+      <article className="mt-24 rounded-[20px] border-1 border-[#D9DEE7] bg-white p-20 md:px-48 md:py-40">
+        <div className="flex flex-col gap-16 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-ibm-plex text-24 leading-[34px] font-bold wrap-break-word text-[#000029] md:text-30 md:leading-[44px]">
+              {post.title}
+            </h1>
+            <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-6 text-14 leading-[18px]">
+              <span className="inline-flex items-center gap-8">
+                <AuthorAvatar author={post.author} />
+                <AuthorLabel author={post.author} />
+              </span>
+              <time dateTime={post.createdAt} className="text-[#5A607A]">
+                {formatDateTime(post.createdAt)}
+              </time>
+              {isEdited(post) && (
+                <span className="text-[#8D92A8]">
+                  <time dateTime={post.updatedAt}>{formatDateTime(post.updatedAt)}</time> 수정됨
                 </span>
-              </>
-            )}
+              )}
+            </div>
           </div>
+          {canManage && (
+            <div className="flex shrink-0 gap-8">
+              <Link href={`/board/${post.id}/edit`} className={manageButtonClass}>
+                수정
+              </Link>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deletePost.isPending}
+                className={manageButtonClass}
+              >
+                삭제
+              </button>
+            </div>
+          )}
         </div>
         {deletePost.isError && (
           <p role="alert" className="mt-8 text-14 leading-[20px] text-red-600">
             게시글을 삭제하지 못했습니다.
           </p>
         )}
-      </header>
 
-      <div className="py-24">
-        <PostContent html={post.contentHtml} />
-      </div>
+        <hr className="mt-28 border-[#ECEEF4]" />
+
+        <div className="mt-32">
+          <PostContent html={post.contentHtml} />
+        </div>
+      </article>
 
       <CommentSection postId={post.id} />
-    </article>
+    </div>
   );
 };

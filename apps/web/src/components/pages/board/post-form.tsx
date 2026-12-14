@@ -106,7 +106,8 @@ export const PostForm = ({
         }),
       )}
       noValidate
-      className="flex flex-col gap-20"
+      // 색은 Figma 글쓰기·수정 디자인 hex(공용 색 토큰이 생기면 바꾼다)
+      className="flex flex-col gap-20 rounded-[20px] border-1 border-[#D9DEE7] bg-white p-20 md:p-40"
     >
       <div className="flex flex-col gap-6">
         <label htmlFor="post-title" className="text-14 leading-[20px] font-medium">
@@ -169,20 +170,20 @@ export const PostForm = ({
         </p>
       )}
 
-      <div className="flex justify-end gap-8">
+      <div className="flex justify-end gap-8 border-t-1 border-[#ECEEF4] pt-20">
         <button
           type="button"
           onClick={() => {
             if (confirmLeave()) onCancel();
           }}
-          className="min-h-44 rounded-md border-1 border-neutral-300 px-20 py-10 text-15 leading-[22px] hover:bg-neutral-50"
+          className="min-h-44 rounded-[10px] border-1 border-[#D9DEE7] bg-white px-20 py-10 text-15 leading-[22px] font-bold text-[#000029] hover:bg-[#F6F7FB]"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={isSubmitting || uploadImage.isPending}
-          className="min-h-44 rounded-md bg-neutral-900 px-20 py-10 text-15 leading-[22px] font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="min-h-44 rounded-[10px] bg-[#5B67F5] px-20 py-10 text-15 leading-[22px] font-bold text-white hover:bg-[#4A55E0] disabled:opacity-50"
         >
           {submitText}
         </button>

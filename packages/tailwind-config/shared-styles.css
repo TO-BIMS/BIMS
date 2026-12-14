@@ -1,5 +1,8 @@
 /* @repo/tailwind-config: 모든 앱이 공유하는 Tailwind 진입 파일 */
 
+/* 0. 4개 앱 공용 글꼴 (Google Fonts CDN). CSS 규칙상 @import는 파일 맨 위에 있어야 한다 */
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+
 /* 1. Tailwind v4 */
 @import 'tailwindcss';
 
@@ -8,3 +11,10 @@
 
 /* 3. 앱 밖의 공통 컴포넌트도 클래스 스캔 */
 @source '../ui/src';
+
+/* 4. 글꼴: 기본(font-sans)은 Noto Sans KR, 제목은 font-ibm-plex, 영문·숫자 강조는 font-heebo */
+@theme {
+  --font-sans: 'Noto Sans KR', ui-sans-serif, system-ui, sans-serif;
+  --font-ibm-plex: 'IBM Plex Sans KR', 'Noto Sans KR', sans-serif;
+  --font-heebo: 'Heebo', 'Noto Sans KR', sans-serif;
+}

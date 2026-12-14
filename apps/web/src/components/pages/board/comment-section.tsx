@@ -5,10 +5,11 @@ import { useComments, useDeleteComment } from '@/hooks/board';
 
 import { CommentForm } from './comment-form';
 import { CommentItem } from './comment-item';
+import { LoginPrompt } from './login-prompt';
 import { ErrorState, LoadingState } from './status-message';
 
 export const CommentSection = ({ postId }: { postId: string }) => {
-  const { canWrite } = useCurrentUser();
+  const { canWrite, isLoggedIn } = useCurrentUser();
   const { data: comments, isPending, isError, refetch } = useComments(postId);
   const deleteComment = useDeleteComment(postId);
 
@@ -24,13 +25,13 @@ export const CommentSection = ({ postId }: { postId: string }) => {
     }
     if (comments.length === 0) {
       return (
-        <p className="py-24 text-center text-14 leading-[20px] text-neutral-500">
+        <p className="border-t-1 border-[#ECEEF4] py-24 text-center text-14 leading-[20px] text-[#5A607A]">
           아직 댓글이 없습니다.
         </p>
       );
     }
     return (
-      <ul className="border-t-1 border-neutral-200">
+      <ul className="mt-4">
         {comments.map((comment) => (
           <CommentItem
             key={comment.id}
@@ -46,13 +47,16 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   };
 
   return (
-    <section aria-labelledby="comments-heading" className="mt-40">
+    <section
+      aria-labelledby="comments-heading"
+      className="mt-24 rounded-[20px] border-1 border-[#D9DEE7] bg-white p-20 md:px-48 md:pt-34 md:pb-32"
+    >
       <h2
         id="comments-heading"
-        className="mb-12 flex items-center gap-6 text-18 leading-[28px] font-semibold"
+        className="flex items-center gap-4 font-ibm-plex text-20 leading-[30px] font-bold text-[#000029]"
       >
         댓글
-        {comments && <span className="text-blue-600 tabular-nums">{comments.length}</span>}
+        {comments && <span className="text-[#4A55E0] tabular-nums">{comments.length}</span>}
       </h2>
 
       {renderComments()}
@@ -63,10 +67,18 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         </p>
       )}
 
-      {/* 활성: 목록 아래 입력창 / 밴: 입력창 숨김(상단 배너로 안내) / 비로그인: 글 제목 위 로그인 안내(post-detail.tsx) */}
+      {/* 활성: 목록 아래 입력창 / 밴: 입력창 숨김(상단 배너로 안내) / 비로그인: 입력창 자리에 로그인 안내(WEB-08) */}
       {canWrite && (
         <div className="mt-20">
           <CommentForm postId={postId} />
+        </div>
+      )}
+      {!isLoggedIn && (
+        <div className="mt-20">
+          <LoginPrompt
+            message="로그인 후 댓글을 작성할 수 있습니다"
+            redirectTo={`/board/${postId}`}
+          />
         </div>
       )}
     </section>
