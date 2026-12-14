@@ -28,6 +28,13 @@ describe('00번 공통 입력 규칙', () => {
     expect(personNameInput.safeParse('가'.repeat(21)).success).toBe(false);
   });
 
+  it('personNameInput: 실패 문구 (00번 2026-12-14)', () => {
+    const message = (value: string) => personNameInput.safeParse(value).error?.issues[0]?.message;
+    expect(message('  ')).toBe('이름을 입력해 주세요.');
+    expect(message('가')).toBe('이름은 2~20자로 입력해 주세요.');
+    expect(message('가'.repeat(21))).toBe('이름은 2~20자로 입력해 주세요.');
+  });
+
   it('phoneInput: 하이픈 있음·없음 모두 받고 숫자만 낸다', () => {
     expect(phoneInput.parse('010-1234-5678')).toBe('01012345678');
     expect(phoneInput.parse('01012345678')).toBe('01012345678');

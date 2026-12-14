@@ -35,6 +35,9 @@ describe('02번 관리자 계정', () => {
       createAdminUserRequestSchema.safeParse({ ...create, tempPassword: 'abcdefgh1' }).success,
     ).toBe(false);
     expect(createAdminUserRequestSchema.safeParse({ ...create, name: '김' }).success).toBe(false);
+    expect(
+      createAdminUserRequestSchema.safeParse({ ...create, name: '김' }).error?.issues[0]?.message,
+    ).toBe('이름은 2~20자로 입력해 주세요.');
   });
 
   it('UpdateAdminUserRequest: 하나 이상', () => {
