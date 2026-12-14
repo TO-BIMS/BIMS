@@ -12,8 +12,8 @@
 | 필드 | 노출 | 검증 |
 | --- | --- | --- |
 | `name` | 항상 | 필수, 2~20자(앞뒤 공백 제거) |
-| `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치 |
-| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키 |
+| `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치. 실패 문구: 빈 값·형식은 `emailInput`(00번), 두 값 불일치 "이메일이 일치하지 않습니다."(`emailConfirm` 아래, 화면 폼 스키마)(2026-12-14) |
+| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키. 필수인데 비었을 때 문구 "포트폴리오 파일을 첨부해 주세요."(2026-12-14) |
 | `essay` | `options.essay != OFF` | REQUIRED면 필수, ≤ 1000자. 질문 문구: "지원 이유와 바라는 목표". 화면에 글자 수 "0/1000". 실패 문구: 빈 값 "자기소개서를 입력해 주세요.", 길이 "자기소개서는 1,000자 이내로 입력해 주세요."(2026-12-14) |
 | `agreeApplication` | 항상 | 필수 체크(`APPLICATION` 동의). 없으면 제출 불가 |
 | `realEmailConfirmed` | 항상 | 필수 체크(약관과 별도, 16번). 이메일 필드 아래 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내 |

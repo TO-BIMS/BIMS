@@ -66,7 +66,7 @@
 
 | 메서드 | 경로 | 인증 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/board/posts?page=` | 없음 | 숨김·삭제 제외, 페이지당 10개. 항목마다 `commentCount` |
+| GET | `/api/board/posts?page=&q=` | 없음 | 숨김·삭제 제외, 페이지당 10개. 항목마다 `commentCount`. `q`는 **제목·작성자 닉네임** 부분 일치 검색(00번 검색어 규칙, 2026-12-14) |
 | GET | `/api/board/posts/[id]` | 없음 | 글 상세 + `commentCount`. 숨김·삭제면 404 |
 | GET | `/api/board/posts/[id]/comments` | 없음 | 댓글 목록(숨김·삭제 제외, 작성순, 페이지 없음). 글이 숨김·삭제면 404 |
 | POST | `/api/board/posts` | 활성 회원 | `{ title, contentHtml, imageKeys[] }` sanitize. 본문 이미지는 12번 `toStorageHtml`로 키로 바꿔 저장 |
@@ -104,6 +104,10 @@ type BoardAuthor = {
   withdrawn: boolean
 }
 
+type PostListQuery = PageQuery & {
+  q?: string                // 제목·작성자 닉네임 부분 일치(00번 검색어 규칙, optionalQueryText). 탈퇴 회원의 글은 닉네임으로 찾지 않는다(내부 닉네임 withdrawn-…가 걸리지 않게, 제목으로는 찾힘)(2026-12-14)
+}
+
 type PostListItem = {
   id: Id
   title: string
@@ -133,7 +137,7 @@ type BoardComment = {
 
 | 엔드포인트 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- |
-| `GET /api/board/posts` | `PageQuery` | `Page<PostListItem>` (limit 10, 최신순. 스키마 이름 `postPageSchema`) | 400 |
+| `GET /api/board/posts` | `PostListQuery` | `Page<PostListItem>` (limit 10, 최신순. 스키마 이름 `postPageSchema`) | 400 |
 | `GET /api/board/posts/[id]` | | `PostDetail` | 404 |
 | `GET /api/board/posts/[id]/comments` | | `BoardComment[]` | 404 |
 | `POST /api/board/posts` | `CreatePostRequest` | 201 `{ id: Id }` | 400, 401, 403 |
@@ -265,6 +269,8 @@ type BanRequest = {
 - [ ] 비로그인은 읽기만, 쓰기 API는 401.
 - [ ] 비로그인 사용자에게는 댓글 입력창 대신 "로그인 후 댓글을 작성할 수 있습니다" + 로그인 버튼.
 - [ ] 글 목록은 페이지당 10개, 글이 없으면 "아직 작성된 글이 없습니다."
+- [ ] 목록 `q`는 숨김·삭제를 뺀 글의 제목 또는 작성자 닉네임과 부분 일치하는 글만 돌려준다(대소문자 무시, 정규식 특수문자는 글자로 취급). `q=withdrawn`으로 탈퇴 회원의 글이 닉네임 때문에 나오지 않는다. 51자 이상은 400.
+- [ ] 검색 결과가 없으면 "검색 결과가 없습니다." + "전체 목록 보기"(검색어를 지운 목록).
 - [ ] 목록과 상세의 댓글 수가 같고, 숨김·삭제된 댓글은 세지 않는다. 댓글 0개인 글은 목록에 숫자가 없고 상세에는 "댓글 0".
 - [ ] 목록 조회 한 번에 댓글 수 집계 쿼리는 한 번만 실행된다(글마다 조회하지 않음).
 - [ ] 밴된 회원의 글쓰기는 403, 읽기는 가능.
