@@ -188,6 +188,13 @@ type SetAdminPasswordRequest = {
 
 - admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web, admin. 관리자 계정 API는 `apps/admin/src/app/api/admin-users/`.
+- 회원가입·로그인·로그아웃(Better Auth `/api/auth/*`)은 web·admin 모두 BE가 이미 있다. MSW로 가로채지 않고 `authClient`로 부른다.
+
 ## 완료 기준
 
 - [ ] web에서 로그인하면 `qr.bims.kr`에서도 같은 세션이 읽힌다(로컬은 `localhost:3000`/`localhost:3002`로 확인. 브라우저가 `Domain=localhost` 쿠키를 거부해 `web.localhost`/`qr.localhost` 사이 공유는 로컬에서 재현할 수 없다).

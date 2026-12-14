@@ -17,7 +17,8 @@ BIMS의 화면 코드(web, admin, qr, about의 페이지·컴포넌트·훅·요
 3. `docs/specs/00-conventions.md`: 응답 형식, 에러 코드, 스키마 표기법, 페이지네이션, 시간 표시
 4. 기능 명세 전체. 특히 **"API" 표**(경로·권한), **"API 스키마"**(요청·응답·에러 코드와 문구), **"완료 기준"**
 5. 콘텐츠 기획서(`docs/planning/content-plan.md`)의 해당 기능 절: 화면 문구, 메일 문구, 정책
-6. 이미 있는 코드: `src/api/<관심사>/`, `src/lib/schema/<관심사>/`, `src/lib/query/`, `src/hooks/<관심사>/`, `@repo/ui`, web이면 `src/mocks/handlers/<관심사>.ts`
+6. 이미 있는 코드: `src/api/<관심사>/`, `src/lib/schema/<관심사>/`, `src/lib/query/`, `src/hooks/<관심사>/`, `@repo/ui`, `src/mocks/handlers/<관심사>.ts`(있으면)
+7. **BE가 있는지**: 명세 API 표의 엔드포인트마다 `git show origin/dev:apps/<앱>/src/app/api/<경로>/route.ts`를 확인한다. 있으면 그 Route Handler와 스키마에 맞춰 만들고, 없으면 MSW로 만든다(00번 "FE 구현 기준", 2026-12-14 PM 결정). 결과를 구현 전 결정 목록의 "만들 화면·요청 함수 표"에 엔드포인트마다 "BE 있음" 또는 "MSW"로 적는다
 
 ### 1.2 구현 전 결정 목록 (MUST)
 
@@ -51,7 +52,7 @@ BIMS의 화면 코드(web, admin, qr, about의 페이지·컴포넌트·훅·요
 | 유틸 | `src/lib/utils/<관심사>/`(한 앱) → `@repo/utils`(여러 앱) | 순수 함수만 |
 | 상수 | `src/lib/constants/`(한 앱) → `@repo/db/constants`(공용) | 00번 상수표에 위치가 있다 |
 | 화면 상태 | `src/stores/<이름>.ts` (Zustand) | 화면 상태만. 서버 데이터를 넣지 않는다 |
-| MSW (web만) | `src/mocks/handlers/`, `data/`, `utils/` | `AGENTS.md` "MSW 목업 구조" |
+| MSW (BE가 아직 없는 API만) | `src/mocks/handlers/`, `data/`, `utils/` | `AGENTS.md` "MSW 목업 구조", 00번 "FE 구현 기준" |
 
 - 서버 전용 패키지(`@repo/db` 본체, `@repo/api`, `@repo/storage`, `lib/storage`, `lib/email`)는 `'use client'` 파일에서 import하지 않는다. 클라이언트에서 쓸 수 있는 것은 `@repo/db/schemas`, `@repo/db/constants`, `@repo/utils`, `@repo/ui`다.
 - 다른 앱의 코드를 import하지 않는다. 둘 이상이 쓰게 되면 패키지로 옮긴다(③).
@@ -184,9 +185,9 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 
 | 앱 | 인증 | 개발 중 데이터 |
 | --- | --- | --- |
-| web | 회원(Better Auth `web`), 공개 화면 다수 | MSW. BE가 dev에 머지되면 실서버로 확인 |
-| admin | 관리자(Better Auth `admin`), 역할 3개 | **MSW 없음.** development DB의 실제 API. BE가 아직 없으면 화면 골격과 `@repo/ui` 스토리까지만 만들고, 데이터 연결은 BE 머지 후 |
-| qr | 회원 | MSW 없음. 실제 API |
+| web | 회원(Better Auth `web`), 공개 화면 다수 | BE가 dev에 있으면 development DB의 실서버, 없으면 MSW(00번 "FE 구현 기준") |
+| admin | 관리자(Better Auth `admin`), 역할 3개 | web과 같다. BE가 있으면 실서버, 없으면 MSW(2026-12-14 PM 결정). 로그인은 실서버 |
+| qr | 회원 | web과 같다. BE가 있으면 실서버, 없으면 MSW(2026-12-14 PM 결정) |
 | about | 없음 | 정적 |
 
 - admin 메뉴·버튼의 노출은 `GET /api/admin-users/me`의 `role`로 정한다. 권한 판정은 서버가 하므로, 숨김은 편의일 뿐이다.
@@ -206,7 +207,7 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 | 스타일 | Tailwind 숫자 클래스는 px(`p-16` = 16px), 범위 안 임의 값 금지 | code-style.md |
 | 함수 | 화살표 함수, named export, 폴더별 barrel | code-style.md |
 | 로그 | `console.log` 금지 | `AGENTS.md` |
-| 목업 | web의 MSW만. 외부 목업 서버 금지 | `AGENTS.md` |
+| 목업 | BE가 있으면 BE 코드(Route Handler·스키마)에 맞춰 만들고 MSW를 새로 만들지 않는다. BE가 없을 때만 MSW. 외부 목업 서버 금지 | 00번 "FE 구현 기준" |
 
 ---
 
@@ -222,9 +223,9 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 ## 7. BE와 맞추기 (크로스체크)
 
 - BE 개발 가이드 7.1의 크로스체크는 BE가 한다. FE는 그 결과 표에서 **자기 요청 함수·MSW 핸들러가 "불일치"로 적힌 곳을 고친다**(명세 기준). 고치는 것이 명세 변경이면 ③.
-- 담당 엔드포인트의 BE가 dev에 머지되면, web은 MSW를 끄고 실서버(development DB)로 같은 화면 흐름을 한 번 확인한다. 확인한 상태(성공, 빈 목록, 에러 코드별)를 PR "Preview 확인"에 적는다.
+- 담당 엔드포인트의 BE가 dev에 머지되면, MSW로 만든 화면은 MSW를 끄고 실서버(development DB)로 같은 화면 흐름을 한 번 확인한다. 확인한 상태(성공, 빈 목록, 에러 코드별)를 PR "Preview 확인"에 적는다.
 - 실서버 응답이 명세와 다르면 FE를 실서버에 맞추지 않는다. BE 담당과 PM에게 알린다.
-- 해당 MSW 핸들러를 지울지 남길지는 BE 담당과 정한다(②, 두 사람이 다르면 ③).
+- 해당 MSW 핸들러는 지우지 않는다. 개발 모드에서 MSW를 켤 때만 응답하므로 배포된 서버 동작에 영향이 없다(2026-12-14 PM 결정).
 
 ---
 
@@ -249,5 +250,5 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 - [ ] `@repo/ui`·공용 패키지를 새로 만들거나 고친 것은 PM 확인(③)을 받았다
 - [ ] lint·typecheck·test 통과
 - [ ] `/ponytail-review`를 실행해 삭제 목록을 처리했고, 결과를 PR "단순화 확인"에 적었다(AGENTS.md "코드 단순성")
-- [ ] web: MSW 핸들러가 명세와 같고, BE가 있으면 실서버로도 확인했다
+- [ ] BE가 있는 엔드포인트는 그 Route Handler·스키마에 맞췄고 실서버로 확인했다. BE가 없는 엔드포인트만 MSW 핸들러를 만들었고, 핸들러가 명세와 같다
 - [ ] 결정 목록의 ③은 모두 답을 받았고, ② 결정은 전달 문서 "D"에 적었다

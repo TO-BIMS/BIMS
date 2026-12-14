@@ -639,7 +639,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 파일 | Cloudflare R2 | 이미지·포트폴리오 파일 저장 (S3 호환). SDK `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size` (`@repo/storage`) |
 | 이메일 | Resend (+ React Email) | 신청 완료·합격·불합격·문의 답변 메일 (14장) |
 | 운영 | GA4 + GTM, Sentry | 방문 분석, 실제 사용자 에러 수집 (17장) |
-| 개발 도구 | MSW(web만), Storybook, Vitest, Playwright | 가짜 API(사용자 홈페이지에서만), 컴포넌트 카탈로그, 단위·E2E 테스트 |
+| 개발 도구 | MSW, Storybook, Vitest, Playwright | 가짜 API(BE가 아직 없는 API만), 컴포넌트 카탈로그, 단위·E2E 테스트 |
 
 <div class="wwh" markdown="1">
 
@@ -673,7 +673,7 @@ web, admin, qr 공통 구조예요.
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
 | `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |
 | `src/lib/` | auth, constants, metadata, query(query-key, query-options), schema, storage, email, analytics, utils, query-client.ts |
-| `src/mocks/` | MSW 핸들러(`handlers/<관심사>.ts`)와 가짜 데이터(`data/<관심사>/`). **web에만** 있어요. MockAPI 같은 외부 목업 서버는 쓰지 않아요(2026-12-11). admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
+| `src/mocks/` | MSW 핸들러(`handlers/<관심사>.ts`)와 가짜 데이터(`data/<관심사>/`). MockAPI 같은 외부 목업 서버는 쓰지 않아요(2026-12-11). FE는 BE API가 dev에 있으면 그 BE 코드에 맞춰 만들고, BE가 아직 없을 때만 MSW로 만들어요. web·admin·qr 모두 같아요. BE가 나중에 생겨도 핸들러는 지우지 않아요(2026-12-14 PM 결정) |
 | `src/providers/` | QueryClient, Zustand store Provider 등 |
 | `src/stores/` | Zustand store |
 | `src/styles/`, `src/types/` | 스타일, 타입 |
