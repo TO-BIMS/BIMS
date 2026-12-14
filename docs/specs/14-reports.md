@@ -97,6 +97,13 @@ type ReportExportListQuery = AdminPageQuery & { cohortId?: Id; type?: ReportType
 - Vercel 함수 실행 시간·메모리 제한 안에서 생성되는지 실제 기수 크기(수십 명 × 한 달)로 확인. 느리면 XLSX 우선 제공 또는 기간 분할.
 - 라이브러리: XLSX `exceljs`, PDF `@react-pdf/renderer`(한글 폰트 임베드).
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: admin(`/api/reports`, `/api/reports/preview`, `/api/reports/exports`).
+- `POST /api/reports`·`/api/reports/preview`는 성공하면 JSON이 아니라 파일이다. BE가 없어 MSW로 만들 때도 같은 `Content-Type`·`Content-Disposition`으로 작은 파일을 돌려준다. 실패는 JSON `{ error }`다.
+
 ## 완료 기준
 
 - [ ] 같은 입력으로 두 형식의 숫자가 일치한다(`buildReportData` 단일 출처).

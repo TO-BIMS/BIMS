@@ -130,6 +130,13 @@ type DropStudentRequest = {
 | `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연동된 수강생입니다.", 409 `STUDENT_DROPPED` |
 | `POST /api/students/[id]/unlink` | | `Ok` | 404, 409 `NOT_LINKED` "연동된 계정이 없습니다." |
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: admin(`/api/students/...`).
+- 초대 코드 재발송·연결 해제는 06번과 같은 엔드포인트다. 한쪽 명세 기준으로 한 번만 만든다.
+
 ## 완료 기준
 
 - [ ] DROP하면 해당 회원의 게시판 닉네임 옆 뱃지가 사라지고 QR 화면에 그 기수 QR이 안 보인다.

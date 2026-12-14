@@ -208,6 +208,14 @@ type UpdateAttendanceRequest = {
 
 별도 라우트를 만들지 않는다. 안내: "PC에서 이 페이지를 열고, 휴대폰으로 같은 페이지에 접속해 스캔하세요".
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: qr(`/api/qr/me`, `/api/qr/scan`), admin(`/api/attendances/...` 등 위 "출결 관리" 표).
+- qr에는 Better Auth 핸들러가 없다. 로그인은 web 실서버로 하고, MSW는 `/api/qr/*` 중 BE가 없는 것만 가로챈다.
+- 스캔 판정(`judgeScan`)과 `finalStatus` 계산은 서버 몫이다. FE와 MSW 핸들러는 응답 값을 그대로 그리고, 판정 로직을 FE에 옮겨 만들지 않는다.
+
 ## 완료 기준 (Vitest, now 주입)
 
 - [ ] 수업 09:00~18:00 KST: 08:59:59 첫 스캔 → PRESENT, 09:00:00 첫 스캔 → LATE.

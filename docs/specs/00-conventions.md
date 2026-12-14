@@ -24,7 +24,7 @@
 
 | HTTP | code 예시 | 의미 |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이). 변환은 `@repo/utils`의 `zodErrorToFields(issues)` 하나로 한다(zod를 import하지 않고 `{ path, message }[]`를 받음, 서버 `@repo/api`와 web MSW 공용, 2026-12-13) |
+| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이). 변환은 `@repo/utils`의 `zodErrorToFields(issues)` 하나로 한다(zod를 import하지 않고 `{ path, message }[]`를 받음, 서버 `@repo/api`와 MSW 핸들러 공용, 2026-12-13) |
 | 401 | `UNAUTHENTICATED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 권한 없음 (역할 부족, 밴 상태 등) |
 | 404 | `NOT_FOUND` | 대상 없음 |
@@ -40,7 +40,7 @@
 ## API 스키마 (요청·응답 타입)
 
 - MUST: API의 **요청과 응답을 모두 Zod 스키마로 정의**하고, TypeScript 타입은 `z.infer`로 뽑는다. 같은 모양의 `interface`·`type`을 따로 손으로 쓰지 않는다.
-- MUST: 서버 Route Handler(요청 검증·응답 타입), FE 요청 함수·폼, MSW 핸들러(web)가 **같은 스키마 파일을 import**한다.
+- MUST: 서버 Route Handler(요청 검증·응답 타입), FE 요청 함수·폼, MSW 핸들러가 **같은 스키마 파일을 import**한다.
 - 위치
   - 두 앱 이상이 쓰는 스키마: `packages/db/src/schemas/<관심사>/<이름>-schema.ts`, 진입점 `@repo/db/schemas`. 이 진입점은 `@repo/db/constants`처럼 mongoose·DB 연결을 import하지 않아 `"use client"`에서도 쓸 수 있다.
   - 한 앱만 쓰는 스키마: 그 앱의 `src/lib/schema/<관심사>/<이름>-schema.ts` (예: 회원 비밀번호·닉네임은 web, 관리자 비밀번호는 admin).
@@ -53,7 +53,7 @@
   - 응답에 내보내면 안 되는 필드(phone·gender를 web 회원 API에, 신청 개인정보 등)는 **스키마에 아예 두지 않는다**. 서버는 문서를 그대로 내보내지 않고 응답 스키마 모양으로 골라 담는다.
 - MUST: 각 기능 명세의 **"API 스키마" 절이 요청·응답의 기준**이다(2026-12-11 1차 전체 확정). Zod 스키마는 그 절을 그대로 옮긴다. 필드 이름·타입·nullable·enum 값을 바꾸지 않는다.
 - MUST: 명세에 없는 응답 필드, 요청 필드, 에러 코드, 상수를 FE·BE 어느 쪽에서도 **임의로 만들지 않는다**. 필요하면 "기획 문서와 다를 때" 기준대로 멈추고 PM에게 묻는다.
-- MUST: 목업은 web의 MSW만 쓴다(MockAPI 등 외부 목업 서버 금지). MSW 핸들러는 이 스키마 모양 그대로 응답하고, 가짜 데이터도 스키마 타입으로 작성한다(목업 전용 원본 타입을 만들지 않는다). 화면 코드는 API 스키마 타입(`z.infer`)만 쓴다.
+- MUST: 목업은 MSW만 쓴다(MockAPI 등 외부 목업 서버 금지). BE가 아직 없는 API에만 쓴다(아래 "FE 구현 기준", 2026-12-14 PM 결정). MSW 핸들러는 이 스키마 모양 그대로 응답하고, 가짜 데이터도 스키마 타입으로 작성한다(목업 전용 원본 타입을 만들지 않는다). 화면 코드는 API 스키마 타입(`z.infer`)만 쓴다.
 
 ### 스키마 표기법 (기능 명세의 "API 스키마" 절)
 
@@ -106,6 +106,23 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 - 기간 제한("최대 62일", "최대 366일")은 시작일과 종료일을 **모두 포함한 날짜 수**다(12/1~1/31 = 62일, 통과).
 - 명세에 길이 규정이 없는 수정 요청 필드는 같은 이름의 생성 요청 필드 규칙을 따른다.
 - 문자열 입력은 앞뒤 공백을 제거(`trim`)한 뒤 길이를 검사한다(비밀번호 제외).
+
+## FE 구현 기준: BE API가 있으면 BE, 없으면 MSW (MUST, 2026-12-14 PM 결정)
+
+기능 명세마다 있는 "FE 구현 기준" 절이 이 규칙을 따른다. FE 작업(화면, 요청 함수, 폼, 훅)을 시작하기 전에, 그 명세 API 표의 **엔드포인트마다** BE가 dev에 있는지 먼저 확인한다. 확인 방법: `git show origin/dev:apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드(`export const GET` 등)가 있으면 "BE 있음"이다. 경로의 `[id]`는 폴더 이름 그대로 쓴다.
+
+1. **BE 있음 → BE 코드에 맞춰 엄격히 만든다.**
+   - 요청·응답 타입은 그 Route Handler가 import한 Zod 스키마를 그대로 import해 `z.infer`로 쓴다. 같은 모양을 FE에서 다시 정의하지 않는다.
+   - 경로, 메서드, 쿼리 이름, 요청 본문 필드, 성공 상태(201·200), 에러 `code`를 Route Handler와 같게 쓴다. 응답에 없는 필드를 기대하지 않고, 필드 이름을 바꾸는 변환(mapper)도 두지 않는다.
+   - MSW 핸들러를 새로 만들지 않는다. MSW는 BE가 늦어질 때 쓰는 도구라, BE가 끝난 뒤 시작하는 FE 작업에는 필요 없다. 개발과 확인은 development DB에 연결된 실서버로 한다(MSW를 끈다: `NEXT_PUBLIC_API_MOCKING`을 비운다).
+   - BE 코드가 명세의 "API 스키마" 절과 다르면 FE를 어느 쪽에도 맞추지 않고 멈춘다. BE 담당과 PM에게 알린다(전달 문서 "C. 확인 필요").
+2. **BE 없음(BE 개발이 늦어짐) → MSW로 만든다.**
+   - 요청 함수는 처음부터 명세 API 표의 실제 경로로 `src/api/<관심사>/`에 쓴다. 목업 전용 요청 함수를 만들지 않는다(AGENTS.md "API 코드 위치").
+   - MSW 핸들러는 그 앱의 `src/mocks/handlers/<관심사>.ts`에 둔다. 명세 "API 스키마" 절의 요청·응답 스키마(`@repo/db/schemas`, 앱 `src/lib/schema/<관심사>/`)를 import해 같은 모양, 같은 에러 코드·문구로 응답한다(AGENTS.md "MSW 목업 구조").
+   - web·admin·qr 모두 이 규칙을 따른다. admin·qr에서 MSW가 처음 필요해지면 그 PR에서 web과 같은 구성을 만든다: `msw` 개발 의존성, `src/mocks/`, `MswProvider`, `instrumentation.ts`, `NEXT_PUBLIC_API_MOCKING`(`.env.example`에 이름만). 이 라이브러리·환경 변수 추가는 PM이 이미 승인했으므로 ③이 아니다(전달 문서 "E"에 적는다). 이미 있는 BE(로그인 `/api/auth/*` 등)는 가로채지 않고 실서버로 넘긴다(`onUnhandledFrame: 'bypass'`).
+3. **BE가 나중에 dev에 병합되면**
+   - FE는 MSW를 끄고 실서버로 같은 화면 흐름을 한 번 확인한다(`docs/conventions/frontend-guide.md` 7장). 어긋나면 1번 마지막 줄대로 한다.
+   - MSW 핸들러는 **지우지 않는다**. MSW는 개발 모드에서 `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 켜지므로 배포된 서버 동작에 영향이 없다. 다만 MSW를 켜면 남은 핸들러가 실서버 대신 응답하므로, BE 있는 엔드포인트를 확인할 때는 MSW를 끈다.
 
 ## 시간
 

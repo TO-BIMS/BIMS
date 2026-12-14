@@ -270,6 +270,13 @@ type BanRequest = {
 | `POST /api/members/[id]/ban` | `BanRequest` | `Ok` | 400, 404, 409 `CONFLICT` "이미 이용이 제한된 회원입니다." |
 | `POST /api/members/[id]/unban` | | `Ok` | 404, 409 `CONFLICT` "이용이 제한된 회원이 아닙니다." (만료된 밴은 "밴 아님"으로 본다) |
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web(`/api/board/...`, `/api/me`), admin(`/api/board/...`, `/api/members/...`).
+- 이 명세 API 표의 BE(web 게시판·`/api/me` GET·PATCH·DELETE, admin 게시판 관리·회원 목록·밴·해제)는 2026-12-14 기준 모두 dev에 있다. 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. 이미 있는 web MSW 핸들러(`apps/web/src/mocks/handlers/board.ts`·`me.ts`)는 지우지 않는다.
+
 ## 완료 기준
 
 - [ ] 비로그인은 읽기만, 쓰기 API는 401.
