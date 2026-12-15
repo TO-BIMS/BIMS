@@ -1,4 +1,5 @@
 export { adminMeSchema, type AdminMe } from './admin-me-schema';
+export { adminUserOptionSchema, type AdminUserOption } from './admin-user-option-schema';
 export { adminUserSchema, type AdminUser } from './admin-user-schema';
 export {
   createAdminUserRequestSchema,

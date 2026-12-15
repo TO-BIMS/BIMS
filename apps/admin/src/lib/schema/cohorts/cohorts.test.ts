@@ -1,4 +1,4 @@
-import { ID } from '../test-fixtures';
+import { ID, ID2 } from '../test-fixtures';
 import { cohortRequestSchema } from './cohort-request-schema';
 import { updateCohortRequestSchema } from './update-cohort-request-schema';
 
@@ -13,6 +13,8 @@ const body = {
   status: 'RECRUITING',
   classTime: { days: ['MON', 'WED'], start: '09:00', end: '18:00' },
   instructors: [{ name: '강사', imageKey: 'temp/a.webp' }],
+  classManagerIds: [ID],
+  adminIds: [],
   options: { portfolio: 'OPTIONAL', essay: 'OFF' },
 };
 
@@ -39,6 +41,13 @@ describe('04번 기수 요청', () => {
     expect(
       cohortRequestSchema.safeParse({ courseId: ID, ...body, instructors: eleven }).success,
     ).toBe(false);
+  });
+
+  it('CohortRequest: 담당자는 여러 명, 중복은 400', () => {
+    const parse = (classManagerIds: string[]) =>
+      cohortRequestSchema.safeParse({ courseId: ID, ...body, classManagerIds }).success;
+    expect(parse([ID, ID2])).toBe(true);
+    expect(parse([ID, ID])).toBe(false);
   });
 
   it('UpdateCohortRequest: courseId를 보내면 400(strict)', () => {

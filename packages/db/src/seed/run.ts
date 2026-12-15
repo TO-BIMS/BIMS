@@ -45,6 +45,11 @@ const MODEL_BY_COLLECTION: Record<keyof SeedData['collections'], { syncIndexes: 
   board_comments: models.BoardComment,
   inquiries: models.Inquiry,
   report_exports: models.ReportExport,
+  assignments: models.Assignment,
+  assignment_submissions: models.AssignmentSubmission,
+  team_projects: models.TeamProject,
+  audit_logs: models.AuditLog,
+  operation_settings: models.OperationSettings,
 };
 
 const main = async () => {
@@ -66,7 +71,7 @@ const main = async () => {
         .insertMany(docs.map((doc) => ({ createdAt: now, ...doc, updatedAt: now })));
     }
     await MODEL_BY_COLLECTION[collection].syncIndexes();
-    write(`  ${collection.padEnd(16)} ${docs.length}`);
+    write(`  ${collection.padEnd(22)} ${docs.length}`);
   }
 
   await db.collection('admin_login_failures').deleteMany({});
@@ -87,9 +92,9 @@ const main = async () => {
       ? randomBytes(24).toString('base64url')
       : SEED_MEMBER_PASSWORD;
   const memberCount = await replaceMemberUsers(db, seed.memberUsers, memberPassword, now);
-  write(`  ${'user (회원)'.padEnd(16)} ${memberCount}`);
+  write(`  ${'user (회원)'.padEnd(22)} ${memberCount}`);
   const admins = await resetAdminUsers(db, seed.adminUsers, (u) => seedAdminPassword(u.email), now);
-  write(`  ${'admin_user'.padEnd(16)} ${admins.kept} (데모 외 관리자 ${admins.removed}개 삭제)`);
+  write(`  ${'admin_user'.padEnd(22)} ${admins.kept} (데모 외 관리자 ${admins.removed}개 삭제)`);
 
   write('[seed] 완료');
 };

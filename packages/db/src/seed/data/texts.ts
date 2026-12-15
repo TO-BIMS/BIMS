@@ -178,8 +178,25 @@ export const SPECIAL_SCHEDULES = [
   '코드 리뷰 세미나',
   '취업 준비 특강',
 ] as const;
-export const PROJECT_SCHEDULES = ['1차 팀 프로젝트 발표', '2차 팀 프로젝트 킥오프'] as const;
+export const PROJECT_SCHEDULES = ['2차 팀 프로젝트 킥오프', '2차 팀 프로젝트 발표'] as const;
 export const COMMON_HOLIDAYS = ['T/O Camp 창립기념일', '시설 점검일'] as const;
+
+export const ASSIGNMENT_TITLES = [
+  '반응형 소개 페이지 만들기',
+  'REST API 연동 게시판',
+  '테스트 코드 작성하기',
+] as const;
+
+export const TEAM_IDEAS = [
+  { name: '커밋요정', projectName: '모여봐', topic: '동네 소모임 일정 조율 서비스' },
+  { name: null, projectName: '오늘의 냉장고', topic: '남은 재료로 레시피를 추천하는 서비스' },
+  { name: '새벽배포단', projectName: '책갈피', topic: '독서 기록과 문장 공유 서비스' },
+  { name: '버그사냥꾼', projectName: '걸음', topic: '산책 코스 기록과 추천 서비스' },
+] as const;
+
+export const TEAM_ROLES = ['팀장', '개발', '디자인, 개발', '기획, 개발', '개발'] as const;
+
+export const TEAM_MEMO = '주 1회 멘토링 진행. 역할 분담이 잘 되어 있고 일정 관리만 확인하면 됨.';
 
 export const SAMPLE_ESSAY =
   '웹 화면을 직접 만들어 보면서 개발에 흥미를 느꼈습니다. 혼자 공부하며 부족했던 협업 경험을 쌓고 싶어 지원합니다.';

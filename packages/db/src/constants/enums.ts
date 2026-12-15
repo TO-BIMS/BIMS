@@ -28,14 +28,15 @@ export type Weekday = (typeof WEEKDAYS)[number];
 export const RECRUIT_OPTIONS = ['OFF', 'OPTIONAL', 'REQUIRED'] as const;
 export type RecruitOption = (typeof RECRUIT_OPTIONS)[number];
 
-export const SCHEDULE_TYPES = ['CLASS', 'SPECIAL', 'PROJECT', 'HOLIDAY'] as const;
+/** 수업 / 행사 / 프로젝트 / 휴무 / 관리자 연차·병가 (04번) */
+export const SCHEDULE_TYPES = ['CLASS', 'SPECIAL', 'PROJECT', 'HOLIDAY', 'LEAVE'] as const;
 export type ScheduleType = (typeof SCHEDULE_TYPES)[number];
 
 /** AUTO: 기수 수업 시간으로 자동 생성한 CLASS 일정(04번), MANUAL: 캘린더에서 직접 만든 일정 */
 export const SCHEDULE_SOURCES = ['AUTO', 'MANUAL'] as const;
 export type ScheduleSource = (typeof SCHEDULE_SOURCES)[number];
 
-export const APPLICATION_STATUSES = ['SUBMITTED', 'ACCEPTED', 'REJECTED'] as const;
+export const APPLICATION_STATUSES = ['SUBMITTED', 'REVIEWING', 'ACCEPTED', 'REJECTED'] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export const STUDENT_STATUSES = ['ENROLLED', 'ON_LEAVE', 'COMPLETED', 'DROPPED'] as const;
@@ -81,6 +82,30 @@ export type InquiryType = (typeof INQUIRY_TYPES)[number];
 
 export const INQUIRY_STATUSES = ['OPEN', 'IN_PROGRESS', 'ANSWERED'] as const;
 export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
+
+/** 과제 제출 기록 출처. 1차는 ADMIN(관리자 체크)만, STUDENT는 2차 (19번) */
+export const ASSIGNMENT_SUBMISSION_SOURCES = ['ADMIN', 'STUDENT'] as const;
+export type AssignmentSubmissionSource = (typeof ASSIGNMENT_SUBMISSION_SOURCES)[number];
+
+/** 감사 로그 작업 종류 (20번 표) */
+export const AUDIT_ACTIONS = [
+  'ADMIN_USER',
+  'COURSE',
+  'COHORT',
+  'SCHEDULE',
+  'APPLICATION',
+  'STUDENT',
+  'ATTENDANCE',
+  'CMS',
+  'BOARD',
+  'MEMBER',
+  'INQUIRY',
+  'REPORT',
+  'ASSIGNMENT',
+  'TEAM_PROJECT',
+  'SETTINGS',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export const REPORT_FORMATS = ['PDF', 'DOCX', 'XLSX'] as const;
 export type ReportFormat = (typeof REPORT_FORMATS)[number];

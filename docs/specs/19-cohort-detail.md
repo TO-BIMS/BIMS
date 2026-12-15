@@ -56,7 +56,7 @@
   - **위험 신호**: 14번 "위험 신호 기준"과 같은 함수. 기준 값은 운영 설정(20번)을 쓴다.
   - **수료 현황**: 누적 출석률이 운영 설정의 `attendanceRateMin` 이상인 수강생을 "수료 기준 충족"으로 센다. 수업일수가 0이면 `met`은 `null`. 실제 수료 처리는 지금처럼 관리자가 한다(07번).
   - **인증 현황**: `userId`가 있는 수강생 수 / 대상 수강생 수.
-  - **지원 내역**: 접수 = 그 기수의 전체 신청 수, 검토 = 검토를 시작한 신청 수(`REVIEWING`·`ACCEPTED`·`REJECTED`), 합격 = `ACCEPTED`, 불합격 = `REJECTED`, **접수율 = 접수 ÷ 정원 × 100**(정수 반올림, 100을 넘을 수 있음).
+  - **지원 내역**: 접수 = 그 기수의 전체 신청 수, 검토 = 검토를 시작한 신청 수(`REVIEWING`·`ACCEPTED`·`REJECTED`), 합격 = `ACCEPTED`, 불합격 = `REJECTED`, **접수율 = 접수 ÷ 정원 × 100**(정수 반올림, 100을 넘을 수 있음, 2026-12-15 PM 결정). 화면에는 정원을 함께 보여 준다(예: "접수 36/30 · 접수율 120%").
 
 ## 수업 과제
 
@@ -129,7 +129,8 @@ type CohortMonitor = {
     reviewed: number
     accepted: number
     rejected: number
-    receivedRate: number    // 접수 ÷ 정원 × 100
+    capacity: number        // 정원. 접수율과 함께 보여 준다
+    receivedRate: number    // 접수 ÷ 정원 × 100, 정수 반올림
     waiting: { applicationId: Id; name: string; createdAt: IsoDateTime; waitingDays: number }[]  // 미결정(SUBMITTED·REVIEWING) 중 오래된 순 3건. waitingDays = 오늘 − 접수일(KST)
     waitingCount: number    // 미결정 전체 수
   } | null
@@ -258,4 +259,4 @@ type TeamRequest = {
 
 ## TBD
 
-없음(2026-12-15). 수강생의 과제 제출은 2차이며, 시작할 때 계정 연동 동의(16번)의 수집 항목을 함께 검토한다.
+없음(2026-12-15). 수강생의 과제 제출은 2차이며, 시작할 때 계정 연동 동의(16번)의 수집 항목에 제출 파일을 넣고 약관 버전을 올린다.

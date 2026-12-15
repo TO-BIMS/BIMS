@@ -1,15 +1,17 @@
-import { idSchema, isoDateSchema } from '@repo/db/schemas';
+import { idSchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
 /** 15번 `AttendanceTrendBlock` (GET /api/dashboard/attendance-trend, admin+) */
 export const attendanceTrendBlockSchema = z.object({
-  /** 진행 중 기수 */
-  cohorts: z.array(
+  /** 'YYYY-MM' 6개, 오래된 순 */
+  months: z.array(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)).length(6),
+  courses: z.array(
     z.object({
-      cohortId: idSchema,
-      cohortName: z.string(),
-      /** 개강 주부터 이번 주까지, 수업 없는 주는 null */
-      weeks: z.array(z.object({ weekStart: isoDateSchema, rate: z.number().nullable() })),
+      courseId: idSchema,
+      code: z.string(),
+      name: z.string(),
+      /** months와 같은 순서. 수업이 없던 달은 null */
+      rates: z.array(z.number().nullable()).length(6),
     }),
   ),
 });

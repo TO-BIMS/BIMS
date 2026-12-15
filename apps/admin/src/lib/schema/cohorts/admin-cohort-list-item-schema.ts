@@ -19,7 +19,8 @@ export const adminCohortListItemSchema = z.object({
   capacity: z.int(),
   /** DROPPED 제외 */
   studentCount: z.int().min(0),
-  applicationCount: z.int().min(0),
+  /** manager에게는 null */
+  applicationCount: z.int().min(0).nullable(),
 });
 
 export type AdminCohortListItem = z.infer<typeof adminCohortListItemSchema>;

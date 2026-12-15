@@ -12,13 +12,21 @@ const byId = (docs: SeedDoc[]) => new Set(docs.map((d) => String(d._id)));
 const count = (docs: SeedDoc[], key: string, value: unknown) =>
   docs.filter((d) => d[key] === value).length;
 
-const [c1, c2, c3, c4, c5] = c.cohorts as [SeedDoc, SeedDoc, SeedDoc, SeedDoc, SeedDoc];
+const [c1, c2, c3, c4, c5, c6, c7] = c.cohorts as [
+  SeedDoc,
+  SeedDoc,
+  SeedDoc,
+  SeedDoc,
+  SeedDoc,
+  SeedDoc,
+  SeedDoc,
+];
 
 describe('buildSeed 개수 (17번 명세)', () => {
-  it('관리자 데모 3, 회원 16', () => {
+  it('관리자 데모 3, 회원 36', () => {
     expect(seed.adminUsers.map((u) => u.role)).toEqual(['super_admin', 'admin', 'manager']);
     expect(seed.adminUsers.every((u) => u.isDemo)).toBe(true);
-    expect(seed.memberUsers).toHaveLength(16);
+    expect(seed.memberUsers).toHaveLength(36);
     expect(seed.memberUsers.filter((u) => u.status === 'BANNED')).toHaveLength(1);
   });
 
@@ -30,9 +38,9 @@ describe('buildSeed 개수 (17번 명세)', () => {
     ]);
   });
 
-  it('과정 3, 기수 5, 배너 4, 보고서 2, 문의 8', () => {
+  it('과정 3, 기수 7, 배너 4, 보고서 2, 문의 8', () => {
     expect(c.courses).toHaveLength(3);
-    expect(c.cohorts).toHaveLength(5);
+    expect(c.cohorts).toHaveLength(7);
     expect(c.banners).toHaveLength(4);
     expect(c.report_exports).toHaveLength(2);
     expect(c.inquiries).toHaveLength(8);
@@ -41,9 +49,11 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(count(c.inquiries, 'status', 'ANSWERED')).toBe(2);
   });
 
-  it('① 신청: SUBMITTED 8, ACCEPTED 2, REJECTED 2', () => {
+  it('① 신청: SUBMITTED 5, REVIEWING 3, ACCEPTED 2, REJECTED 2', () => {
     const apps = c.applications.filter((a) => a.cohortId === c1._id);
-    expect(count(apps, 'status', 'SUBMITTED')).toBe(8);
+    expect(count(apps, 'status', 'SUBMITTED')).toBe(5);
+    expect(count(apps, 'status', 'REVIEWING')).toBe(3);
+    expect(c.applications).toHaveLength(91);
     expect(count(apps, 'status', 'ACCEPTED')).toBe(2);
     expect(count(apps, 'status', 'REJECTED')).toBe(2);
     expect(c.applications.some((a) => a.cohortId === c2._id)).toBe(false);
@@ -61,12 +71,13 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(c5Students.every((s) => s.status === 'COMPLETED')).toBe(true);
   });
 
-  it('초대 코드: 유효 3, 만료 1, 사용됨 14', () => {
+  it('초대 코드: 유효 5, 만료 1, 사용됨 34, 무효 2', () => {
     const now = resetAt.getTime();
     const used = c.invite_codes.filter((i) => i.usedAt);
-    const unused = c.invite_codes.filter((i) => !i.usedAt);
-    expect(used).toHaveLength(14);
-    expect(unused.filter((i) => (i.expiresAt as Date).getTime() > now)).toHaveLength(3);
+    const unused = c.invite_codes.filter((i) => !i.usedAt && !i.revokedAt);
+    expect(c.invite_codes.filter((i) => i.revokedAt)).toHaveLength(2);
+    expect(used).toHaveLength(34);
+    expect(unused.filter((i) => (i.expiresAt as Date).getTime() > now)).toHaveLength(5);
     expect(unused.filter((i) => (i.expiresAt as Date).getTime() <= now)).toHaveLength(1);
   });
 
@@ -137,7 +148,9 @@ describe('buildSeed 날짜 규칙', () => {
   });
 
   it('유효 초대 코드는 reset+30d에 만료', () => {
-    const valid = c.invite_codes.filter((i) => !i.usedAt && (i.expiresAt as Date) > resetAt);
+    const valid = c.invite_codes.filter(
+      (i) => !i.usedAt && !i.revokedAt && (i.expiresAt as Date) > resetAt,
+    );
     expect(valid.every((i) => (i.expiresAt as Date).getTime() === day(30).getTime())).toBe(true);
   });
 });
@@ -152,6 +165,30 @@ describe('buildSeed 출결', () => {
     expect(ratio('LATE')).toBeLessThan(0.13);
     for (const s of ['EARLY_LEAVE', 'ABSENT', 'EXCUSED', 'UNCONFIRMED']) {
       expect(statuses).toContain(s);
+    }
+  });
+
+  it('⑤ 종료 기수: 월~금 수업과 수강생 15명 전원의 출결이 있고 미확인은 없다', () => {
+    const classes = c.schedules.filter((s) => s.type === 'CLASS' && s.cohortId === c5._id);
+    const days = classes.map((s) => new Date((s.startAt as Date).getTime() + 9 * 3600_000));
+    expect(days.every((d) => d.getUTCDay() >= 1 && d.getUTCDay() <= 5)).toBe(true);
+    expect(classes.length).toBeGreaterThan(125);
+    const records = c.attendances.filter((a) => a.cohortId === c5._id);
+    expect(records).toHaveLength(classes.length * 15);
+    expect(records.some((a) => a.finalStatus === 'UNCONFIRMED')).toBe(false);
+  });
+
+  it('⑥ BE 8기·⑦ AI 2기: 진행 중이고 어제까지 출결이 있으며 일부만 누적 지각 4회 이상이다', () => {
+    for (const cohort of [c6, c7]) {
+      expect(cohort.status).toBe('IN_PROGRESS');
+      const active = c.students.filter((s) => s.cohortId === cohort._id && s.status === 'ENROLLED');
+      expect(active).toHaveLength(11);
+      const records = c.attendances.filter((a) => a.cohortId === cohort._id);
+      const risky = active.filter(
+        (s) => records.filter((a) => a.studentId === s._id && a.finalStatus === 'LATE').length >= 4,
+      );
+      expect(records.length).toBeGreaterThan(700);
+      expect(risky.length).toBeLessThan(active.length / 2);
     }
   });
 
@@ -181,6 +218,48 @@ describe('buildSeed 출결', () => {
 });
 
 describe('buildSeed 무결성', () => {
+  it('과제 제출·팀 배정: 같은 기수의 하차하지 않은 수강생만, 차수 안에서 한 번만', () => {
+    const studentById = new Map(c.students.map((s) => [String(s._id), s]));
+    const check = (cohortId: unknown, studentIds: unknown[]) => {
+      expect(new Set(studentIds.map(String)).size).toBe(studentIds.length);
+      for (const id of studentIds) {
+        const student = studentById.get(String(id));
+        expect(student?.cohortId).toBe(cohortId);
+        expect(student?.status).not.toBe('DROPPED');
+      }
+    };
+    expect(c.assignments).toHaveLength(12);
+    expect(c.team_projects).toHaveLength(8);
+    for (const assignment of c.assignments) {
+      const rows = c.assignment_submissions.filter((s) => s.assignmentId === assignment._id);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every((r) => (r.submittedAt as Date) <= resetAt)).toBe(true);
+      check(
+        assignment.cohortId,
+        rows.map((r) => r.studentId),
+      );
+    }
+    for (const project of c.team_projects) {
+      const teams = project.teams as { members: { studentId: unknown }[] }[];
+      check(
+        project.cohortId,
+        teams.flatMap((t) => t.members.map((m) => m.studentId)),
+      );
+    }
+  });
+
+  it('감사 로그는 초기화 시각 이전이고 이메일이 없다, 운영 설정은 기본값 1건', () => {
+    expect(c.audit_logs).toHaveLength(8);
+    expect(c.audit_logs.every((l) => (l.createdAt as Date) <= resetAt)).toBe(true);
+    expect(c.audit_logs.some((l) => String(l.summary).includes('@'))).toBe(false);
+    expect(c.operation_settings).toHaveLength(1);
+    expect(c.operation_settings[0]).toMatchObject({
+      attendanceRateMin: 80,
+      consecutiveAbsenceAlert: 3,
+      lateCountAlert: 4,
+    });
+  });
+
   it('참조 ID가 모두 실제 문서를 가리킨다', () => {
     const ids = {
       course: byId(c.courses),
@@ -195,7 +274,10 @@ describe('buildSeed 무결성', () => {
     const expectIn = (set: Set<string>, value: unknown) =>
       expect(set.has(String(value))).toBe(true);
 
-    c.cohorts.forEach((d) => expectIn(ids.course, d.courseId));
+    c.cohorts.forEach((d) => {
+      expectIn(ids.course, d.courseId);
+      [d.classManagerIds, d.adminIds].flat().forEach((id) => expectIn(ids.admin, id));
+    });
     c.applications.forEach((d) => {
       expectIn(ids.cohort, d.cohortId);
       if (d.studentId) expectIn(ids.student, d.studentId);
@@ -294,10 +376,24 @@ describe('schedules source (04번 수업 일정 자동 생성)', () => {
   const schedules = c.schedules;
   const classes = schedules.filter((s) => s.type === 'CLASS');
 
-  it('CLASS 일정은 모두 AUTO이고 recurrenceId 하나로 묶인다', () => {
+  it('CLASS 일정은 모두 AUTO이고 기수(③·⑤·⑥·⑦)마다 recurrenceId 하나로 묶인다', () => {
     expect(classes.length).toBeGreaterThan(0);
     expect(classes.every((s) => s.source === 'AUTO')).toBe(true);
-    expect(new Set(classes.map((s) => String(s.recurrenceId))).size).toBe(1);
+    expect(new Set(classes.map((s) => String(s.recurrenceId))).size).toBe(4);
+  });
+
+  it('초기화 요일과 관계없이 이번 주(월~일)에 주요 일정이 3개 이상 있다 (17번)', () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      const reset = new Date(resetAt.getTime() + offset * 86_400_000);
+      const weekday = new Date(reset.getTime() + 9 * 3600_000).getUTCDay();
+      const monday = kstAt(reset, -((weekday + 6) % 7)).getTime();
+      const major = buildSeed(reset).collections.schedules.filter((s) => {
+        const start = (s.startAt as Date).getTime();
+        return s.type !== 'CLASS' && start >= monday && start < monday + 7 * 86_400_000;
+      });
+      expect(major.length).toBeGreaterThanOrEqual(3);
+      expect(major.some((s) => s.type === 'LEAVE' && s.adminUserId)).toBe(true);
+    }
   });
 
   it('CLASS가 아닌 일정은 MANUAL이다', () => {

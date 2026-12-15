@@ -1,4 +1,4 @@
-import { adminRefSchema, idSchema } from '@repo/db/schemas';
+import { adminRefSchema, idSchema, isoDateTimeSchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { adminApplicationListItemSchema } from './admin-application-list-item-schema';
@@ -17,6 +17,9 @@ export const adminApplicationDetailSchema = adminApplicationListItemSchema.exten
       deleteError: z.string().nullable(),
     })
     .nullable(),
+  /** 검토를 시작한 관리자. 검토 없이 결정했으면 null */
+  reviewedBy: adminRefSchema.nullable(),
+  reviewedAt: isoDateTimeSchema.nullable(),
   decidedBy: adminRefSchema.nullable(),
   studentId: idSchema.nullable(),
 });

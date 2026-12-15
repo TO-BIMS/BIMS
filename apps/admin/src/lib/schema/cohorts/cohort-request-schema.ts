@@ -10,6 +10,12 @@ import { z } from 'zod';
 
 import { cohortStatusSchema } from './cohort-status-schema';
 
+/** 담당자 0~10명, 중복 없음. 역할·활성 여부는 서버가 DB에서 확인한다(04번) */
+const staffIdsSchema = z
+  .array(idSchema)
+  .max(10)
+  .refine((ids) => new Set(ids).size === ids.length, '같은 담당자를 두 번 선택할 수 없습니다.');
+
 /** CohortRequest의 courseId를 뺀 필드. UpdateCohortRequest도 쓴다 */
 export const cohortFields = {
   /** 1 이상 정수, 과정 안에서 unique */
@@ -29,6 +35,10 @@ export const cohortFields = {
   instructors: z
     .array(z.object({ name: z.string().trim().min(1).max(20), imageKey: storageKeySchema }))
     .max(10),
+  /** role이 manager인 계정 */
+  classManagerIds: staffIdsSchema,
+  /** role이 admin인 계정 */
+  adminIds: staffIdsSchema,
   options: z.object({ portfolio: recruitOptionSchema, essay: recruitOptionSchema }),
 };
 

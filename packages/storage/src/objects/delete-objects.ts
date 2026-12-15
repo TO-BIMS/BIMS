@@ -3,9 +3,9 @@ import { DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getBucketName, getR2Client } from '../client/get-r2-client';
 import type { StorageBucket } from '../rules/upload-rules';
 
-/** 정식 경로 키 → 버킷. applications/만 비공개 버킷이다 (12번 "경로") */
+/** 정식 경로 키 → 버킷. applications/와 assignments/만 비공개 버킷이다 (12번 "경로") */
 const getKeyBucket = (key: string): StorageBucket =>
-  key.startsWith('applications/') ? 'private' : 'public';
+  key.startsWith('applications/') || key.startsWith('assignments/') ? 'private' : 'public';
 
 export type DeleteResult = { deleted: string[]; failed: string[] };
 
