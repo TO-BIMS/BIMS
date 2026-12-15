@@ -53,11 +53,11 @@ Next.js 앱 4개 공통:
 
 - `create-next-app`의 기본 ESLint·Tailwind 설정 대신 `@repo/eslint-config/next`, `@repo/tailwind-config`를 쓴다. `src/app/globals.css`는 `docs/conventions/templates/globals.css` 그대로.
 - `tsconfig.json`은 `@repo/typescript-config/nextjs.json` 확장 + `"paths": { "@/*": ["./src/*"] }`.
-- web·admin·qr은 AGENTS.md "앱 내부 구조"의 폴더를 만든다(빈 폴더는 `.gitkeep`, `src/mocks/`는 web만). about는 `src/app`, `src/components`만.
+- web·admin·qr은 AGENTS.md "앱 내부 구조"의 폴더를 만든다(빈 폴더는 `.gitkeep`, `src/mocks/`는 web만. admin·qr은 MSW가 처음 필요해질 때 만든다, 2026-12-14). about는 `src/app`, `src/components`만.
 - `src/proxy.ts`: 아무것도 막지 않고 통과시키는 골격(접근 규칙은 `docs/specs/03-proxy-access.md` 작업에서).
 - `src/api/core/axios-instance.ts`: baseURL은 같은 출처 `/api`, 에러 응답을 `docs/specs/00-conventions.md`의 `{ error: { code, message } }` 형식으로 다루는 인터셉터 골격.
 - `src/providers/`: TanStack Query `QueryClientProvider`(+ Devtools는 개발 모드만). Zustand는 설치만.
-- MSW는 **web에만** 설치한다(admin·qr·about에는 설치하지 않고 `src/mocks/`도 만들지 않는다). web: `src/mocks/handlers.ts`(빈 배열), `browser.ts`, `server.ts`. `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 개발 모드에서 켠다. `public/mockServiceWorker.js` 생성.
+- MSW는 처음에 **web에만** 설치한다(about에는 설치하지 않는다. admin·qr은 BE가 없는 API를 MSW로 만들어야 할 때 그 PR에서 설치한다, `docs/specs/00-conventions.md` "FE 구현 기준" 2026-12-14). web: `src/mocks/handlers.ts`(빈 배열), `browser.ts`, `server.ts`. `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 개발 모드에서 켠다. `public/mockServiceWorker.js` 생성.
 - `src/app/page.tsx`: 앱 이름과 **`h-100 w-100` 박스**(개발자 도구에서 100px인지 확인용) + `@repo/ui` Button 하나.
 - `.env.example`: dev-guide 부록 B의 환경 변수 중 그 앱이 쓰는 이름만(값 없음).
 - `vercel.json`: `{ "git": { "deploymentEnabled": false } }`.
@@ -117,7 +117,7 @@ Next.js 앱 4개 공통:
 
 | 설정 | 값 |
 | --- | --- |
-| 병합 방식 | Squash, Merge commit 허용 / Rebase 끔. 병합 후 브랜치 자동 삭제. "Update branch" 버튼 표시 |
+| 병합 방식 | Merge commit만 허용 / Squash·Rebase 끔(dev-guide 3장). 병합 후 브랜치 자동 삭제. "Update branch" 버튼 표시 |
 | `dev` 규칙 | PR 필수, 승인 1명, 새 커밋 시 승인 취소, 필수 검사(`lint`, `typecheck`, `test`, `storybook`) 통과, 최신 상태 요구, 강제 push·삭제 금지, 병합 방식 Merge commit만 |
 | `main` 규칙 | PR 필수(승인 0, PM이 병합), 필수 검사 + `e2e`, 강제 push·삭제 금지, 병합 방식 Merge commit만 |
 | Bypass | PM 계정만 |

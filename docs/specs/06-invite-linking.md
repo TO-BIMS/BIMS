@@ -78,6 +78,12 @@ type LinkInviteResponse = { cohortName: string }
 | `GET /api/invites/[code]` | | `InviteInfo` | 404 `NOT_FOUND` "존재하지 않는 초대 링크입니다." |
 | `POST /api/invites/[code]/link` | `LinkInviteRequest` | `LinkInviteResponse` | 400, 401, 403 `BANNED`, 404, 409 `ALREADY_LINKED` "이미 연동되었습니다."(본인), 409 `CODE_USED` "이미 사용된 코드입니다.", 409 `COHORT_ALREADY_LINKED` "이미 이 기수에 연동된 계정입니다.", 410 `INVITE_EXPIRED` "만료된 초대 링크입니다.", 410 `INVITE_REVOKED` "더 이상 사용할 수 없는 초대 링크입니다." |
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web(`/api/invites/[code]`, `/api/invites/[code]/link`), admin(`/api/students/[id]/invite`, `/api/students/[id]/unlink`, 07번과 같은 엔드포인트).
+
 ## 완료 기준
 
 - [ ] 로그인 없이 초대 링크 → 가입 → 자동 로그인 → 연동 페이지로 복귀.

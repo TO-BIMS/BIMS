@@ -49,11 +49,11 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 
 ### public_form_rate_limits
 
-공개 POST 횟수 제한 기록(00번 "공개 POST 보호"). Vercel 서버리스는 메모리 저장이 요청마다 사라지므로 DB에 둔다. 모델 `PublicFormRateLimit`.
+공개 POST 횟수 제한 기록(00번 "공개 POST 보호"). QR 스캔 횟수 제한(회원당, 08번)도 같은 컬렉션을 쓴다(2026-12-14). Vercel 서버리스는 메모리 저장이 요청마다 사라지므로 DB에 둔다. 모델 `PublicFormRateLimit`.
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `key` | string | unique. `<폼 이름>:<IP>` (폼 이름: `APPLICATION`, `APPLICATION_UPLOAD`, `INQUIRY`) |
+| `key` | string | unique. `<폼 이름>:<IP>` (폼 이름: `APPLICATION`, `APPLICATION_UPLOAD`, `INQUIRY`) 또는 `QR_SCAN:<userId>` |
 | `count` | number | 현재 창의 요청 수 |
 | `windowStart` | Date | 창 시작 시각(UTC) |
 | `expiresAt` | Date | TTL 인덱스. 창이 끝나면 자동 삭제 |
@@ -181,6 +181,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | --- | --- | --- |
 | `type` | `'NEWS' \| 'INTERVIEW'` | 뉴스, 수강생 인터뷰(후기) |
 | `title` | string | |
+| `cohortId` | ObjectId? | 인터뷰 주인공의 기수. **INTERVIEW는 필수, NEWS는 없음**(카드의 기수 뱃지, 09번, 2026-12-15) |
 | `contentHtml` | string | sanitize된 HTML |
 | `thumbnailKey` | string? | 썸네일 이미지 키 (`cms/`, 공개 버킷) |
 | `imageKeys` | string[] | 본문 이미지 키 (`cms/`, 글당 5개 이하). 글 삭제·수정으로 빠진 이미지를 R2에서 지울 때 쓴다 |

@@ -9,8 +9,8 @@
 - 매개변수와 그 프로퍼티 재할당 금지(`no-param-reassign`, props: true). 예외 이름: `acc`, `el`, `form`, `element`. 새 객체를 만들어 반환한다.
 - `const` 우선, `var` 금지, `===`만.
 - 안 쓰는 인자는 `_` 접두사(`_req`).
-- `console.log`, `console.info` 쓰지 않는다. 로컬은 warn이지만 CI(`CI=true`)는 error로 올린다(권장 설정). `console.warn`, `console.error`는 허용. 유일한 예외: `lib/email` 1차 알림 스텁(`// eslint-disable-next-line no-console`).
-- 주의: 받은 설정은 `**/*.{js,mjs}`만 검사한다. TS 적용(typescript-eslint, Next 플러그인)은 `packages/eslint-config`에서 진행 예정. 규칙을 바꿀 일이 생기면 앱에서 덮어쓰지 말고 사람에게 묻는다.
+- `console.log`, `console.info` 쓰지 않는다. 로컬은 warn이지만 CI(`CI=true`)는 error로 올린다(권장 설정). `console.warn`, `console.error`는 허용. 유일한 예외: `packages/email/src/notify.ts`의 개발 모드 합격 메일(초대 링크) 로그 한 줄(`// eslint-disable-next-line no-console`).
+- 공통 설정 `packages/eslint-config`가 `**/*.{js,mjs,ts,tsx}`를 검사한다(typescript-eslint, `func-style` 포함). 규칙을 바꿀 일이 생기면 앱에서 덮어쓰지 말고 사람에게 묻는다.
 
 ## 함수는 화살표 함수로 (MUST, 프로젝트 전체)
 

@@ -531,6 +531,8 @@ export const buildSeed = (
       title: title.replace(/^\[(임시저장|숨김)\] /, ''),
       contentHtml: toHtml(`${title.replace(/^\[(임시저장|숨김)\] /, '')} 본문 예시입니다.`),
       thumbnailKey: `seed/cms/${type.toLowerCase()}-${i + 1}.webp`,
+      // 인터뷰 주인공은 ⑤ 종료 기수(FE 15기) 수료생 → 카드 뱃지 "FE 15" (09번, 2026-12-15)
+      ...(type === 'INTERVIEW' ? { cohortId: c5._id } : {}),
       imageKeys: [],
       status,
       authorId: superAdminId,

@@ -4,7 +4,7 @@
 
 ## 범위
 
-- 1차: 배너 CRUD(최대 8장, 드래그 앤 드롭 순서), 뉴스·인터뷰 WYSIWYG 작성, 임시저장·미리보기·게시·비공개, 사용자 화면 목록·상세·메인 최신 4개
+- 1차: 배너 CRUD(최대 8장, 드래그 앤 드롭 순서), 뉴스·인터뷰 WYSIWYG 작성, 임시저장·미리보기·게시·비공개, 사용자 화면 목록·상세·메인 최신 4개, 인터뷰 기수 뱃지·뉴스 "NEW" 뱃지(2026-12-15)
 - 2~3차(미확정): 로고 변경, GNB·푸터, 섹션 콘텐츠, FAQ, 상세 소개
 - 후기: CMS로 관리자가 등록하는 인터뷰가 **공식 후기**다. 별도의 게시 동의 확인 절차는 두지 않는다. 커뮤니티 게시판에 회원이 쓴 후기는 **일반 게시글**로 취급하고 CMS 후기에 포함하지 않는다.
 
@@ -36,6 +36,14 @@
 - 메인 홈: 뉴스·후기(인터뷰) 각각 **최신순 4개**(`limit=4`). 후기는 게시된 인터뷰 전체 중 최신 4개.
 - 에디터: Tiptap(게시판과 공용 컴포넌트, `packages/ui`). CMS에서는 게시판 기능(굵게·기울임·목록·링크·이미지·글꼴·글자 크기·글자 색·배경색·정렬, 10번)에 제목(H2·H3)·인용을 더 연다. 에디터 서식이 모두 읽기 화면에 그대로 보여야 하는 규칙(10번 "게시판 규칙")도 같고, CMS sanitize는 `h2`·`h3`·`blockquote`도 허용한다. 이미지 삽입은 12번 관리자 업로드 사용.
 
+## 카드 뱃지 (2026-12-15 PM 결정)
+
+- 후기(WEB-05)와 뉴스(WEB-06) 목록은 **같은 카드 모양**, 페이지당 **8개**(`CMS_PAGE_SIZE`, 이전 10개).
+- **인터뷰 → 기수 뱃지만.** 관리자가 인터뷰를 쓸 때 기수(`cohortId`)를 **꼭 고른다**(임시저장 포함). 뉴스는 기수를 받지 않는다. 뱃지 문구는 서버가 `<과정 code> <기수 number>`로 만든다(예: 과정 `FE`, 기수 16 → `"FE 16"`).
+  - 기수 선택 목록은 04번 `GET /api/cohorts`(admin+, 모든 기수)를 그대로 쓴다. 기수는 삭제하지 않으므로 연결이 끊기지 않는다.
+- **뉴스 → "NEW" 뱃지만.** 서버 시각 기준 `createdAt`부터 30일(`NEWS_NEW_BADGE_DAYS`)이 지나지 않았으면 `isNew: true`. 판단은 서버가 하고(00번 "시간"), 화면은 값을 그대로 그린다. 인터뷰는 항상 `false`.
+- 뱃지는 카드 타입 `CmsPostCard`에 있으므로 메인 최신 4개(WEB-01), 목록·상세(WEB-05·06), 기수 상세 템플릿의 인터뷰 3개(WEB-02, 04번)에 모두 같이 보인다. 관리자 목록(ADM-14)도 기수 뱃지를 보인다.
+
 ## API
 
 ### web (공개, PUBLISHED만)
@@ -43,7 +51,7 @@
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | GET | `/api/banners` | 활성 배너 |
-| GET | `/api/cms-posts?type=NEWS|INTERVIEW&page=&q=` | 목록 (`publishedAt` 내림차순, 페이지당 10개). 메인 최신 n개는 `limit=n`. `q`는 **제목** 부분 일치 검색(00번 검색어 규칙, 2026-12-14) |
+| GET | `/api/cms-posts?type=NEWS|INTERVIEW&page=&q=` | 목록 (`publishedAt` 내림차순, 페이지당 8개, 2026-12-15). 메인 최신 n개는 `limit=n`. `q`는 **제목** 부분 일치 검색(00번 검색어 규칙, 2026-12-14) |
 | GET | `/api/cms-posts/[id]` | 상세. DRAFT·HIDDEN이면 404 |
 
 ### admin
@@ -82,6 +90,8 @@ type CmsPostCard = {
   thumbnailUrl: PublicUrl | null   // 없으면 화면 기본 이미지
   excerpt: string           // 본문 텍스트 앞 100자(태그 제거, 넘으면 끝에 …)
   publishedAt: IsoDateTime
+  cohortBadge: string | null  // INTERVIEW만 '<과정 code> <기수 number>'(예: 'FE 16'), NEWS는 null (2026-12-15)
+  isNew: boolean            // NEWS이고 createdAt부터 30일(NEWS_NEW_BADGE_DAYS) 전이면 true, INTERVIEW는 false (2026-12-15)
 }
 type CmsPostDetail = CmsPostCard & {
   contentHtml: string       // 표시용 HTML (toDisplayHtml)
@@ -89,7 +99,7 @@ type CmsPostDetail = CmsPostCard & {
 type CmsPostListQuery = {
   type: CmsPostType
   page?: number
-  limit?: number            // 1~10, 기본 10. 메인 홈은 limit=4(HOME_LATEST_COUNT)
+  limit?: number            // 1~8, 기본 8(CMS_PAGE_SIZE, 2026-12-15). 메인 홈은 limit=4(HOME_LATEST_COUNT)
   q?: string                // 제목 부분 일치(00번 검색어 규칙, optionalQueryText). 게시 중인 글 안에서만 찾는다(2026-12-14)
 }
 ```
@@ -132,6 +142,7 @@ type AdminCmsPostListItem = {
   publishedAt: IsoDateTime | null
   updatedAt: IsoDateTime
   author: AdminRef
+  cohortBadge: string | null  // web CmsPostCard와 같은 규칙 (2026-12-15)
 }
 type AdminCmsPostListQuery = AdminPageQuery & {
   type?: CmsPostType
@@ -142,6 +153,7 @@ type AdminCmsPostDetail = AdminCmsPostListItem & {
   contentHtml: string       // 에디터 로드용 표시 HTML
   imageKeys: StorageKey[]
   thumbnailKey: StorageKey | null
+  cohortId: Id | null       // 편집 폼의 기수 선택값. NEWS는 null (2026-12-15)
 }
 type CmsPostRequest = {
   type: CmsPostType
@@ -149,6 +161,7 @@ type CmsPostRequest = {
   contentHtml: string       // 텍스트 1~20,000자, <img> 5개 이하. 서버 sanitize + toStorageHtml
   imageKeys: StorageKey[]   // 0~5개 (CMS_IMAGE_MAX)
   thumbnailKey: StorageKey | null
+  cohortId: Id | null       // INTERVIEW는 필수(null이면 "기수를 선택해 주세요."), NEWS는 null만 허용 (2026-12-15)
 }
 type CreateCmsPostRequest = CmsPostRequest & { action: 'DRAFT' | 'PUBLISH' }
 type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체, 상태는 그대로
@@ -163,18 +176,28 @@ type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체, 상태는 그대�
 | `PUT /api/banners/order` | `BannerOrderRequest` | `AdminBanner[]` | 400 `ORDER_MISMATCH` "배너 목록이 바뀌었습니다. 새로고침 후 다시 시도해 주세요." |
 | `GET /api/cms-posts` | `AdminCmsPostListQuery` | `Page<AdminCmsPostListItem>` (수정일 내림차순) | 400 |
 | `GET /api/cms-posts/[id]` | | `AdminCmsPostDetail` | 404 |
-| `POST /api/cms-posts` | `CreateCmsPostRequest` | 201 `AdminCmsPostDetail` | 400 |
-| `PATCH /api/cms-posts/[id]` | `UpdateCmsPostRequest` | `AdminCmsPostDetail` | 400, 404 |
+| `POST /api/cms-posts` | `CreateCmsPostRequest` | 201 `AdminCmsPostDetail` | 400(`cohortId`: INTERVIEW인데 null이면 "기수를 선택해 주세요.", NEWS인데 값이 있으면 "뉴스에는 기수를 지정할 수 없습니다.", 없는 기수면 "존재하지 않는 기수입니다.", 2026-12-15) |
+| `PATCH /api/cms-posts/[id]` | `UpdateCmsPostRequest` | `AdminCmsPostDetail` | 400(POST와 같은 `cohortId` 규칙), 404 |
 | `POST /api/cms-posts/[id]/publish` | | `AdminCmsPostDetail` | 404, 409 `INVALID_TRANSITION` "이 상태에서는 할 수 없는 작업입니다." |
 | `POST /api/cms-posts/[id]/hide` | | `AdminCmsPostDetail` | 404, 409 `INVALID_TRANSITION` |
 | `DELETE /api/cms-posts/[id]` | | `Ok` | 404 |
+
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web(공개 `/api/banners`, `/api/cms-posts`), admin(`/api/banners/...`, `/api/cms-posts/...`).
+- 이미지 업로드는 12번 `POST /api/uploads/admin`을 거친다. 그 엔드포인트의 BE 여부도 따로 확인한다.
 
 ## 완료 기준
 
 - [ ] 9번째 배너 생성은 409.
 - [ ] 순서 저장 후 사용자 화면 슬라이더 순서가 같다.
 - [ ] HIDDEN·DRAFT 글은 web 목록·상세에서 보이지 않는다(상세는 404).
-- [ ] web 목록은 페이지당 10개, 글이 없으면 "아직 작성된 글이 없습니다."
+- [ ] web 뉴스·후기 목록은 페이지당 8개, 글이 없으면 "아직 작성된 글이 없습니다." `limit` 9 이상은 400.
+- [ ] 인터뷰를 기수 없이 저장(임시저장 포함)하면 400 `fields.cohortId` "기수를 선택해 주세요." 뉴스에 기수를 보내면 400.
+- [ ] 인터뷰 카드 `cohortBadge`는 `"<과정 code> <기수 number>"`(예: "FE 16"), 뉴스는 null.
+- [ ] 뉴스 `isNew`는 `createdAt`이 서버 시각 기준 30일 안이면 true, 30일이 지나면 false. 인터뷰는 항상 false.
 - [ ] web 목록 `q`는 같은 `type`의 게시 중인 글 제목에서만 찾는다(대소문자 무시, 정규식 특수문자는 글자로 취급). DRAFT·HIDDEN 글은 제목이 맞아도 나오지 않는다. 51자 이상은 400.
 - [ ] 검색 결과가 없으면 "검색 결과가 없습니다." + "전체 목록 보기"(검색어를 지운 목록).
 - [ ] `<script>`, `onerror=` 등이 포함된 HTML은 저장 시 제거된다.

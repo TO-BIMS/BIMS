@@ -14,12 +14,6 @@
 - 관리자 데모 계정 3개(super_admin·admin·manager)와 공개 회원 계정의 접속 정보는 **모두 공개**한다. prod에도 비공개 super_admin은 두지 않는다.
 - 더미 개인정보는 가짜만: 이메일 `@example.com`, 전화번호 가상 번호, 이름은 흔한 가명.
 
-## 방식: MongoDB Atlas Scheduled Trigger
-
-- prod Atlas 프로젝트에 시드 보관용 DB `bims_seed`를 둔다. 문서의 날짜는 "상대값"으로 저장(예: `{ $rel: 'reset+90d' }`)하거나, Function이 생성 규칙으로 만든다 [제안: 생성 규칙 함수가 단순].
-- Atlas Function이 운영 DB(`bims`)의 대상 컬렉션을 비우고 시드를 다시 넣는다.
-- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체 삭제 후, 공개 버킷 `seed/`의 예시 파일을 정식 경로로 다시 복사(포트폴리오 예시는 승인·불합격 시 삭제되므로 매번 공개 버킷 `seed/` → 비공개 버킷 `applications/`로 복사). 실행은 아래 "실행 방식"의 예약 워크플로가 같은 스크립트에서 한다.
-
 ## 대상 컬렉션
 
 applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
@@ -42,7 +36,7 @@ applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), att
 | 8 | invite_codes | 미인증 수강생용 유효 코드 3개(외부 공개 안 함, 코드 상태 표시용), 만료 코드 1, 사용된 코드(인증 수강생들) | 유효: expiresAt = reset+30d / 만료: reset−1d |
 | 9 | attendances | ③의 지난 약 4주 CLASS 일정 전부: 출석 약 85%, 지각 약 8%, 조퇴·결석·공결 섞음, 최근 2~3일 UNCONFIRMED 몇 건 | 일정 날짜 기준, checkInAt은 시작 전후 분 단위 랜덤 |
 | 10 | banners | 3~4 (`seed/` 이미지) | - |
-| 11 | cms_posts | NEWS: PUBLISHED 6, DRAFT 1, HIDDEN 1 / INTERVIEW: PUBLISHED 4, DRAFT 1 | publishedAt = reset−3~60d |
+| 11 | cms_posts | NEWS: PUBLISHED 6, DRAFT 1, HIDDEN 1 / INTERVIEW: PUBLISHED 4, DRAFT 1. **인터뷰는 모두 `cohortId`**(⑤ 종료 기수 중심, 09번 기수 뱃지, 2026-12-15) | publishedAt = reset−3~60d. **`createdAt`은 publishedAt과 같게**(뉴스 "NEW" 뱃지가 최근 30일 글에만 붙도록, 2026-12-15) |
 | 12 | board_posts / comments | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1 | createdAt = reset−1~30d |
 | 13 | inquiries | 8 내외: APPLY·CURRICULUM·COST·ETC 골고루, OPEN 4·IN_PROGRESS 2·ANSWERED 2 | createdAt = reset−1~7d |
 | 14 | report_exports | 2건 | reset−3d, reset−20d |
@@ -51,7 +45,8 @@ applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), att
 
 - **계정 상수**: 데모 계정 아이디·비밀번호는 팀 공용 코드 상수 `packages/db/src/seed/data/accounts.ts`에 있다. 누가 시드를 돌려도 비밀번호가 바뀌지 않는다.
   - 관리자: `super_admin@example.com`(비밀번호 별도), `demo-admin@example.com`·`demo-manager@example.com`(같은 비밀번호)
-  - 회원: `demo-student`(FE 16기 연동), `member`(일반), `banned`(밴), `author01`~`author13` @example.com, 비밀번호 1종
+  - 회원: `demo-student`(FE 16기 연동), `member`(일반), `author01`~`author13` @example.com, 비밀번호 1종
+  - `banned`(밴, 비공개 `isDemo: false`)는 **시드·초기화를 실행할 때마다 무작위 비밀번호**(`crypto.randomBytes`)를 넣는다. 아무도 로그인할 수 없게 하고 저장소에 비밀번호를 남기지 않기 위해서다(2026-12-14 PM 결정). 밴 화면은 데모 관리자가 `member`를 밴해서 확인한다(10번).
 - **고정 `_id`**: 문서 `_id`는 라벨 기반 고정값(`seedId`)이라 몇 번 실행해도 중복이 생기지 않는다. 관리자 데모 3개는 `_id` 기준 덮어쓰기(세션 유지), 그 외 `admin_user`는 삭제.
 - **초대 코드·QR 토큰은 실행마다 `crypto.randomBytes`로 새로 만든다**(코드만 보고 유효한 값을 계산할 수 없게). 시드·초기화 후에는 출력해 둔 QR과 적어 둔 초대 코드가 바뀐다.
 - **개수가 표와 다른 점**
@@ -85,6 +80,7 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
 
 - `.github/workflows/demo-reset.yml`: 매일 새벽(KST 04:00, `cron: '0 19 * * *'` UTC) + 수동 실행(`workflow_dispatch`).
 - `environment: production`에서 `pnpm --filter @repo/db demo-reset` 실행: `buildSeed(resetAt)` 결과로 prod DB를 다시 깔고, 데모 계정을 원래 상태로 덮어쓰고, R2 방문자 업로드를 지운 뒤 `seed/` 예시 파일을 복사한다(한 스크립트).
+- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체를 지운 뒤, 공개 버킷 `seed/`의 예시 파일을 정식 경로로 다시 복사한다(포트폴리오 예시는 승인·불합격 때 지워지므로 매번 공개 버킷 `seed/` → 비공개 버킷 `applications/`로 복사). 같은 스크립트에서 한다.
 - Atlas Scheduled Trigger와 `bims_seed` DB는 쓰지 않는다. 시드 정의는 `buildSeed` 하나뿐이다.
 - 실패하면 배포 채널(Discord)로 알린다.
 

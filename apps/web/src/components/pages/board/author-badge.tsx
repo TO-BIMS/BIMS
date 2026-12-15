@@ -7,8 +7,8 @@ import { cn } from '@repo/ui';
  */
 // 공용 색 토큰이 아직 없어 디자인 hex를 그대로 쓴다. 토큰이 생기면 바꾼다
 const TRACK_STYLES: { prefix: string; badge: string; avatar: string }[] = [
-  { prefix: 'FE', badge: 'bg-[#F6D5FB]', avatar: 'bg-[#E8A2F5]' },
-  { prefix: 'BE', badge: 'bg-[#FFEFB0]', avatar: 'bg-[#FFE48A]' },
+  { prefix: 'FE', badge: 'bg-track-fe-soft', avatar: 'bg-track-fe' },
+  { prefix: 'BE', badge: 'bg-track-be-soft', avatar: 'bg-track-be' },
   { prefix: 'AI', badge: 'bg-violet-100', avatar: 'bg-violet-300' },
   { prefix: 'DATA', badge: 'bg-violet-100', avatar: 'bg-violet-300' },
   { prefix: 'UX', badge: 'bg-pink-100', avatar: 'bg-pink-300' },
@@ -17,7 +17,7 @@ const TRACK_STYLES: { prefix: string; badge: string; avatar: string }[] = [
   { prefix: 'CLOUD', badge: 'bg-sky-100', avatar: 'bg-sky-300' },
 ];
 
-const DEFAULT_TRACK_STYLE = { badge: 'bg-[#ECEEF4]', avatar: 'bg-[#EDEDFD]' };
+const DEFAULT_TRACK_STYLE = { badge: 'bg-base-100', avatar: 'bg-bg-brand' };
 
 export const getTrackStyle = (badge: string | undefined) => {
   if (!badge) return DEFAULT_TRACK_STYLE;
@@ -28,7 +28,7 @@ export const getTrackStyle = (badge: string | undefined) => {
 export const AuthorBadge = ({ badge }: { badge: string }) => (
   <span
     className={cn(
-      'inline-flex h-24 items-center rounded-[4px] px-8 text-12 leading-[16px] font-bold whitespace-nowrap text-[#000029]',
+      'inline-flex h-24 items-center rounded-[4px] px-8 text-12 leading-[16px] font-bold whitespace-nowrap text-text-primary',
       getTrackStyle(badge).badge,
     )}
   >
