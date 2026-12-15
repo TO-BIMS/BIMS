@@ -16,7 +16,7 @@ import { PostContent } from './post-content';
 import { ErrorState, LoadingState } from './status-message';
 
 const manageButtonClass =
-  'inline-flex h-44 items-center rounded-[10px] border-1 border-[#D9DEE7] bg-white px-20 text-15 leading-[18px] font-bold text-[#000029] hover:bg-[#F6F7FB] disabled:opacity-50';
+  'inline-flex h-44 items-center rounded-[10px] border-1 border-border-default bg-white px-20 text-15 leading-[18px] font-bold text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 
 export const PostDetail = ({ postId }: { postId: string }) => {
   const router = useRouter();
@@ -44,7 +44,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
     <div className="mx-auto w-full max-w-976">
       <Link
         href="/board"
-        className="inline-flex items-center gap-6 text-15 leading-[18px] font-bold text-[#4A55E0] hover:underline"
+        className="inline-flex items-center gap-6 text-15 leading-[18px] font-bold text-text-link hover:underline"
       >
         <svg aria-hidden viewBox="0 0 16 16" fill="none" className="size-16" stroke="currentColor">
           <path strokeWidth={1.33} strokeLinecap="round" strokeLinejoin="round" d="M10 4 6 8l4 4" />
@@ -52,10 +52,10 @@ export const PostDetail = ({ postId }: { postId: string }) => {
         목록으로
       </Link>
 
-      <article className="mt-24 rounded-[20px] border-1 border-[#D9DEE7] bg-white p-20 md:px-48 md:py-40">
+      <article className="mt-24 rounded-[20px] border-1 border-border-default bg-white p-20 md:px-48 md:py-40">
         <div className="flex flex-col gap-16 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
-            <h1 className="font-ibm-plex text-24 leading-[34px] font-bold wrap-break-word text-[#000029] md:text-30 md:leading-[44px]">
+            <h1 className="font-ibm-plex text-24 leading-[34px] font-bold wrap-break-word text-text-primary md:text-30 md:leading-[44px]">
               {post.title}
             </h1>
             <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-6 text-14 leading-[18px]">
@@ -63,11 +63,11 @@ export const PostDetail = ({ postId }: { postId: string }) => {
                 <AuthorAvatar author={post.author} />
                 <AuthorLabel author={post.author} />
               </span>
-              <time dateTime={post.createdAt} className="text-[#5A607A]">
+              <time dateTime={post.createdAt} className="text-text-secondary">
                 {formatDateTime(post.createdAt)}
               </time>
               {isEdited(post) && (
-                <span className="text-[#8D92A8]">
+                <span className="text-base-400">
                   <time dateTime={post.updatedAt}>{formatDateTime(post.updatedAt)}</time> 수정됨
                 </span>
               )}
@@ -95,7 +95,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
           </p>
         )}
 
-        <hr className="mt-28 border-[#ECEEF4]" />
+        <hr className="mt-28 border-border-divider" />
 
         <div className="mt-32">
           <PostContent html={post.contentHtml} />

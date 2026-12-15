@@ -10,12 +10,12 @@ type LoginPromptProps = {
 export const LoginPrompt = ({ message, redirectTo }: LoginPromptProps) => (
   <div
     role="alert"
-    className="flex flex-col gap-12 rounded-[12px] border-1 border-dashed border-[#B9BED0] bg-[#F6F7FB] px-24 py-20 sm:flex-row sm:items-center sm:justify-between"
+    className="flex flex-col gap-12 rounded-[12px] border-1 border-dashed border-navy-300 bg-bg-subtle px-24 py-20 sm:flex-row sm:items-center sm:justify-between"
   >
-    <p className="text-15 leading-[22px] text-[#43465C]">{message}</p>
+    <p className="text-15 leading-[22px] text-text-body">{message}</p>
     <Link
       href={`/login?redirect=${encodeURIComponent(redirectTo)}`}
-      className="inline-flex h-46 shrink-0 items-center justify-center rounded-[10px] bg-[#5B67F5] px-20 text-15 leading-[18px] font-bold text-white hover:bg-[#4A55E0]"
+      className="inline-flex h-46 shrink-0 items-center justify-center rounded-[10px] bg-action-primary px-20 text-15 leading-[18px] font-bold text-white hover:bg-action-primary-hover"
     >
       로그인
     </Link>

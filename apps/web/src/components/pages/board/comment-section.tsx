@@ -25,7 +25,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
     }
     if (comments.length === 0) {
       return (
-        <p className="border-t-1 border-[#ECEEF4] py-24 text-center text-14 leading-[20px] text-[#5A607A]">
+        <p className="border-t-1 border-border-divider py-24 text-center text-14 leading-[20px] text-text-secondary">
           아직 댓글이 없습니다.
         </p>
       );
@@ -49,14 +49,14 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   return (
     <section
       aria-labelledby="comments-heading"
-      className="mt-24 rounded-[20px] border-1 border-[#D9DEE7] bg-white p-20 md:px-48 md:pt-34 md:pb-32"
+      className="mt-24 rounded-[20px] border-1 border-border-default bg-white p-20 md:px-48 md:pt-34 md:pb-32"
     >
       <h2
         id="comments-heading"
-        className="flex items-center gap-4 font-ibm-plex text-20 leading-[30px] font-bold text-[#000029]"
+        className="flex items-center gap-4 font-ibm-plex text-20 leading-[30px] font-bold text-text-primary"
       >
         댓글
-        {comments && <span className="text-[#4A55E0] tabular-nums">{comments.length}</span>}
+        {comments && <span className="text-text-link tabular-nums">{comments.length}</span>}
       </h2>
 
       {renderComments()}

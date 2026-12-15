@@ -16,8 +16,8 @@ export const AuthorAvatar = ({ author }: { author: BoardAuthor }) => {
     <span
       aria-hidden
       className={cn(
-        'inline-flex size-32 shrink-0 items-center justify-center rounded-full text-13 leading-[16px] font-bold text-[#000029]',
-        isWithdrawn ? 'bg-[#E8E9F0]' : getTrackStyle(author.badges[0]).avatar,
+        'inline-flex size-32 shrink-0 items-center justify-center rounded-full text-13 leading-[16px] font-bold text-text-primary',
+        isWithdrawn ? 'bg-base-150' : getTrackStyle(author.badges[0]).avatar,
       )}
     >
       {initial}
