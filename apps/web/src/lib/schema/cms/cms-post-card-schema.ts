@@ -12,6 +12,10 @@ export const cmsPostCardSchema = z.object({
   /** 본문 텍스트 앞 100자(태그 제거, 넘으면 끝에 …) */
   excerpt: z.string(),
   publishedAt: isoDateTimeSchema,
+  /** INTERVIEW만 '<과정 code> <기수 number>'(예: 'FE 16'), NEWS는 null */
+  cohortBadge: z.string().nullable(),
+  /** NEWS이고 createdAt부터 NEWS_NEW_BADGE_DAYS일 전이면 true, INTERVIEW는 false */
+  isNew: z.boolean(),
 });
 
 export type CmsPostCard = z.infer<typeof cmsPostCardSchema>;

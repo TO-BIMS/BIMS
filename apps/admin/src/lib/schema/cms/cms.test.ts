@@ -8,6 +8,7 @@ const post = {
   contentHtml: '<p>본문</p>',
   imageKeys: [],
   thumbnailKey: null,
+  cohortId: null,
 };
 
 describe('09번 CMS 요청', () => {
@@ -43,6 +44,29 @@ describe('09번 CMS 요청', () => {
 
   it('CmsPostRequest: 제목 trim 1~100자', () => {
     expect(updateCmsPostRequestSchema.safeParse({ ...post, title: 'a'.repeat(101) }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('09번 인터뷰 기수 (2026-12-15)', () => {
+  const COHORT_ID = '6751a1b2c3d4e5f6a7b8c9d0';
+  const fieldErrors = (input: unknown) =>
+    createCmsPostRequestSchema.safeParse(input).error?.issues.map((issue) => issue.message);
+
+  it('인터뷰는 기수 필수(임시저장 포함)', () => {
+    const interview = { ...post, type: 'INTERVIEW', action: 'DRAFT' };
+    expect(fieldErrors(interview)).toEqual(['기수를 선택해 주세요.']);
+    expect(
+      createCmsPostRequestSchema.safeParse({ ...interview, cohortId: COHORT_ID }).success,
+    ).toBe(true);
+  });
+
+  it('뉴스는 기수를 받지 않는다', () => {
+    expect(fieldErrors({ ...post, action: 'PUBLISH', cohortId: COHORT_ID })).toEqual([
+      '뉴스에는 기수를 지정할 수 없습니다.',
+    ]);
+    expect(updateCmsPostRequestSchema.safeParse({ ...post, cohortId: COHORT_ID }).success).toBe(
       false,
     );
   });
