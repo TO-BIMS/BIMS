@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+
 import { escapeRegex } from './escape-regex';
 
 describe('escapeRegex', () => {

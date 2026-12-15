@@ -13,8 +13,8 @@
 | 필드 | 검증 |
 | --- | --- |
 | `name` | 필수, 2~20자(앞뒤 공백 제거) |
-| `email` | 필수, 형식 (답변받을 이메일) |
-| `type` | 필수: `APPLY`(수강 신청) / `CURRICULUM`(커리큘럼) / `COST`(비용·지원금) / `ETC`(기타) |
+| `email` | 필수, 형식 (답변받을 이메일). 실패 문구는 `emailInput`(00번) |
+| `type` | 필수: `APPLY`(수강 신청) / `CURRICULUM`(커리큘럼) / `COST`(비용·지원금) / `ETC`(기타). 선택하지 않았을 때 문구 "문의 유형을 선택해 주세요."(2026-12-14) |
 | `courseId` | 선택 (관련 과정) |
 | `content` | 필수, 1~1,000자 (글자 수 표시) |
 | `agreeInquiry` | 필수 (`INQUIRY` 동의) |
@@ -91,6 +91,12 @@ type ReplyInquiryRequest = { body: string }  // trim 1~5,000자
 | `POST /api/inquiries/[id]/reply` | `ReplyInquiryRequest` | `{ inquiry: AdminInquiryDetail; email: EmailResult }` | 404, 409 `ALREADY_REPLIED` "이미 답변한 문의입니다.", 429 `EMAIL_DAILY_LIMIT` "오늘 발송 한도를 넘었습니다. 내일 다시 시도해 주세요.", 502 `EMAIL_FAILED` "메일 발송에 실패했습니다. 잠시 후 다시 시도해 주세요." |
 
 - 답변은 한 번만 보낸다. 발송이 실패하면(`EMAIL_FAILED`, `EMAIL_DAILY_LIMIT`) `reply`를 저장하지 않고 상태도 바꾸지 않는다. 키가 없는 환경(Preview·Staging)은 `email: 'SKIPPED_NO_KEY'`로 저장·ANSWERED 처리한다.
+
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web(`POST /api/inquiries`), admin(`/api/inquiries/...`).
 
 ## 완료 기준
 

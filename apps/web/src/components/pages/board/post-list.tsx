@@ -12,11 +12,17 @@ import { resolvePage } from '@/lib/utils/pagination';
 import { LoginRequiredDialog } from './login-required-dialog';
 import { Pagination } from './pagination';
 import { PostListItem } from './post-list-item';
+import { PostSearchForm } from './post-search-form';
 import { ErrorState, LoadingState } from './status-message';
 
-const getPageHref = (page: number) => `/board?page=${page}`;
+/** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
+const getListHref = (q: string, page = 1) => {
+  const params = new URLSearchParams(q ? { q, page: String(page) } : { page: String(page) });
+  return `/board?${params}`;
+};
 
-const writeButtonClass = 'shrink-0 rounded-md px-16 py-8 text-14 leading-[20px] font-medium';
+const writeButtonClass =
+  'inline-flex h-36 shrink-0 items-center rounded-md px-16 text-14 leading-[20px] font-medium';
 
 type WriteButtonProps = {
   isLoggedIn: boolean;
@@ -63,10 +69,11 @@ export const PostList = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawPage = searchParams.get('page');
+  const q = searchParams.get('q')?.trim() ?? '';
   const { isLoggedIn, isBanned } = useCurrentUser();
   // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
-  const { data, isPending, isError, refetch } = usePosts(requestedPage);
+  const { data, isPending, isError, refetch } = usePosts(requestedPage, q || undefined);
   const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
 
   const posts = data?.data;
@@ -76,8 +83,8 @@ export const PostList = () => {
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
   const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
   useEffect(() => {
-    if (isInvalidPage) router.replace(getPageHref(1));
-  }, [isInvalidPage, router]);
+    if (isInvalidPage) router.replace(getListHref(q));
+  }, [isInvalidPage, q, router]);
 
   const renderPosts = () => {
     if (isPending || isInvalidPage) {
@@ -85,6 +92,19 @@ export const PostList = () => {
     }
     if (isError) {
       return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
+    }
+    if ((!posts || posts.length === 0) && q) {
+      return (
+        <div className="py-40 text-center text-[#5A607A]">
+          <p>검색 결과가 없습니다.</p>
+          <Link
+            href="/board"
+            className="mt-8 inline-block text-14 leading-[20px] text-[#4A55E0] underline"
+          >
+            전체 목록 보기
+          </Link>
+        </div>
+      );
     }
     if (!posts || posts.length === 0) {
       return <p className="py-40 text-center text-[#5A607A]">아직 작성된 글이 없습니다.</p>;
@@ -107,26 +127,40 @@ export const PostList = () => {
             ))}
           </ul>
         </div>
-        <Pagination currentPage={currentPage} totalPages={totalPages} getHref={getPageHref} />
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          getHref={(page) => getListHref(q, page)}
+        />
       </>
     );
   };
 
   return (
     <section>
-      <header className="mb-24">
-        <p className="mb-4 text-14 leading-[20px] font-bold text-[#4A55E0]">COMMUNITY</p>
-        <div className="flex items-center justify-between gap-12">
+      <header className="mb-24 flex flex-col gap-16 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-4 text-14 leading-[20px] font-bold text-[#4A55E0]">COMMUNITY</p>
           <h1 className="text-24 leading-[32px] font-bold text-[#000029]">커뮤니티</h1>
+          <p className="mt-8 text-14 leading-[20px] text-[#43465C]">
+            공개 질문은 커뮤니티, 1:1 문의는 문의 폼을 이용해 주세요.
+          </p>
+        </div>
+        {/* 게시글 작성 버튼 위, 검색창 아래로 쌓는다 */}
+        <div className="flex w-full shrink-0 flex-col items-end gap-8 sm:w-300">
           <WriteButton
             isLoggedIn={isLoggedIn}
             isBanned={isBanned}
             onGuestClick={() => setIsLoginNoticeOpen(true)}
           />
+          <div className="w-full">
+            <PostSearchForm
+              key={q}
+              defaultValue={q}
+              onSearch={(next) => router.push(getListHref(next))}
+            />
+          </div>
         </div>
-        <p className="mt-8 text-14 leading-[20px] text-[#43465C]">
-          공개 질문은 커뮤니티, 1:1 문의는 문의 폼을 이용해 주세요.
-        </p>
       </header>
 
       <LoginRequiredDialog

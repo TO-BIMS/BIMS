@@ -87,6 +87,12 @@ type AttendanceTrendBlock = {
 | `GET /api/dashboard/week` | 전체 관리자 | `WeekBlock` |
 | `GET /api/dashboard/attendance-trend` | admin+ | `AttendanceTrendBlock` (manager는 403) |
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: admin(`/api/dashboard/<block>`). 블록마다 BE 여부를 따로 확인한다. 같은 화면 안에서 어떤 블록은 실서버, 어떤 블록은 MSW일 수 있다.
+
 ## 2차 이후 후보 블록 (참고)
 
 | 블록 | 데이터 | 보는 역할 |

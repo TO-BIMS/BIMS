@@ -24,7 +24,7 @@
 
 | HTTP | code 예시 | 의미 |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이). 변환은 `@repo/utils`의 `zodErrorToFields(issues)` 하나로 한다(zod를 import하지 않고 `{ path, message }[]`를 받음, 서버 `@repo/api`와 web MSW 공용, 2026-12-13) |
+| 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이). 변환은 `@repo/utils`의 `zodErrorToFields(issues)` 하나로 한다(zod를 import하지 않고 `{ path, message }[]`를 받음, 서버 `@repo/api`와 MSW 핸들러 공용, 2026-12-13) |
 | 401 | `UNAUTHENTICATED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 권한 없음 (역할 부족, 밴 상태 등) |
 | 404 | `NOT_FOUND` | 대상 없음 |
@@ -34,13 +34,13 @@
 | 500 | `INTERNAL` | 서버 오류 (내부 정보 노출 금지) |
 
 - 사용자에게 보이는 `message`는 한국어. `code`는 영문 대문자 스네이크.
-- 목록은 **페이지 번호 방식**(`?page=1&limit=`). 사용자 화면 게시물 목록(커뮤니티, 뉴스, 인터뷰)은 **페이지당 10개**로 고정. 관리자 목록은 페이지당 20개(최대 100). 정렬 기본값은 최신순.
+- 목록은 **페이지 번호 방식**(`?page=1&limit=`). 사용자 화면 게시물 목록은 **커뮤니티 페이지당 10개, 뉴스·인터뷰 페이지당 8개**로 고정(뉴스·인터뷰 8개는 2026-12-15 PM 결정). 관리자 목록은 페이지당 20개(최대 100). 정렬 기본값은 최신순.
 - MUST: 페이지네이션 UI는 위 응답의 `page.totalPages` 기준으로 `totalPages >= 2`일 때만 렌더링한다(`total <= limit` 또는 0개면 컴포넌트 자체를 렌더링하지 않음). 사용자·관리자 모든 목록에 공통. web·admin이 함께 쓰는 `packages/ui`의 `Pagination` 컴포넌트가 `totalPages < 2`면 `null`을 반환하도록 만들어 화면마다 조건을 반복하지 않는다.
 
 ## API 스키마 (요청·응답 타입)
 
 - MUST: API의 **요청과 응답을 모두 Zod 스키마로 정의**하고, TypeScript 타입은 `z.infer`로 뽑는다. 같은 모양의 `interface`·`type`을 따로 손으로 쓰지 않는다.
-- MUST: 서버 Route Handler(요청 검증·응답 타입), FE 요청 함수·폼, MSW 핸들러(web)가 **같은 스키마 파일을 import**한다.
+- MUST: 서버 Route Handler(요청 검증·응답 타입), FE 요청 함수·폼, MSW 핸들러가 **같은 스키마 파일을 import**한다.
 - 위치
   - 두 앱 이상이 쓰는 스키마: `packages/db/src/schemas/<관심사>/<이름>-schema.ts`, 진입점 `@repo/db/schemas`. 이 진입점은 `@repo/db/constants`처럼 mongoose·DB 연결을 import하지 않아 `"use client"`에서도 쓸 수 있다.
   - 한 앱만 쓰는 스키마: 그 앱의 `src/lib/schema/<관심사>/<이름>-schema.ts` (예: 회원 비밀번호·닉네임은 web, 관리자 비밀번호는 admin).
@@ -53,7 +53,7 @@
   - 응답에 내보내면 안 되는 필드(phone·gender를 web 회원 API에, 신청 개인정보 등)는 **스키마에 아예 두지 않는다**. 서버는 문서를 그대로 내보내지 않고 응답 스키마 모양으로 골라 담는다.
 - MUST: 각 기능 명세의 **"API 스키마" 절이 요청·응답의 기준**이다(2026-12-11 1차 전체 확정). Zod 스키마는 그 절을 그대로 옮긴다. 필드 이름·타입·nullable·enum 값을 바꾸지 않는다.
 - MUST: 명세에 없는 응답 필드, 요청 필드, 에러 코드, 상수를 FE·BE 어느 쪽에서도 **임의로 만들지 않는다**. 필요하면 "기획 문서와 다를 때" 기준대로 멈추고 PM에게 묻는다.
-- MUST: 목업은 web의 MSW만 쓴다(MockAPI 등 외부 목업 서버 금지). MSW 핸들러는 이 스키마 모양 그대로 응답하고, 가짜 데이터도 스키마 타입으로 작성한다(목업 전용 원본 타입을 만들지 않는다). 화면 코드는 API 스키마 타입(`z.infer`)만 쓴다.
+- MUST: 목업은 MSW만 쓴다(MockAPI 등 외부 목업 서버 금지). BE가 아직 없는 API에만 쓴다(아래 "FE 구현 기준", 2026-12-14 PM 결정). MSW 핸들러는 이 스키마 모양 그대로 응답하고, 가짜 데이터도 스키마 타입으로 작성한다(목업 전용 원본 타입을 만들지 않는다). 화면 코드는 API 스키마 타입(`z.infer`)만 쓴다.
 
 ### 스키마 표기법 (기능 명세의 "API 스키마" 절)
 
@@ -67,7 +67,7 @@ type HHmm = string          // 'HH:mm', KST
 type PublicUrl = string     // 공개 버킷 이미지의 전체 URL (R2_PUBLIC_URL + '/' + key). 응답 전용
 type StorageKey = string    // R2 키. 요청에서 새 업로드는 'temp/...', 기존 이미지는 정식 경로
 type Ok = { ok: true }      // 돌려줄 데이터가 없는 성공 (삭제, 상태 변경)
-type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(10 고정). 예외: 09번 CmsPostListQuery는 limit 1~10(메인 최신 4개용)
+type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(커뮤니티 10 고정). 예외: 09번 CmsPostListQuery는 limit 1~8, 기본 8(메인 최신 4개용, 2026-12-15)
 type AdminPageQuery = { page?: number; limit?: number } // 기본 20, 최대 100
 type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
 type AdminRef = { id: Id; name: string }   // 처리한 관리자 표시용
@@ -78,7 +78,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 
 | 이름 | 규칙 |
 | --- | --- |
-| `emailInput` | trim, 소문자로 변환, 이메일 형식, 254자 이하 |
+| `emailInput` | trim, 소문자로 변환, 이메일 형식, 254자 이하. 실패 문구: 빈 값 "이메일을 입력해 주세요.", 형식·길이 "올바른 이메일 주소를 입력해 주세요."(2026-12-14) |
 | `personNameInput` | trim, 2~20자 (`NAME_MIN_LENGTH`·`NAME_MAX_LENGTH`) — 수강신청·문의·수강생 이름. 실패 문구: 빈 값 "이름을 입력해 주세요.", 길이 "이름은 2~20자로 입력해 주세요."(2026-12-14) |
 | `phoneInput` | 한국 휴대폰 `/^01[016789]-?\d{3,4}-?\d{4}$/`, 하이픈을 지운 숫자만 결과로 낸다 |
 | `idParam` | `Id` 형식. 경로의 `[id]`도 이 규칙으로 검사(틀리면 400) |
@@ -107,6 +107,23 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 - 명세에 길이 규정이 없는 수정 요청 필드는 같은 이름의 생성 요청 필드 규칙을 따른다.
 - 문자열 입력은 앞뒤 공백을 제거(`trim`)한 뒤 길이를 검사한다(비밀번호 제외).
 
+## FE 구현 기준: BE API가 있으면 BE, 없으면 MSW (MUST, 2026-12-14 PM 결정)
+
+기능 명세마다 있는 "FE 구현 기준" 절이 이 규칙을 따른다. FE 작업(화면, 요청 함수, 폼, 훅)을 시작하기 전에, 그 명세 API 표의 **엔드포인트마다** BE가 dev에 있는지 먼저 확인한다. 확인 방법: `git show origin/dev:apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드(`export const GET` 등)가 있으면 "BE 있음"이다. 경로의 `[id]`는 폴더 이름 그대로 쓴다.
+
+1. **BE 있음 → BE 코드에 맞춰 엄격히 만든다.**
+   - 요청·응답 타입은 그 Route Handler가 import한 Zod 스키마를 그대로 import해 `z.infer`로 쓴다. 같은 모양을 FE에서 다시 정의하지 않는다.
+   - 경로, 메서드, 쿼리 이름, 요청 본문 필드, 성공 상태(201·200), 에러 `code`를 Route Handler와 같게 쓴다. 응답에 없는 필드를 기대하지 않고, 필드 이름을 바꾸는 변환(mapper)도 두지 않는다.
+   - MSW 핸들러를 새로 만들지 않는다. MSW는 BE가 늦어질 때 쓰는 도구라, BE가 끝난 뒤 시작하는 FE 작업에는 필요 없다. 개발과 확인은 development DB에 연결된 실서버로 한다(MSW를 끈다: `NEXT_PUBLIC_API_MOCKING`을 비운다).
+   - BE 코드가 명세의 "API 스키마" 절과 다르면 FE를 어느 쪽에도 맞추지 않고 멈춘다. BE 담당과 PM에게 알린다(전달 문서 "C. 확인 필요").
+2. **BE 없음(BE 개발이 늦어짐) → MSW로 만든다.**
+   - 요청 함수는 처음부터 명세 API 표의 실제 경로로 `src/api/<관심사>/`에 쓴다. 목업 전용 요청 함수를 만들지 않는다(AGENTS.md "API 코드 위치").
+   - MSW 핸들러는 그 앱의 `src/mocks/handlers/<관심사>.ts`에 둔다. 명세 "API 스키마" 절의 요청·응답 스키마(`@repo/db/schemas`, 앱 `src/lib/schema/<관심사>/`)를 import해 같은 모양, 같은 에러 코드·문구로 응답한다(AGENTS.md "MSW 목업 구조").
+   - web·admin·qr 모두 이 규칙을 따른다. admin·qr에서 MSW가 처음 필요해지면 그 PR에서 web과 같은 구성을 만든다: `msw` 개발 의존성, `src/mocks/`, `MswProvider`, `instrumentation.ts`, `NEXT_PUBLIC_API_MOCKING`(`.env.example`에 이름만). 이 라이브러리·환경 변수 추가는 PM이 이미 승인했으므로 ③이 아니다(전달 문서 "E"에 적는다). 이미 있는 BE(로그인 `/api/auth/*` 등)는 가로채지 않고 실서버로 넘긴다(`onUnhandledFrame: 'bypass'`).
+3. **BE가 나중에 dev에 병합되면**
+   - FE는 MSW를 끄고 실서버로 같은 화면 흐름을 한 번 확인한다(`docs/conventions/frontend-guide.md` 7장). 어긋나면 1번 마지막 줄대로 한다.
+   - MSW 핸들러는 **지우지 않는다**. MSW는 개발 모드에서 `NEXT_PUBLIC_API_MOCKING=enabled`일 때만 켜지므로 배포된 서버 동작에 영향이 없다. 다만 MSW를 켜면 남은 핸들러가 실서버 대신 응답하므로, BE 있는 엔드포인트를 확인할 때는 MSW를 끈다.
+
 ## 시간
 
 - MUST: 모든 시간 판단(구간, 만료, 지각, 모집 상태)은 **서버가 요청을 받은 시각**(`new Date()` on server)으로 한다.
@@ -121,7 +138,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 ```ts
 // 회원: packages/auth에 구현, apps/web·apps/qr의 src/lib/auth/index.ts에서 다시 export
 requireMember(headers)            // 회원 세션 없으면 401 UNAUTHENTICATED
-requireActiveMember(headers)      // + 밴 중이면 403 BANNED
+requireActiveMember(headers)      // + 밴 중이면 403 BANNED. 판정은 @repo/db/constants의 isBannedMember(만료된 밴은 통과)
 requireLinkedStudent(headers)     // + 연동된 수강생(students.userId) 없으면 403 (06번 작업 때 추가)
 // 관리자: apps/admin/src/lib/auth/index.ts
 requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생략 시 세 역할 모두 허용
@@ -159,7 +176,10 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `MEMBER_SESSION_DAYS` | 7 | 회원 세션 | `packages/auth` (인증 인스턴스 설정) |
 | `ADMIN_SESSION_HOURS` | 12 | 관리자 세션 | admin (인증 인스턴스 설정) |
 | `HOME_LATEST_COUNT` | 4 | 메인 뉴스·후기 최신 개수 (09번) | web `src/lib/constants/` |
+| `CMS_PAGE_SIZE` | 8 | 뉴스·후기 목록 페이지당 개수, `limit` 기본값이자 최댓값 (09번, 2026-12-15) | web `src/lib/constants/` |
+| `NEWS_NEW_BADGE_DAYS` | 30 | 뉴스 "NEW" 뱃지: `createdAt`부터 이 일수가 지나기 전 (09번, 2026-12-15) | web `src/lib/constants/` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
+| `QR_SCAN_RATE_LIMIT` | `{ windowMs: 60000, max: 10 }` | QR 스캔 회원당 1분 10회(키 `QR_SCAN:<userId>`, 2026-12-14) | qr `src/lib/constants/` |
 | `BOARD_IMAGE_MAX` | 5 | 게시판 글당 이미지 장수 (10번) | web `src/lib/constants/board.ts` |
 | `MEMBER_IMAGE_MAX_MB`·`MEMBER_IMAGE_MAX_BYTES` | 5·`5 * 1024 * 1024` | 회원 이미지(BOARD·PROFILE) 용량 (12번) | `@repo/db/constants` (2026-12-13) |
 | `MEMBER_IMAGE_EXTENSIONS_BY_MIME` | jpeg → jpg·jpeg, png → png, webp → webp, gif → gif | 회원 이미지 허용 형식 (12번) | `@repo/db/constants` |
@@ -180,7 +200,7 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 
 - **정렬 동률**: 목록 정렬 기준이 같으면 `_id` 내림차순을 보조 기준으로 붙인다(페이지가 바뀌어도 순서가 흔들리지 않게).
-- **검색어 `q`**: trim 후 1~50자(넘으면 400). 정규식 특수문자를 escape하고 대소문자 무시 부분 일치(`$regex` + `i`). 빈 문자열은 없는 것으로 본다.
+- **검색어 `q`**: trim 후 1~50자(넘으면 400). 정규식 특수문자를 escape하고 대소문자 무시 부분 일치(`$regex` + `i`). 빈 문자열은 없는 것으로 본다. 관리자 목록과 사용자 목록 검색(09번 후기·뉴스, 10번 커뮤니티, 2026-12-14)이 같은 규칙을 쓴다(공용 스키마 `optionalQueryText`가 trim·빈 값·50자 상한을 모두 맡는다. 51자 이상이면 400 `VALIDATION_ERROR`).
 - **추측 불가 문자열**: 초대 코드·QR 토큰은 `crypto`로 만든 base62 24자. 충돌하면 다시 만든다(unique 인덱스 오류 시 최대 3회).
 - **동시 요청**: 같은 대상에 대한 중복 요청(QR 두 번 탭, 승인 버튼 두 번)은 unique 인덱스와 상태 조건부 업데이트(`findOneAndUpdate({ _id, status: 'SUBMITTED' }, ...)`)로 막는다. 조건이 맞지 않으면 명세의 409를 돌려준다.
 - **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 GitHub Actions만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 밴 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
@@ -193,6 +213,7 @@ BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 
 - IP 기준 횟수 제한: **IP당 10분에 5회**(`PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }`). 초과 시 429 `RATE_LIMITED` "잠시 후 다시 시도해 주세요." + 본문 `error.retryAfterSec`와 같은 초 값의 HTTP `Retry-After` 헤더
 - **폼(엔드포인트)마다 따로 센다**: 키는 `<폼 이름>:<IP>`, 폼 이름은 `APPLICATION`(신청)·`APPLICATION_UPLOAD`(신청용 업로드 발급)·`INQUIRY`(문의). 기록은 `public_form_rate_limits`(01번)
+- 같은 컬렉션을 QR 스캔 횟수 제한에도 쓴다: 키 `QR_SCAN:<userId>`, `QR_SCAN_RATE_LIMIT = { windowMs: 60000, max: 10 }`(회원당 1분 10회, 08번). 초과 응답은 위와 같은 429 `RATE_LIMITED`(2026-12-14 PM 결정)
 - 처리 순서: ① 횟수 제한 → ② honeypot → ③ 요청 검증. honeypot 요청도 횟수에 포함하고, 다른 필드가 틀려도 honeypot이 채워졌으면 성공처럼 응답한다. 공백만 있으면 빈 값, 문자열이 아닌 값이면 봇으로 본다. 공통 처리는 `apps/web/src/lib/public-form`의 `publicFormGuard`(공개 POST는 web에만 있다)
 - **신청용 업로드 발급(`POST /api/uploads/application`)은 횟수 제한만 적용한다.** 파일을 고르면 자동으로 나가는 요청이라 honeypot 자리가 없고, 봇 차단은 신청 제출(`APPLICATION`)의 honeypot이 맡는다
 - 봇 방지: 숨김 필드(honeypot) `website`가 채워지면 성공처럼 응답하고 저장하지 않음. 요청 스키마에는 `website?: string`으로 둔다(값 검사로 400을 내지 않는다)

@@ -1,9 +1,21 @@
-import { idSchema, isoDateTimeSchema, pageResponse, storageKeySchema } from '@repo/db/schemas';
+import {
+  idSchema,
+  isoDateTimeSchema,
+  optionalQueryText,
+  pageQuerySchema,
+  pageResponse,
+  storageKeySchema,
+} from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { BOARD_IMAGE_COUNT_MESSAGE, BOARD_IMAGE_MAX } from '@/lib/constants';
 
 import { postFormSchema } from './post-form-schemas';
+
+/** 10번 `PostListQuery` (GET /api/board/posts). q는 제목·작성자 닉네임 부분 일치 */
+export const postListQuerySchema = pageQuerySchema.extend({ q: optionalQueryText });
+
+export type PostListQuery = z.input<typeof postListQuerySchema>;
 
 /** 10번 `BoardAuthor` */
 export const boardAuthorSchema = z.object({

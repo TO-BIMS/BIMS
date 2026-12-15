@@ -9,9 +9,9 @@
 
 ## 과정별 템플릿 (MUST)
 
-- 템플릿 컴포넌트: `apps/web/src/components/pages/course-templates/{fe,be,ai}-template.tsx`. 레지스트리 `templates: Record<TemplateKey, Component>`로 `course.templateKey`에 맞는 템플릿을 고른다. admin 미리보기도 같은 컴포넌트를 써야 하므로 템플릿은 `packages/ui`에 두는 것을 검토한다.
+- 템플릿 컴포넌트: `apps/web/src/components/pages/course-templates/{fe,be,ai}-template.tsx`. 레지스트리 `templates: Record<TemplateKey, Component>`로 `course.templateKey`에 맞는 템플릿을 고른다. 템플릿은 web에만 둔다. admin(ADM-05)의 "상세 페이지 미리보기"는 **저장된 기수의 web 상세 페이지를 새 탭으로 여는 링크**다(`APP_BASE_URL` + `/courses/<slug>/<cohortNo>`). 저장 전 입력값 미리보기는 없다(2026-12-14 PM 결정).
 - 템플릿 props(바인딩 데이터): `{ cohortName, recruitState, recruitStartAt, recruitEndAt, startDate, endDate, classTime, capacity, instructors[], applyHref, interviews[] }`.
-- 고정 콘텐츠(과정 소개, 커리큘럼, FAQ)는 템플릿 안에 둔다. 테마 색상은 템플릿별 토큰(디자인 단계에서 값 결정).
+- 고정 콘텐츠(과정 소개, 커리큘럼, FAQ)는 템플릿 안에 둔다. 문구는 `docs/planning/course-template-texts.md` 원문을 바꾸지 않고 각 템플릿 파일 안 상수로 옮긴다(2026-12-14). 테마 색상은 템플릿별 토큰(값은 디자이너가 Figma에서 정함, 2026-12-14 PM 결정).
 - 섹션 순서: Hero → 과정 소개 → 커리큘럼 → **강사진** → 교육 정보 요약 → 수강생 후기 → FAQ → 하단 신청 안내. 상단 고정 신청 버튼(모집 기간 밖이면 비활성).
 - 강사 이미지: `alt="강사 {name} 소개"`, PC 2~3열·모바일 1열, 클릭 시 확대.
 - 주소: `/courses/[slug]/[cohortNo]`. `/courses/[slug]`는 모집 중 기수(없으면 최근 기수)로 리다이렉트. `isVisible=false` 과정은 목록·상세 모두 404.
@@ -54,7 +54,7 @@
 | GET | `/api/courses/[slug]` | 과정 정보 + 기수 목록(리다이렉트 대상 판단용) |
 | GET | `/api/courses/[slug]/cohorts/[cohortNo]` | 기수 상세 템플릿 데이터(바인딩 props) |
 
-- 템플릿 props의 `interviews[]`는 게시된 인터뷰(09번) 최신 3개다(과정과 연결하지 않는다).
+- 템플릿 props의 `interviews[]`는 게시된 인터뷰(09번) 최신 3개다(과정과 연결하지 않는다). 카드에는 09번 기수 뱃지(`cohortBadge`)가 그대로 보인다(2026-12-15).
 
 ### admin
 
@@ -62,7 +62,7 @@
 | --- | --- | --- | --- |
 | GET/POST | `/api/courses` | admin+ | 목록, 생성 `{ name, slug, templateKey }` |
 | PATCH/DELETE | `/api/courses/[id]` | admin+ | PATCH로 `name`, `slug`, `templateKey`, `isVisible` 변경. DELETE는 기수가 있으면 409 |
-| GET/POST | `/api/cohorts` | admin+ | `?courseId=`. manager는 쓰지 않음(출결 화면의 기수 선택 목록은 08번 출결 API가 이름만 제공) |
+| GET/POST | `/api/cohorts` | admin+ | `?courseId=`. manager는 쓰지 않음(출결 화면과 캘린더 ADM-06의 기수 필터는 08번 `GET /api/attendances/options`가 이름만 제공, 2026-12-14) |
 | GET | `/api/cohorts/[id]` | admin+ | 기수 상세(수정 폼) |
 | PATCH | `/api/cohorts/[id]` | admin+ | 잠긴 뒤 옵션 변경 시 409 |
 | GET | `/api/schedules` | 전체 관리자 | `?cohortId=&from=&to=` |
@@ -256,6 +256,13 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 
 - 기수 PATCH에서 교육 기간·수업 요일·시간이 바뀌면 서버가 `AUTO` 일정을 다시 만든다(위 규칙). 화면은 이 값들을 바꿔 저장할 때 항상 확인창("오늘 이후의 자동 수업 일정을 다시 만듭니다. 휴강 처리한 자동 일정은 휴강이 풀립니다")을 띄운다.
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web(공개 `/api/courses/...`), admin(`/api/courses`, `/api/cohorts`, `/api/schedules`).
+- 모집 상태(`recruitState`)처럼 서버가 계산해 주는 값은 응답 필드를 그대로 그린다. FE에서 다시 계산하지 않는다(MSW 핸들러도 응답 필드로 고정 값을 준다).
+
 ## 완료 기준
 
 - [ ] 모집 기간 밖이면 상세 페이지 신청 버튼 비활성, 신청 API도 409.
@@ -269,4 +276,4 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 
 ## TBD
 
-없음(2026-12-11 확정). 템플릿 고정 콘텐츠 문구와 테마 색상은 Figma 디자인을 따르고, 코드에서는 각 템플릿 파일 안 상수로 둔다.
+없음(2026-12-11 확정). 템플릿 고정 콘텐츠 문구는 `course-template-texts.md` 원문, 테마 색상은 Figma 디자인을 따르고, 코드에서는 각 템플릿 파일 안 상수로 둔다(2026-12-14).

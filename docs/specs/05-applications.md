@@ -12,8 +12,8 @@
 | 필드 | 노출 | 검증 |
 | --- | --- | --- |
 | `name` | 항상 | 필수, 2~20자(앞뒤 공백 제거) |
-| `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치 |
-| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키 |
+| `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치. 실패 문구: 빈 값·형식은 `emailInput`(00번), 두 값 불일치 "이메일이 일치하지 않습니다."(`emailConfirm` 아래, 화면 폼 스키마)(2026-12-14) |
+| `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키. 필수인데 비었을 때 문구 "포트폴리오 파일을 첨부해 주세요."(2026-12-14) |
 | `essay` | `options.essay != OFF` | REQUIRED면 필수, ≤ 1000자. 질문 문구: "지원 이유와 바라는 목표". 화면에 글자 수 "0/1000". 실패 문구: 빈 값 "자기소개서를 입력해 주세요.", 길이 "자기소개서는 1,000자 이내로 입력해 주세요."(2026-12-14) |
 | `agreeApplication` | 항상 | 필수 체크(`APPLICATION` 동의). 없으면 제출 불가 |
 | `realEmailConfirmed` | 항상 | 필수 체크(약관과 별도, 16번). 이메일 필드 아래 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내 |
@@ -154,6 +154,13 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 | `GET /api/applications/[id]/portfolio` | | `{ url: string; expiresAt: IsoDateTime }` (GET presigned, 5분) | 404, 410 `PORTFOLIO_DELETED` "파일이 삭제되었습니다." |
 | `POST /api/applications/[id]/accept` | | `{ studentId: Id; email: EmailResult }` | 404, 409 `ALREADY_DECIDED` "이미 처리된 신청입니다." |
 | `POST /api/applications/[id]/reject` | | `{ email: EmailResult }` | 404, 409 `ALREADY_DECIDED` |
+
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web(`/api/apply/[cohortId]`, `/api/applications`), admin(`/api/applications/...`).
+- 포트폴리오 업로드는 12번 `POST /api/uploads/application`을 거친다. 그 엔드포인트의 BE 여부도 따로 확인한다.
 
 ## 완료 기준
 

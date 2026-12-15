@@ -1,7 +1,13 @@
 import 'server-only';
 
 import { apiErrors, buildPageMeta } from '@repo/api';
-import { BoardComment, BoardPost, connectDB, type BoardPostDoc } from '@repo/db';
+import {
+  BoardComment,
+  BoardPost,
+  buildBoardPostSearch,
+  connectDB,
+  type BoardPostDoc,
+} from '@repo/db';
 
 import { POSTS_PER_PAGE } from '@/lib/constants';
 import type { CreatePostRequest, PostDetail, PostPage } from '@/lib/schema/board';
@@ -34,15 +40,16 @@ export const findVisiblePost = async (id: string) => {
   return post;
 };
 
-export const listPosts = async (page: number): Promise<PostPage> => {
+export const listPosts = async (page: number, q?: string): Promise<PostPage> => {
   await connectDB();
+  const filter = { ...VISIBLE, ...(await buildBoardPostSearch(q)) };
   const [posts, total] = await Promise.all([
-    BoardPost.find(VISIBLE)
+    BoardPost.find(filter)
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * POSTS_PER_PAGE)
       .limit(POSTS_PER_PAGE)
       .lean<PostRecord[]>(),
-    BoardPost.countDocuments(VISIBLE),
+    BoardPost.countDocuments(filter),
   ]);
   const counts = await countVisibleComments(posts.map((post) => post._id));
   const authorOf = await loadBoardAuthors(posts);

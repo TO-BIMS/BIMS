@@ -34,7 +34,7 @@
 
 - 입력: `email`(아이디), `password`, `passwordConfirm`, `nickname`. 다른 필드 받지 않음.
 - 필수 동의: 이용약관(`TERMS`), 개인정보 수집·이용(`PRIVACY`), 만 14세 이상(`AGE_14`). 버전·시각을 `user.consents`에 저장.
-- **회원 비밀번호 규칙 (MUST)**: 8자 이상, 영문·숫자 모두 포함. Zod `z.string().min(8).regex(/[A-Za-z]/).regex(/\d/)`. 최대 길이는 Better Auth 기본(128). 필드 아래 "8자 이상, 영문과 숫자를 모두 포함해 주세요." 표시. Better Auth `emailAndPassword.minPasswordLength: 8`도 함께 설정하고, 서버에서 같은 Zod 스키마로 검증.
+- **회원 비밀번호 규칙 (MUST)**: 8자 이상, 영문·숫자 모두 포함. Zod `z.string().min(8).regex(/[A-Za-z]/).regex(/\d/)`. 최대 길이는 Better Auth 기본(128). 필드 아래 "8자 이상, 영문과 숫자를 모두 포함해 주세요." 표시. 비밀번호 확인이 다르면 "비밀번호가 일치하지 않습니다."(화면 폼 스키마, 관리자 비밀번호 확인도 같은 문구, 2026-12-14). Better Auth `emailAndPassword.minPasswordLength: 8`도 함께 설정하고, 서버에서 같은 Zod 스키마로 검증.
 - **닉네임 규칙 (MUST)**: 2~12자(앞뒤 공백 제거 후), 한글·영문·숫자만, **중복 불가, 대소문자 구분 없음**(`Abc`와 `abc`는 같은 닉네임. `user.name` unique 인덱스를 collation `{ locale: 'en', strength: 2 }`로 만들고, 가입·변경 때 중복 조회도 같은 collation으로 한다. 탈퇴 계정은 `withdrawn-<userId>`라 충돌하지 않음, 2026-12-13 확정), 변경 횟수 제한 없음. 중복이면 409 `NICKNAME_TAKEN` "이미 사용 중인 닉네임입니다."
 - 이메일은 소문자로 정규화해 저장·비교한다.
 - 가입 성공 시 자동 로그인. `returnTo`가 있으면 그 주소로 이동(03번 명세의 허용 목록 검사).
@@ -46,7 +46,7 @@
 - dev는 `pnpm seed`, prod는 24시간 초기화(17번)가 만들고, 매번 원래 상태로 덮어쓴다.
 - **최초 로그인 비밀번호 강제 변경은 없다.** 여러 사람이 같은 데모 계정을 쓰기 때문(콘텐츠 기획서 4.2).
 - admin·manager 계정 생성과 역할 부여는 super_admin만.
-- **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
+- **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). 로그인하지 않고 불러도 401이 아니라 같은 403 `FORBIDDEN`이다(이 경로는 누구에게도 열지 않으므로 hook이 세션 확인보다 먼저 막는다, 2026-12-14). super_admin이 아닌 관리자가 `/admin/set-user-password`를 직접 부르면 Better Auth 기본 403(`YOU_ARE_NOT_ALLOWED_TO_SET_USERS_PASSWORD`, 영어 문구)을 그대로 둔다(화면에서 부르지 않는 경로, 2026-12-14). super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
 - **관리자 비밀번호 규칙 (MUST)**: 10자 이상, 대문자·숫자·특수문자 각 1개 이상. Zod: `z.string().min(10).regex(/[A-Z]/).regex(/\d/).regex(/[^A-Za-z0-9]/)`. 생성·변경 화면의 비밀번호 필드 아래에 항상 "10자 이상, 대문자·숫자·특수문자를 각각 1개 이상 포함해 주세요." 표시. 서버에서도 같은 스키마로 검증. super_admin은 삭제·비활성화 불가.
 - 데모 계정 제한은 아래 "데모 계정 보호"를 따른다.
 
@@ -188,6 +188,13 @@ type SetAdminPasswordRequest = {
 
 - admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
 
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web, admin. 관리자 계정 API는 `apps/admin/src/app/api/admin-users/`.
+- 회원가입·로그인·로그아웃(Better Auth `/api/auth/*`)은 web·admin 모두 BE가 이미 있다. MSW로 가로채지 않고 `authClient`로 부른다.
+
 ## 완료 기준
 
 - [ ] web에서 로그인하면 `qr.bims.kr`에서도 같은 세션이 읽힌다(로컬은 `localhost:3000`/`localhost:3002`로 확인. 브라우저가 `Domain=localhost` 쿠키를 거부해 `web.localhost`/`qr.localhost` 사이 공유는 로컬에서 재현할 수 없다).
@@ -205,6 +212,7 @@ type SetAdminPasswordRequest = {
 - [ ] 관리자 로그인: 틀린 비밀번호 3번이면 차단되고, 형식 오류·비활성 계정 응답은 횟수에 들어가지 않는다. 차단 문구의 N은 올림이다.
 - [ ] super_admin이 하위 계정 비밀번호를 바꾸면 그 계정의 모든 세션이 끊기고 새 비밀번호로만 로그인된다. 데모 계정·super_admin 대상은 403.
 - [ ] super_admin이 아닌 관리자가 어떤 경로로든(우리 API, Better Auth `/change-password`, `/admin/set-user-password`) 비밀번호를 바꾸면 403.
+- [ ] 로그인하지 않고 관리자 `/change-password`를 부르면 403 `FORBIDDEN`.
 - [ ] "로그인 유지" 해제로 로그인 후 브라우저를 다시 열면 로그아웃 상태.
 - [ ] 관리자 세션은 12시간 뒤 만료된다.
 - [ ] 회원가입이 성공하면 `trackEvent('sign_up')`를 보낸다(개인정보 값 없음, dev-guide 17장).

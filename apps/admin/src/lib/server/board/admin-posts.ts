@@ -4,8 +4,8 @@ import { apiErrors, buildPageMeta } from '@repo/api';
 import {
   BoardComment,
   BoardPost,
+  buildBoardPostSearch,
   connectDB,
-  memberUsers,
   type BoardCommentDoc,
   type BoardPostDoc,
 } from '@repo/db';
@@ -13,7 +13,6 @@ import type { z } from 'zod';
 
 import { adminPostListQuerySchema, type AdminPostDetail } from '@/lib/schema/board';
 import { removeObjects, toDisplayHtml } from '@/lib/storage';
-import { escapeRegex } from '@/lib/utils/text';
 
 import { loadAdminBoardAuthors } from './admin-board-authors';
 
@@ -33,16 +32,6 @@ const countComments = async (postIds: ObjectId[]) => {
   return new Map(rows.map((row) => [String(row._id), row.count]));
 };
 
-/** 제목 또는 작성자 닉네임 부분 일치 (탈퇴 회원은 닉네임이 없으므로 제외) */
-const buildSearch = async (q: string | undefined) => {
-  if (!q) return {};
-  const pattern = { $regex: escapeRegex(q), $options: 'i' };
-  const authors = await memberUsers()
-    .find({ name: pattern, withdrawnAt: null }, { projection: { _id: 1 } })
-    .toArray();
-  return { $or: [{ title: pattern }, { authorId: { $in: authors.map((user) => user._id) } }] };
-};
-
 const VISIBILITY_FILTER = {
   ALL: {},
   VISIBLE: { hiddenAt: null },
@@ -51,7 +40,11 @@ const VISIBILITY_FILTER = {
 
 export const listAdminPosts = async ({ page, limit, visibility, q }: ListQuery) => {
   await connectDB();
-  const filter = { deletedAt: null, ...VISIBILITY_FILTER[visibility], ...(await buildSearch(q)) };
+  const filter = {
+    deletedAt: null,
+    ...VISIBILITY_FILTER[visibility],
+    ...(await buildBoardPostSearch(q)),
+  };
   const [posts, total] = await Promise.all([
     BoardPost.find(filter)
       .sort({ createdAt: -1, _id: -1 })
