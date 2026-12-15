@@ -72,7 +72,7 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만). 캘린더(ADM-06)의 기수 선택도 이 목록 중 진행 중 기수를 쓴다(manager 포함, 2026-12-15) |
+| GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만). 캘린더(ADM-06)의 과정·기수 선택은 이 목록이 아니라 04번 `GET /api/cohorts`를 쓴다(2026-12-16) |
 | GET | `/api/attendances` | 전체 관리자 | `?scheduleId=`(일정 하나의 현황) |
 | GET | `/api/attendances/grid` | 전체 관리자 | `?cohortId=&from=&to=`(기간 표) |
 | GET | `/api/attendances/unconfirmed` | 전체 관리자 | 미확인 목록 |
