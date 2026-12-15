@@ -24,6 +24,8 @@ describe('09번 web', () => {
       thumbnailUrl: null,
       excerpt: '본문',
       publishedAt: '2026-12-01T00:00:00.000Z',
+      cohortBadge: null,
+      isNew: true,
     };
     expect(cmsPostDetailSchema.safeParse({ ...card, contentHtml: '<p>본문</p>' }).success).toBe(
       true,
@@ -31,14 +33,14 @@ describe('09번 web', () => {
     expect(cmsPostDetailSchema.safeParse(card).success).toBe(false);
   });
 
-  it('CmsPostListQuery: type 필수, limit 1~10 기본 10', () => {
+  it('CmsPostListQuery: type 필수, limit 1~8 기본 8', () => {
     expect(cmsPostListQuerySchema.parse({ type: 'NEWS' })).toEqual({
       type: 'NEWS',
       page: 1,
-      limit: 10,
+      limit: 8,
     });
     expect(cmsPostListQuerySchema.parse({ type: 'INTERVIEW', limit: '4' }).limit).toBe(4);
-    expect(cmsPostListQuerySchema.safeParse({ type: 'NEWS', limit: '11' }).success).toBe(false);
+    expect(cmsPostListQuerySchema.safeParse({ type: 'NEWS', limit: '9' }).success).toBe(false);
     expect(cmsPostListQuerySchema.safeParse({}).success).toBe(false);
   });
 });

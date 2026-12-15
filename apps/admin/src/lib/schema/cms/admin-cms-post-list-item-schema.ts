@@ -12,6 +12,8 @@ export const adminCmsPostListItemSchema = z.object({
   publishedAt: isoDateTimeSchema.nullable(),
   updatedAt: isoDateTimeSchema,
   author: adminRefSchema,
+  /** web CmsPostCard와 같은 규칙: INTERVIEW만 'FE 16' 형식, NEWS는 null */
+  cohortBadge: z.string().nullable(),
 });
 
 export type AdminCmsPostListItem = z.infer<typeof adminCmsPostListItemSchema>;

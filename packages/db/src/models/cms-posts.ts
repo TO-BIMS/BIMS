@@ -6,6 +6,8 @@ const cmsPostSchema = new Schema(
   {
     type: { type: String, enum: CMS_POST_TYPES, required: true },
     title: { type: String, required: true },
+    /** 인터뷰 주인공의 기수(cohorts._id). INTERVIEW는 필수, NEWS는 없음 (09번 기수 뱃지) */
+    cohortId: { type: Schema.Types.ObjectId },
     /** sanitize된 HTML */
     contentHtml: { type: String, required: true },
     /** 썸네일 이미지 키 (`cms/`, 공개 버킷) */
