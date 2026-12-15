@@ -77,6 +77,13 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect([of('INTERVIEW', 'PUBLISHED'), of('INTERVIEW', 'DRAFT')]).toEqual([4, 1]);
   });
 
+  it('CMS: 인터뷰는 모두 cohortId(카드 기수 뱃지), 뉴스는 없음 (09번)', () => {
+    const interviews = c.cms_posts.filter((p) => p.type === 'INTERVIEW');
+    const news = c.cms_posts.filter((p) => p.type === 'NEWS');
+    expect(interviews.every((p) => p.cohortId)).toBe(true);
+    expect(news.some((p) => 'cohortId' in p)).toBe(false);
+  });
+
   it('게시판: 글 15, 탈퇴 작성자 글 1, 숨김 글 1, 댓글 있음', () => {
     expect(c.board_posts).toHaveLength(15);
     expect(count(c.board_posts, 'authorWithdrawn', true)).toBe(1);

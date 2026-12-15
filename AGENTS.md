@@ -9,7 +9,7 @@
 ## 작업 순서 (반드시 지킬 것)
 
 1. 요청받은 작업이 어느 기능인지 아래 "기능 명세 색인"에서 찾는다.
-2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.** 서버 코드(Route Handler, 서버 로직, DB) 작업이면 `docs/conventions/backend-guide.md`, 화면 코드(페이지, 컴포넌트, 훅, 요청 함수, MSW) 작업이면 `docs/conventions/frontend-guide.md`도 읽는다.
+2. 코드를 쓰기 전에 **해당 명세 파일과 `docs/specs/00-conventions.md`를 먼저 읽는다.** 서버 코드(Route Handler, 서버 로직, DB) 작업이면 `docs/conventions/backend-guide.md`, 화면 코드(페이지, 컴포넌트, 훅, 요청 함수, MSW) 작업이면 `docs/conventions/frontend-guide.md`도 읽는다. 화면 코드 작업이면 명세 API 표의 엔드포인트마다 BE가 dev에 있는지 먼저 확인하고, 있으면 그 BE 코드(Route Handler·스키마)에 맞춰, 없으면 MSW로 만든다(`docs/specs/00-conventions.md` "FE 구현 기준", 2026-12-14 PM 결정).
 3. **코드를 쓰기 전에 "구현 전 결정 목록"을 만들어 사용자(담당 팀원)에게 묻는다 (MUST, 2026-12-13).** 명세를 읽고, 구현하면서 정해야 할 것을 **전부** 미리 적어 보여 주고 답을 받은 뒤에 코드를 쓴다. 목록이 비었으면 "결정 목록 없음"이라고 적고 시작한다. 형식은 `docs/conventions/backend-guide.md` 1.3(FE 작업도 같은 형식). 결정마다 아래 3단계 중 하나로 분류한다.
    - **① 에이전트가 정함(이것만)**: 밖으로 드러나지 않는 내부 함수·변수 이름, 비공개 헬퍼를 나누는 방식, 한 파일 안의 코드 배치, 테스트에 쓰는 가짜 값, 주석.
    - **② 담당 팀원이 정함**: 영향이 **이 PR의 내 화면·내 기능 안에서 끝나는 것**. 예: 로딩·빈 상태 표현, 컴포넌트 나누기, 애니메이션, 명세·화면설계서 범위 안의 화면 세부. 팀원이 답하면 진행하고, 전달 문서 "D"에 남긴다.
@@ -26,7 +26,7 @@
 5. 명세에 `TBD`·`[제안]`으로 표시된 항목을 만나면 아래 "기획 문서와 다를 때" 기준으로 처리한다.
 6. 명세와 요청이 다르면 구현 전에 차이를 알리고 확인받는다.
 7. 구현 후 명세의 "완료 기준"을 하나씩 확인한다.
-8. **BE 기능을 만들었으면 PR 전에 더미 요청으로 크로스체크한다 (MUST).** 로컬 서버에 성공·에러·권한별 요청을 보내 응답이 명세, 응답 스키마, FE 요청 함수, web MSW 핸들러와 어긋나지 않는지 확인하고 결과 표를 PR에 남긴다. 방법은 `docs/conventions/backend-guide.md` 7.1.
+8. **BE 기능을 만들었으면 PR 전에 더미 요청으로 크로스체크한다 (MUST).** 로컬 서버에 성공·에러·권한별 요청을 보내 응답이 명세, 응답 스키마, FE 요청 함수, MSW 핸들러(있으면)와 어긋나지 않는지 확인하고 결과 표를 PR에 남긴다. 방법은 `docs/conventions/backend-guide.md` 7.1.
 
 ## 기능 명세 색인
 
@@ -89,7 +89,7 @@ pnpm seed                    # development DB 시드
 
 ## 기술 스택
 
-Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL, `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size`), MSW(web만), Vitest, Playwright(web만), Storybook, Resend + React Email(이메일), Tiptap(에디터, `@repo/ui`), Recharts(대시보드 차트), exceljs·@react-pdf/renderer(보고서). 드래그 앤 드롭 라이브러리는 아직 선정 전(③). 코딩 에이전트에는 Claude Code 플러그인 Ponytail(코드 단순화, 아래 "코드 단순성")을 쓴다.
+Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL, `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size`), MSW(BE가 아직 없는 API의 개발용 목업), Vitest, Playwright(web만), Storybook, Resend + React Email(이메일), Tiptap(에디터, `@repo/ui`), Recharts(대시보드 차트), exceljs·@react-pdf/renderer(보고서). dnd-kit(드래그 앤 드롭, 2026-12-14 PM 결정). 코딩 에이전트에는 Claude Code 플러그인 Ponytail(코드 단순화, 아래 "코드 단순성")을 쓴다.
 
 ## 절대 규칙
 
@@ -107,7 +107,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - import 규칙: apps → packages만 허용. 앱끼리, packages → apps, 패키지 내부 경로(`@repo/ui/src/...`) import 금지.
 - 파일·폴더 이름은 소문자 kebab-case.
 - 이벤트·로그·에러 리포트에 이름·이메일·전화번호를 넣지 않는다.
-- **목업은 web의 MSW만 쓴다 (2026-12-11).** MockAPI(mockapi.io), json-server 같은 외부 목업 서버·가짜 API 서비스는 쓰지 않는다. admin·qr은 목업 없이 development DB의 실제 API로 개발한다.
+- **목업은 MSW만 쓴다 (2026-12-11, 2026-12-14 PM 결정으로 admin·qr에도 허용).** MockAPI(mockapi.io), json-server 같은 외부 목업 서버·가짜 API 서비스는 쓰지 않는다. FE는 BE API가 dev에 있으면 그 BE 코드에 맞춰 만들고, 없을 때만 MSW로 만든다(`docs/specs/00-conventions.md` "FE 구현 기준").
 - 기획 문서에 정해진 **도구·라이브러리·외부 서비스를 바꾸거나 새로 들이려면 코드를 쓰기 전에 PM에게 알리고 승인**을 받는다(대체 이유와 영향 범위를 적는다). 승인 없이 바꾼 코드는 PR에서 되돌린다.
 - 모든 `.env*` 파일은 커밋하지 않는다(`.gitignore`가 막음). 새 환경 변수는 `.env.example`에 이름만 추가한다.
 
@@ -144,7 +144,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 ## 앱 내부 구조 (web, admin, qr 공통)
 
-`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, `query/query-key/`, `query/query-options/<관심사>/`, schema, storage, email, analytics, `utils/<관심사>/`), `src/mocks/`(web만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
+`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, `query/query-key/`, `query/query-options/<관심사>/`, schema, storage, email, analytics, `utils/<관심사>/`), `src/mocks/`(MSW를 쓰는 앱만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
 
 ### 폴더는 관심사 묶음 (MUST, 프로젝트 전체)
 
@@ -162,7 +162,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - FE 요청 함수: `apps/<앱>/src/api/<관심사>/<리소스 또는 함수>.ts`(예: `apps/web/src/api/board/posts.ts`. 같은 리소스의 요청 함수는 한 파일에 묶는다, 위 "폴더는 관심사 묶음"), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
 - MUST: **`src/api/`에는 실제 BE API(우리 앱의 Route Handler `/api/...`)와 통신하는 비동기 함수만 둔다.** 파일에는 요청을 보내고 `Promise`를 돌려주는 함수만 둔다(같은 리소스의 요청 함수는 한 파일에 묶을 수 있다, 위 "폴더는 관심사 묶음"). 예외는 `src/api/core/`(axios 인스턴스, 요청 에러 판별)뿐이다.
   - 예외: presigned URL로 R2에 직접 올리는 함수(`src/api/uploads/upload-to-presigned-url.ts`). 우리 BE가 발급한 URL로만 보내는 업로드 흐름의 일부라 `src/api/uploads/`에 둔다. 그 밖의 외부 주소로 요청하는 함수는 두지 않는다.
-  - BE가 아직 없어도 FE 요청 함수는 **처음부터 실제 엔드포인트(명세 API 표의 경로)로** `src/api/<관심사>/`에 쓴다. 개발 중 응답은 MSW 핸들러가 가로채 돌려준다. 목업용 fetch 함수나 목업 전용 요청 함수를 따로 만들지 않는다. BE Route Handler가 생기면 MSW만 끄면 되고 FE 코드는 바꾸지 않는다.
+  - BE가 아직 없어도 FE 요청 함수는 **처음부터 실제 엔드포인트(명세 API 표의 경로)로** `src/api/<관심사>/`에 쓴다. 개발 중 응답은 MSW 핸들러가 가로채 돌려준다. 목업용 fetch 함수나 목업 전용 요청 함수를 따로 만들지 않는다. BE Route Handler가 생기면 MSW만 끄면 되고 FE 코드는 바꾸지 않는다. BE가 이미 있으면 MSW 없이 그 Route Handler와 스키마에 맞춰 쓴다(00번 "FE 구현 기준").
   - TanStack Query 코드(`queryOptions`, `mutationOptions`, 쿼리 키)도 `src/api/`에 두지 않는다(아래 "TanStack Query 코드 위치").
   - 두지 않는 것: 날짜·문자열 변환, 정렬·비교, HTML 처리, 응답 가공(mapper), 계산 함수, 목업 전용 타입·변환. 이런 순수 함수는 아래 "유틸 함수 위치"를 따른다.
 
@@ -176,7 +176,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - BE API: `apps/<앱>/src/app/api/<엔드포인트>/route.ts`(Next.js Route Handlers). FE 요청 함수를 이 폴더에 두지 않는다(Next.js가 라우트로 해석). `src/app/api/` 아래에는 `route.ts`만 두고, Route Handler는 `@repo/api`의 `createRouteHandler`로 만든다.
 - 서버 로직: 그 앱만 쓰면 `apps/<앱>/src/lib/server/<관심사>/<함수>.ts`(`import 'server-only'`), 여러 앱이 쓰는 DB 로직은 `packages/db/src/services/<관심사>/`(예: `getMemberBadges`). 자세히는 `docs/conventions/backend-guide.md` 2장.
 
-### MSW 목업 구조 (MUST, web)
+### MSW 목업 구조 (MUST, MSW를 쓰는 앱: web·admin·qr)
 
 ```
 src/mocks/

@@ -600,6 +600,8 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | `packages/auth` | Better Auth 회원 로그인 공통 설정·회원 권한 헬퍼 (web, qr이 사용, 서버 전용) |
 | `packages/api` | Route Handler 공통 처리: 응답 헬퍼, `ApiError`, `createRouteHandler`, 공개 폼 보호 (`@repo/api`, 서버 전용) |
 | `packages/utils` | 여러 앱이 쓰는 순수 유틸 함수 (`@repo/utils`, 예: `getClientIp`) |
+| `packages/storage` | R2 업로드·저장·삭제 헬퍼 (`@repo/storage`, 서버 전용. 앱은 `src/lib/storage`에서 다시 export) |
+| `packages/email` | 메일 발송(Resend)·템플릿(React Email)·notify 4종 (`@repo/email`, 서버 전용. 앱은 `src/lib/email`에서 다시 export) |
 | `packages/eslint-config` | 공통 ESLint 설정 |
 | `packages/typescript-config` | 공통 tsconfig |
 
@@ -630,14 +632,14 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 에디터 | Tiptap (`@repo/ui`의 `RichTextEditor`) | 게시판 글쓰기, 뉴스·인터뷰 작성. 서식은 읽기 화면에 그대로 보여요 |
 | 차트 | Recharts | admin 대시보드 출석률 추이 |
 | 보고서 파일 | exceljs, @react-pdf/renderer | Excel·PDF 보고서 만들기 (Word는 2차) |
-| 드래그 앤 드롭 | **아직 선정 전**(후보 dnd-kit). 배너(ADM-13)·강사(ADM-05) 이슈의 구현 전 결정 목록에서 PM이 정해요(③) | Hero Banner·강사 순서 변경 |
+| 드래그 앤 드롭 | dnd-kit (2026-12-14 PM 결정) | Hero Banner(ADM-13)·강사(ADM-05) 순서 변경 |
 | 애니메이션 | Motion | `import { motion } from "motion/react"` |
 | 데이터 | MongoDB Atlas + Mongoose | 데이터 저장과 모델 정의 |
 | 인증 | Better Auth | 로그인·회원가입·세션 (세션은 DB, 쿠키는 HttpOnly·Secure) |
 | 파일 | Cloudflare R2 | 이미지·포트폴리오 파일 저장 (S3 호환). SDK `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size` (`@repo/storage`) |
 | 이메일 | Resend (+ React Email) | 신청 완료·합격·불합격·문의 답변 메일 (14장) |
 | 운영 | GA4 + GTM, Sentry | 방문 분석, 실제 사용자 에러 수집 (17장) |
-| 개발 도구 | MSW(web만), Storybook, Vitest, Playwright | 가짜 API(사용자 홈페이지에서만), 컴포넌트 카탈로그, 단위·E2E 테스트 |
+| 개발 도구 | MSW, Storybook, Vitest, Playwright | 가짜 API(BE가 아직 없는 API만), 컴포넌트 카탈로그, 단위·E2E 테스트 |
 
 <div class="wwh" markdown="1">
 
@@ -671,7 +673,7 @@ web, admin, qr 공통 구조예요.
 | `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
 | `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |
 | `src/lib/` | auth, constants, metadata, query(query-key, query-options), schema, storage, email, analytics, utils, query-client.ts |
-| `src/mocks/` | MSW 핸들러(`handlers/<관심사>.ts`)와 가짜 데이터(`data/<관심사>/`). **web에만** 있어요. MockAPI 같은 외부 목업 서버는 쓰지 않아요(2026-12-11). admin·qr은 MSW 없이 development DB에 연결된 실제 API로 개발해요 |
+| `src/mocks/` | MSW 핸들러(`handlers/<관심사>.ts`)와 가짜 데이터(`data/<관심사>/`). MockAPI 같은 외부 목업 서버는 쓰지 않아요(2026-12-11). FE는 BE API가 dev에 있으면 그 BE 코드에 맞춰 만들고, BE가 아직 없을 때만 MSW로 만들어요. web·admin·qr 모두 같아요. BE가 나중에 생겨도 핸들러는 지우지 않아요(2026-12-14 PM 결정) |
 | `src/providers/` | QueryClient, Zustand store Provider 등 |
 | `src/stores/` | Zustand store |
 | `src/styles/`, `src/types/` | 스타일, 타입 |
@@ -731,14 +733,9 @@ web, admin, qr 공통 구조예요.
 
 </div>
 
-<div class="callout warn" markdown="1">
+<div class="callout" markdown="1">
 
-**지금 설정은 .ts/.tsx를 검사하지 않아요** · 받은 `eslint.config.js`는 `files: ['**/*.{js,mjs}']`라서 바닐라 JS 파일만 검사해요. 이 프로젝트는 Next.js + TypeScript라 **TS 파일이 검사 대상에서 빠지고, CI가 console.log를 하나도 못 잡아요.** 공통 설정 패키지(`packages/eslint-config`)로 옮기면서 아래를 함께 해야 해요.
-
-1. `files`를 `**/*.{js,mjs,ts,tsx}`로 넓히기
-2. TypeScript 규칙(`typescript-eslint`)과 Next.js 규칙(`@next/eslint-plugin-next`) 추가. TS 파일에서는 `no-unused-vars` 대신 `@typescript-eslint/no-unused-vars`를 같은 옵션으로 쓰기
-3. 브라우저 globals만 있는 부분에 Node globals 추가(Route Handler는 서버 코드)
-4. `ignores`에 `.next/**`, `dist/**`, `storybook-static/**`, `coverage/**` 추가
+**ESLint는 .ts/.tsx까지 검사해요(해결됨)** · 공통 설정 `packages/eslint-config`가 TS 파일, `typescript-eslint`, Node globals, `ignores`를 모두 적용해요. 규칙을 바꿀 일이 생기면 앱에서 덮어쓰지 말고 사람에게 물어요.
 
 </div>
 
@@ -961,7 +958,7 @@ packages/tailwind-config/
 
 - IP는 Vercel이 넣어 주는 `x-forwarded-for` 헤더에서 읽어요. 로컬에서는 항상 같은 값이라 테스트할 때 차단을 풀려면 컬렉션을 비워요.
 - 차단 횟수(3회)와 시간(15분)은 상수로 둬요.
-- 2단계가 일정상 어려우면 1단계만 1차에 넣고, 2단계는 2차로 미뤄요.
+- 2단계도 1차에 넣어요(2026-12-13 확정, 구현 완료).
 
 </div>
 
@@ -1046,6 +1043,7 @@ packages/tailwind-config/
 
 - 탈퇴 시 작성자 표기를 바꾸거나 회원 참조를 끊어서, 글·댓글이 탈퇴한 회원의 닉네임을 보여 주지 않게 해요.
 - 본문 이미지가 지워지므로, 그 자리는 깨진 이미지가 아니라 안내 문구로 보이게 처리해요.
+- R2 삭제는 DB 처리가 끝난 뒤 `removeObjects(keys)`로 해요. 삭제가 실패해도 응답은 성공이고, Sentry에는 실패한 키의 **개수만** 보내요(12번, #74).
 - 수강생 기록(출결, 신청 이력)은 남고, 회원과의 연결만 끊겨요.
 
 </div>
@@ -1250,7 +1248,7 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 
 <div class="callout warn" markdown="1">
 
-**R2 파일도 같은 스크립트에서 정리해요** · DB만 되돌리면 방문자가 데모에서 올린 게시글·프로필 이미지가 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오 예시는 공개 버킷 `seed/`에서 비공개 버킷 `applications/`로 복사), 방문자가 올린 파일의 정리 방법은 적용 시점에 정해요(예: 트리거 함수가 우리 API를 호출해 정리). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
+**R2 파일도 같은 스크립트에서 정리해요** · DB만 되돌리면 방문자가 데모에서 올린 게시글·프로필 이미지가 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오 예시는 공개 버킷 `seed/`에서 비공개 버킷 `applications/`로 복사), 방문자가 올린 파일(`board/`, `profile/`, `cms/`, `applications/`)은 같은 초기화 스크립트가 지운 뒤 `seed/` 예시 파일을 다시 복사해요(17번). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
 
 </div>
 
@@ -1436,6 +1434,7 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 - 모든 CI/CD는 GitHub Actions YAML로 수행, Vercel Git 자동 배포는 비활성화 (`vercel.json`: `"git": { "deploymentEnabled": false }`)
 - 배포: Vercel CLI (`vercel pull` → `vercel build` → `vercel deploy --prebuilt`)
 - Vercel 프로젝트: 앱별 1개씩 총 5개 (Root Directory: `apps/web`, `apps/admin`, `apps/qr`, `apps/about`, `apps/storybook`)
+- 함수 리전: `icn1`(서울). DB(Atlas 서울)와 같은 지역에 두려고 web·admin·qr의 `vercel.json`에 `"regions": ["icn1"]`을 둬요(2026-12-14 PM 결정)
 - 변경된 앱만 배포, `@repo/ui` 변경 시 이를 쓰는 모든 앱 배포
 - dev 배포 워크플로: `concurrency: { group: deploy-dev, cancel-in-progress: false }`
 - CI 설치: `pnpm/action-setup` → `pnpm install --frozen-lockfile`
@@ -1539,4 +1538,3 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 
 - 보고서(PDF·Excel, Word는 2차) 생성이 Vercel 함수의 실행 시간·메모리 제한 안에서 되는지 실제 기수 크기로 확인
 - ~~Resend 발신 도메인 인증~~ 완료(2026-12-13, `mail.bims.kr`). DMARC 레코드는 시연 전 PM이 추가
-- 데모 초기화 시 방문자가 올린 R2 파일 정리 방법

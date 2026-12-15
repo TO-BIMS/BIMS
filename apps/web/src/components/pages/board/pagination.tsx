@@ -23,9 +23,9 @@ const boxClass =
 // 색은 Figma 목록 디자인 hex(공용 색 토큰이 생기면 바꾼다)
 const linkClass = cn(
   boxClass,
-  'border-[#D9DEE7] bg-white font-bold text-[#43465C] hover:bg-[#F6F7FB]',
+  'border-border-default bg-white font-bold text-text-body hover:bg-bg-subtle',
 );
-const disabledClass = cn(boxClass, 'border-[#ECEEF4] bg-white text-[#B9BED0]');
+const disabledClass = cn(boxClass, 'border-border-divider bg-white text-navy-300');
 
 /**
  * 쪽 번호 페이지네이션. 2쪽 미만이면 그리지 않는다.
@@ -50,7 +50,7 @@ export const Pagination = ({ currentPage, totalPages, getHref }: PaginationProps
           <span
             key={page}
             aria-current="page"
-            className={cn(boxClass, 'border-[#5B67F5] bg-[#5B67F5] font-bold text-white')}
+            className={cn(boxClass, 'border-border-brand bg-action-primary font-bold text-white')}
           >
             {page}
           </span>

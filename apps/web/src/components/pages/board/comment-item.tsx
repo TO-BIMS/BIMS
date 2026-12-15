@@ -48,23 +48,23 @@ export const CommentItem = ({
   };
 
   return (
-    <li className="flex gap-12 border-t-1 border-[#ECEEF4] py-20">
+    <li className="flex gap-12 border-t-1 border-border-divider py-20">
       <AuthorAvatar author={comment.author} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-4 text-14 leading-[18px]">
           <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
             <AuthorLabel author={comment.author} />
-            <time dateTime={comment.createdAt} className="text-[#5A607A]">
+            <time dateTime={comment.createdAt} className="text-text-secondary">
               {formatDateTime(comment.createdAt)}
             </time>
-            {isEdited(comment) && <span className="text-12 text-[#8D92A8]">(수정됨)</span>}
+            {isEdited(comment) && <span className="text-12 text-base-400">(수정됨)</span>}
           </div>
           {canManage && !isEditing && (
             <div className="flex shrink-0 gap-12 font-bold">
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="text-[#4A55E0] hover:underline"
+                className="text-text-link hover:underline"
               >
                 수정
               </button>
@@ -72,7 +72,7 @@ export const CommentItem = ({
                 type="button"
                 onClick={onDelete}
                 disabled={isDeleting}
-                className="text-[#5A607A] hover:underline disabled:opacity-50"
+                className="text-text-secondary hover:underline disabled:opacity-50"
               >
                 삭제
               </button>
@@ -89,7 +89,7 @@ export const CommentItem = ({
             onCancel={handleCancel}
           />
         ) : (
-          <p className="mt-8 text-15 leading-[22px] wrap-break-word whitespace-pre-wrap text-[#000029]">
+          <p className="mt-8 text-15 leading-[22px] wrap-break-word whitespace-pre-wrap text-text-primary">
             {comment.content}
           </p>
         )}

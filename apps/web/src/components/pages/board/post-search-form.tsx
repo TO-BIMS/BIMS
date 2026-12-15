@@ -21,7 +21,7 @@ export const PostSearchForm = ({ defaultValue, onSearch }: PostSearchFormProps) 
   };
 
   return (
-    <form role="search" onSubmit={handleSubmit} className="mb-16 flex items-center gap-8">
+    <form role="search" onSubmit={handleSubmit} className="flex items-center gap-8">
       <div className="relative flex-1">
         <input
           type="search"
@@ -30,14 +30,14 @@ export const PostSearchForm = ({ defaultValue, onSearch }: PostSearchFormProps) 
           maxLength={QUERY_MAX_LENGTH}
           placeholder="제목 또는 닉네임으로 검색"
           aria-label="제목 또는 닉네임으로 검색"
-          className="h-44 w-full rounded-md border-1 border-[#D9DEE7] bg-white pr-40 pl-12 text-14 leading-[20px] text-[#000029] placeholder:text-[#8D92A8] [&::-webkit-search-cancel-button]:hidden"
+          className="h-44 w-full rounded-md border-1 border-border-default bg-white pr-40 pl-12 text-14 leading-[20px] text-text-primary placeholder:text-base-400 [&::-webkit-search-cancel-button]:hidden"
         />
         {value && (
           <button
             type="button"
             onClick={() => setValue('')}
             aria-label="검색어 지우기"
-            className="absolute top-1/2 right-8 flex size-28 -translate-y-1/2 items-center justify-center text-[#8D92A8] hover:text-[#43465C]"
+            className="absolute top-1/2 right-8 flex size-28 -translate-y-1/2 items-center justify-center text-base-400 hover:text-text-body"
           >
             <svg
               aria-hidden
@@ -55,7 +55,7 @@ export const PostSearchForm = ({ defaultValue, onSearch }: PostSearchFormProps) 
       <button
         type="submit"
         aria-label="검색"
-        className="flex size-44 shrink-0 items-center justify-center rounded-md bg-[#5B67F5] text-white hover:bg-[#4A55E0]"
+        className="flex size-44 shrink-0 items-center justify-center rounded-md bg-action-primary text-white hover:bg-action-primary-hover"
       >
         <svg
           aria-hidden

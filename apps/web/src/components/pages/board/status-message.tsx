@@ -3,7 +3,7 @@ type LoadingStateProps = {
 };
 
 export const LoadingState = ({ message = '불러오는 중입니다…' }: LoadingStateProps) => (
-  <p role="status" className="py-40 text-center text-14 leading-[20px] text-[#5A607A]">
+  <p role="status" className="py-40 text-center text-14 leading-[20px] text-text-secondary">
     {message}
   </p>
 );
@@ -19,14 +19,14 @@ export const ErrorState = ({
 }: ErrorStateProps) => (
   <div
     role="alert"
-    className="flex flex-col items-center gap-12 py-40 text-14 leading-[20px] text-[#5A607A]"
+    className="flex flex-col items-center gap-12 py-40 text-14 leading-[20px] text-text-secondary"
   >
     <p>{message}</p>
     {onRetry && (
       <button
         type="button"
         onClick={onRetry}
-        className="rounded-md border-1 border-[#D9DEE7] bg-white px-12 py-6 font-bold text-[#43465C] hover:bg-[#F6F7FB]"
+        className="rounded-md border-1 border-border-default bg-white px-12 py-6 font-bold text-text-body hover:bg-bg-subtle"
       >
         다시 시도
       </button>

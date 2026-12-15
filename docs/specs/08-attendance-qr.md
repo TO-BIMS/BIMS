@@ -31,7 +31,7 @@
 
 `POST /api/qr/scan` (회원 인증), 요청 `{ payload: string }`
 
-1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회).
+1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회, `QR_SCAN_RATE_LIMIT`, 키 `QR_SCAN:<userId>`, 기록은 `public_form_rate_limits`. 초과면 429 `RATE_LIMITED`, 00번 "공개 POST 보호"와 같은 응답).
 2. `payload`로 `cohort_qr` 조회. 없거나 재발급으로 바뀐 토큰 → 410 "유효하지 않은 QR입니다".
 3. 회원과 연동된, 그 기수의 수강생(`status != DROPPED`) 찾기. 없으면 403 "이 기수의 수강생이 아닙니다".
 4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정.
@@ -72,7 +72,7 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만) |
+| GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만). 캘린더(ADM-06)의 기수 필터도 이 목록을 쓴다(manager 포함, 2026-12-14) |
 | GET | `/api/attendances` | 전체 관리자 | `?scheduleId=`(일정 하나의 현황) |
 | GET | `/api/attendances/grid` | 전체 관리자 | `?cohortId=&from=&to=`(기간 표) |
 | GET | `/api/attendances/unconfirmed` | 전체 관리자 | 미확인 목록 |
@@ -207,6 +207,14 @@ type UpdateAttendanceRequest = {
 - 레이아웃: 간단한 헤더(로고, "QR 출결", 닉네임/로그인 버튼), web과 같은 푸터(공통 컴포넌트는 `packages/ui`), 데모 안내 배너.
 
 별도 라우트를 만들지 않는다. 안내: "PC에서 이 페이지를 열고, 휴대폰으로 같은 페이지에 접속해 스캔하세요".
+
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: qr(`/api/qr/me`, `/api/qr/scan`), admin(`/api/attendances/...` 등 위 "출결 관리" 표).
+- qr에는 Better Auth 핸들러가 없다. 로그인은 web 실서버로 하고, MSW는 `/api/qr/*` 중 BE가 없는 것만 가로챈다.
+- 스캔 판정(`judgeScan`)과 `finalStatus` 계산은 서버 몫이다. FE와 MSW 핸들러는 응답 값을 그대로 그리고, 판정 로직을 FE에 옮겨 만들지 않는다.
 
 ## 완료 기준 (Vitest, now 주입)
 

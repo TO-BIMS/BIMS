@@ -56,6 +56,8 @@ describe('04번 web 응답', () => {
           thumbnailUrl: null,
           excerpt: '본문',
           publishedAt: '2026-12-01T00:00:00.000Z',
+          cohortBadge: 'FE 15',
+          isNew: false,
         },
       ],
     };

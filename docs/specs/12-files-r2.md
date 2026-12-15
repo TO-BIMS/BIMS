@@ -67,6 +67,7 @@
 
 - `publicUrl(key)`: `R2_PUBLIC_URL + '/' + key`. 공개 버킷 키에만 쓴다. 비공개 버킷 객체는 GET presigned URL로만 연다.
 - 삭제: `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).
+- 실패 기록이 필요 없는 정리 삭제(글 삭제, 수정으로 빠진 이미지, 탈퇴)는 `removeObjects(keys)`를 쓴다. 삭제가 실패해도 API 응답은 성공이고, Sentry에 실패한 키의 **개수만** 보낸다(키·사용자 정보는 보내지 않음, 2026-12-13 PM 결정, #74).
 
 ## API 스키마 (확정 2026-12-11)
 
@@ -110,6 +111,13 @@ type UploadResponse = {
 | `BOARD`, `PROFILE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" (`MEMBER_IMAGE_TYPE_MESSAGE`) | "5MB 이하 이미지만 올릴 수 있습니다" (`MEMBER_IMAGE_SIZE_MESSAGE`) |
 | `BANNER`, `INSTRUCTOR`, `CMS_BODY`, `CMS_THUMBNAIL` | "jpg, png, webp 이미지만 올릴 수 있습니다" | "10MB 이하 이미지만 올릴 수 있습니다" |
 | `PORTFOLIO` | "pdf, docx 파일만 올릴 수 있습니다" | "10MB 이하 파일만 올릴 수 있습니다" |
+
+## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
+
+00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
+
+- 앱: web(`/api/uploads/application`, `/api/uploads/member`), admin(`/api/uploads/admin`).
+- 발급 API의 BE가 있어도 presigned URL로 R2에 올리는 `PUT`은 실제 R2(개발 버킷)로 간다. BE가 없어 MSW로 만들 때는 발급 응답과 그 `PUT`을 함께 가로챈다(예: `apps/web/src/mocks/handlers/uploads.ts`).
 
 ## 완료 기준
 
