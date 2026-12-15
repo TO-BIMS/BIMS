@@ -41,14 +41,17 @@ const WriteButton = ({ isLoggedIn, isBanned, onGuestClick }: WriteButtonProps) =
       <button
         type="button"
         disabled
-        className={cn(writeButtonClass, 'cursor-not-allowed bg-[#ECEEF4] text-[#8D92A8]')}
+        className={cn(writeButtonClass, 'cursor-not-allowed bg-base-100 text-base-400')}
       >
         게시글 작성
       </button>
     );
   }
 
-  const activeClass = cn(writeButtonClass, 'bg-[#5B67F5] text-white hover:bg-[#4A55E0]');
+  const activeClass = cn(
+    writeButtonClass,
+    'bg-action-primary text-white hover:bg-action-primary-hover',
+  );
 
   if (!isLoggedIn) {
     return (
@@ -69,7 +72,14 @@ export const PostList = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawPage = searchParams.get('page');
-  const q = searchParams.get('q')?.trim() ?? '';
+  // 주소에 직접 넣은 51자 이상 검색어는 API가 400을 주므로 00번 상한(50자)까지만 쓴다.
+  // 자른 끝에 이모지 반쪽이 남으면 요청 주소를 만들지 못하므로 지운다
+  const q =
+    searchParams
+      .get('q')
+      ?.trim()
+      .slice(0, 50)
+      .replace(/[\uD800-\uDBFF]$/, '') ?? '';
   const { isLoggedIn, isBanned } = useCurrentUser();
   // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
@@ -95,11 +105,11 @@ export const PostList = () => {
     }
     if ((!posts || posts.length === 0) && q) {
       return (
-        <div className="py-40 text-center text-[#5A607A]">
+        <div className="py-40 text-center text-text-secondary">
           <p>검색 결과가 없습니다.</p>
           <Link
             href="/board"
-            className="mt-8 inline-block text-14 leading-[20px] text-[#4A55E0] underline"
+            className="mt-8 inline-block text-14 leading-[20px] text-text-link underline"
           >
             전체 목록 보기
           </Link>
@@ -107,16 +117,16 @@ export const PostList = () => {
       );
     }
     if (!posts || posts.length === 0) {
-      return <p className="py-40 text-center text-[#5A607A]">아직 작성된 글이 없습니다.</p>;
+      return <p className="py-40 text-center text-text-secondary">아직 작성된 글이 없습니다.</p>;
     }
     return (
       <>
         {/* 색은 Figma 목록 디자인 hex(공용 색 토큰이 생기면 바꾼다) */}
-        <div className="overflow-hidden rounded-[16px] border-1 border-[#D9DEE7] bg-white">
+        <div className="overflow-hidden rounded-[16px] border-1 border-border-default bg-white">
           {/* sm 이상에서만 보이는 열 제목 (모바일은 항목이 두 줄로 쌓인다) */}
           <div
             aria-hidden
-            className="hidden border-b-1 border-[#D9DEE7] bg-[#F6F7FB] px-20 py-12 text-13 leading-[18px] font-bold text-[#5A607A] sm:grid sm:grid-cols-[minmax(0,1fr)_96px] sm:gap-16"
+            className="hidden border-b-1 border-border-default bg-bg-subtle px-20 py-12 text-13 leading-[18px] font-bold text-text-secondary sm:grid sm:grid-cols-[minmax(0,1fr)_96px] sm:gap-16"
           >
             <span>제목 · 작성자</span>
             <span className="text-right">작성일</span>
@@ -140,9 +150,9 @@ export const PostList = () => {
     <section>
       <header className="mb-24 flex flex-col gap-16 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-4 text-14 leading-[20px] font-bold text-[#4A55E0]">COMMUNITY</p>
-          <h1 className="text-24 leading-[32px] font-bold text-[#000029]">커뮤니티</h1>
-          <p className="mt-8 text-14 leading-[20px] text-[#43465C]">
+          <p className="mb-4 text-14 leading-[20px] font-bold text-text-link">COMMUNITY</p>
+          <h1 className="text-24 leading-[32px] font-bold text-text-primary">커뮤니티</h1>
+          <p className="mt-8 text-14 leading-[20px] text-text-body">
             공개 질문은 커뮤니티, 1:1 문의는 문의 폼을 이용해 주세요.
           </p>
         </div>
