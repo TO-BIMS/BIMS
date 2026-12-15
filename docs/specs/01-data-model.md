@@ -181,6 +181,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | --- | --- | --- |
 | `type` | `'NEWS' \| 'INTERVIEW'` | 뉴스, 수강생 인터뷰(후기) |
 | `title` | string | |
+| `cohortId` | ObjectId? | 인터뷰 주인공의 기수. **INTERVIEW는 필수, NEWS는 없음**(카드의 기수 뱃지, 09번, 2026-12-15) |
 | `contentHtml` | string | sanitize된 HTML |
 | `thumbnailKey` | string? | 썸네일 이미지 키 (`cms/`, 공개 버킷) |
 | `imageKeys` | string[] | 본문 이미지 키 (`cms/`, 글당 5개 이하). 글 삭제·수정으로 빠진 이미지를 R2에서 지울 때 쓴다 |

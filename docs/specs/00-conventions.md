@@ -34,7 +34,7 @@
 | 500 | `INTERNAL` | 서버 오류 (내부 정보 노출 금지) |
 
 - 사용자에게 보이는 `message`는 한국어. `code`는 영문 대문자 스네이크.
-- 목록은 **페이지 번호 방식**(`?page=1&limit=`). 사용자 화면 게시물 목록(커뮤니티, 뉴스, 인터뷰)은 **페이지당 10개**로 고정. 관리자 목록은 페이지당 20개(최대 100). 정렬 기본값은 최신순.
+- 목록은 **페이지 번호 방식**(`?page=1&limit=`). 사용자 화면 게시물 목록은 **커뮤니티 페이지당 10개, 뉴스·인터뷰 페이지당 8개**로 고정(뉴스·인터뷰 8개는 2026-12-15 PM 결정). 관리자 목록은 페이지당 20개(최대 100). 정렬 기본값은 최신순.
 - MUST: 페이지네이션 UI는 위 응답의 `page.totalPages` 기준으로 `totalPages >= 2`일 때만 렌더링한다(`total <= limit` 또는 0개면 컴포넌트 자체를 렌더링하지 않음). 사용자·관리자 모든 목록에 공통. web·admin이 함께 쓰는 `packages/ui`의 `Pagination` 컴포넌트가 `totalPages < 2`면 `null`을 반환하도록 만들어 화면마다 조건을 반복하지 않는다.
 
 ## API 스키마 (요청·응답 타입)
@@ -67,7 +67,7 @@ type HHmm = string          // 'HH:mm', KST
 type PublicUrl = string     // 공개 버킷 이미지의 전체 URL (R2_PUBLIC_URL + '/' + key). 응답 전용
 type StorageKey = string    // R2 키. 요청에서 새 업로드는 'temp/...', 기존 이미지는 정식 경로
 type Ok = { ok: true }      // 돌려줄 데이터가 없는 성공 (삭제, 상태 변경)
-type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(10 고정). 예외: 09번 CmsPostListQuery는 limit 1~10(메인 최신 4개용)
+type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(커뮤니티 10 고정). 예외: 09번 CmsPostListQuery는 limit 1~8, 기본 8(메인 최신 4개용, 2026-12-15)
 type AdminPageQuery = { page?: number; limit?: number } // 기본 20, 최대 100
 type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
 type AdminRef = { id: Id; name: string }   // 처리한 관리자 표시용
@@ -176,6 +176,8 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `MEMBER_SESSION_DAYS` | 7 | 회원 세션 | `packages/auth` (인증 인스턴스 설정) |
 | `ADMIN_SESSION_HOURS` | 12 | 관리자 세션 | admin (인증 인스턴스 설정) |
 | `HOME_LATEST_COUNT` | 4 | 메인 뉴스·후기 최신 개수 (09번) | web `src/lib/constants/` |
+| `CMS_PAGE_SIZE` | 8 | 뉴스·후기 목록 페이지당 개수, `limit` 기본값이자 최댓값 (09번, 2026-12-15) | web `src/lib/constants/` |
+| `NEWS_NEW_BADGE_DAYS` | 30 | 뉴스 "NEW" 뱃지: `createdAt`부터 이 일수가 지나기 전 (09번, 2026-12-15) | web `src/lib/constants/` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
 | `QR_SCAN_RATE_LIMIT` | `{ windowMs: 60000, max: 10 }` | QR 스캔 회원당 1분 10회(키 `QR_SCAN:<userId>`, 2026-12-14) | qr `src/lib/constants/` |
 | `BOARD_IMAGE_MAX` | 5 | 게시판 글당 이미지 장수 (10번) | web `src/lib/constants/board.ts` |

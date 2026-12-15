@@ -54,7 +54,7 @@
 | GET | `/api/courses/[slug]` | 과정 정보 + 기수 목록(리다이렉트 대상 판단용) |
 | GET | `/api/courses/[slug]/cohorts/[cohortNo]` | 기수 상세 템플릿 데이터(바인딩 props) |
 
-- 템플릿 props의 `interviews[]`는 게시된 인터뷰(09번) 최신 3개다(과정과 연결하지 않는다).
+- 템플릿 props의 `interviews[]`는 게시된 인터뷰(09번) 최신 3개다(과정과 연결하지 않는다). 카드에는 09번 기수 뱃지(`cohortBadge`)가 그대로 보인다(2026-12-15).
 
 ### admin
 

@@ -36,7 +36,7 @@ applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), att
 | 8 | invite_codes | 미인증 수강생용 유효 코드 3개(외부 공개 안 함, 코드 상태 표시용), 만료 코드 1, 사용된 코드(인증 수강생들) | 유효: expiresAt = reset+30d / 만료: reset−1d |
 | 9 | attendances | ③의 지난 약 4주 CLASS 일정 전부: 출석 약 85%, 지각 약 8%, 조퇴·결석·공결 섞음, 최근 2~3일 UNCONFIRMED 몇 건 | 일정 날짜 기준, checkInAt은 시작 전후 분 단위 랜덤 |
 | 10 | banners | 3~4 (`seed/` 이미지) | - |
-| 11 | cms_posts | NEWS: PUBLISHED 6, DRAFT 1, HIDDEN 1 / INTERVIEW: PUBLISHED 4, DRAFT 1 | publishedAt = reset−3~60d |
+| 11 | cms_posts | NEWS: PUBLISHED 6, DRAFT 1, HIDDEN 1 / INTERVIEW: PUBLISHED 4, DRAFT 1. **인터뷰는 모두 `cohortId`**(⑤ 종료 기수 중심, 09번 기수 뱃지, 2026-12-15) | publishedAt = reset−3~60d. **`createdAt`은 publishedAt과 같게**(뉴스 "NEW" 뱃지가 최근 30일 글에만 붙도록, 2026-12-15) |
 | 12 | board_posts / comments | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1 | createdAt = reset−1~30d |
 | 13 | inquiries | 8 내외: APPLY·CURRICULUM·COST·ETC 골고루, OPEN 4·IN_PROGRESS 2·ANSWERED 2 | createdAt = reset−1~7d |
 | 14 | report_exports | 2건 | reset−3d, reset−20d |
