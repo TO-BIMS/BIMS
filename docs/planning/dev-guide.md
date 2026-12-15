@@ -630,7 +630,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 상태·통신 | TanStack Query, Zustand, Axios | 서버 데이터 캐싱, 화면 상태, API 요청 |
 | 폼 | React Hook Form + Zod | 폼 입력과 검증 (`@hookform/resolvers`) |
 | 에디터 | Tiptap (`@repo/ui`의 `RichTextEditor`) | 게시판 글쓰기, 뉴스·인터뷰 작성. 서식은 읽기 화면에 그대로 보여요 |
-| 차트 | Recharts | admin 대시보드 출석률 추이 |
+| 차트 | Recharts | admin 대시보드·기수 상세의 월별 출석률 |
 | 보고서 파일 | exceljs, @react-pdf/renderer | Excel·PDF 보고서 만들기 (Word는 2차) |
 | 드래그 앤 드롭 | dnd-kit (2026-12-14 PM 결정) | Hero Banner(ADM-13)·강사(ADM-05) 순서 변경 |
 | 애니메이션 | Motion | `import { motion } from "motion/react"` |

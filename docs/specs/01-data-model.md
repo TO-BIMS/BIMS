@@ -77,6 +77,8 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `status` | `'RECRUITING' \| 'IN_PROGRESS' \| 'ENDED'` | 운영 상태 (관리자가 변경) |
 | `classTime` | `{ days: ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN')[], start: 'HH:mm', end: 'HH:mm' }` | 상세 페이지 표시용 수업 시간 (KST). 출결 판정은 `schedules` 기준 |
 | `instructors` | `{ name: string, imageKey: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 대체 텍스트는 `강사 {name} 소개` |
+| `classManagerIds` | ObjectId[] | 담당 클래스 매니저(`admin_user`, role manager). 기본 빈 배열 (04번, 2026-12-15) |
+| `adminIds` | ObjectId[] | 담당 관리자(`admin_user`, role admin). 기본 빈 배열 (04번, 2026-12-15) |
 | `options.portfolio` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
 | `options.essay` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
 | `optionsLockedAt` | Date? | 첫 신청 시각. 이후 옵션 변경 불가 |
@@ -87,13 +89,16 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `cohortId` | ObjectId? | 기수 일정. 공통 일정이면 null |
-| `type` | `'CLASS' \| 'SPECIAL' \| 'PROJECT' \| 'HOLIDAY'` | QR은 CLASS만 |
+| `cohortId` | ObjectId? | 기수 일정. 전체 일정이면 null. CLASS는 필수 |
+| `type` | `'CLASS' \| 'SPECIAL' \| 'PROJECT' \| 'HOLIDAY' \| 'LEAVE'` | 수업 / 행사 / 프로젝트 / 휴무 / 관리자 연차·병가(2026-12-15). QR은 CLASS만 |
+| `adminUserId` | ObjectId? | LEAVE의 대상 관리자. LEAVE만 필수 (2026-12-15) |
 | `title` | string | |
-| `startAt`, `endAt` | Date | 수업 시작·종료 (UTC) |
+| `startAt`, `endAt` | Date | 시작·종료 (UTC). CLASS는 같은 날, 그 밖은 여러 날 가능 |
 | `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) |
 | `canceledAt` | Date? | 휴강 처리 |
 | `source` | `'AUTO' \| 'MANUAL'` | `AUTO`: 기수 수업 시간으로 자동 생성한 CLASS 일정(04번). 수업 시간이 바뀌면 오늘 이후의 `AUTO`만 다시 만든다. 캘린더에서 직접 만든 일정은 `MANUAL`. 기본 `MANUAL` |
+
+모집 기간, 교육 기간, 팀 프로젝트 기간은 여기에 저장하지 않고 `cohorts`·`team_projects`에서 조회할 때 만든다(04번).
 
 ## 신청·수강생·초대
 
@@ -106,7 +111,8 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `email` | string | 소문자 정규화. `(cohortId, email)` unique |
 | `portfolio` | `{ key, fileName, size, mime, deletedAt?, deleteError? }`? | R2 `applications/` |
 | `essay` | string? | ≤ 1000자 |
-| `status` | `'SUBMITTED' \| 'ACCEPTED' \| 'REJECTED'` | |
+| `status` | `'SUBMITTED' \| 'REVIEWING' \| 'ACCEPTED' \| 'REJECTED'` | 접수 / 검토 중(2026-12-15) / 합격 / 불합격 |
+| `reviewedBy`, `reviewedAt` | ObjectId?, Date? | 검토를 시작한 관리자와 시각 (05번). 검토 없이 바로 결정하면 비어 있음 |
 | `decidedBy`, `decidedAt` | ObjectId?, Date? | |
 | `studentId` | ObjectId? | 승인 시 생성된 수강생 |
 | `consent` | `Consent` | 신청 동의 |
@@ -169,6 +175,41 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 삭제하지 않는다. 계산 규칙은 08번 명세. 저장된 `finalStatus`는 스캔 시점 결과 또는 관리자 확정값이고, 응답·집계는 항상 `computeFinalStatus`로 다시 계산한다(08번).
 
+## 과제·팀 프로젝트 (2026-12-15 PM 결정, 19번)
+
+### assignments
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `cohortId` | ObjectId | |
+| `round` | number | 차수(1차~n차). `(cohortId, round)` unique |
+| `title`, `description` | string | |
+| `dueAt` | Date | 마감 |
+
+### assignment_submissions
+
+문서가 있으면 제출, 없으면 미제출이다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `assignmentId`, `cohortId`, `studentId` | ObjectId | `(assignmentId, studentId)` unique |
+| `submittedAt` | Date | |
+| `source` | `'ADMIN' \| 'STUDENT'` | 1차는 관리자 체크(`ADMIN`)만. `STUDENT`는 2차 수강생 제출용 |
+| `checkedBy` | ObjectId? | 체크한 관리자 |
+| `file` | `{ key, fileName, size, mime }`? | R2 비공개 버킷 `assignments/`. 1차에는 시드에만 있음 |
+
+### team_projects
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `cohortId` | ObjectId | |
+| `round` | number | 차수. `(cohortId, round)` unique |
+| `title` | string | |
+| `startDate`, `endDate` | Date | 프로젝트 기간 (날짜만, 00번 "시간") |
+| `teams` | `Team[]` | 아래. 팀마다 `_id`를 가진다 |
+
+`Team`: `number`, `name?`(명칭·별명), `projectName?`, `topic?`, `repoUrl?`, `siteUrl?`, `progress`(0~100, 기본 0), `memo?`, `members: { studentId, role }[]`.
+
 ## CMS
 
 ### banners
@@ -214,6 +255,22 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ## 기타
 
+### audit_logs (2026-12-15 PM 결정, 20번)
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `actorId` | ObjectId | 작업한 관리자 |
+| `actorName`, `actorRole` | string, AdminRole | 기록 시점 값 |
+| `action` | `AUDIT_ACTIONS` | 20번 표의 값 |
+| `targetId` | ObjectId? | 대상 문서 |
+| `summary` | string | 화면에 보이는 한 문장. 이메일·전화번호 금지 |
+
+수정·삭제하지 않는다.
+
+### operation_settings (2026-12-15 PM 결정, 20번)
+
+문서 하나(`key: 'default'`, unique). `attendanceRateMin`, `consecutiveAbsenceAlert`, `lateCountAlert`(number), `updatedBy`(ObjectId?). 없으면 `DEFAULT_OPERATION_SETTINGS`.
+
 ### report_exports
 
 `type`(`'MONTHLY_ATTENDANCE' | 'ATTENDANCE_RATE' | 'DROPOUTS' | 'ROSTER'`, 14번 보고서 4종), `cohortId`, `format`(`'PDF' | 'DOCX' | 'XLSX'`), `periodFrom`, `periodTo`, `exportedBy`, `exportedAt`.
@@ -234,6 +291,10 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `email_daily_counts (date)` unique, `expiresAt` TTL
 - `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
 - `schedules (cohortId, startAt)`
+- `assignments (cohortId, round)` unique, `assignment_submissions (assignmentId, studentId)` unique
+- `team_projects (cohortId, round)` unique
+- `audit_logs (createdAt)` 내림차순
+- `operation_settings (key)` unique
 - `courses (code)` unique, `courses (slug)` unique
 - `cohorts (courseId)`
 - `board_comments (postId)`

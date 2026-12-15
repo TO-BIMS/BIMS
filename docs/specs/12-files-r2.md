@@ -11,7 +11,7 @@
 | dev | `bims-dev-public` | `bims-dev-private` |
 | prod | `bims-prod-public` | `bims-prod-private` |
 | 공개 주소 | 커스텀 도메인: prod `https://cdn.bims.kr`, dev `https://cdn-dev.bims.kr` | 없음 (GET presigned URL로만 접근) |
-| 경로 | `board/`, `profile/`, `cms/`, `seed/`, `temp/` | `applications/`, `temp/` |
+| 경로 | `board/`, `profile/`, `cms/`, `seed/`, `temp/` | `applications/`, `assignments/`, `temp/` |
 
 - 환경 변수: `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`(공개 버킷 주소, 끝에 `/` 없음), `NEXT_PUBLIC_R2_PUBLIC_URL`(web 브라우저용, 값은 `R2_PUBLIC_URL`과 같음. 본문 이미지 주소 검사·미리보기에 쓴다. 배포 워크플로가 GitHub Environment의 `vars.R2_PUBLIC_URL`을 이 이름으로 넣는다). 버킷 이름·주소를 코드에 하드코딩하지 않는다.
 - MUST: DB에는 전체 URL이 아니라 **정식 경로 키**(예: `board/<uuid>.webp`)만 저장한다. 공개 이미지 URL은 표시할 때 `R2_PUBLIC_URL + '/' + key`로 만든다(도메인이 바뀌어도 DB 수정 불필요).
@@ -25,6 +25,7 @@
 | --- | --- | --- | --- |
 | `temp/` | 공개·비공개 둘 다 | 업로드 직후 임시 | R2 수명 주기 규칙으로 1일 뒤 자동 |
 | `applications/` | 비공개 | 포트폴리오 | 신청 **승인 또는 불합격 확정 직후** (05번) |
+| `assignments/` | 비공개 | 과제 제출 파일(19번, 2026-12-15). 1차에는 시드 파일만, 업로드는 2차 수강생 제출과 함께 | 데모 초기화 때 |
 | `board/` | 공개 | 게시글 이미지 | 글 삭제, 수정으로 빠질 때, 작성자 탈퇴 |
 | `profile/` | 공개 | 프로필 이미지 | 이미지 변경, 회원 탈퇴 |
 | `cms/` | 공개 | 배너·뉴스·인터뷰 이미지, 강사 소개 이미지(`cms/instructors/`) | 배너·글 삭제, 수정으로 빠질 때, 강사 제거·이미지 교체 시 |
@@ -49,7 +50,7 @@
 | admin | `POST /api/uploads/admin` | admin+ | 이미지 — 배너·강사 소개(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하), 뉴스·인터뷰 본문 |
 
 - MUST: 확장자와 MIME을 함께 검사하고, 저장 단계에서 R2 객체의 실제 크기·Content-Type을 다시 확인.
-- 포트폴리오 다운로드는 관리자 API가 짧은 만료의 GET presigned URL을 발급(05번). 버킷 목록은 공개하지 않는다.
+- 포트폴리오와 과제 제출 파일 다운로드는 관리자 API가 짧은 만료의 GET presigned URL을 발급(05·19번). 버킷 목록은 공개하지 않는다.
 - 공개 이미지(게시판·CMS·프로필)는 공개 버킷의 커스텀 도메인(`R2_PUBLIC_URL`)으로 제공. `applications/`는 공개 주소가 없는 비공개 버킷에만 둔다.
 
 ## 본문 HTML 이미지 (게시판·뉴스·인터뷰)

@@ -55,6 +55,7 @@
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/admin-users` | super_admin | 관리자 목록 |
+| GET | `/api/admin-users/options` | super_admin, admin | 담당자 선택용 이름·역할 목록(04번, 2026-12-15) |
 | POST | `/api/admin-users` | super_admin | `{ email, name, role, tempPassword }` 생성. 초기 비밀번호는 SA가 담당자에게 직접 전달(메일 발송 없음) |
 | PATCH | `/api/admin-users/[id]` | super_admin | 역할·활성 변경 (super_admin 대상 불가, `isDemo` 대상이면 403 `DEMO_ACCOUNT_LOCKED`) |
 | POST | `/api/admin-users/[id]/password` | super_admin | 하위 계정 비밀번호 변경. 성공하면 그 계정의 모든 세션을 끊는다(2026-12-14) |

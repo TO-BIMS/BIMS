@@ -149,7 +149,7 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 
 ## 역할 (관리자)
 
-`super_admin` / `admin` / `manager`. 권한 표는 각 기능 명세에 있으며 출처는 콘텐츠 기획서 4.3(초안).
+`super_admin` / `admin` / `manager`. 권한 표는 각 기능 명세에 있으며 출처는 콘텐츠 기획서 4.3.
 
 ## 공용 상수 (`@repo/db/constants`에서 export)
 
@@ -187,8 +187,8 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `MEMBER_IMAGE_SIZE_MESSAGE` | "5MB 이하 이미지만 올릴 수 있습니다" | 회원 이미지 용량 오류 문구 | `@repo/db/constants` |
 | `COMMENT_CONTENT_MAX` | 500 | 댓글 길이 (10번). 모델은 검사하지 않고 API 스키마에서만 검사 | web `src/lib/constants/board.ts` |
 | `LATE_EARLY_PER_ABSENCE` | 3 | 지각·조퇴 3회 = 결석 1회 (14번) | admin `src/lib/constants/attendance.ts` |
-| `ATTENDANCE_RATE_MIN` | 80 | 기준 미달 출석률(%) (14·15번) | admin `src/lib/constants/attendance.ts` |
-| `CONSECUTIVE_ABSENCE_ALERT` | 2 | 기준 미달 연속 결석 일수 | admin `src/lib/constants/attendance.ts` |
+| `DEFAULT_OPERATION_SETTINGS` | `{ attendanceRateMin: 80, consecutiveAbsenceAlert: 3, lateCountAlert: 4 }` | 위험 신호 기준의 기본값(20번). 실제 값은 `operation_settings`에서 읽는다. 이전 상수 `ATTENDANCE_RATE_MIN`·`CONSECUTIVE_ABSENCE_ALERT`는 없앤다(2026-12-15) | `@repo/db/constants` |
+| `AUDIT_ACTIONS` | 20번 표 | 감사 로그 작업 종류 (2026-12-15) | `@repo/db/constants` |
 | `CMS_IMAGE_MAX`·`ADMIN_IMAGE_MAX_BYTES` | 5·10MB | CMS 본문 이미지 장수, 관리자 업로드 용량 | admin `src/lib/constants/cms.ts` |
 | `ADMIN_IMAGE_MAX_DIMENSIONS` | `{ width: 1920, height: 1080 }` | 관리자 이미지 FHD 상한(긴 변 1920·짧은 변 1080으로 판정, 12번) | `@repo/db/constants` |
 | `IMAGE_TOO_LARGE_MESSAGE` | "긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다" | 400 `IMAGE_TOO_LARGE` 문구. 서버와 브라우저 사전 검사가 같이 씀 | `@repo/db/constants` |
@@ -202,8 +202,9 @@ BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 - **정렬 동률**: 목록 정렬 기준이 같으면 `_id` 내림차순을 보조 기준으로 붙인다(페이지가 바뀌어도 순서가 흔들리지 않게).
 - **검색어 `q`**: trim 후 1~50자(넘으면 400). 정규식 특수문자를 escape하고 대소문자 무시 부분 일치(`$regex` + `i`). 빈 문자열은 없는 것으로 본다. 관리자 목록과 사용자 목록 검색(09번 후기·뉴스, 10번 커뮤니티, 2026-12-14)이 같은 규칙을 쓴다(공용 스키마 `optionalQueryText`가 trim·빈 값·50자 상한을 모두 맡는다. 51자 이상이면 400 `VALIDATION_ERROR`).
 - **추측 불가 문자열**: 초대 코드·QR 토큰은 `crypto`로 만든 base62 24자. 충돌하면 다시 만든다(unique 인덱스 오류 시 최대 3회).
-- **동시 요청**: 같은 대상에 대한 중복 요청(QR 두 번 탭, 승인 버튼 두 번)은 unique 인덱스와 상태 조건부 업데이트(`findOneAndUpdate({ _id, status: 'SUBMITTED' }, ...)`)로 막는다. 조건이 맞지 않으면 명세의 409를 돌려준다.
+- **동시 요청**: 같은 대상에 대한 중복 요청(QR 두 번 탭, 승인 버튼 두 번)은 unique 인덱스와 상태 조건부 업데이트(`findOneAndUpdate({ _id, status: { $in: ['SUBMITTED', 'REVIEWING'] } }, ...)`)로 막는다. 조건이 맞지 않으면 명세의 409를 돌려준다.
 - **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 GitHub Actions만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 밴 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
+- **감사 로그**: 관리자 API의 쓰기가 성공하면 `recordAudit`로 기록을 하나 남긴다(20번, 2026-12-15 PM 결정).
 - **트랜잭션**: 여러 문서를 함께 바꾸는 처리(신청 승인, 계정 연동, 하차, 회원 탈퇴)는 Mongoose 세션 트랜잭션으로 묶는다. 메일 발송·R2 작업은 커밋 뒤에 실행한다.
 - **요청 출처 검사**: 회원·관리자 쿠키는 `SameSite=Lax`(Better Auth 기본)로 다른 사이트의 POST에 실리지 않는다. 1차에는 우리 Route Handler에 별도 Origin 검사를 두지 않는다.
 

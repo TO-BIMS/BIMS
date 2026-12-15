@@ -4,7 +4,7 @@
 
 ## 범위
 
-- 1차: 회원·비회원 공통 신청 폼, 포트폴리오 업로드, 신청 저장, 관리자 신청 목록·상세·포트폴리오 다운로드, 신청 완료·합격·불합격 메일(13번), 승인(수강생 등록 + 초대 코드 생성), 불합격 확정, 처리 후 포트폴리오 삭제
+- 1차: 회원·비회원 공통 신청 폼, 포트폴리오 업로드, 신청 저장, 관리자 신청 목록·상세·포트폴리오 다운로드, 검토 시작(2026-12-15), 신청 완료·합격·불합격 메일(13번), 승인(수강생 등록 + 초대 코드 생성), 불합격 확정, 처리 후 포트폴리오 삭제
 - 제외: **신청 결과 조회 페이지(만들지 않음)**, 결제, 자기소개서 파일 첨부
 
 ## 신청 폼 (web `/apply/[cohortId]` 또는 과정 상세에서 진입)
@@ -51,14 +51,21 @@
 | GET | `/api/applications` | admin+ | `?cohortId=&status=&q=` 목록 |
 | GET | `/api/applications/[id]` | admin+ | 상세(자소서 포함) |
 | GET | `/api/applications/[id]/portfolio` | admin+ | 비공개 버킷 객체의 짧은 만료(예: 5분) GET presigned URL 반환. 삭제됐으면 410 |
+| POST | `/api/applications/[id]/review` | admin+ | 검토 시작(2026-12-15) |
 | POST | `/api/applications/[id]/accept` | admin+ | 승인 |
 | POST | `/api/applications/[id]/reject` | admin+ | 불합격 확정 |
+
+### 검토 시작 (2026-12-15 PM 결정)
+
+- 상태 흐름: `SUBMITTED`(접수) → `REVIEWING`(검토 중) → `ACCEPTED`(합격) 또는 `REJECTED`(불합격). 신청 상세(ADM-08)의 "검토 시작" 버튼을 누르면 `status: REVIEWING`, `reviewedBy`, `reviewedAt`을 저장한다.
+- 상세를 열기만 해서는 상태가 바뀌지 않는다(GET은 데이터를 바꾸지 않는다). 지원자에게 메일을 보내지 않고 확인창도 없다.
+- 검토를 시작하지 않고 바로 승인·불합격해도 된다. 검토 중에서 접수로 되돌리는 기능은 없다.
 
 ### 승인 (MUST, 한 트랜잭션으로 처리)
 
 정원(`capacity`)을 넘어도 승인할 수 있다(04번 "기수 상태").
 
-1. `status === SUBMITTED` 아니면 409.
+1. `status`가 `SUBMITTED` 또는 `REVIEWING`이 아니면 409.
 2. `students` 생성: `name`, `email`은 신청서 값, `status: ENROLLED`, `userId: null`.
 3. `invite_codes` 생성: `expiresAt = now + 30일`.
 4. 신청서 `status: ACCEPTED`, `decidedBy`, `decidedAt`, `studentId`.
@@ -67,7 +74,7 @@
 
 ### 불합격 확정
 
-`status: REJECTED`, `decidedBy`, `decidedAt` → 포트폴리오 삭제 → `notify.rejected(application)`.
+`status`가 `SUBMITTED` 또는 `REVIEWING`이 아니면 409. `status: REJECTED`, `decidedBy`, `decidedAt` → 포트폴리오 삭제 → `notify.rejected(application)`.
 
 ## 규칙
 
@@ -113,7 +120,7 @@ type CreateApplicationRequest = {
 ### admin
 
 ```ts
-type ApplicationStatus = 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
+type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'ACCEPTED' | 'REJECTED'
 
 type AdminApplicationListItem = {
   id: Id
@@ -142,6 +149,8 @@ type AdminApplicationDetail = AdminApplicationListItem & {
     state: 'AVAILABLE' | 'DELETED'   // 처리 후 DELETED → "파일 삭제됨"
     deleteError: string | null       // R2 삭제 실패 기록. 있으면 관리자 화면 경고
   } | null
+  reviewedBy: AdminRef | null
+  reviewedAt: IsoDateTime | null
   decidedBy: AdminRef | null
   studentId: Id | null
 }
@@ -152,6 +161,7 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 | `GET /api/applications` | `ApplicationListQuery` | `Page<AdminApplicationListItem>` (신청일 내림차순) | 400 |
 | `GET /api/applications/[id]` | | `AdminApplicationDetail` | 404 |
 | `GET /api/applications/[id]/portfolio` | | `{ url: string; expiresAt: IsoDateTime }` (GET presigned, 5분) | 404, 410 `PORTFOLIO_DELETED` "파일이 삭제되었습니다." |
+| `POST /api/applications/[id]/review` | | `AdminApplicationDetail` | 404, 409 `ALREADY_REVIEWING` "이미 검토 중인 신청입니다.", 409 `ALREADY_DECIDED` |
 | `POST /api/applications/[id]/accept` | | `{ studentId: Id; email: EmailResult }` | 404, 409 `ALREADY_DECIDED` "이미 처리된 신청입니다." |
 | `POST /api/applications/[id]/reject` | | `{ email: EmailResult }` | 404, 409 `ALREADY_DECIDED` |
 
@@ -166,6 +176,7 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 
 - [ ] 같은 이메일(대소문자 무시)로 같은 기수 재신청 시 409.
 - [ ] 모집 옵션 REQUIRED인데 포트폴리오 없으면 400, OFF인데 값이 오면 400.
+- [ ] "검토 시작" 후 상태가 검토 중이 되고 메일은 나가지 않는다. 접수·검토 중 모두에서 승인·불합격할 수 있다.
 - [ ] 승인 시 수강생 1명과 초대 코드 1개가 생기고 합격 메일이 발송된다(로컬 개발은 서버 로그에도 링크).
 - [ ] 승인·불합격 후 포트폴리오 다운로드 API는 410, R2 객체도 없다.
 - [ ] 비로그인으로 신청 가능, 로그인 상태에서도 동일.
