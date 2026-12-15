@@ -32,7 +32,7 @@ export const SEED_MEMBER_ACCOUNTS = {
   demoStudent: { email: 'demo-student@example.com', name: '데모수강생' },
   /** 수강생이 아닌 일반 회원. 공개 계정(isDemo) */
   general: { email: 'member@example.com', name: '일반회원' },
-  /** 밴 회원 (status: BANNED) */
+  /** 밴 회원 (status: BANNED). 비밀번호는 시드마다 무작위라 로그인할 수 없다(17번) */
   banned: { email: 'banned@example.com', name: '밴된회원' },
   /** 게시판 작성자: author01@example.com ~ author13@example.com (닉네임은 texts.ts) */
 } as const;

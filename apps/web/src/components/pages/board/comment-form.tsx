@@ -36,7 +36,7 @@ export const CommentForm = ({ postId }: { postId: string }) => {
         maxLength={COMMENT_CONTENT_MAX}
         placeholder="댓글을 입력하세요"
         aria-invalid={errors.content ? true : undefined}
-        className="min-h-96 resize-y rounded-[10px] border-1 border-[#D9DEE7] px-16 py-16 text-16 leading-[22px] text-[#000029] placeholder:text-[#8D92A8] focus:border-[#4A55E0] focus:outline-none sm:text-15"
+        className="min-h-96 resize-y rounded-[10px] border-1 border-border-default px-16 py-16 text-16 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none sm:text-15"
         {...register('content')}
       />
       <div className="flex items-center justify-between gap-8">
@@ -44,13 +44,13 @@ export const CommentForm = ({ postId }: { postId: string }) => {
           {errors.content?.message ?? (createComment.isError ? '댓글을 등록하지 못했습니다.' : '')}
         </p>
         <div className="flex shrink-0 items-center gap-12">
-          <span className="text-12 leading-[16px] text-[#8D92A8] tabular-nums">
+          <span className="text-12 leading-[16px] text-base-400 tabular-nums">
             {content.length}/{COMMENT_CONTENT_MAX}
           </span>
           <button
             type="submit"
             disabled={createComment.isPending}
-            className="h-46 rounded-[10px] bg-[#5B67F5] px-24 text-15 leading-[18px] font-bold text-white hover:bg-[#4A55E0] disabled:opacity-50"
+            className="h-46 rounded-[10px] bg-action-primary px-24 text-15 leading-[18px] font-bold text-white hover:bg-action-primary-hover disabled:opacity-50"
           >
             {createComment.isPending ? '등록 중…' : '댓글 등록'}
           </button>
