@@ -79,6 +79,10 @@ export const richTextContentClass = cn(
   '[&_ul]:my-8 [&_ul]:list-disc [&_ul]:pl-24 [&_ol]:my-8 [&_ol]:list-decimal [&_ol]:pl-24',
   '[&_a]:text-blue-600 [&_a]:underline',
   '[&_img]:my-8 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md',
+  // CMS 에디터의 제목(H2·H3)·인용 (09번 "서식 그대로 표시")
+  '[&_h2]:mt-24 [&_h2]:mb-8 [&_h2]:text-24 [&_h2]:font-bold',
+  '[&_h3]:mt-20 [&_h3]:mb-8 [&_h3]:text-20 [&_h3]:font-bold',
+  '[&_blockquote]:my-12 [&_blockquote]:border-l-4 [&_blockquote]:border-border-default [&_blockquote]:pl-16 [&_blockquote]:text-text-secondary',
 );
 
 const DEFAULT_FEATURES: Required<RichTextEditorFeatures> = {
