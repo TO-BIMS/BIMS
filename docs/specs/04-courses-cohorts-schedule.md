@@ -290,6 +290,7 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
 
 - 앱: web(공개 `/api/courses/...`), admin(`/api/courses`, `/api/cohorts`, `/api/schedules`).
+- admin 기수 화면 경로(2026-12-16 PM 결정): 목록 `/cohorts`, 등록 `/cohorts/new`, 상세 `/cohorts/[id]`(19번), 수정 `/cohorts/[id]/edit`. 등록·수정 화면은 admin+만. 목록의 행을 누르면 상세로 가고, 수정은 상세의 "기수 수정" 버튼으로 들어간다.
 - 모집 상태(`recruitState`)처럼 서버가 계산해 주는 값은 응답 필드를 그대로 그린다. FE에서 다시 계산하지 않는다(MSW 핸들러도 응답 필드로 고정 값을 준다).
 
 ## 완료 기준
