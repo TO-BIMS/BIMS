@@ -1,6 +1,6 @@
 # 20. 감사 로그 · 운영 설정
 
-> 출처: 콘텐츠 기획서 6.12, 6.13 (2026-12-15 PM 결정). 화면: ADM-23 감사 로그, ADM-24 운영 설정, ADM-03 시스템 블록. 데이터: 01번 `audit_logs`, `operation_settings`.
+> 출처: 콘텐츠 기획서 6.12, 6.13 (2026-12-15 PM 결정). 화면: ADM-23 감사 로그(`/audit-logs`), ADM-24 운영 설정(`/settings`)(경로 2026-12-16 PM 결정), ADM-03 시스템 블록. 데이터: 01번 `audit_logs`, `operation_settings`.
 > 두 화면 모두 **super_admin만** 조회·사용한다. 사이드바 메뉴도 super_admin에게만 보인다.
 
 ## 범위
