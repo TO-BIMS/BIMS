@@ -95,10 +95,10 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `title` | string | |
 | `startAt`, `endAt` | Date | 시작·종료 (UTC). CLASS는 같은 날, 그 밖은 여러 날 가능 |
 | `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) |
-| `canceledAt` | Date? | 휴강 처리 |
+| `canceledAt` | Date? | 휴강 처리. 공휴일의 자동 수업 일정은 만들 때부터 값이 있다(04번 "공휴일", 2026-12-16) |
 | `source` | `'AUTO' \| 'MANUAL'` | `AUTO`: 기수 수업 시간으로 자동 생성한 CLASS 일정(04번). 수업 시간이 바뀌면 오늘 이후의 `AUTO`만 다시 만든다. 캘린더에서 직접 만든 일정은 `MANUAL`. 기본 `MANUAL` |
 
-모집 기간, 교육 기간, 팀 프로젝트 기간은 여기에 저장하지 않고 `cohorts`·`team_projects`에서 조회할 때 만든다(04번).
+모집·교육·팀 프로젝트 기간의 시작일과 종료일, 공휴일 안내는 여기에 저장하지 않고 조회할 때 만든다(04번).
 
 ## 신청·수강생·초대
 
