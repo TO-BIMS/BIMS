@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto';
+
 import { NICKNAME_COLLATION } from '../constants';
 import { connectDB, getMongoClient, getMongoDb } from '../lib/connect';
 import * as models from '../models';
 import { replaceMemberUsers, resetAdminUsers } from './auth-users';
 import { buildSeed, type SeedData } from './build-seed';
-import { SEED_MEMBER_PASSWORD, seedAdminPassword } from './data/accounts';
+import { SEED_MEMBER_ACCOUNTS, SEED_MEMBER_PASSWORD, seedAdminPassword } from './data/accounts';
 
 // pnpm seed: development DB를 17번 명세의 시드 상태로 채운다.
 // 실행: 루트에서 `pnpm seed` (apps/admin/.env.local의 MONGODB_URI 사용)
@@ -79,7 +81,12 @@ const main = async () => {
     .collection('user')
     .createIndex({ name: 1 }, { unique: true, collation: NICKNAME_COLLATION });
 
-  const memberCount = await replaceMemberUsers(db, seed.memberUsers, SEED_MEMBER_PASSWORD, now);
+  // SPEC: 17 밴 계정은 실행마다 무작위 비밀번호(아무도 로그인 못 하게, 저장소에 남기지 않음, PM 2026-12-14)
+  const memberPassword = (user: { email: string }) =>
+    user.email === SEED_MEMBER_ACCOUNTS.banned.email
+      ? randomBytes(24).toString('base64url')
+      : SEED_MEMBER_PASSWORD;
+  const memberCount = await replaceMemberUsers(db, seed.memberUsers, memberPassword, now);
   write(`  ${'user (회원)'.padEnd(16)} ${memberCount}`);
   const admins = await resetAdminUsers(db, seed.adminUsers, (u) => seedAdminPassword(u.email), now);
   write(`  ${'admin_user'.padEnd(16)} ${admins.kept} (데모 외 관리자 ${admins.removed}개 삭제)`);

@@ -84,7 +84,7 @@ export const resetAdminUsers = async (
 export const replaceMemberUsers = async (
   db: Db,
   users: SeedAuthUser[],
-  password: string,
+  passwordFor: (user: SeedAuthUser) => string,
   now: Date,
 ): Promise<number> => {
   const c = MEMBER_COLLECTIONS;
@@ -106,7 +106,7 @@ export const replaceMemberUsers = async (
       accountId: String(user._id),
       providerId: 'credential',
       userId: user._id,
-      password: await hashPassword(password),
+      password: await hashPassword(passwordFor(user)),
       createdAt: user.createdAt,
       updatedAt: now,
     });
