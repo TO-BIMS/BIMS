@@ -1,6 +1,6 @@
 // 여러 앱이 함께 쓰는 상수 (00번 "공용 상수").
 // MEMBER_SESSION_DAYS는 packages/auth, ADMIN_SESSION_HOURS는 admin에 둔다(인증 인스턴스 설정값).
-// 한 앱만 쓰는 상수는 그 앱의 src/lib/constants/에 둔다(예: HOME_LATEST_COUNT는 web, 출석률 기준은 admin).
+// 한 앱만 쓰는 상수는 그 앱의 src/lib/constants/에 둔다(예: HOME_LATEST_COUNT는 web, 출석률 환산 기준은 admin).
 
 export const INVITE_CODE_EXPIRE_DAYS = 30;
 export const PORTFOLIO_MAX_BYTES = 10 * 1024 * 1024;
@@ -11,6 +11,12 @@ export const PORTFOLIO_MIME = [
 export const ESSAY_MAX_LENGTH = 1000;
 /** 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음) */
 export const ATTENDANCE_REFETCH_MS = 5000;
+/** 위험 신호 기준의 기본값. 실제 값은 operation_settings에서 읽는다 (20번) */
+export const DEFAULT_OPERATION_SETTINGS = {
+  attendanceRateMin: 80,
+  consecutiveAbsenceAlert: 3,
+  lateCountAlert: 4,
+} as const;
 export const BANNER_MAX = 8;
 export const ADMIN_LOGIN_MAX_FAILS = 3;
 export const ADMIN_LOGIN_BLOCK_MIN = 15;

@@ -28,6 +28,8 @@ describe('05번 admin', () => {
           state: 'DELETED',
           deleteError: null,
         },
+        reviewedBy: ADMIN,
+        reviewedAt: AT,
         decidedBy: ADMIN,
         studentId: ID,
       }).success,
@@ -38,6 +40,8 @@ describe('05번 admin', () => {
         decidedAt: null,
         essay: null,
         portfolio: null,
+        reviewedBy: null,
+        reviewedAt: null,
         decidedBy: null,
         studentId: null,
       }).success,
@@ -50,6 +54,7 @@ describe('05번 admin', () => {
       limit: 20,
       q: undefined,
     });
+    expect(applicationListQuerySchema.safeParse({ status: 'REVIEWING' }).success).toBe(true);
     expect(applicationListQuerySchema.safeParse({ status: 'PENDING' }).success).toBe(false);
   });
 });

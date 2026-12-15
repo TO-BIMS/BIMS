@@ -26,6 +26,9 @@ const applicationSchema = new Schema(
     },
     essay: { type: String, maxlength: ESSAY_MAX_LENGTH },
     status: { type: String, enum: APPLICATION_STATUSES, default: 'SUBMITTED' },
+    /** 검토를 시작한 관리자. 검토 없이 결정하면 비어 있다 (05번) */
+    reviewedBy: { type: Schema.Types.ObjectId },
+    reviewedAt: { type: Date },
     decidedBy: { type: Schema.Types.ObjectId },
     decidedAt: { type: Date },
     studentId: { type: Schema.Types.ObjectId, ref: 'Student' },

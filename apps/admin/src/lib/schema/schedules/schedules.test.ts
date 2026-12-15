@@ -1,3 +1,4 @@
+import { ID } from '../test-fixtures';
 import { createScheduleRequestSchema } from './create-schedule-request-schema';
 import { scheduleListQuerySchema } from './schedule-list-query-schema';
 import { scheduleScopeQuerySchema } from './schedule-scope-query-schema';
@@ -23,19 +24,33 @@ describe('04번 일정', () => {
     ).toBe(false);
   });
 
-  it('CreateScheduleRequest: end > start, 같은 KST 날짜', () => {
+  it('CreateScheduleRequest: end > start, CLASS·반복은 같은 KST 날짜', () => {
     expect(createScheduleRequestSchema.safeParse(create).success).toBe(true);
     expect(
       createScheduleRequestSchema.safeParse({ ...create, endAt: create.startAt }).success,
     ).toBe(false);
     // 2026-12-11 23:00 KST ~ 2026-12-12 01:00 KST
-    expect(
-      createScheduleRequestSchema.safeParse({
-        ...create,
-        startAt: '2026-12-11T14:00:00.000Z',
-        endAt: '2026-12-11T16:00:00.000Z',
-      }).success,
-    ).toBe(false);
+    const overnight = {
+      ...create,
+      startAt: '2026-12-11T14:00:00.000Z',
+      endAt: '2026-12-11T16:00:00.000Z',
+    };
+    const parse = (body: object) => createScheduleRequestSchema.safeParse(body).success;
+    expect(parse(overnight)).toBe(true);
+    expect(parse({ ...overnight, type: 'CLASS', cohortId: ID })).toBe(false);
+    expect(parse({ ...overnight, repeat: { weekdays: ['MON'], until: '2027-01-11' } })).toBe(false);
+    expect(parse({ ...create, endAt: '2027-12-11T14:59:00.000Z' })).toBe(true); // 시작일 포함 366일
+    expect(parse({ ...create, endAt: '2027-12-11T15:00:00.000Z' })).toBe(false);
+  });
+
+  it('CreateScheduleRequest: 수업은 기수, 연차·병가는 관리자가 필수', () => {
+    const parse = (body: object) => createScheduleRequestSchema.safeParse(body).success;
+    expect(parse({ ...create, type: 'CLASS' })).toBe(false);
+    expect(parse({ ...create, type: 'CLASS', cohortId: ID })).toBe(true);
+    expect(parse({ ...create, type: 'LEAVE' })).toBe(false);
+    expect(parse({ ...create, type: 'LEAVE', adminUserId: ID })).toBe(true);
+    expect(parse({ ...create, type: 'LEAVE', adminUserId: ID, cohortId: ID })).toBe(false);
+    expect(parse({ ...create, adminUserId: ID })).toBe(false);
   });
 
   it('CreateScheduleRequest: 반복 until은 시작일부터 1년 이내', () => {

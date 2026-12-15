@@ -31,6 +31,9 @@ const cohortSchema = new Schema(
         { _id: false },
       ),
     ],
+    /** 담당 클래스 매니저(manager)·담당 관리자(admin) 계정 (04번) */
+    classManagerIds: [{ type: Schema.Types.ObjectId }],
+    adminIds: [{ type: Schema.Types.ObjectId }],
     options: {
       portfolio: { type: String, enum: RECRUIT_OPTIONS, default: 'OFF' },
       essay: { type: String, enum: RECRUIT_OPTIONS, default: 'OFF' },

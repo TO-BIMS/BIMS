@@ -13,7 +13,7 @@ export {
 export { scheduleListQuerySchema, type ScheduleListQuery } from './schedule-list-query-schema';
 export { scheduleSchema, type Schedule } from './schedule-schema';
 export { scheduleScopeQuerySchema, type ScheduleScopeQuery } from './schedule-scope-query-schema';
-export { scheduleTypeSchema } from './schedule-type-schema';
+export { scheduleItemTypeSchema, scheduleTypeSchema } from './schedule-type-schema';
 export {
   updateScheduleRequestSchema,
   type UpdateScheduleRequest,

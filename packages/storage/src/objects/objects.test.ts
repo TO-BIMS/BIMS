@@ -160,15 +160,21 @@ describe('deleteObjects', () => {
     const result = await deleteObjects([
       'board/a.png',
       'applications/cv.pdf',
+      'assignments/report.pdf',
       'board/fail.png',
       'seed/demo.png',
       'board/a.png',
     ]);
     expect(result).toEqual({
-      deleted: ['board/a.png', 'applications/cv.pdf'],
+      deleted: ['board/a.png', 'applications/cv.pdf', 'assignments/report.pdf'],
       failed: ['board/fail.png'],
     });
     const buckets = send.mock.calls.map(([command]) => (command as Command).input.Bucket);
-    expect(buckets).toEqual(['bims-dev-public', 'bims-dev-private', 'bims-dev-public']);
+    expect(buckets).toEqual([
+      'bims-dev-public',
+      'bims-dev-private',
+      'bims-dev-private',
+      'bims-dev-public',
+    ]);
   });
 });

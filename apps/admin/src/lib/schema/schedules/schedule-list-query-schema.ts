@@ -6,7 +6,7 @@ import { diffIsoDates } from '@/lib/utils/date';
 /** 04번 `ScheduleListQuery`. to는 from 이상, 최대 62일 범위 */
 export const scheduleListQuerySchema = z
   .object({
-    /** 생략하면 모든 기수 + 공통 일정 */
+    /** 생략하면 주요 일정(일반 수업 제외), 주면 그 기수의 캘린더 */
     cohortId: idSchema.optional(),
     from: isoDateSchema,
     to: isoDateSchema,

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 회원가입 (web) | 이메일, 비밀번호, 닉네임 | `TERMS`(게시판 운영 규칙 포함), `PRIVACY`, `AGE_14` | `TERMS` → `/terms`, `PRIVACY` → `/legal/signup-privacy`, `AGE_14`는 전문 없음(체크박스 문구로 끝) |
 | 수강신청 (web) | 이름, 이메일, 포트폴리오, 자소서 | `APPLICATION` — 없으면 제출 불가 | `/legal/application` |
-| 계정 연동 (web) | 전화번호, 성별, 이후 출결 기록 | `LINK` | `/legal/link` |
+| 계정 연동 (web) | 전화번호, 성별, 이후 출결 기록·과제 제출 여부·팀 프로젝트 기록(2026-12-15) | `LINK` | `/legal/link` |
 | 문의 (web) | 이름, 이메일, 내용 | `INQUIRY` | `/legal/inquiry` |
 
 개인정보처리방침(`/privacy`)은 동의를 받는 문서가 아니라 공개 고지다(`Consent`로 저장하지 않음).
@@ -33,6 +33,7 @@
   - **마크다운(.md)이 아니라 TS 데이터**로 둔다. 마크다운을 그리려면 새 라이브러리가 필요해서다(새 라이브러리는 PM 승인 대상). 파일은 `LegalDocument` 객체 하나를 export한다: `{ title, version, effectiveDate, summary: string[](세 줄), sections: { heading: string; paragraphs?: string[]; items?: string[]; ordered?: boolean; table?: { head: string[]; rows: string[][] } }[] }`. 타입은 `apps/web/src/types/legal.ts`. 공통 고지 4문장은 한 곳(`src/content/legal/common-notice.ts`)에 두고 모든 전문 페이지가 같이 쓴다.
   - 동의 문서의 현재 버전은 `LEGAL_VERSIONS[kind]`로 고른다. 처리방침은 동의가 아니므로 web 상수 `PRIVACY_POLICY_VERSION = '1.0'`(`apps/web/src/lib/constants/legal.ts`)로 고른다.
   - 문의처 이메일만 바꾸는 것은 동의 범위가 바뀌지 않으므로 버전을 올리지 않는다. 그 밖의 문장을 바꾸면 그 문서의 버전을 올리고 새 파일을 만든다.
+- 2026-12-15에 `LINK`와 처리방침 원문에 과제 제출 여부·팀 프로젝트 기록을 더했다(PM 결정). 아직 web에 공개하거나 동의를 받은 적이 없어 버전은 1.0 그대로 둔다. **수강생이 과제 파일을 직접 올리는 2차 기능**을 만들 때는 파일을 수집 항목에 넣고 버전을 올린다.
 - `LEGAL_VERSIONS`는 `packages/db/src/constants/legal.ts`(`@repo/db/constants`)에 둔다. 모든 kind를 `'1.0'`으로 시작한다. 약관을 고치면 **바뀐 kind의 버전만** 올린다.
 - 동의 저장: `{ kind, version, agreedAt: now }`를 해당 문서(`user.consents`, `applications.consent`, `students.linkConsent`, `inquiries.consent`)에 저장.
 - MUST: 서버에서 필수 동의 누락 시 400. 클라이언트 체크만 믿지 않는다.

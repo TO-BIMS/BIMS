@@ -4,9 +4,11 @@ import { SCHEDULE_SOURCES, SCHEDULE_TYPES } from '../constants/enums';
 
 const scheduleSchema = new Schema(
   {
-    /** 공통 일정이면 null */
+    /** 전체 일정이면 null. CLASS는 필수 (04번) */
     cohortId: { type: Schema.Types.ObjectId, ref: 'Cohort', default: null },
     type: { type: String, enum: SCHEDULE_TYPES, required: true },
+    /** LEAVE(연차·병가)의 대상 관리자 */
+    adminUserId: { type: Schema.Types.ObjectId },
     title: { type: String, required: true },
     startAt: { type: Date, required: true },
     endAt: { type: Date, required: true },
