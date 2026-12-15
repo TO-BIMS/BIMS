@@ -16,7 +16,7 @@
 
 ## 대상 컬렉션
 
-applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
+applications, students, invite_codes, assignments, assignment_submissions, team_projects, audit_logs, operation_settings(기본값으로 복원), cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
 
 컬렉션은 drop하지 않고 문서만 지운다. 인덱스(특히 Better Auth `user`의 닉네임 unique 인덱스, 01번 "인덱스 요약")가 그대로 남아야 한다.
 
@@ -29,9 +29,9 @@ applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), att
 | 1 | admin_user | SA(`super_admin@example.com`), A, M 데모 각 1 (`isDemo: true`). 접속 정보 3개 모두 공개. 초기화 때 덮어쓰기 | - |
 | 2 | user (회원) | 데모 수강생 회원 1(진행 중 기수 연동, 로그인 정보 공개, `isDemo: true`), 일반 회원 1(로그인 정보 공개, `isDemo: true`), 게시판 작성자용 13명, 밴 회원 1(`status: BANNED`) | - |
 | 3 | courses | 3개 (FE, BE, 1개 추가) | - |
-| 4 | cohorts | 모든 기수에 `classTime`과 강사진 1~2명(`seed/instructors/` 예시 이미지). ① 모집 중: capacity 100, 포트폴리오 REQUIRED·자소서 OPTIONAL, `optionsLockedAt` 있음 ② 모집 중: 신청 없음(옵션 잠기지 않음) ③ 진행 중 ④ 모집 예정 ⑤ 종료 | ①② recruitStart = reset−14d, recruitEnd = reset+90d, start = reset+100d / ③ start = reset−28d, end = reset+120d / ④ recruitStart = reset+30d / ⑤ end = reset−30d |
-| 5 | schedules | ③의 CLASS 09:00~18:00 KST를 **주말 포함 매일**(개강~종료, 언제 스캔해도 판정 결과가 나오도록), 특강·프로젝트 몇 개, 휴강 1일(`canceledAt`), 공통 일정 1~2 | ③ 기간 전체, 휴강은 reset−7d 근처 |
-| 6 | applications | ①에 SUBMITTED 8건(포트폴리오 `seed/`→`applications/` 복사, 자소서 포함), ACCEPTED 2·REJECTED 2 | createdAt = reset−1~10d |
+| 4 | cohorts | 모든 기수에 `classTime`과 강사진 1~2명(`seed/instructors/` 예시 이미지), 담당 클래스 매니저(데모 manager)·담당 관리자(데모 admin) 각 1명(2026-12-15). ① 모집 중: capacity 100, 포트폴리오 REQUIRED·자소서 OPTIONAL, `optionsLockedAt` 있음 ② 모집 중: 신청 없음(옵션 잠기지 않음) ③ 진행 중 ④ 모집 예정 ⑤ 종료 | ①② recruitStart = reset−14d, recruitEnd = reset+90d, start = reset+100d / ③ start = reset−28d, end = reset+120d / ④ recruitStart = reset+30d / ⑤ end = reset−30d |
+| 5 | schedules | ③의 CLASS 09:00~18:00 KST를 **주말 포함 매일**(개강~종료, 언제 스캔해도 판정 결과가 나오도록), 행사·프로젝트 몇 개, 휴강 1일(`canceledAt`), 전체 일정 1~2, 관리자 연차 1(`LEAVE`). **이번 주에 주요 일정이 3개 이상** 보이게 배치(2026-12-15) | ③ 기간 전체, 휴강은 reset−7d 근처 |
+| 6 | applications | ①에 SUBMITTED 5건·REVIEWING 3건(2026-12-15, 포트폴리오 `seed/`→`applications/` 복사, 자소서 포함), ACCEPTED 2·REJECTED 2 | createdAt = reset−1~10d |
 | 7 | students | ③ 20명: 인증(userId 연결) 다수, 미인증 3(유효 코드), 만료 코드 1, DROPPED(DROP_OUT) 1, DROPPED(PRE_START) 1. ⑤ COMPLETED 15명 | drop.droppedAt = reset−10d 등 |
 | 8 | invite_codes | 미인증 수강생용 유효 코드 3개(외부 공개 안 함, 코드 상태 표시용), 만료 코드 1, 사용된 코드(인증 수강생들) | 유효: expiresAt = reset+30d / 만료: reset−1d |
 | 9 | attendances | ③의 지난 약 4주 CLASS 일정 전부: 출석 약 85%, 지각 약 8%, 조퇴·결석·공결 섞음, 최근 2~3일 UNCONFIRMED 몇 건 | 일정 날짜 기준, checkInAt은 시작 전후 분 단위 랜덤 |
@@ -40,6 +40,10 @@ applications, students, invite_codes, cohort_qr(시드 토큰으로 복원), att
 | 12 | board_posts / comments | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1 | createdAt = reset−1~30d |
 | 13 | inquiries | 8 내외: APPLY·CURRICULUM·COST·ETC 골고루, OPEN 4·IN_PROGRESS 2·ANSWERED 2 | createdAt = reset−1~7d |
 | 14 | report_exports | 2건 | reset−3d, reset−20d |
+| 15 | assignments / assignment_submissions | ③에 3차까지(1·2차 마감 지남, 3차 진행 중). 대부분 제출, 미제출 몇 건, 제출 2~3건에는 예시 파일(`seed/`→`assignments/` 복사) (2026-12-15) | dueAt = reset−14d, −4d, +7d |
+| 16 | team_projects | ③에 1차(끝남)·2차(진행 중), 차수마다 4~5팀, 역할·저장소·주제·메모 예시 (2026-12-15) | 1차 reset−18d~−8d, 2차 reset−3d~+18d |
+| 17 | audit_logs | 8건 내외(신청 합격, 출결 수정, 계정 생성 등 역할 골고루) (2026-12-15) | createdAt = reset−0~3d |
+| 18 | operation_settings | 기본값 1건(80·3·4) (2026-12-15) | - |
 
 ## 시드 구현 메모 (`pnpm seed`, PR #10 기준)
 
@@ -74,13 +78,14 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
 - [ ] 모집 중 기수의 마감일이 항상 초기화일 + 약 90일이다.
 - [ ] 관리자 데모 계정으로 바로 로그인된다(비밀번호 그대로).
 - [ ] 데모 회원 계정의 닉네임·프로필 이미지·밴 상태·비밀번호가 초기화 후 시드 값으로 돌아온다.
+- [ ] 방문자가 바꾼 운영 설정은 기본값으로 돌아오고, 방문자의 감사 로그는 사라진다.
 - [ ] 방문자가 만든 관리자 계정은 초기화 후 사라지고, 데모 계정의 이메일·역할·활성 상태·비밀번호는 시드 값으로 돌아온다.
 
 ## 실행 방식 (확정 2026-12-11)
 
 - `.github/workflows/demo-reset.yml`: 매일 새벽(KST 04:00, `cron: '0 19 * * *'` UTC) + 수동 실행(`workflow_dispatch`).
 - `environment: production`에서 `pnpm --filter @repo/db demo-reset` 실행: `buildSeed(resetAt)` 결과로 prod DB를 다시 깔고, 데모 계정을 원래 상태로 덮어쓰고, R2 방문자 업로드를 지운 뒤 `seed/` 예시 파일을 복사한다(한 스크립트).
-- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체를 지운 뒤, 공개 버킷 `seed/`의 예시 파일을 정식 경로로 다시 복사한다(포트폴리오 예시는 승인·불합격 때 지워지므로 매번 공개 버킷 `seed/` → 비공개 버킷 `applications/`로 복사). 같은 스크립트에서 한다.
+- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체를 지운 뒤, 공개 버킷 `seed/`의 예시 파일을 정식 경로로 다시 복사한다(포트폴리오 예시는 승인·불합격 때 지워지므로 매번 공개 버킷 `seed/` → 비공개 버킷 `applications/`로 복사. 과제 예시 파일도 `assignments/`로 복사). 같은 스크립트에서 한다.
 - Atlas Scheduled Trigger와 `bims_seed` DB는 쓰지 않는다. 시드 정의는 `buildSeed` 하나뿐이다.
 - 실패하면 배포 채널(Discord)로 알린다.
 

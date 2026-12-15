@@ -1,110 +1,152 @@
 # 15. 대시보드
 
-> 출처: 콘텐츠 기획서 6.7. 1차 블록은 아래 "1차 블록"으로 확정(2026-12-11). 담당 팀원(김효경)이 추가 블록을 제안하면 PM과 논의 후 추가한다..
+> 출처: 콘텐츠 기획서 6.7 (2026-12-15 PM 결정으로 전면 개편). 화면: ADM-03. 시안: [Figma ADM-03](https://www.figma.com/design/GykaP1K8FepgC2wif6eM6N/Bootcamp-Final-Project---T-O?node-id=224-9296).
+> 시안과 이 문서가 다르면 이 문서가 기준이다(시안의 숫자·문구는 예시).
 
 ## 원칙
 
-- "오늘 관리자가 해야 할 일"을 먼저 보여 준다.
-- 블록마다 API를 따로 두어(`GET /api/dashboard/<block>`) 블록 단위로 추가·제거할 수 있게 한다.
+- "오늘 관리자가 해야 할 일"을 먼저 보여 준다. 여기서는 모든 기수를 요약하고, 기수 하나의 자세한 내용은 기수 상세(19번, ADM-22)에서 본다.
+- 블록마다 API를 따로 둔다(`GET /api/dashboard/<block>`).
 - "오늘"은 `Asia/Seoul` 기준 날짜 경계로 계산.
+- 계산 규칙은 19번 "모니터링"과 같은 함수를 쓴다. 위험 신호 기준 값은 운영 설정(20번)에서 읽는다.
 
-## 1차 블록 (확정)
+## 1차 블록 (확정 2026-12-15)
 
-| 블록 | 데이터 | 보는 역할 |
+| 블록 | 내용 | 보는 역할 |
 | --- | --- | --- |
-| 오늘 현황 | 오늘 CLASS 일정, 출석·지각·미확인 인원, 실시간 체크인 수 | 전체 |
-| 처리 대기 | 미확인 출결 수, `SUBMITTED` 신청 수, `OPEN` 문의 수 | 전체 |
-| 위험 신호 | 기준 미달 수강생(출석률 80% 미만 또는 연속 결석 2일 이상, 14번과 같은 함수) | 전체 |
-| 이번 주 일정 | 이번 주(월~일, KST) 일정 | 전체 |
-| 기수별 출석률 추이 | 진행 중 기수의 주별 출석률(선 차트) | admin+ |
+| 오늘 현황 · 진행 중 기수 | 진행 중 기수마다 한 줄: 기수, 상태("수업 중 09:00 ~ 18:00"), 출석(24/28), 지각, 미확인, 출석률(%) | 전체 |
+| 월별 출석률 · 과정별 | 최근 6개월(이번 달 포함)의 과정별 선 차트 | admin+ |
+| 처리 대기 | 미확인 출결, 신청 접수, 검토 대기, 미처리 문의 | 전체 (신청 접수·검토 대기는 admin+) |
+| 기수 요약 카드 | 수업 중: 위험 신호·학습 진행·수료 현황 / 모집 중: 신청 검토 대기·모집 파이프라인·인증 현황. "상세 보기" → ADM-22 | 전체 (모집 중 카드는 admin+) |
+| 주요 일정 | 이번 주(월~일)의 주요 일정만. 매일 수업은 넣지 않는다. "캘린더 이동" → ADM-06 | 전체 |
+| 수강생 현황 | 재적·휴학·하차·수료 인원, 하차율. "수강생 목록 이동" → ADM-09 | admin+ |
+| 시스템 | 최근 감사 로그 5건. "감사 로그 이동" → ADM-23 | super_admin |
 
 - 차트: **Recharts**.
-- manager는 앞의 4개 블록만 본다.
+- 시안과 다른 점(MUST 이 문서대로)
+  - **주요 일정은 이번 주만** 보인다(시안 예시에는 다음 달 일정도 있음).
+  - **수업 중 카드의 세 번째 칸은 항상 수료 현황**이다(시안 FE 16기 카드는 인증 현황으로 그려져 있음).
+  - 월별 출석률의 선은 **과정마다 하나**이고 범례는 과정 이름과 이번 달 값이다(예: "FE 93%").
+  - 상단의 수강생·신청자 통합 검색창과 알림 종 아이콘은 1차 기능이 아니라 만들지 않는다.
 
-## API 스키마 (확정 2026-12-11)
+## 계산 규칙 (MUST)
 
-00번 "스키마 표기법". `apps/admin/src/lib/schema/dashboard/`. 블록마다 API 하나, 요청 파라미터 없음(서버 시각 기준).
+- **오늘 현황**: `status = IN_PROGRESS`인 모든 기수. 오늘 `CLASS`(휴강 제외) 하나를 기준으로 하고, 여러 개면 08번과 같이 `now`에 가장 가까운 수업.
+  - `state`: 수업 없음 `NO_CLASS`, 시작 전 `BEFORE`("수업 전"), 진행 중 `IN_CLASS`("수업 중"), 끝남 `ENDED`("수업 종료").
+  - 오늘이 팀 프로젝트 차수 기간(19번) 안이면 `isTeamProject: true`이고, 진행 중일 때 "수업 중" 대신 "팀 프로젝트"로 표시한다.
+  - 출석·지각은 입실 결과로 센다. 관리자가 확정한 값(`source: ADMIN`)이 있으면 확정값이 우선이고, 공결은 출석에 넣는다. 미확인은 입실 기록도 확정값도 없는 수강생 수.
+  - 출석률 = 출석 ÷ 대상 × 100, 정수 반올림(지각은 출석에 넣지 않는다). 수업이 없거나 시작 전이면 `null`. **오늘 화면용 값이며 14번 출석률과 다른 값**이다.
+- **월별 출석률**: 그 달에 수업이 있었던 그 과정 모든 기수(종료 포함) 수강생의 월 출석률 평균(19번 "월별 출석률"과 같은 계산). 수업이 없던 달은 `null`. 비공개 과정도 포함한다.
+- **처리 대기**: 미확인 출결은 08번 미확인 목록 수와 어제·오늘 수, 신청 접수는 `SUBMITTED` 수, 검토 대기는 `REVIEWING` 수, 미처리 문의는 `OPEN` 수와 접수 후 24시간이 지난 수.
+- **기수 요약 카드 대상**: `IN_PROGRESS`(개강일 순) 다음에 `RECRUITING` 중 모집이 시작된 기수(`recruitState`가 `OPEN` 또는 `CLOSED`, 모집 마감 순). 모집 예정·종료 기수는 나오지 않는다.
+  - 수업 중 카드는 `risks`·`learning`·`completion`만, 모집 중 카드는 `recruitment`·`linking`만 채우고 나머지는 `null`.
+- **주요 일정**: 04번 "주요 일정"과 같은 대상. 여러 날에 걸친 모집·교육·팀 프로젝트 기간은 **시작일과 종료일만** 이번 주에 들면 각각 한 줄로 보인다("FE 17기 모집 시작", "FE 17기 모집 마감", "FE 16기 개강", "FE 16기 수료", "FE 16기 1차 팀 프로젝트 시작" 등). 그 밖의 일정은 이번 주와 겹치면 한 줄로 보인다.
+- **수강생 현황**: 하차는 `DROP_OUT`만 세고 개강 전 취소는 어디에도 넣지 않는다. 하차율 = 하차 ÷ (재적 + 휴학 + 하차 + 수료) × 100, 소수점 첫째 자리(14번 하차 보고서와 같은 기준).
+
+## API 스키마 (확정 2026-12-15)
+
+00번 "스키마 표기법". `apps/admin/src/lib/schema/dashboard/`. 요청 파라미터 없음(서버 시각 기준). `CohortMonitor`는 19번, `OperationSettings`·`AuditLog`는 20번.
 
 ```ts
-type TodayBlock = {
-  date: IsoDate             // 오늘(KST)
-  classes: {
-    scheduleId: Id
-    cohortId: Id
-    cohortName: string
-    title: string
-    startAt: IsoDateTime
-    endAt: IsoDateTime
-    total: number           // DROP 제외 수강생 수
-    present: number         // entryResult PRESENT
-    late: number            // entryResult LATE
-    earlyLeave: number      // exitResult EARLY_LEAVE
-    checkedOut: number      // exitResult CHECKED_OUT
-    noRecord: number        // 입실 기록 없음 (수업 끝나면 미확인)
-  }[]                       // 휴강 제외, startAt 순
+type TodayCohort = {
+  cohortId: Id
+  cohortName: string
+  courseCode: string
+  state: 'NO_CLASS' | 'BEFORE' | 'IN_CLASS' | 'ENDED'
+  isTeamProject: boolean
+  startAt: IsoDateTime | null   // 수업이 없으면 null
+  endAt: IsoDateTime | null
+  total: number                 // DROPPED 제외
+  present: number
+  late: number
+  unconfirmed: number
+  rate: number | null
 }
+type TodayBlock = { date: IsoDate; cohorts: TodayCohort[] }  // 개강일 순
 
 type PendingBlock = {
-  unconfirmedAttendance: number   // 08번 미확인 목록 수
-  submittedApplications: number   // status SUBMITTED
-  openInquiries: number           // status OPEN
-}
-
-type RiskBlock = {
-  students: {
-    studentId: Id
-    name: string
-    cohortId: Id
-    cohortName: string
-    attendanceRate: number | null // 개강일~어제 기준, 14번 calcAttendanceRate
-    consecutiveAbsences: number   // 최근 연속 결석 일수
-    lateEarlyCount: number        // 누적 지각+조퇴
-    level: 'ALERT' | 'CAUTION'    // ALERT = 기준 미달, CAUTION = 지각·조퇴 3의 배수 직전
-    reasons: ('LOW_RATE' | 'CONSECUTIVE_ABSENCE' | 'NEAR_LATE_THRESHOLD')[]
-  }[]                       // 진행 중 기수만, ALERT 먼저, 그다음 출석률 오름차순
-}
-
-type WeekBlock = {
-  from: IsoDate             // 이번 주 월요일(KST)
-  to: IsoDate               // 일요일
-  schedules: Schedule[]     // 04번 Schedule, 휴강 포함(canceledAt 표시)
+  unconfirmed: { total: number; yesterday: number; today: number }
+  submitted: { total: number; cohortNames: string[] } | null       // manager는 null
+  reviewing: { total: number; withPortfolio: number } | null       // manager는 null
+  inquiries: { total: number; over24h: number }
 }
 
 type AttendanceTrendBlock = {
-  cohorts: {
-    cohortId: Id
-    cohortName: string
-    weeks: { weekStart: IsoDate; rate: number | null }[]  // 개강 주부터 이번 주까지, 수업 없는 주는 null
-  }[]                       // 진행 중 기수
+  months: string[]              // 'YYYY-MM' 6개, 오래된 순
+  courses: { courseId: Id; code: string; name: string; rates: (number | null)[] }[]  // months와 같은 순서. 6개월 모두 null인 과정은 제외
 }
+
+type RiskStudent = {
+  studentId: Id
+  name: string
+  attendanceRate: number | null   // 개강일~어제
+  consecutiveAbsences: number     // 최근 연속 결석 일수
+  lateCount: number               // 누적 지각
+  reasons: ('LOW_RATE' | 'CONSECUTIVE_ABSENCE' | 'LATE_COUNT')[]
+}                                 // 정렬: LOW_RATE·CONSECUTIVE_ABSENCE가 있는 수강생 먼저, 그다음 출석률 오름차순
+
+type CohortsBlock = {
+  cohorts: CohortMonitor[]        // manager에게는 IN_PROGRESS만
+  criteria: OperationSettings     // "위험 기준: 연속 결석 3일 · 누적 지각 4회 · 출석률 80% 미만" 문구에 쓴다
+}
+
+type WeekItem = {
+  date: IsoDate                   // 보여 줄 날짜. 이번 주 전에 시작한 일정은 월요일
+  type: Schedule['type']          // 04번
+  title: string                   // 서버가 만든 문구 그대로 표시
+  cohortId: Id | null
+  cohortName: string | null       // null이면 "전체"
+}
+type WeekBlock = { from: IsoDate; to: IsoDate; items: WeekItem[] }  // 날짜 순
+
+type StudentsBlock = {
+  enrolled: number
+  onLeave: number
+  dropped: number
+  completed: number
+  dropoutRate: number | null      // 대상이 0명이면 null
+}
+
+type SystemBlock = { logs: AuditLog[] }  // 최신 5건
 ```
 
 | 엔드포인트 | 권한 | 응답 |
 | --- | --- | --- |
 | `GET /api/dashboard/today` | 전체 관리자 | `TodayBlock` |
 | `GET /api/dashboard/pending` | 전체 관리자 | `PendingBlock` |
-| `GET /api/dashboard/risks` | 전체 관리자 | `RiskBlock` |
-| `GET /api/dashboard/week` | 전체 관리자 | `WeekBlock` |
 | `GET /api/dashboard/attendance-trend` | admin+ | `AttendanceTrendBlock` (manager는 403) |
+| `GET /api/dashboard/cohorts` | 전체 관리자 | `CohortsBlock` |
+| `GET /api/dashboard/week` | 전체 관리자 | `WeekBlock` |
+| `GET /api/dashboard/students` | admin+ | `StudentsBlock` (manager는 403) |
+| `GET /api/dashboard/system` | super_admin | `SystemBlock` (그 밖은 403) |
+
+- 이전 `GET /api/dashboard/risks`는 없앴다. 위험 신호는 `cohorts` 블록의 기수마다 들어 있다.
+- FE는 역할에 맞지 않는 블록의 API를 부르지 않는다.
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 
 00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
 
 - 앱: admin(`/api/dashboard/<block>`). 블록마다 BE 여부를 따로 확인한다. 같은 화면 안에서 어떤 블록은 실서버, 어떤 블록은 MSW일 수 있다.
+- 값이 `null`인 지표는 줄째 그리지 않는다.
 
-## 2차 이후 후보 블록 (참고)
+## 완료 기준
 
-| 블록 | 데이터 | 보는 역할 |
-| --- | --- | --- |
-| 출결 지표(추가) | 요일별 결석 분포 | admin+ |
-| 위험 신호(세부) | 기수·개인별 추이, 주의 단계 목록 | 전체 |
-| 수강생 현황 | 재적·휴학·하차·수료 인원, 하차율 | admin+ |
-| 인증 현황 | 인증/미인증 수와 목록, 개강 임박 강조 | admin+ |
-| 모집 파이프라인 | 접수 → 합격·불합격 → 연동 단계별 인원 | admin+ |
-| 보고 | 이번 달 내보내기 여부, 마지막 내보내기 시각 | admin+ |
-| 시스템 | 최근 감사 로그, 계정 활동 | super_admin (3차) |
+- [ ] 진행 중 기수는 오늘 수업이 없어도 오늘 현황에 "수업 없음"으로 나온다.
+- [ ] 수강생 28명, 출석 24·지각 2·기록 없음 2 → 출석률 86%.
+- [ ] 주요 일정에 매일 수업은 나오지 않고, 휴강 처리한 수업은 나온다.
+- [ ] 6개월짜리 교육 기간은 개강 주와 수료 주에만 주요 일정에 나온다.
+- [ ] manager에게 신청 관련 숫자(신청 접수·검토 대기·모집 중 카드)가 응답에 없다.
+- [ ] `system`은 super_admin만, `students`·`attendance-trend`는 admin+만 200이다.
+- [ ] 개강 전 취소는 하차율에 들어가지 않는다.
+
+## 후보 블록 (참고, 요청 없으면 만들지 않음)
+
+| 블록 | 데이터 |
+| --- | --- |
+| 출결 지표(추가) | 요일별 결석 분포 |
+| 보고 | 이번 달 내보내기 여부, 마지막 내보내기 시각 |
 
 ## TBD
 
-없음(2026-12-11 확정).
+없음(2026-12-15 확정).

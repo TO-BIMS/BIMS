@@ -1,6 +1,6 @@
 # 04. 과정 · 기수 · 캘린더
 
-> 출처: 콘텐츠 기획서 5.2~5.3, 6.2, 6.6. 데이터: 01번 `courses`, `cohorts`, `schedules`.
+> 출처: 콘텐츠 기획서 5.2~5.3, 6.2, 6.6. 데이터: 01번 `courses`, `cohorts`, `schedules`. 기수 상세 화면(ADM-22)은 19번.
 
 ## 범위
 
@@ -23,6 +23,7 @@
 - **slug 변경**: 기수 문서에는 slug를 복사해 두지 않는다(URL은 요청 시 `course.slug + cohort.number`로 조합). 그래서 slug PATCH 한 번으로 모든 기수 주소가 바뀌고, 이전 slug를 정리할 DB 기록도 없다. 리다이렉트는 만들지 않는다(예전 주소는 404). admin은 변경 저장 전 경고 확인창을 띄운다.
 - 기수 폼 수업 시간: `classTime.days`(1개 이상) + `start`~`end`('HH:mm'). Zod `.refine(v => v.end > v.start)`, 메시지 "종료 시간은 시작 시간보다 늦어야 합니다".
 - 과정 삭제: 기수가 있으면 409 "기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다". 대신 `isVisible=false`(비공개).
+- **담당자 (2026-12-15 PM 결정)**: 기수마다 담당 클래스 매니저(`classManagerIds`, manager 계정)와 담당 관리자(`adminIds`, admin 계정)를 각각 0명 이상 고른다. 이름은 저장하지 않고 조회할 때 계정에서 가져온다. 선택 목록은 `GET /api/admin-users/options`. 저장할 때 활성 계정과 역할을 확인하되, 이미 저장돼 있던 담당자는 나중에 비활성화되거나 역할이 바뀌었어도 통과시킨다(기수 수정이 막히지 않게). 담당자로 지정되어도 권한은 달라지지 않는다. 사용자 화면에는 내보내지 않는다.
 - 강사진: 기수 생성·수정에서 이름 + 이미지(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하, 12번), 여러 명, 순서 변경. 강사를 빼거나 이미지를 바꾸면 이전 R2 파일 삭제.
 - 모집 표시 계산(서버 시각 `now`):
   - `now < recruitStartAt` → 예정 (`UPCOMING`)
@@ -32,6 +33,21 @@
 - 모집 옵션(`options.portfolio`, `options.essay`): 각각 OFF / OPTIONAL / REQUIRED.
 - 첫 신청이 들어오면 `optionsLockedAt` 설정. 이후 옵션 변경 API는 409 `CONFLICT` (화면에서 잠금 표시).
 - 일정 `type=CLASS`만 QR 출결 판정 대상. `canceledAt`(휴강)이 있으면 그날은 "수업 없음"으로 판정.
+- **일정 유형**: `CLASS` 수업 / `SPECIAL` 행사(특강, 설명회, 오프라인 행사, 수료식 등) / `PROJECT` 프로젝트(킥오프, 중간 발표 등) / `HOLIDAY` 휴무(공휴일 안내) / `LEAVE` 관리자 연차·병가(2026-12-15 추가).
+  - `CLASS`는 기수가 꼭 있어야 한다. `LEAVE`는 대상 관리자(`adminUserId`)가 꼭 있어야 하고 기수는 없다. 다른 유형은 `adminUserId`를 받지 않는다. 연차와 병가는 유형 하나로만 두고 사유를 적지 않도록 안내한다.
+  - `HOLIDAY`는 **표시만** 한다. 수업을 쉬려면 기수 캘린더에서 그날 수업을 휴강(`canceledAt`) 처리한다.
+  - 수업과 반복 일정은 시작과 종료가 같은 KST 날짜여야 한다. 그 밖의 일정은 여러 날에 걸칠 수 있다(최대 366일).
+- **캘린더 두 가지 (MUST, 2026-12-15 PM 결정)**: 매일 반복되는 수업이 전체 캘린더를 채우지 않게 나눈다. 둘 다 **월 단위로만** 보여 준다(주 보기 없음).
+
+  | | 주요 일정 (캘린더 메뉴 ADM-06 기본 화면) | 기수 캘린더 (ADM-22 탭, ADM-06에서 기수 선택) |
+  | --- | --- | --- |
+  | 조회 | `cohortId` 없이 | `cohortId` 지정 |
+  | 보이는 일정 | `CLASS`가 아닌 모든 일정 + **휴강 처리한 수업** + 모든 기수의 모집 기간·교육 기간·팀 프로젝트 기간 | 그 기수의 모든 일정(수업 포함) + 그 기수의 모집·교육·팀 프로젝트 기간 |
+  | 등록할 수 있는 유형 | 행사·프로젝트·휴무·연차·병가 (기수 또는 전체) | 수업·행사·프로젝트·휴무 (그 기수로 고정) |
+
+  - 저장은 `schedules` 하나다. 기수 캘린더에서 등록한 행사도 주요 일정에 보이고, 그 반대도 같다.
+  - **모집·교육·팀 프로젝트 기간은 일정으로 저장하지 않고** 기수(`recruitStartAt`~`recruitEndAt`, `startDate`~`endDate`)와 팀 프로젝트 차수(19번)에서 조회할 때 만든다. 그래서 기수 정보를 고치면 캘린더도 함께 바뀐다. 캘린더에서는 수정·삭제할 수 없다.
+  - ADM-06의 기수 선택 목록은 08번 `GET /api/attendances/options`의 기수 중 `IN_PROGRESS`만 보여 준다.
 - 기수를 만들 때 기수 출결 QR(`cohort_qr`)도 함께 만든다(08번).
 - **수업 일정 자동 생성 (MUST)**: 기수를 만들 때 교육 기간 × 수업 요일(`classTime.days`)로 날짜마다 `type=CLASS`, `source=AUTO` 일정(`classTime.start~end`)을 만들고 `recurrenceId`로 묶는다. 공휴일·휴강은 캘린더에서 개별 일정을 휴강(`canceledAt`) 처리한다. 교육 기간·수업 요일·시간을 바꾸면 **오늘(KST) 이후**의 `source=AUTO` 일정만 지우고 다시 만든다(지난 일정, 직접 만든 `MANUAL` 일정, 출결 기록은 유지). 휴강(`canceledAt`) 처리한 `AUTO` 일정도 다시 만들면 휴강이 풀리므로, 다시 만들기 전에 확인창으로 알린다.
 - 반복 규칙은 "매주 요일 선택"만 둔다.
@@ -62,10 +78,12 @@
 | --- | --- | --- | --- |
 | GET/POST | `/api/courses` | admin+ | 목록, 생성 `{ name, slug, templateKey }` |
 | PATCH/DELETE | `/api/courses/[id]` | admin+ | PATCH로 `name`, `slug`, `templateKey`, `isVisible` 변경. DELETE는 기수가 있으면 409 |
-| GET/POST | `/api/cohorts` | admin+ | `?courseId=`. manager는 쓰지 않음(출결 화면과 캘린더 ADM-06의 기수 필터는 08번 `GET /api/attendances/options`가 이름만 제공, 2026-12-14) |
-| GET | `/api/cohorts/[id]` | admin+ | 기수 상세(수정 폼) |
+| GET | `/api/cohorts` | 전체 관리자 | `?courseId=`. manager는 조회만 하고 신청 수(`applicationCount`)는 `null`(2026-12-15 PM 결정) |
+| POST | `/api/cohorts` | admin+ | 기수 생성 |
+| GET | `/api/cohorts/[id]` | 전체 관리자 | 기수 기본 정보(수정 폼, 기수 상세 ADM-22). 모니터링·탭 API는 19번 |
+| GET | `/api/admin-users/options` | admin+ | 담당자·연차 대상 선택 목록. 활성 관리자의 이름과 역할만(이메일 없음) |
 | PATCH | `/api/cohorts/[id]` | admin+ | 잠긴 뒤 옵션 변경 시 409 |
-| GET | `/api/schedules` | 전체 관리자 | `?cohortId=&from=&to=` |
+| GET | `/api/schedules` | 전체 관리자 | `?cohortId=&from=&to=`. `cohortId`가 없으면 주요 일정 |
 | POST | `/api/schedules` | admin+ | `CreateScheduleRequest`(아래 API 스키마). `source`는 요청으로 받지 않고 서버가 `MANUAL`로 저장 |
 | PATCH/DELETE | `/api/schedules/[id]` | admin+ | `?scope=one|following` |
 
@@ -83,7 +101,7 @@ type RecruitState = 'UPCOMING' | 'OPEN' | 'CLOSED'   // getRecruitState(cohort, 
 type RecruitOption = 'OFF' | 'OPTIONAL' | 'REQUIRED'
 type CohortStatus = 'RECRUITING' | 'IN_PROGRESS' | 'ENDED'
 type ClassTime = { days: Weekday[]; start: HHmm; end: HHmm }  // days 1~7개, 중복 없음, 요일 순 정렬. end > start
-type ScheduleType = 'CLASS' | 'SPECIAL' | 'PROJECT' | 'HOLIDAY'
+type ScheduleType = 'CLASS' | 'SPECIAL' | 'PROJECT' | 'HOLIDAY' | 'LEAVE'
 ```
 
 ### web (공개)
@@ -179,11 +197,13 @@ type AdminCohortListItem = {
   endDate: IsoDate
   capacity: number
   studentCount: number      // DROPPED 제외
-  applicationCount: number
+  applicationCount: number | null  // manager에게는 null
 }
 type AdminCohortDetail = AdminCohortListItem & {
   classTime: ClassTime
   instructors: { name: string; imageKey: StorageKey; imageUrl: PublicUrl }[]  // order 순
+  classManagers: AdminRef[] // 담당 클래스 매니저
+  admins: AdminRef[]        // 담당 관리자
   options: { portfolio: RecruitOption; essay: RecruitOption }
   optionsLockedAt: IsoDateTime | null
   publicPath: string        // '/courses/<slug>/<number>'
@@ -200,41 +220,48 @@ type CohortRequest = {
   status: CohortStatus
   classTime: ClassTime
   instructors: { name: string; imageKey: StorageKey }[]  // 0~10명, 이름 trim 1~20자, 배열 순서 = order
+  classManagerIds: Id[]     // 0~10명, 중복 없음. role이 manager인 활성 계정
+  adminIds: Id[]            // 0~10명, 중복 없음. role이 admin인 활성 계정
   options: { portfolio: RecruitOption; essay: RecruitOption }
 }
 type UpdateCohortRequest = Omit<CohortRequest, 'courseId'>  // 전체 교체
 
+type AdminUserOption = { id: Id; name: string; role: AdminRole }
+
 type Schedule = {
-  id: Id
-  cohortId: Id | null       // null = 공통 일정
+  id: Id | null             // null = 기수·팀 프로젝트에서 만든 기간(수정·삭제 불가)
+  cohortId: Id | null       // null = 전체 일정
   cohortName: string | null
-  type: ScheduleType
+  adminUser: AdminRef | null  // LEAVE만
+  type: ScheduleType | 'RECRUIT' | 'COURSE' | 'TEAM_PROJECT'  // 뒤 3개는 모집·교육·팀 프로젝트 기간
   title: string
   startAt: IsoDateTime
   endAt: IsoDateTime
   recurrenceId: Id | null
-  source: 'AUTO' | 'MANUAL'
+  source: 'AUTO' | 'MANUAL' | null  // 만든 기간은 null
   canceledAt: IsoDateTime | null
 }
 type ScheduleListQuery = {
-  cohortId?: Id             // 생략하면 모든 기수 + 공통 일정
+  cohortId?: Id             // 생략하면 주요 일정, 주면 그 기수의 캘린더(위 "캘린더 두 가지")
   from: IsoDate
-  to: IsoDate               // from 이상, 최대 62일 범위
+  to: IsoDate               // from 이상, 최대 62일 범위. 이 범위와 하루라도 겹치는 일정을 돌려준다
 }
 type CreateScheduleRequest = {
-  cohortId: Id | null
+  cohortId: Id | null       // CLASS는 필수, LEAVE는 null
+  adminUserId?: Id          // LEAVE만, 필수
   type: ScheduleType
   title: string             // trim 1~50자
   startAt: IsoDateTime
-  endAt: IsoDateTime        // > startAt, 같은 KST 날짜
+  endAt: IsoDateTime        // > startAt. CLASS이거나 repeat가 있으면 같은 KST 날짜, 그 밖은 최대 366일
   repeat?: { weekdays: Weekday[]; until: IsoDate }  // weekdays 1~7개, until은 시작일 이후 1년 이내
 }
 type UpdateScheduleRequest = {
-  type?: ScheduleType
+  type?: ScheduleType       // CLASS ↔ 다른 유형, LEAVE ↔ 다른 유형으로는 바꿀 수 없다(400)
+  adminUserId?: Id          // LEAVE만
   title?: string            // trim 1~50자 (생성과 같음)
   startAt?: IsoDateTime     // scope=following이면 시각(HH:mm)만 각 일정에 적용
   endAt?: IsoDateTime
-  canceled?: boolean        // true = 휴강, false = 휴강 취소
+  canceled?: boolean        // CLASS만. true = 휴강, false = 휴강 취소
 }
 type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 ```
@@ -245,12 +272,13 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 | `POST /api/courses` | admin+ | `CreateCourseRequest` | 201 `AdminCourse` | 409 `SLUG_TAKEN` "이미 사용 중인 주소입니다." / `CODE_TAKEN` "이미 사용 중인 과정 코드입니다." |
 | `PATCH /api/courses/[id]` | admin+ | `UpdateCourseRequest` | `AdminCourse` | 404, 409(위와 같음) |
 | `DELETE /api/courses/[id]` | admin+ | | `Ok` | 409 `COURSE_HAS_COHORTS` "기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다" |
-| `GET /api/cohorts` | admin+ | `{ courseId?: Id }` | `AdminCohortListItem[]` (개강일 내림차순) | |
-| `GET /api/cohorts/[id]` | admin+ | | `AdminCohortDetail` | 404 |
-| `POST /api/cohorts` | admin+ | `CohortRequest` | 201 `AdminCohortDetail` | 409 `COHORT_NUMBER_TAKEN` "이미 있는 기수 번호입니다." |
-| `PATCH /api/cohorts/[id]` | admin+ | `UpdateCohortRequest` | `AdminCohortDetail` | 404, 409 `OPTIONS_LOCKED` "신청이 들어온 뒤에는 모집 옵션을 바꿀 수 없습니다.", 409 `COHORT_NUMBER_TAKEN` |
+| `GET /api/cohorts` | 전체 관리자 | `{ courseId?: Id }` | `AdminCohortListItem[]` (개강일 내림차순) | |
+| `GET /api/cohorts/[id]` | 전체 관리자 | | `AdminCohortDetail` | 404 |
+| `GET /api/admin-users/options` | admin+ | | `AdminUserOption[]` (이름순) | |
+| `POST /api/cohorts` | admin+ | `CohortRequest` | 201 `AdminCohortDetail` | 400(담당자 계정이 없거나 역할이 다름: `fields.classManagerIds` "담당 클래스 매니저를 다시 선택해 주세요." / `fields.adminIds` "담당 관리자를 다시 선택해 주세요."), 409 `COHORT_NUMBER_TAKEN` "이미 있는 기수 번호입니다." |
+| `PATCH /api/cohorts/[id]` | admin+ | `UpdateCohortRequest` | `AdminCohortDetail` | 400(위와 같음), 404, 409 `OPTIONS_LOCKED` "신청이 들어온 뒤에는 모집 옵션을 바꿀 수 없습니다.", 409 `COHORT_NUMBER_TAKEN` |
 | `GET /api/schedules` | 전체 관리자 | `ScheduleListQuery` | `Schedule[]` (startAt 순) | 400 |
-| `POST /api/schedules` | admin+ | `CreateScheduleRequest` | 201 `{ createdCount: number; recurrenceId: Id \| null }` | 400 |
+| `POST /api/schedules` | admin+ | `CreateScheduleRequest` | 201 `{ createdCount: number; recurrenceId: Id \| null }` | 400(`fields.cohortId` "기수를 선택해 주세요." / `fields.adminUserId` "관리자를 선택해 주세요.") |
 | `PATCH /api/schedules/[id]` | admin+ | `UpdateScheduleRequest` + `ScheduleScopeQuery` | `{ updatedCount: number }` | 404 |
 | `DELETE /api/schedules/[id]` | admin+ | `ScheduleScopeQuery` | `{ deletedCount: number }` | 404, 409 `SCHEDULE_HAS_ATTENDANCE` "출결 기록이 있는 일정은 삭제할 수 없습니다. 휴강으로 처리해 주세요." |
 
@@ -271,9 +299,14 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 - [ ] 관리자가 입력한 slug(예: `frontend`)로 `/courses/frontend/1`이 열리고, 같은 slug 재사용은 409, 형식 위반과 enum 밖 `templateKey`는 400.
 - [ ] slug를 `fe` → `frontend`로 바꾸면 `/courses/frontend/16`이 열리고 `/courses/fe/16`은 404. 기수 문서는 바뀌지 않는다.
 - [ ] 첫 신청 후 모집 옵션 변경 시도는 409.
-- [ ] manager는 캘린더 조회(GET)만 되고, 일정 등록·수정·삭제는 403.
+- [ ] manager는 기수·캘린더 조회(GET)만 되고, 기수·일정 등록·수정·삭제는 403. manager의 기수 목록에서 `applicationCount`는 null.
+- [ ] 주요 일정(`cohortId` 없음)에 일반 수업은 없고 휴강 처리한 수업은 있다. 기수 캘린더에는 수업이 모두 있다.
+- [ ] 기수의 모집 마감일을 바꾸면 캘린더의 모집 기간도 바로 바뀐다(`schedules` 문서는 바뀌지 않음).
+- [ ] 월말에 시작해 다음 달에 끝나는 일정이 두 달 모두에 보인다.
+- [ ] 기수 없는 수업 등록, 관리자 없는 연차 등록은 400.
+- [ ] 담당 클래스 매니저에 admin 계정을 넣으면 400. 담당자가 비활성화된 뒤에도 그 기수를 수정할 수 있다.
 - [ ] KST 09:00으로 입력한 수업이 DB에 00:00Z로 저장되고 화면에 09:00으로 보인다.
 
 ## TBD
 
-없음(2026-12-11 확정). 템플릿 고정 콘텐츠 문구는 `course-template-texts.md` 원문, 테마 색상은 Figma 디자인을 따르고, 코드에서는 각 템플릿 파일 안 상수로 둔다(2026-12-14).
+없음(2026-12-15 확정). 템플릿 고정 콘텐츠 문구는 `course-template-texts.md` 원문, 테마 색상은 Figma 디자인을 따르고, 코드에서는 각 템플릿 파일 안 상수로 둔다(2026-12-14).

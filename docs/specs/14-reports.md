@@ -11,7 +11,7 @@
 ## 구조
 
 ```
-buildReportData(type, { cohortId, from, to }, now) → ReportData   // 순수 데이터, 테스트 대상
+buildReportData(type, { cohortId, from, to }, settings, now) → ReportData   // 순수 데이터, 테스트 대상
 render(ReportData, format) → Buffer                                 // PDF | XLSX (DOCX는 2차). 미리보기도 같은 PDF 렌더링(ROSTER는 미리보기 전용 PDF 서식)
 ```
 
@@ -31,7 +31,11 @@ render(ReportData, format) → Buffer                                 // PDF | X
 - 대상 수강생: DROP 제외(하차 보고서는 DROP만).
 - 수업일수: 기간 내 `CLASS` 일정 중 휴강 제외 수. **수업일수가 0이면** 출석률은 `null`(화면·파일에 "-")이고 기준 미달 판정에서 뺀다(0으로 나누지 않는다).
 - **출석률 계산식 (MUST)**: `출석률 = (수업일수 − 결석 − ⌊(지각 + 조퇴) ÷ 3⌋) ÷ 수업일수 × 100`, 소수점 첫째 자리까지(둘째 자리에서 반올림). 지각·조퇴 3회를 결석 1회로 환산한다. 공결은 출석, **미확인은 결석**으로 계산한다. 순수 함수 `calcAttendanceRate(counts)`, 환산 기준 `LATE_EARLY_PER_ABSENCE = 3`.
-- **기준 미달(위험 신호, MUST)**: 출석률 **80% 미만**(`ATTENDANCE_RATE_MIN = 80`) 또는 **연속 결석 2일 이상**(`CONSECUTIVE_ABSENCE_ALERT = 2`). 누적 지각·조퇴가 3의 배수 직전(2, 5, 8…)이면 "주의"로 표시한다. 대시보드(15번)와 같은 함수를 쓴다.
+- **기준 미달 = 위험 신호 기준 (MUST, 2026-12-15 PM 결정)**: 아래 셋 중 하나라도 해당하면 기준 미달이다. 기준 값은 super_admin이 운영 설정(20번)에서 바꾸며 괄호 안은 기본값이다. 대시보드(15번)·기수 상세(19번)와 같은 함수를 쓰고, 설정값은 인자로 받는다.
+  - 출석률이 `attendanceRateMin`(80%) **미만** → `LOW_RATE`
+  - 최근 연속 결석이 `consecutiveAbsenceAlert`(3일) **이상** → `CONSECUTIVE_ABSENCE`. 어제까지의 수업 일정을 최근 것부터 거꾸로 세고, 휴강은 건너뛰며, 미확인은 출석률과 같이 결석으로 센다
+  - 누적 지각이 `lateCountAlert`(4회) **이상** → `LATE_COUNT`(조퇴는 세지 않는다)
+  - 이전의 "주의"(지각·조퇴가 3의 배수 직전) 단계는 없앴다.
 
 ## API (admin)
 
@@ -108,7 +112,7 @@ type ReportExportListQuery = AdminPageQuery & { cohortId?: Id; type?: ReportType
 
 - [ ] 같은 입력으로 두 형식의 숫자가 일치한다(`buildReportData` 단일 출처).
 - [ ] 수업 20일, 결석 1·지각 4·조퇴 2 → 출석률 85.0%. 미확인 1건은 결석으로 계산된다.
-- [ ] 출석률 79.9% 또는 연속 결석 2일이면 기준 미달로 표시된다.
+- [ ] 기본 설정에서 출석률 79.9%, 연속 결석 3일, 누적 지각 4회는 각각 기준 미달이고, 연속 결석 2일·누적 지각 3회만으로는 아니다. 설정을 바꾸면 판정도 바뀐다.
 - [ ] 기간 내 수업일수가 0이면 출석률이 "-"이고 기준 미달로 표시되지 않는다.
 - [ ] PDF 한글이 깨지지 않는다.
 - [ ] 개강 전 취소가 하차율에 포함되지 않는다.
