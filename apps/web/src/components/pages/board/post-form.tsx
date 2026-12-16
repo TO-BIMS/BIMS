@@ -105,7 +105,6 @@ export const PostForm = ({
         }),
       )}
       noValidate
-      // 색은 Figma 글쓰기·수정 디자인 hex(공용 색 토큰이 생기면 바꾼다)
       className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-white p-20 md:p-40"
     >
       <div className="flex flex-col gap-6">

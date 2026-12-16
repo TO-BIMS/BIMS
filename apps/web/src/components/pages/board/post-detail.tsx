@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import { isNotFoundError } from '@/api/core';
 import { useCurrentUser } from '@/hooks/auth';
@@ -12,6 +13,7 @@ import { formatDateTime } from '@/lib/utils/date';
 import { AuthorAvatar } from './author-avatar';
 import { AuthorLabel } from './author-label';
 import { CommentSection } from './comment-section';
+import { ConfirmDialog } from './confirm-dialog';
 import { PostContent } from './post-content';
 import { ErrorState, LoadingState } from './status-message';
 
@@ -23,6 +25,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   const { canWrite } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const deletePost = useDeletePost(postId);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
@@ -35,12 +38,12 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   const canManage = canWrite && post.isMine;
 
   const handleDelete = () => {
-    if (!window.confirm('게시글을 삭제할까요?')) return;
+    setIsDeleteOpen(false);
     deletePost.mutate(undefined, { onSuccess: () => router.push('/board') });
   };
 
   return (
-    // SPEC: Figma 상세 디자인의 본문 폭 976px. 색은 공용 색 토큰이 아직 없어 디자인 hex를 그대로 쓴다
+    // SPEC: Figma 상세 디자인의 본문 폭 976px
     <div className="mx-auto w-full max-w-976">
       <Link
         href="/board"
@@ -80,7 +83,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
               </Link>
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => setIsDeleteOpen(true)}
                 disabled={deletePost.isPending}
                 className={manageButtonClass}
               >
@@ -103,6 +106,13 @@ export const PostDetail = ({ postId }: { postId: string }) => {
       </article>
 
       <CommentSection postId={post.id} />
+
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        message="게시글을 삭제할까요?"
+        onConfirm={handleDelete}
+        onCancel={() => setIsDeleteOpen(false)}
+      />
     </div>
   );
 };

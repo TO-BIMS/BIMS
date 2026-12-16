@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
+
 import { useCurrentUser } from '@/hooks/auth';
 import { useComments, useDeleteComment } from '@/hooks/board';
 
 import { CommentForm } from './comment-form';
 import { CommentItem } from './comment-item';
+import { ConfirmDialog } from './confirm-dialog';
 import { LoginPrompt } from './login-prompt';
 import { ErrorState, LoadingState } from './status-message';
 
@@ -12,10 +15,12 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   const { canWrite, isLoggedIn } = useCurrentUser();
   const { data: comments, isPending, isError, refetch } = useComments(postId);
   const deleteComment = useDeleteComment(postId);
+  // 확인창에서 삭제를 누를 댓글(null이면 창이 닫힌 상태)
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
-  const handleDelete = (commentId: string) => {
-    if (!window.confirm('댓글을 삭제할까요?')) return;
-    deleteComment.mutate(commentId);
+  const handleDelete = () => {
+    if (deleteTargetId) deleteComment.mutate(deleteTargetId);
+    setDeleteTargetId(null);
   };
 
   const renderComments = () => {
@@ -39,7 +44,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
             comment={comment}
             canManage={canWrite && comment.isMine}
             isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
-            onDelete={() => handleDelete(comment.id)}
+            onDelete={() => setDeleteTargetId(comment.id)}
           />
         ))}
       </ul>
@@ -81,6 +86,13 @@ export const CommentSection = ({ postId }: { postId: string }) => {
           />
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={deleteTargetId !== null}
+        message="댓글을 삭제할까요?"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </section>
   );
 };
