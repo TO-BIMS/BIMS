@@ -104,7 +104,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `apps/<앱>/src/lib/server/<관심사>/<함수>.ts` | **그 앱만 쓰는 서버 로직**(조회·저장·계산). 파일 첫 줄 `import 'server-only'` | 금지 |
 | `packages/db` (`@repo/db`) | `connectDB()`, Mongoose 모델, 시드, **여러 앱이 쓰는 DB 로직**(`src/services/<관심사>/`) | 금지 |
 | `@repo/db/schemas` | 요청·응답 Zod 스키마(여러 앱 공용), 공통 래퍼·입력 규칙 | 가능 |
-| `@repo/db/constants` | enum, 공용 상수, 순수 계산 함수(`getNextDemoResetAt` 등) | 가능 |
+| `@repo/db/constants` | 값 목록 상수(`as const`, TypeScript `enum` 금지), 공용 상수, 순수 계산 함수(`getNextDemoResetAt` 등) | 가능 |
 | `packages/api` (`@repo/api`) | `ApiError`·`apiErrors`, 응답 헬퍼(`respondData`·`respondPage`·`respondError`·`buildPageMeta`), `createRouteHandler` | 금지 |
 | `packages/auth` (`@repo/auth`) | Better Auth 회원 설정, `requireMember`·`requireActiveMember` | 금지 |
 | `packages/utils` (`@repo/utils`) | 의존성 없는 순수 함수(`getClientIp` 등) | 가능 |
@@ -254,6 +254,7 @@ export const GET = createRouteHandler({
 | HTML | 사용자·관리자 HTML은 서버에서 sanitize 후 저장. 저장은 `toStorageHtml`(이미지 URL → 키), 응답은 `toDisplayHtml` | 10·12번 |
 | 파일 | DB에는 정식 경로 키만(`board/<uuid>.webp`). `temp/` 키와 전체 URL은 저장 금지. 저장할 때 `temp/` → 정식 경로로 이동, 빠진 이미지는 R2에서 삭제 | 12번 |
 | 메일 | `lib/email/notify.ts`만 쓴다. 하루 80통 상한, 결과는 `EmailResult`로 응답 | 13번 |
+| 상수 | TypeScript `enum` 금지. 값 목록은 `as const` 배열(또는 객체) 상수와 `z.enum(상수)`, Mongoose `enum: 상수` (2026-12-16 PM 결정) | `AGENTS.md` 코드 스타일 |
 | 로그 | `console.log` 금지(CI 실패). 예외는 개발 모드 초대 링크 로그 한 곳 | `AGENTS.md` |
 | 뱃지 | `getMemberBadges` 하나로만 계산. 인증 수강생만, 밴 중·탈퇴·비연동은 `[]`, DROP 기수 제외 | 10번 |
 | 출석률 | `calcAttendanceRate` 하나로만 계산. 수업일수 0이면 `null` | 14번 |
@@ -276,7 +277,7 @@ export const GET = createRouteHandler({
 
 - BE가 늦어진 기능의 화면은 MSW 핸들러(`apps/<앱>/src/mocks/handlers/`, web·admin·qr)로 먼저 만들어져 있을 수 있다(00번 "FE 구현 기준"). BE가 먼저 끝난 기능은 FE가 이 BE 코드에 맞춰 만들므로, Route Handler와 스키마는 명세와 정확히 같아야 한다. 실서버는 **같은 경로, 같은 응답 모양, 같은 에러 코드·문구**를 낸다. 다르면 명세 기준으로 어느 쪽이 틀렸는지 PR에 적는다
 - MSW 가짜 데이터의 규칙(뱃지, 댓글 수, `isMine`)과 서버 결과가 같은지 PR에서 확인한다
-- MSW는 브라우저 요청만 가로챈다. 서버 컴포넌트에서 데이터를 미리 읽는 방식(prefetch)은 실서버 연결 뒤 FE 담당과 정해 다시 붙인다
+- MSW는 브라우저 요청만 가로챈다. 실서버가 dev에 있으면 FE는 page·layout에서 `src/lib/server` 함수를 직접 불러 prefetch한다(`AGENTS.md` "서버 prefetch와 HydrationBoundary", 2026-12-16 PM 결정). 그래서 조회용 서버 함수는 Route Handler 밖에서도 부를 수 있게 요청 객체가 아닌 값(id, page, userId)을 인자로 받는다
 - 실서버가 dev에 머지돼도 MSW 핸들러는 지우지 않는다. 개발 모드에서 MSW를 켤 때만 응답한다(2026-12-14 PM 결정)
 
 ### 7.1 더미 요청 크로스체크 (MUST, 2026-12-13)

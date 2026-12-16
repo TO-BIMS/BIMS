@@ -115,7 +115,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 ## 코드 단순성 (MUST, 2026-12-13)
 
-목표는 **이 팀의 주니어 팀원이 처음 읽어도 이해할 수 있는 코드**다. 명세를 똑같이 만족한다면 짧고 평범한 코드를 고른다.
+목표는 **이 팀의 주니어 팀원이 처음 읽어도 이해할 수 있는 코드**다. 명세를 똑같이 만족한다면 짧고 평범한 코드를 고른다. **오버엔지니어링을 피하고 가능한 한 간단하게 쓰되, 기존 폴더 규칙(아래 "앱 내부 구조")은 예외 없이 엄격하게 따른다**(2026-12-16 PM 결정).
 
 - **지금 필요한 것만** 만든다. "나중에 쓸지도 모르는" 옵션·인자·설정·확장 지점·범용화를 넣지 않는다.
 - **새 추상화는 두 곳 이상에서 실제로 쓸 때만** 만든다(래퍼, 팩토리, 고차 함수, 공용 헬퍼, 공용 컴포넌트). 한 곳에서만 쓰면 그 자리에 바로 쓴다.
@@ -125,7 +125,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **라이브러리가 하는 일을 다시 만들지 않는다**: TanStack Query, React Hook Form, Zod, Better Auth, Next.js가 이미 하는 캐시·폼 상태·검증·세션·라우팅을 직접 구현하지 않는다.
 - **주석은 "왜"만** 한국어 한 줄로 쓴다. 코드가 하는 일을 다시 설명하거나 모든 함수에 JSDoc을 붙이지 않는다. `// SPEC:` 주석은 그대로 둔다.
 - **줄이지 않는 것**: 명세의 MUST(입력 검증, 권한 확인, 에러 코드·문구, sanitize, 트랜잭션, 응답에서 개인정보 빼기)와 완료 기준 테스트는 단순화 대상이 아니다.
-- **폴더·barrel 구조는 그대로 둔다**(아래 "앱 내부 구조"). 폴더 경로만 보고 코드 위치를 알 수 있게 하려는 규칙이다. 단순화는 파일 **안**의 코드를 줄이는 일이지 폴더 경로를 바꾸는 일이 아니다.
+- **폴더·barrel 구조는 그대로 둔다**(아래 "앱 내부 구조"). 새 파일도 그 규칙의 경로·이름에 정확히 맞춘다. 코드를 줄이려고 파일을 다른 폴더에 두거나 규칙에 없는 폴더를 만들지 않는다. 폴더 경로만 보고 코드 위치를 알 수 있게 하려는 규칙이다. 단순화는 파일 **안**의 코드를 줄이는 일이지 폴더 경로를 바꾸는 일이 아니다.
 - **Ponytail (PM 승인 2026-12-13)**: 저장소 `.claude/settings.json`에 Ponytail 플러그인이 켜져 있다(켜지지 않았으면 `/plugin marketplace add DietrichGebert/ponytail` → `/plugin install ponytail@ponytail`). 코드를 쓸 때 Ponytail 규칙을 따르고, PR을 열기 전에 `/ponytail-review`를 실행해 나온 삭제 목록을 처리한 뒤 결과를 PR 본문 "단순화 확인"에 적는다. Ponytail 제안이 이 문서·명세와 부딪히면 **이 문서·명세가 우선**한다(예: 폴더·barrel을 없애자는 제안, 명세 MUST 검증을 빼자는 제안은 따르지 않는다).
 - **단순화(리팩토링) PR**은 동작, API 요청·응답, DB 모양을 바꾸지 않고 기존 테스트를 그대로 통과해야 한다. 이 중 하나라도 바뀌어야 하면 ③이다.
 
@@ -135,6 +135,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **화살표 함수 지향**: 컴포넌트·훅·유틸·요청 함수·Route Handler 모두 `const name = () => {}`로 쓴다(`export const PostList = () => {}`, `export const GET = async (request: Request) => {}`). `function` 선언은 제너레이터, 함수 오버로드, `this`가 필요한 경우에만.
 - **named export + 폴더별 barrel(`index.ts`)** 이 기본. `export default`는 Next.js 규약 파일(page·layout 등), 설정 파일, Storybook meta처럼 default가 필요한 곳에서만. 같은 폴더 안에서는 barrel을 거치지 않고 파일을 직접 import. `src/app/`에는 barrel 없음, 서버 전용 코드와 `'use client'` 코드는 한 barrel에 섞지 않음(자세히: code-style.md "export 규칙").
 - import 순서: Node 내장 → 외부 패키지(`@repo/*` 포함) → `@/`(앱 src) → 상대 경로. 그룹 사이 빈 줄.
+- **TypeScript `enum`을 쓰지 않는다 (MUST, 2026-12-16 PM 결정)**: 값 목록은 일반 상수(`export const BOARD_REPORT_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const`)로 두고, 타입은 `(typeof BOARD_REPORT_STATUSES)[number]`, 검증은 `z.enum(BOARD_REPORT_STATUSES)`, Mongoose는 `enum: BOARD_REPORT_STATUSES` 옵션으로 쓴다. 이름표가 필요하면 `as const` 객체를 쓴다. 문서에서 "enum"이라고 부르는 것은 이런 상수 목록이다.
 - 매개변수·매개변수 프로퍼티 재할당 금지(예외 이름 `acc`, `el`, `form`, `element`), `===`만, `const` 우선.
 - **Tailwind 숫자 클래스는 px**: `h-100` = 100px(400px 아님), `p-16` = 16px, `text-14` = 14px. 크기 0~1920, 여백·spacing 0~300, text 0~300, border 0~50. 범위 안에서는 임의 값(`[100px]`) 금지. `text-N`은 font-size만 바꾸므로 줄 높이는 `leading-[Npx]`. 브레이크포인트는 sm 480 / md 800 / lg 1920. Tailwind는 **v4**이며 각 앱 `globals.css`는 `@import '@repo/tailwind-config';` 한 줄로 설정을 불러온다.
 
@@ -191,7 +192,7 @@ src/mocks/
 
 - 핸들러는 **명세 API 표의 경로·메서드 그대로** 가로챈다. 요청은 같은 요청 스키마로 검사하고, 응답은 같은 응답 스키마 모양(`{ data }`, `{ data, page }`, `{ error }`)과 명세의 에러 코드·문구로 돌려준다(00번 "API 스키마").
 - 가짜 데이터는 스키마 타입(`z.infer`)으로 작성한다. 목업 전용 원본 타입을 새로 설계하지 않는다. 다만 저장 모양은 응답 스키마 타입에서 **응답할 때 계산하는 필드를 빼고(`Omit`) 서버 내부 필드를 더한(`&`) 타입**으로 만들 수 있다(예: `PostDetail`에서 `author`·`isMine`·`commentCount`를 빼고 `authorId`·`hidden`·`deleted`를 더함). 01번 데이터 모델에 있는 필드만 더한다.
-- MSW는 브라우저 요청만 가로챈다. MSW로 개발하는 동안 데이터 조회는 클라이언트(TanStack Query)에서 하고, 서버 컴포넌트에서 API를 미리 부르지(prefetch) 않는다. 실서버가 생기면 서버 컴포넌트에서 DB를 직접 읽는 방식으로 다시 붙일 수 있다.
+- MSW는 브라우저 요청만 가로챈다. MSW로 개발하는 동안 데이터 조회는 클라이언트(TanStack Query)에서 하고, 서버 컴포넌트에서 API를 미리 부르지(prefetch) 않는다. 실제 API가 dev에 있으면 아래 "서버 prefetch"를 따른다.
 - 생성·수정·삭제는 메모리 데이터에 반영해 화면 흐름을 확인할 수 있게 한다(새로고침하면 처음 상태로 돌아가도 된다).
 - 로그인 상태·밴 같은 화면 분기는 `GET /api/me` 핸들러가 돌려주는 값으로 바꿔 본다(가짜 현재 사용자도 `data/me/`에 `Me` 타입으로 둔다).
 
@@ -215,7 +216,39 @@ src/lib/query/
 - 쿼리 옵션: `src/lib/query/query-options/<관심사>/<이름>-query-options.ts`. 같은 리소스의 쿼리 옵션은 한 파일에 묶을 수 있다(예: `post-query-options.ts`에 목록·상세). `queryFn`은 `src/api/<관심사>/`의 요청 함수만 쓴다.
 - 훅(`src/hooks/<관심사>/`)은 쿼리 옵션과 쿼리 키를 가져다 쓴다. 컴포넌트에서 `queryKey` 배열을 직접 쓰지 않는다.
 
+### 서버 prefetch와 HydrationBoundary (MUST, 2026-12-16 PM 결정)
+
+화면이 쓰는 조회 API의 Route Handler가 dev에 있으면(00번 "FE 구현 기준") 첫 렌더링 데이터를 서버에서 미리 채운다. 목적은 Next.js SSR로 첫 화면을 그리고, 페이지가 뜬 직후 클라이언트가 같은 데이터를 다시 요청해 리렌더링하는 일을 막는 것이다. MSW로 만드는 동안은 위 "MSW 목업 구조"대로 클라이언트에서만 조회한다.
+
+```tsx
+// src/app/board/[id]/page.tsx (서버 컴포넌트)
+const Page = async ({ params }: { params: Promise<{ id: string }> }) => {
+  const { id } = await params;
+  const session = await auth.api.getSession({ headers: await headers() });
+  const queryClient = new QueryClient();
+  await queryClient.prefetchQuery({
+    queryKey: postKeys.detail(id),
+    queryFn: () => getPostDetail(id, session?.user.id), // src/lib/server/board: Route Handler가 쓰는 함수 그대로
+  });
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <PostDetail id={id} />
+    </HydrationBoundary>
+  );
+};
+export default Page;
+```
+
+- **page.tsx**에서 그 화면의 데이터를 prefetch하고 `HydrationBoundary`로 클라이언트 컴포넌트를 감싼다. 여러 page가 같이 쓰는 데이터(예: 현재 사용자, 기수 기본 정보)는 그 구간의 **중첩 layout.tsx**에서 한 번만 prefetch한다.
+- `queryFn`은 **`src/lib/server/<관심사>/`의 서버 함수를 직접** 부른다. 자기 앱의 `/api/...`를 HTTP로 다시 부르지 않고, 브라우저용 `src/api/` 요청 함수도 쓰지 않는다. 서버 함수가 Route Handler와 같은 응답 모양을 돌려주므로 화면 쪽 훅을 그대로 쓴다.
+- `queryKey`는 `src/lib/query/query-key`의 키 팩토리를 쓴다. 클라이언트 훅의 쿼리 옵션과 같은 키여야 캐시를 이어받는다. 키 배열을 직접 쓰지 않는다.
+- 로그인이 필요한 데이터는 `auth.api.getSession({ headers: await headers() })`로 세션을 읽고, Route Handler와 같은 권한 확인 함수를 쓴다. 권한이 없으면 prefetch하지 않는다(클라이언트 훅이 401·403을 처리).
+- 클라이언트 컴포넌트는 지금처럼 `useQuery` 훅을 쓴다. QueryProvider의 `staleTime: 60 * 1000`을 낮추지 않는다(낮추면 하이드레이션 직후 다시 요청한다).
+- 서버용 QueryClient 헬퍼나 공용 prefetch 래퍼는 만들지 않는다. page·layout마다 `new QueryClient()`를 쓴다.
+
 ### 커스텀 훅 위치 (MUST, 모든 앱 공통)
+
+- **서버 데이터는 TanStack Query 커스텀 훅으로만 다룬다 (MUST, 2026-12-16 PM 결정)**: 조회는 `useQuery`, 생성·수정·삭제·업로드는 `useMutation`을 감싼 `src/hooks/<관심사>/`의 커스텀 훅을 만들어 쓴다. 컴포넌트·이벤트 핸들러에서 `src/api/` 요청 함수나 axios를 직접 부르지 않고, `useEffect` + `useState`로 서버 데이터를 불러오거나 들고 있지 않는다. 로딩·에러·재시도·캐시 무효화는 훅(TanStack Query)에 맡긴다. 예외는 서버 컴포넌트의 prefetch(위 "서버 prefetch")뿐이다.
 
 - 모든 커스텀 훅은 `apps/<앱>/src/hooks/`에 둔다. 컴포넌트 파일 안이나 다른 폴더에 훅을 정의하지 않는다(그 컴포넌트에서만 쓰는 간단한 상태 묶음도 훅으로 뺄 때는 이 경로).
 - TanStack Query 훅(조회 `useQuery`, 변경 `useMutation`)은 **도메인(관심사) 폴더**로 묶는다: `src/hooks/<관심사>/<훅>.ts`. 같은 관심사의 조회·생성·수정·삭제 훅은 한 폴더에 모은다.
