@@ -6,7 +6,7 @@ import {
   RICH_TEXT_FONT_FAMILIES,
   RICH_TEXT_FONT_SIZES,
   type RichTextStyleOption,
-} from '@repo/ui';
+} from './rich-text-style-options';
 
 const toOptions = (values: readonly string[]): RichTextStyleOption[] =>
   values.map((value) => ({ label: value, value }));
@@ -21,7 +21,7 @@ const ALLOWED_STYLES: Record<string, RichTextStyleOption[]> = {
 };
 
 // SPEC: 10 에디터 서식 전체 허용 확정(2026-12-13)
-/** 게시글 HTML의 style 속성에서 허용한 서식만 남긴다. 남는 것이 없으면 '' */
+/** 게시판·CMS 본문 HTML의 style 속성에서 허용한 서식만 남긴다. 남는 것이 없으면 '' */
 export const filterPostStyle = (style: string) =>
   style
     .split(';')

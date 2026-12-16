@@ -1,5 +1,7 @@
 // CMS 업로드 (docs/specs/09-cms.md, 12-files-r2.md). 관리자 화면에서만 올리므로 여기에 둔다.
 
+/** 감사 로그 문구에 쓰는 글 유형 이름 (20번) */
+export const CMS_POST_TYPE_LABELS = { NEWS: '뉴스', INTERVIEW: '인터뷰' } as const;
 /** CMS 본문 이미지 장수 */
 export const CMS_IMAGE_MAX = 5;
 /** 관리자 업로드 용량 */

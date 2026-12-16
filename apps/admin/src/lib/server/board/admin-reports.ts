@@ -6,7 +6,6 @@ import {
   BoardPost,
   BoardReport,
   connectDB,
-  getMongoDb,
   type BoardCommentDoc,
   type BoardPostDoc,
   type BoardReportDoc,
@@ -14,6 +13,7 @@ import {
 import type { z } from 'zod';
 
 import { adminBoardReportListQuerySchema, type AdminBoardReport } from '@/lib/schema/board';
+import { findAdminNames } from '@/lib/server/admin-users';
 
 import { loadAdminBoardAuthors } from './admin-board-authors';
 
@@ -22,17 +22,6 @@ export type ReportRecord = BoardReportDoc & { _id: ObjectId };
 type PostRecord = BoardPostDoc & { _id: ObjectId };
 type CommentRecord = BoardCommentDoc & { _id: ObjectId };
 type ListQuery = z.infer<typeof adminBoardReportListQuerySchema>;
-
-/** 처리한 관리자 id → 이름 (한 번에 조회) */
-const findAdminNames = async (ids: (ObjectId | null | undefined)[]) => {
-  const unique = ids.filter((id) => id);
-  if (unique.length === 0) return new Map<string, string>();
-  const admins = await getMongoDb()
-    .collection<{ name: string }>('admin_user')
-    .find({ _id: { $in: unique } } as never, { projection: { name: 1 } })
-    .toArray();
-  return new Map(admins.map((admin) => [String(admin._id), admin.name]));
-};
 
 /** 대상의 지금 상태. 댓글이 살아 있어도 글이 삭제됐으면 DELETED */
 const targetStateOf = (target: PostRecord | CommentRecord, post: PostRecord) => {
