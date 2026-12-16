@@ -6,7 +6,7 @@ const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const cohortSchema = new Schema(
   {
-    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
+    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
     number: { type: Number, required: true },
     name: { type: String, required: true },
     capacity: { type: Number, required: true },
@@ -43,6 +43,9 @@ const cohortSchema = new Schema(
   },
   { timestamps: true, collection: 'cohorts' },
 );
+
+// 409 COHORT_NUMBER_TAKEN을 동시 요청에서도 지킨다. courseId만 쓰는 조회도 이 인덱스를 쓴다 (01번)
+cohortSchema.index({ courseId: 1, number: 1 }, { unique: true });
 
 export type CohortDoc = InferSchemaType<typeof cohortSchema>;
 export const Cohort =

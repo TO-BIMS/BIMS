@@ -1,0 +1,260 @@
+// @vitest-environment node
+import { Application, Cohort, CohortQr, Course, getMongoDb, Schedule, Student } from '@repo/db';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { GET as getOne, PATCH } from '@/app/api/cohorts/[id]/route';
+import { GET as list, POST } from '@/app/api/cohorts/route';
+import { requireAdmin } from '@/lib/auth';
+import { recordAudit } from '@/lib/server/audit';
+import { commitUpload, removeObjects } from '@/lib/storage';
+
+const COHORT_ID = '0123456789abcdef01234567';
+const COURSE_ID = 'cccccccccccccccccccccccc';
+const MANAGER_ID = 'dddddddddddddddddddddddd';
+
+const countDocuments = vi.fn();
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
+vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
+vi.mock('@/lib/server/admin-users', () => ({
+  findAdminNames: vi.fn(async () => new Map([['dddddddddddddddddddddddd', '데모 매니저']])),
+}));
+vi.mock('@/lib/storage', () => ({
+  commitUpload: vi.fn(async (key: string) => key.replace('temp/', 'cms/instructors/')),
+  removeObjects: vi.fn(),
+  publicUrl: (key: string) => `https://cdn/${key}`,
+}));
+vi.mock('@repo/db', () => ({
+  connectDB: vi.fn(async () => ({
+    connection: { transaction: async (run: (session: string) => Promise<void>) => run('session') },
+    Types: {
+      ObjectId: class {
+        toString = () => '0123456789abcdef01234567';
+      },
+    },
+  })),
+  getMongoDb: vi.fn(),
+  toObjectId: (id: string) => id,
+  Application: { aggregate: vi.fn() },
+  Student: { aggregate: vi.fn() },
+  Cohort: {
+    find: vi.fn(),
+    findById: vi.fn(),
+    exists: vi.fn(),
+    create: vi.fn(),
+    updateOne: vi.fn(),
+  },
+  CohortQr: { create: vi.fn() },
+  Course: { find: vi.fn(), findById: vi.fn(), exists: vi.fn() },
+  Schedule: { findOne: vi.fn(), deleteMany: vi.fn(), insertMany: vi.fn() },
+}));
+
+const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
+const KST = (date: string, time = '00:00') => new Date(`${date}T${time}:00+09:00`);
+
+const cohortDoc = (overrides: Record<string, unknown> = {}) => ({
+  _id: COHORT_ID,
+  courseId: COURSE_ID,
+  number: 16,
+  name: 'FE 16기',
+  capacity: 30,
+  recruitStartAt: new Date('2026-11-01T00:00:00Z'),
+  recruitEndAt: new Date('2026-11-30T00:00:00Z'),
+  startDate: KST('2026-12-21'),
+  endDate: KST('2026-12-25'),
+  status: 'RECRUITING',
+  classTime: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], start: '09:00', end: '18:00' },
+  instructors: [{ name: '김강사', imageKey: 'cms/instructors/a.webp', order: 0 }],
+  classManagerIds: [],
+  adminIds: [],
+  options: { portfolio: 'OFF', essay: 'OFF' },
+  ...overrides,
+});
+const fields = {
+  number: 16,
+  name: 'FE 16기',
+  capacity: 30,
+  recruitStartAt: '2026-11-01T00:00:00.000Z',
+  recruitEndAt: '2026-11-30T00:00:00.000Z',
+  startDate: '2026-12-21',
+  endDate: '2026-12-25',
+  status: 'RECRUITING',
+  classTime: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], start: '09:00', end: '18:00' },
+  instructors: [{ name: '김강사', imageKey: 'temp/a.webp' }],
+  classManagerIds: [],
+  adminIds: [],
+  options: { portfolio: 'OFF', essay: 'OFF' },
+};
+const ctx = { params: Promise.resolve({ id: COHORT_ID }) };
+const noParams = { params: Promise.resolve({}) };
+const send = (method: string, url: string, data?: unknown) =>
+  new Request(`http://localhost${url}`, {
+    method,
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+const read = async (response: Response) =>
+  (await response.json()) as {
+    data?: Record<string, unknown>[] & Record<string, unknown>;
+    error?: { code: string; fields?: Record<string, string> };
+  };
+const asRole = (role: string) =>
+  vi
+    .mocked(requireAdmin)
+    .mockResolvedValue({ session: { user: { id: MANAGER_ID } }, role } as never);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  asRole('admin');
+  vi.mocked(getMongoDb).mockReturnValue({ collection: () => ({ countDocuments }) } as never);
+  vi.mocked(Course.find).mockReturnValue(lean([{ _id: COURSE_ID, name: '프론트엔드' }]) as never);
+  vi.mocked(Course.findById).mockReturnValue(lean({ slug: 'fe' }) as never);
+  vi.mocked(Course.exists).mockResolvedValue({ _id: COURSE_ID } as never);
+  vi.mocked(Cohort.exists).mockResolvedValue(null);
+  vi.mocked(Cohort.findById).mockReturnValue(lean(cohortDoc()) as never);
+  vi.mocked(Application.aggregate).mockResolvedValue([{ _id: COHORT_ID, count: 3 }]);
+  vi.mocked(Student.aggregate).mockResolvedValue([]);
+  vi.mocked(Schedule.findOne).mockReturnValue({
+    session: () => lean({ recurrenceId: 'rrrrrrrrrrrrrrrrrrrrrrrr' }),
+  } as never);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('GET /api/cohorts', () => {
+  it('manager도 조회할 수 있고 신청 수는 null', async () => {
+    asRole('manager');
+    vi.mocked(Cohort.find).mockReturnValue({ sort: () => lean([cohortDoc()]) } as never);
+
+    const body = await read(await list(send('GET', '/api/cohorts'), noParams));
+
+    expect(body.data?.[0]).toMatchObject({ applicationCount: null, startDate: '2026-12-21' });
+    expect(Application.aggregate).not.toHaveBeenCalled();
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers));
+  });
+
+  it('상세는 담당자 이름과 공개 주소를 붙인다', async () => {
+    vi.mocked(Cohort.findById).mockReturnValue(
+      lean(cohortDoc({ classManagerIds: [MANAGER_ID] })) as never,
+    );
+    const body = await read(await getOne(send('GET', `/api/cohorts/${COHORT_ID}`), ctx));
+    expect(body.data).toMatchObject({
+      applicationCount: 3,
+      classManagers: [{ id: MANAGER_ID, name: '데모 매니저' }],
+      publicPath: '/courses/fe/16',
+    });
+  });
+});
+
+describe('POST /api/cohorts', () => {
+  const create = (data: unknown) => POST(send('POST', '/api/cohorts', data), noParams);
+
+  it('없는 과정은 400 fields.courseId', async () => {
+    vi.mocked(Course.exists).mockResolvedValue(null);
+    const body = await read(await create({ courseId: COURSE_ID, ...fields }));
+    expect(body.error?.fields?.courseId).toBe('존재하지 않는 과정입니다.');
+  });
+
+  it('같은 과정에 같은 번호가 있으면 409 COHORT_NUMBER_TAKEN', async () => {
+    vi.mocked(Cohort.exists).mockResolvedValue({ _id: COHORT_ID } as never);
+    const response = await create({ courseId: COURSE_ID, ...fields });
+    expect(response.status).toBe(409);
+    expect((await read(response)).error?.code).toBe('COHORT_NUMBER_TAKEN');
+  });
+
+  it('담당 클래스 매니저에 manager가 아닌 계정을 넣으면 400', async () => {
+    countDocuments.mockResolvedValue(0);
+    const body = await read(
+      await create({ courseId: COURSE_ID, ...fields, classManagerIds: [MANAGER_ID] }),
+    );
+    expect(body.error?.fields?.classManagerIds).toBe('담당 클래스 매니저를 다시 선택해 주세요.');
+    expect(Cohort.create).not.toHaveBeenCalled();
+  });
+
+  it('기수·QR·자동 수업을 함께 만들고, 공휴일(12-25) 수업은 휴강으로 저장한다', async () => {
+    const response = await create({ courseId: COURSE_ID, ...fields });
+
+    expect(response.status).toBe(201);
+    expect(commitUpload).toHaveBeenCalledWith('temp/a.webp', 'INSTRUCTOR');
+    expect(CohortQr.create).toHaveBeenCalledWith(
+      [{ cohortId: expect.anything(), token: expect.stringMatching(/^[\w-]{32}$/) }],
+      { session: 'session' },
+    );
+    const [schedules] = vi.mocked(Schedule.insertMany).mock.calls[0]! as unknown as [
+      { startAt: Date; canceledAt?: Date; title: string }[],
+    ];
+    expect(schedules).toHaveLength(5);
+    expect(schedules[0]?.startAt.toISOString()).toBe('2026-12-21T00:00:00.000Z');
+    expect(schedules[0]?.title).toBe('FE 16기 정규 수업');
+    expect(schedules[3]?.canceledAt).toBeUndefined();
+    expect(schedules[4]?.canceledAt).toBeInstanceOf(Date);
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'COHORT',
+      targetId: COHORT_ID,
+      summary: 'FE 16기 기수 생성',
+    });
+  });
+});
+
+describe('PATCH /api/cohorts/[id]', () => {
+  const update = (data: unknown) => PATCH(send('PATCH', `/api/cohorts/${COHORT_ID}`, data), ctx);
+  const kept = { ...fields, instructors: [{ name: '김강사', imageKey: 'cms/instructors/a.webp' }] };
+
+  it('courseId를 보내면 400', async () => {
+    expect((await update({ ...kept, courseId: COURSE_ID })).status).toBe(400);
+  });
+
+  it('첫 신청 뒤 모집 옵션을 바꾸면 409 OPTIONS_LOCKED', async () => {
+    vi.mocked(Cohort.findById).mockReturnValue(
+      lean(cohortDoc({ optionsLockedAt: new Date() })) as never,
+    );
+    const response = await update({ ...kept, options: { portfolio: 'REQUIRED', essay: 'OFF' } });
+    expect(response.status).toBe(409);
+    expect((await read(response)).error?.code).toBe('OPTIONS_LOCKED');
+    expect(Cohort.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('이미 저장돼 있던 담당자는 비활성이어도 다시 확인하지 않는다', async () => {
+    vi.mocked(Cohort.findById).mockReturnValue(
+      lean(cohortDoc({ classManagerIds: [MANAGER_ID] })) as never,
+    );
+    expect((await update({ ...kept, classManagerIds: [MANAGER_ID] })).status).toBe(200);
+    expect(countDocuments).not.toHaveBeenCalled();
+    expect(Schedule.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('수업 시간을 바꾸면 내일(KST)부터의 AUTO만 지우고 다시 만든다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T03:00:00Z')); // KST 12-21(월) 12:00
+    const classTime = { ...fields.classTime, start: '10:00' };
+
+    expect((await update({ ...kept, classTime })).status).toBe(200);
+
+    expect(Schedule.deleteMany).toHaveBeenCalledWith(
+      { cohortId: COHORT_ID, source: 'AUTO', startAt: { $gte: KST('2026-12-22') } },
+      { session: 'session' },
+    );
+    const [schedules] = vi.mocked(Schedule.insertMany).mock.calls[0]! as unknown as [
+      { startAt: Date; recurrenceId: string }[],
+    ];
+    expect(schedules.map((schedule) => schedule.startAt.toISOString())).toEqual([
+      '2026-12-22T01:00:00.000Z',
+      '2026-12-23T01:00:00.000Z',
+      '2026-12-24T01:00:00.000Z',
+      '2026-12-25T01:00:00.000Z',
+    ]);
+    expect(schedules[0]?.recurrenceId).toBe('rrrrrrrrrrrrrrrrrrrrrrrr');
+  });
+
+  it('뺀 강사 이미지는 저장 뒤 R2에서 지운다', async () => {
+    await update({ ...kept, instructors: [] });
+    expect(removeObjects).toHaveBeenCalledWith(['cms/instructors/a.webp']);
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'COHORT',
+      targetId: COHORT_ID,
+      summary: 'FE 16기 기수 수정',
+    });
+  });
+});

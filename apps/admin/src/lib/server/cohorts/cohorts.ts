@@ -1,0 +1,114 @@
+import 'server-only';
+
+import { apiErrors } from '@repo/api';
+import { Application, Cohort, connectDB, Course, Student, type CohortDoc } from '@repo/db';
+import { getRecruitState, utcToKstDate } from '@repo/utils';
+
+import type { AdminContext } from '@/lib/auth';
+import type { AdminCohortDetail, AdminCohortListItem } from '@/lib/schema/cohorts';
+import { findAdminNames } from '@/lib/server/admin-users';
+import { publicUrl } from '@/lib/storage';
+
+type ObjectId = CohortDoc['courseId'];
+// 중첩 객체는 스키마 기본값으로 항상 있다
+export type CohortRecord = CohortDoc & {
+  _id: ObjectId;
+  classTime: NonNullable<CohortDoc['classTime']>;
+  options: NonNullable<CohortDoc['options']>;
+};
+
+type CountRow = { _id: ObjectId; count: number };
+const COUNT_BY_COHORT = { $group: { _id: '$cohortId', count: { $sum: 1 } } };
+const toCountMap = (rows: CountRow[]) => new Map(rows.map((row) => [String(row._id), row.count]));
+
+/** 기수 문서 → 목록 응답 모양. manager에게 신청 수는 null (04번, 2026-12-15) */
+const toListItems = async (
+  cohorts: CohortRecord[],
+  role: AdminContext['role'],
+): Promise<AdminCohortListItem[]> => {
+  const ids = cohorts.map((cohort) => cohort._id);
+  const [courses, students, applications] = await Promise.all([
+    Course.find({ _id: { $in: cohorts.map((cohort) => cohort.courseId) } }, { name: 1 }).lean(),
+    Student.aggregate<CountRow>([
+      { $match: { cohortId: { $in: ids }, status: { $ne: 'DROPPED' } } },
+      COUNT_BY_COHORT,
+    ]),
+    role === 'manager'
+      ? null
+      : Application.aggregate<CountRow>([{ $match: { cohortId: { $in: ids } } }, COUNT_BY_COHORT]),
+  ]);
+  const courseNames = new Map(courses.map((course) => [String(course._id), course.name]));
+  const studentCounts = toCountMap(students);
+  const applicationCounts = applications ? toCountMap(applications) : null;
+  const now = new Date();
+  return cohorts.map((cohort) => {
+    const id = String(cohort._id);
+    return {
+      id,
+      courseId: String(cohort.courseId),
+      courseName: courseNames.get(String(cohort.courseId)) ?? '',
+      number: cohort.number,
+      name: cohort.name,
+      status: cohort.status,
+      recruitState: getRecruitState(cohort, now),
+      recruitStartAt: cohort.recruitStartAt.toISOString(),
+      recruitEndAt: cohort.recruitEndAt.toISOString(),
+      startDate: utcToKstDate(cohort.startDate),
+      endDate: utcToKstDate(cohort.endDate),
+      capacity: cohort.capacity,
+      studentCount: studentCounts.get(id) ?? 0,
+      applicationCount: applicationCounts ? (applicationCounts.get(id) ?? 0) : null,
+    };
+  });
+};
+
+/** 개강일 내림차순 */
+export const listAdminCohorts = async (
+  courseId: string | undefined,
+  role: AdminContext['role'],
+) => {
+  await connectDB();
+  const cohorts = await Cohort.find(courseId ? { courseId } : {})
+    .sort({ startDate: -1, _id: -1 })
+    .lean<CohortRecord[]>();
+  return toListItems(cohorts, role);
+};
+
+export const findCohort = async (id: string) => {
+  await connectDB();
+  const cohort = await Cohort.findById(id).lean<CohortRecord>();
+  if (!cohort) throw apiErrors.notFound();
+  return cohort;
+};
+
+export const toCohortDetail = async (
+  cohort: CohortRecord,
+  role: AdminContext['role'],
+): Promise<AdminCohortDetail> => {
+  const [[item], course, adminNames] = await Promise.all([
+    toListItems([cohort], role),
+    Course.findById(cohort.courseId, { slug: 1 }).lean(),
+    findAdminNames([...cohort.classManagerIds, ...cohort.adminIds]),
+  ]);
+  // 관리자는 지워도 이름이 남으므로 항상 찾는다 (02번 "관리자 계정 삭제")
+  const ref = (id: ObjectId) => ({ id: String(id), name: adminNames.get(String(id))! });
+  const instructors = [...cohort.instructors].sort((a, b) => a.order - b.order);
+  return {
+    ...item!,
+    classTime: {
+      days: cohort.classTime.days,
+      start: cohort.classTime.start,
+      end: cohort.classTime.end,
+    },
+    instructors: instructors.map(({ name, imageKey }) => ({
+      name,
+      imageKey,
+      imageUrl: publicUrl(imageKey),
+    })),
+    classManagers: cohort.classManagerIds.map(ref),
+    admins: cohort.adminIds.map(ref),
+    options: { portfolio: cohort.options.portfolio, essay: cohort.options.essay },
+    optionsLockedAt: cohort.optionsLockedAt?.toISOString() ?? null,
+    publicPath: `/courses/${course?.slug}/${cohort.number}`,
+  };
+};

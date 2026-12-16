@@ -7,6 +7,7 @@ const course = {
   slug: 'frontend-bootcamp',
   templateKey: 'fe',
   summary: '',
+  isVisible: false,
 };
 
 describe('04번 과정 요청', () => {
@@ -19,9 +20,12 @@ describe('04번 과정 요청', () => {
     expect(
       createCourseRequestSchema.safeParse({ ...course, summary: 'a'.repeat(201) }).success,
     ).toBe(false);
+    expect(createCourseRequestSchema.safeParse({ ...course, isVisible: undefined }).success).toBe(
+      false,
+    );
   });
 
-  it('UpdateCourseRequest: 모두 선택, isVisible·order 추가', () => {
+  it('UpdateCourseRequest: 모두 선택, order 추가', () => {
     expect(updateCourseRequestSchema.safeParse({}).success).toBe(true);
     expect(updateCourseRequestSchema.safeParse({ isVisible: true, order: 2 }).success).toBe(true);
     expect(updateCourseRequestSchema.safeParse({ code: 'x' }).success).toBe(false);
