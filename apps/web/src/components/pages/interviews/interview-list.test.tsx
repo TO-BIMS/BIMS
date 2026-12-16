@@ -10,24 +10,21 @@ import { InterviewList } from './interview-list';
 
 // 잘못된 page 값을 1쪽으로 바꾸고 주소도 고치는 분기를 확인한다. 데이터는 MSW 핸들러가 준다
 const replace = vi.fn();
-let searchParams = new URLSearchParams();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push: vi.fn(), prefetch: vi.fn() }),
-  useSearchParams: () => searchParams,
 }));
 
 const server = setupServer(...cmsHandlers);
 let container: HTMLDivElement;
 let root: Root;
 
-const renderList = async (query: string) => {
-  searchParams = new URLSearchParams(query);
+const renderList = async (rawPage: string | null) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
-        <InterviewList />
+        <InterviewList rawPage={rawPage} />
       </QueryClientProvider>,
     );
   });
@@ -52,8 +49,8 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('InterviewList 쪽 번호', () => {
-  it.each(['page=99', 'page=0', 'page=abc', 'page=1.5'])(
-    '%s처럼 없는 쪽이면 1쪽 주소로 한 번 바꾼다',
+  it.each(['99', '0', 'abc', '1.5'])(
+    'page=%s처럼 없는 쪽이면 1쪽 주소로 한 번 바꾼다',
     async (query) => {
       await renderList(query);
       await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/interviews'));
@@ -61,8 +58,8 @@ describe('InterviewList 쪽 번호', () => {
     },
   );
 
-  it.each(['', 'page=1', 'page=2'])(
-    '%s처럼 있는 쪽이면 주소를 바꾸지 않고 카드를 그린다',
+  it.each([null, '1', '2'])(
+    'page=%s처럼 있는 쪽이면 주소를 바꾸지 않고 카드를 그린다',
     async (query) => {
       await renderList(query);
       await vi.waitFor(() => expect(container.querySelectorAll('li').length).toBeGreaterThan(0));
