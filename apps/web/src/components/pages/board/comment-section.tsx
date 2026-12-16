@@ -12,7 +12,7 @@ import { LoginPrompt } from './login-prompt';
 import { ErrorState, LoadingState } from './status-message';
 
 export const CommentSection = ({ postId }: { postId: string }) => {
-  const { canWrite, isLoggedIn } = useCurrentUser();
+  const { canWrite, isLoggedIn, isPending: isUserPending } = useCurrentUser();
   const { data: comments, isPending, isError, refetch } = useComments(postId);
   const deleteComment = useDeleteComment(postId);
   // 확인창에서 삭제를 누를 댓글(null이면 창이 닫힌 상태)
@@ -78,7 +78,8 @@ export const CommentSection = ({ postId }: { postId: string }) => {
           <CommentForm postId={postId} />
         </div>
       )}
-      {!isLoggedIn && (
+      {/* 로그인 정보를 받기 전에는 isLoggedIn이 false라, 로그인한 사람에게 안내가 잠깐 보이지 않게 기다린다 */}
+      {!isUserPending && !isLoggedIn && (
         <div className="mt-20">
           <LoginPrompt
             message="로그인 후 댓글을 작성할 수 있습니다"
