@@ -9,3 +9,4 @@ paths:
 
 - 문의 유형은 APPLY, CURRICULUM, COST, ETC.
 - 답변 메일은 1차("답변 보내기" → notify.inquiryReply).
+- 서버 API는 web·admin 모두 dev에 있다(#181). MSW를 새로 만들지 않는다.
