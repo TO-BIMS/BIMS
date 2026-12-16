@@ -2,14 +2,13 @@ import { cn } from '@repo/ui';
 
 /**
  * 기수 트랙별 색. 'FE 16기'처럼 트랙 접두사로 고른다(docs/specs/10 "기수 뱃지": 뱃지는 기수 한 종류뿐).
- * badge는 뱃지 배경, avatar는 같은 작성자의 아바타 배경. FE·BE는 Figma 디자인 색, 나머지는 디자인이 없어 기존 계열 색.
+ * badge는 뱃지 배경, avatar는 같은 작성자의 아바타 배경. FE·BE·AI는 디자인 토큰, 나머지는 디자인이 없어 기존 계열 색.
  * 새 트랙이 생기면 한 줄 추가한다. 알 수 없는 트랙·뱃지 없음은 DEFAULT_TRACK_STYLE.
  */
-// 공용 색 토큰이 아직 없어 디자인 hex를 그대로 쓴다. 토큰이 생기면 바꾼다
 const TRACK_STYLES: { prefix: string; badge: string; avatar: string }[] = [
   { prefix: 'FE', badge: 'bg-track-fe-soft', avatar: 'bg-track-fe' },
   { prefix: 'BE', badge: 'bg-track-be-soft', avatar: 'bg-track-be' },
-  { prefix: 'AI', badge: 'bg-violet-100', avatar: 'bg-violet-300' },
+  { prefix: 'AI', badge: 'bg-track-ai-soft', avatar: 'bg-track-ai' },
   { prefix: 'DATA', badge: 'bg-violet-100', avatar: 'bg-violet-300' },
   { prefix: 'UX', badge: 'bg-pink-100', avatar: 'bg-pink-300' },
   { prefix: 'DESIGN', badge: 'bg-pink-100', avatar: 'bg-pink-300' },

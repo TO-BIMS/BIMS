@@ -20,7 +20,6 @@ const getVisiblePages = (currentPage: number, totalPages: number) => {
 
 const boxClass =
   'flex h-36 min-w-36 items-center justify-center rounded-md border-1 px-8 text-14 leading-[20px]';
-// 색은 Figma 목록 디자인 hex(공용 색 토큰이 생기면 바꾼다)
 const linkClass = cn(
   boxClass,
   'border-border-default bg-white font-bold text-text-body hover:bg-bg-subtle',
