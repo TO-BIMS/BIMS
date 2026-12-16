@@ -67,6 +67,7 @@
 - FHD 판정은 서버와 브라우저가 **같은 함수·같은 값**을 쓴다: 판정 함수 `isWithinDimensions(size, max)`는 `@repo/utils`(`packages/utils/src/image/`), 상한값 `ADMIN_IMAGE_MAX_DIMENSIONS`와 문구 `IMAGE_TOO_LARGE_MESSAGE`는 `@repo/db/constants`. `@repo/storage`(서버)와 admin 업로드 화면(브라우저 사전 검사)이 모두 이것을 import한다(2026-12-13 확정).
 
 - `publicUrl(key)`: `R2_PUBLIC_URL + '/' + key`. 공개 버킷 키에만 쓴다. 비공개 버킷 객체는 GET presigned URL로만 연다.
+- 정보 조회: `getObjectInfo(key)` → `{ size, mime }`(옮긴 뒤 크기·형식을 저장할 때, 05번 포트폴리오. 2026-12-17). `commitUpload`는 지금처럼 키만 돌려준다.
 - 삭제: `deleteObject(key)`, `deleteObjects(keys)`. 실패는 throw하지 말고 결과를 반환해 호출 측이 상태를 기록(예: `portfolio.deleteError`).
 - 실패 기록이 필요 없는 정리 삭제(글 삭제, 수정으로 빠진 이미지, 탈퇴)는 `removeObjects(keys)`를 쓴다. 삭제가 실패해도 API 응답은 성공이고, Sentry에 실패한 키의 **개수만** 보낸다(키·사용자 정보는 보내지 않음, 2026-12-13 PM 결정, #74).
 

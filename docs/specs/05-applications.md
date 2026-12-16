@@ -39,7 +39,7 @@
 2. Zod 검증. 기수 존재, `getRecruitState(cohort, now) === 'OPEN'` 아니면 409.
 3. 모집 옵션에 맞게 portfolio/essay 필수·금지 검사(OFF인데 값이 오면 400).
 4. `(cohortId, email)` 중복이면 409 "이미 이 기수에 지원하셨습니다."
-5. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/`로 옮긴다(공용 `commitUpload`, 키는 `applications/<임의 id>.<ext>`, 2026-12-17). 확장자·MIME·크기 재검사. 저장이 실패하면 옮긴 파일을 지운다.
+5. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/`로 옮긴다(공용 `commitUpload`, 키는 `applications/<임의 id>.<ext>`, 2026-12-17). 확장자·MIME·크기 재검사. 저장이 실패하면 옮긴 파일을 지운다. `portfolio.size`·`mime`은 옮긴 뒤 `getObjectInfo(key)`(12번)로 읽는다. 요청 값은 믿지 않는다.
 6. 저장(`status: SUBMITTED`, `consent`). 기수에 `optionsLockedAt`이 없으면 설정.
 7. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번). 메일이 실패해도(한도 초과·발송 실패) 신청은 저장된 그대로 201이고 지원자에게 오류를 보이지 않는다(되돌리면 같은 이메일 재신청이 409라 다시 신청할 수 없다, 2026-12-17).
 8. 201 `{ data: { ok: true } }`. 응답에 개인정보를 되돌려 주지 않는다.
@@ -147,7 +147,7 @@ type AdminApplicationDetail = AdminApplicationListItem & {
     size: number
     mime: string
     state: 'AVAILABLE' | 'DELETED'   // 처리 후 DELETED → "파일 삭제됨"
-    deleteError: string | null       // R2 삭제 실패 기록. 있으면 관리자 화면 경고
+    deleteError: string | null       // R2 삭제 실패 기록. 있으면 관리자 화면 경고. 값은 "파일 삭제에 실패했습니다."(에러 원문은 내부 정보가 있어 넣지 않는다, 2026-12-17)
   } | null
   reviewedBy: AdminRef | null
   reviewedAt: IsoDateTime | null
