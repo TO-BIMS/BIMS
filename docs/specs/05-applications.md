@@ -39,9 +39,9 @@
 2. Zod 검증. 기수 존재, `getRecruitState(cohort, now) === 'OPEN'` 아니면 409.
 3. 모집 옵션에 맞게 portfolio/essay 필수·금지 검사(OFF인데 값이 오면 400).
 4. `(cohortId, email)` 중복이면 409 "이미 이 기수에 지원하셨습니다."
-5. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/<cohortId>/<applicationId>.<ext>`로 복사. 확장자·MIME·크기 재검사.
+5. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/`로 옮긴다(공용 `commitUpload`, 키는 `applications/<임의 id>.<ext>`, 2026-12-17). 확장자·MIME·크기 재검사. 저장이 실패하면 옮긴 파일을 지운다.
 6. 저장(`status: SUBMITTED`, `consent`). 기수에 `optionsLockedAt`이 없으면 설정.
-7. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번).
+7. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번). 메일이 실패해도(한도 초과·발송 실패) 신청은 저장된 그대로 201이고 지원자에게 오류를 보이지 않는다(되돌리면 같은 이메일 재신청이 409라 다시 신청할 수 없다, 2026-12-17).
 8. 201 `{ data: { ok: true } }`. 응답에 개인정보를 되돌려 주지 않는다.
 
 ### admin
@@ -70,7 +70,7 @@
 3. `invite_codes` 생성: `expiresAt = now + 30일`.
 4. 신청서 `status: ACCEPTED`, `decidedBy`, `decidedAt`, `studentId`.
 5. 트랜잭션 후 포트폴리오 R2 삭제(12번). 실패 시 `portfolio.deleteError` 기록, 승인은 유지.
-6. `notify.accepted({ student, inviteUrl })` 호출 → 합격 안내 + 초대 링크 메일. 로컬 개발에서는 서버 로그에도 링크 출력(13번).
+6. `notify.accepted({ student, inviteUrl })` 호출 → 합격 안내 + 초대 링크 메일. 로컬 개발에서는 서버 로그에도 링크 출력(13번). `APP_BASE_URL`이 없는 환경(Preview)에서는 아무것도 바꾸지 않고 500이다(잘못된 링크가 메일로 나가지 않게, 2026-12-17).
 
 ### 불합격 확정
 
@@ -103,8 +103,8 @@ type CreateApplicationRequest = {
   cohortId: Id
   name: string              // personNameInput
   email: string             // emailInput
-  portfolioKey?: StorageKey // 비공개 버킷 'temp/...' (12번 PORTFOLIO 업로드). OFF면 보내면 400
-  essay?: string            // trim 1~1000자. OFF면 보내면 400
+  portfolioKey?: StorageKey // 비공개 버킷 'temp/...' (12번 PORTFOLIO 업로드). OFF면 보내면 400 "이 기수는 포트폴리오를 받지 않습니다." (2026-12-17)
+  essay?: string            // trim 1~1000자. OFF면 보내면 400 "이 기수는 자기소개서를 받지 않습니다." (2026-12-17)
   agreeApplication: true
   realEmailConfirmed: true
   website?: string          // honeypot
@@ -115,7 +115,7 @@ type CreateApplicationRequest = {
 | 엔드포인트 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- |
 | `GET /api/apply/[cohortId]` | | `ApplyForm` | 404 (없음·과정 비공개) |
-| `POST /api/applications` | `CreateApplicationRequest` | 201 `Ok` | 400, 409 `RECRUIT_CLOSED` "모집 기간이 아닙니다.", 409 `ALREADY_APPLIED` "이미 이 기수에 지원하셨습니다.", 400 `INVALID_UPLOAD`(12번), 429 |
+| `POST /api/applications` | `CreateApplicationRequest` | 201 `Ok` | 404 (없는 기수·과정 비공개, GET과 같음, 2026-12-17), 400, 409 `RECRUIT_CLOSED` "모집 기간이 아닙니다.", 409 `ALREADY_APPLIED` "이미 이 기수에 지원하셨습니다.", 400 `INVALID_UPLOAD`(12번), 429 |
 
 ### admin
 
@@ -143,7 +143,7 @@ type ApplicationListQuery = AdminPageQuery & {
 type AdminApplicationDetail = AdminApplicationListItem & {
   essay: string | null
   portfolio: {
-    fileName: string
+    fileName: string            // 서버가 만든 이름 "포트폴리오_<이름>.<확장자>"(시드와 같은 형식, 2026-12-17)
     size: number
     mime: string
     state: 'AVAILABLE' | 'DELETED'   // 처리 후 DELETED → "파일 삭제됨"
