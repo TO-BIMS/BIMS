@@ -31,7 +31,7 @@
   - 그 외 → 마감 (`CLOSED`)
   - 순수 함수 `getRecruitState(cohort, now)`로 만들고 테스트.
 - 모집 옵션(`options.portfolio`, `options.essay`): 각각 OFF / OPTIONAL / REQUIRED.
-- 첫 신청이 들어오면 `optionsLockedAt` 설정. 이후 옵션 변경 API는 409 `CONFLICT` (화면에서 잠금 표시).
+- 첫 신청이 들어오면 `optionsLockedAt` 설정. 이후 옵션 변경 API는 409 `OPTIONS_LOCKED` (아래 API 표, 화면에서 잠금 표시, 2026-12-17).
 - 일정 `type=CLASS`만 QR 출결 판정 대상. `canceledAt`(휴강)이 있으면 그날은 "수업 없음"으로 판정.
 - **일정 유형**: `CLASS` 수업 / `SPECIAL` 행사(특강, 설명회, 오프라인 행사, 수료식 등) / `PROJECT` 프로젝트(킥오프, 중간 발표 등) / `HOLIDAY` 휴무(운영상 쉬는 날, 공휴일) / `LEAVE` 관리자 연차·병가(2026-12-15 추가).
   - `CLASS`는 기수가 꼭 있어야 한다. `LEAVE`는 대상 관리자(`adminUserId`)가 꼭 있어야 하고 기수는 없다. 다른 유형은 `adminUserId`를 받지 않는다. 연차와 병가는 유형 하나로만 두고 사유를 적지 않도록 안내한다.
@@ -66,7 +66,7 @@
   - 반복 일정(`recurrenceId` 있음)은 저장·삭제를 누르면 "이 일정만 / 이후 모두"를 고른다.
   - 자동으로 만든 항목(`id: null`)은 눌러도 모달이 열리지 않는다. manager는 등록 버튼이 없고, 일정을 누르면 같은 내용을 읽기 전용으로 본다.
 - 기수를 만들 때 기수 출결 QR(`cohort_qr`)도 함께 만든다(08번).
-- **수업 일정 자동 생성 (MUST)**: 기수를 만들 때 교육 기간 × 수업 요일(`classTime.days`)로 날짜마다 `type=CLASS`, `source=AUTO` 일정(`classTime.start~end`)을 만들고 `recurrenceId`로 묶는다. **공휴일에 해당하는 날짜는 만들 때부터 휴강(`canceledAt` = 생성 시각)으로 저장한다(아래 "공휴일").** 그 밖의 휴강은 캘린더에서 개별 일정을 휴강 처리한다. 교육 기간·수업 요일·시간을 바꾸면 **오늘(KST) 이후**의 `source=AUTO` 일정만 지우고 다시 만든다(지난 일정, 직접 만든 `MANUAL` 일정, 출결 기록은 유지). 직접 휴강 처리한 `AUTO` 일정은 다시 만들면 휴강이 풀리므로, 다시 만들기 전에 확인창으로 알린다(공휴일은 다시 휴강이 된다).
+- **수업 일정 자동 생성 (MUST)**: 기수를 만들 때 교육 기간 × 수업 요일(`classTime.days`)로 날짜마다 `type=CLASS`, `source=AUTO` 일정(`classTime.start~end`)을 만들고 `recurrenceId`로 묶는다. 제목은 "<기수 이름> 정규 수업"(예: "FE 16기 정규 수업", 2026-12-17). **공휴일에 해당하는 날짜는 만들 때부터 휴강(`canceledAt` = 생성 시각)으로 저장한다(아래 "공휴일").** 그 밖의 휴강은 캘린더에서 개별 일정을 휴강 처리한다. 교육 기간·수업 요일·시간을 바꾸면 **내일(KST)부터**의 `source=AUTO` 일정만 지우고 다시 만든다(오늘 수업은 이미 출결이 있을 수 있어 그대로 두고, 고쳐야 하면 일정 수정으로 고친다, 2026-12-17 PM 결정. 지난 일정, 직접 만든 `MANUAL` 일정, 출결 기록은 유지). 직접 휴강 처리한 `AUTO` 일정은 다시 만들면 휴강이 풀리므로, 다시 만들기 전에 확인창으로 알린다(공휴일은 다시 휴강이 된다).
 - **공휴일 (MUST, 2026-12-16 PM 결정)**: 대한민국 관공서 공휴일(대체공휴일 포함)을 쓴다.
   - **기수 수업**: 기수를 만들거나 수업 일정을 다시 만들 때 공휴일의 수업은 휴강으로 저장한다. 관리자가 따로 할 일이 없고, 기수 캘린더에 "휴강"이 붙어 보인다. 실제로 수업을 하면 일정 수정에서 휴강을 푼다. 수업 요일이 아닌 날(보통 토·일)은 수업을 만들지 않으므로 아무 표시도 없다.
   - **주요 일정**: 공휴일 때문에 자동으로 휴강된 수업은 기수마다 보여 주지 않고, 공휴일 하나를 "휴무 · 성탄절"처럼 한 번만 보여 준다(`type: 'HOLIDAY'`, `id`·`cohortId`·`source`는 `null`, `title`은 공휴일 이름. 저장하지 않고 조회할 때 만든다). **토·일요일에 걸린 공휴일은 보여 주지 않는다.** 기수 캘린더에는 이 항목이 없다(휴강 표시로 충분하다).
@@ -74,7 +74,7 @@
     - 2026년: 2026-01-01 신정, 2026-02-16 설날 연휴, 2026-02-17 설날, 2026-02-18 설날 연휴, 2026-03-01 삼일절, 2026-03-02 삼일절 대체공휴일, 2026-05-01 노동절, 2026-05-05 어린이날, 2026-05-24 부처님오신날, 2026-05-25 부처님오신날 대체공휴일, 2026-06-03 지방선거일, 2026-06-06 현충일, 2026-07-17 제헌절, 2026-08-15 광복절, 2026-08-17 광복절 대체공휴일, 2026-09-24 추석 연휴, 2026-09-25 추석, 2026-09-26 추석 연휴, 2026-10-03 개천절, 2026-10-05 개천절 대체공휴일, 2026-10-09 한글날, 2026-12-25 성탄절
     - 2027년: 2027-01-01 신정, 2027-02-06 설날 연휴, 2027-02-07 설날, 2027-02-08 설날 연휴, 2027-02-09 설날 대체공휴일, 2027-03-01 삼일절, 2027-05-01 노동절, 2027-05-03 노동절 대체공휴일, 2027-05-05 어린이날, 2027-05-13 부처님오신날, 2027-06-06 현충일, 2027-07-17 제헌절, 2027-07-19 제헌절 대체공휴일, 2027-08-15 광복절, 2027-08-16 광복절 대체공휴일, 2027-09-14 추석 연휴, 2027-09-15 추석, 2027-09-16 추석 연휴, 2027-10-03 개천절, 2027-10-04 개천절 대체공휴일, 2027-10-09 한글날, 2027-10-11 한글날 대체공휴일, 2027-12-25 성탄절, 2027-12-27 성탄절 대체공휴일
 - 반복 규칙은 "매주 요일 선택"만 둔다. **요일은 월~금만 고를 수 있고, 공휴일에 해당하는 날짜는 만들지 않는다 (2026-12-16 PM 결정).** 주말이나 공휴일에 특별히 일정이 있으면 반복 없이 그 날짜로 직접 등록한다. 일정은 시작일부터 반복 종료일까지 고른 요일마다 하나씩 만든다. (기수의 정규 수업 요일 `classTime.days`는 이 제한과 무관하게 토·일도 고를 수 있다.)
-- 반복 일정은 생성 시 개별 문서로 펼쳐 저장하고 `recurrenceId`로 묶는다. 수정·삭제는 "이 일정만 / 이후 모두" 선택.
+- 반복 일정은 생성 시 개별 문서로 펼쳐 저장하고 `recurrenceId`로 묶는다. 수정·삭제는 "이 일정만 / 이후 모두" 선택. "이후 모두" 삭제 범위에 출결 기록이 있는 일정이 하나라도 있으면 409 `SCHEDULE_HAS_ATTENDANCE`이고 아무것도 지우지 않는다(2026-12-17).
 
 ### 기수 상태 (2026-12-13 확정)
 
@@ -180,7 +180,7 @@ type CohortPage = {         // 템플릿 props
 | --- | --- | --- | --- |
 | `GET /api/courses` | | `CourseCard[]` (`order` 오름차순, 비공개 제외) | |
 | `GET /api/courses/[slug]` | | `CourseDetail` | 404 (없음·비공개) |
-| `GET /api/courses/[slug]/cohorts/[cohortNo]` | | `CohortPage` | 404 |
+| `GET /api/courses/[slug]/cohorts/[cohortNo]` | | `CohortPage` | 404 (`cohortNo`가 숫자가 아니어도 404, 2026-12-17) |
 
 ### admin
 
@@ -233,7 +233,7 @@ type AdminCohortDetail = AdminCohortListItem & {
   publicPath: string        // '/courses/<slug>/<number>'
 }
 type CohortRequest = {
-  courseId: Id              // 생성 때만. PATCH에서는 무시하지 않고 400(바꿀 수 없음)
+  courseId: Id              // 생성 때만. 없는 과정이면 400 fields.courseId "존재하지 않는 과정입니다." PATCH에서는 무시하지 않고 400(바꿀 수 없음, 문구는 Zod 기본, 2026-12-17)
   number: number            // 1 이상 정수, 과정 안에서 unique
   name: string              // trim 1~30자
   capacity: number          // 1~999 정수
@@ -272,7 +272,7 @@ type ScheduleListQuery = {
 }
 type CreateScheduleRequest = {
   cohortId: Id | null       // CLASS는 필수, LEAVE는 null
-  adminUserId?: Id          // LEAVE만, 필수
+  adminUserId?: Id          // LEAVE만, 필수. 활성 관리자(super_admin·admin·manager) 누구나. 아니면 400 "관리자를 선택해 주세요." (2026-12-17)
   type: ScheduleType
   title: string             // trim 1~50자
   startAt: IsoDateTime
@@ -280,12 +280,12 @@ type CreateScheduleRequest = {
   repeat?: { weekdays: Weekday[]; until: IsoDate }  // weekdays는 MON~FRI 중 1~5개(SAT·SUN은 400), until은 시작일 이후 1년 이내. 공휴일은 건너뛴다
 }
 type UpdateScheduleRequest = {
-  type?: ScheduleType       // CLASS ↔ 다른 유형, LEAVE ↔ 다른 유형으로는 바꿀 수 없다(400)
+  type?: ScheduleType       // CLASS ↔ 다른 유형, LEAVE ↔ 다른 유형으로는 바꿀 수 없다(400 fields.type "이 일정은 유형을 바꿀 수 없습니다.", 2026-12-17)
   adminUserId?: Id          // LEAVE만
   title?: string            // trim 1~50자 (생성과 같음)
   startAt?: IsoDateTime     // scope=following이면 시각(HH:mm)만 각 일정에 적용
   endAt?: IsoDateTime
-  canceled?: boolean        // CLASS만. true = 휴강, false = 휴강 취소
+  canceled?: boolean        // CLASS만(다른 유형은 400 fields.canceled "수업만 휴강 처리할 수 있습니다.", 2026-12-17). true = 휴강, false = 휴강 취소
 }
 type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 ```
@@ -302,11 +302,11 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 | `POST /api/cohorts` | admin+ | `CohortRequest` | 201 `AdminCohortDetail` | 400(담당자 계정이 없거나 역할이 다름: `fields.classManagerIds` "담당 클래스 매니저를 다시 선택해 주세요." / `fields.adminIds` "담당 관리자를 다시 선택해 주세요."), 409 `COHORT_NUMBER_TAKEN` "이미 있는 기수 번호입니다." |
 | `PATCH /api/cohorts/[id]` | admin+ | `UpdateCohortRequest` | `AdminCohortDetail` | 400(위와 같음), 404, 409 `OPTIONS_LOCKED` "신청이 들어온 뒤에는 모집 옵션을 바꿀 수 없습니다.", 409 `COHORT_NUMBER_TAKEN` |
 | `GET /api/schedules` | 전체 관리자 | `ScheduleListQuery` | `Schedule[]` (startAt 순) | 400 |
-| `POST /api/schedules` | admin+ | `CreateScheduleRequest` | 201 `{ createdCount: number; recurrenceId: Id \| null }` | 400(`fields.cohortId` "기수를 선택해 주세요." / `fields.adminUserId` "관리자를 선택해 주세요." / 반복인데 만들 날짜가 하나도 없으면 `fields.repeat` "등록할 날짜가 없습니다. 반복 요일과 종료일을 확인해 주세요.") |
+| `POST /api/schedules` | admin+ | `CreateScheduleRequest` | 201 `{ createdCount: number; recurrenceId: Id \| null }` | 400(`fields.cohortId` "기수를 선택해 주세요."(없는 기수도 같음) / `fields.adminUserId` "관리자를 선택해 주세요." / 반복인데 만들 날짜가 하나도 없으면 `fields.repeat` "등록할 날짜가 없습니다. 반복 요일과 종료일을 확인해 주세요.") |
 | `PATCH /api/schedules/[id]` | admin+ | `UpdateScheduleRequest` + `ScheduleScopeQuery` | `{ updatedCount: number }` | 404 |
 | `DELETE /api/schedules/[id]` | admin+ | `ScheduleScopeQuery` | `{ deletedCount: number }` | 404, 409 `SCHEDULE_HAS_ATTENDANCE` "출결 기록이 있는 일정은 삭제할 수 없습니다. 휴강으로 처리해 주세요." |
 
-- 기수 PATCH에서 교육 기간·수업 요일·시간이 바뀌면 서버가 `AUTO` 일정을 다시 만든다(위 규칙). 화면은 이 값들을 바꿔 저장할 때 항상 확인창("오늘 이후의 자동 수업 일정을 다시 만듭니다. 직접 휴강 처리한 자동 일정은 휴강이 풀립니다")을 띄운다.
+- 기수 PATCH에서 교육 기간·수업 요일·시간이 바뀌면 서버가 `AUTO` 일정을 다시 만든다(위 규칙). 화면은 이 값들을 바꿔 저장할 때 항상 확인창("내일부터의 자동 수업 일정을 다시 만듭니다. 직접 휴강 처리한 자동 일정은 휴강이 풀립니다")을 띄운다.
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 

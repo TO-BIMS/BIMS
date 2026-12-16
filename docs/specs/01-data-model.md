@@ -312,7 +312,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `audit_logs (createdAt)` 내림차순
 - `operation_settings (key)` unique
 - `courses (code)` unique, `courses (slug)` unique
-- `cohorts (courseId)`
+- `cohorts (courseId, number)` unique (2026-12-17, #68. `courseId`만으로 찾는 조회도 이 인덱스를 쓴다)
 - `board_comments (postId)`
 - `board_reports (targetType, targetId, reporterId)` unique, `reporterId`가 ObjectId인 문서만(partial. 탈퇴로 null이 된 신고끼리 부딪히지 않게)
 - `board_reports (status, createdAt)`
