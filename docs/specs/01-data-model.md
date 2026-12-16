@@ -16,7 +16,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용. 2~12자, unique(대소문자 구분 없음), 탈퇴 시 `withdrawn-<userId>` |
 | `image` | string? | 프로필 이미지 키 (`profile/<uuid>.webp`, 공개 버킷) |
 | `status` | `'ACTIVE' \| 'BANNED'` | 기본 ACTIVE |
-| `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보 |
+| `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보. 탈퇴 시 삭제(10번, 2026-12-16 PM 결정) |
 | `withdrawnAt` | Date? | 탈퇴 시각. 탈퇴 시 로그인 불가 처리 |
 | `consents` | `Consent[]` | 가입 동의 기록 (16번 명세) |
 | `isDemo` | boolean | 기본 false. 공개 데모 회원 계정(`demo-student`, `member`)만 true. 비밀번호·이메일 변경·탈퇴 불가(02·10번). 값은 시드만 쓴다 |
@@ -26,6 +26,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `role` | `'super_admin' \| 'admin' \| 'manager'` | |
+| `deletedAt` | Date? | super_admin이 계정을 지운 시각. 이름만 "<이름>(삭제됨)"으로 남긴다(02번 "관리자 계정 삭제", 2026-12-16 PM 결정) |
 | `isDemo` | boolean | 데모 계정(3개). **역할과 관계없이** 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제 불가(02번). 초기화 때 원래 상태로 덮어쓴다. 값은 시드만 쓰고 `POST /api/admin-users`로 만든 계정은 항상 false |
 
 ### admin_login_failures
