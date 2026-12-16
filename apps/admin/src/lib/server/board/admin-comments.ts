@@ -8,6 +8,7 @@ import {
   connectDB,
   type BoardCommentDoc,
 } from '@repo/db';
+import type { ClientSession } from 'mongodb';
 import type { z } from 'zod';
 
 import { adminCommentListQuerySchema, type AdminCommentListItem } from '@/lib/schema/board';
@@ -58,21 +59,28 @@ export const listAdminComments = async ({ page, limit, visibility, q }: ListQuer
 };
 
 /** 삭제되지 않은 댓글(숨김 포함) */
-const findComment = async (id: string) => {
+const findComment = async (id: string, session?: ClientSession) => {
   await connectDB();
-  const comment = await BoardComment.findOne({ _id: id, deletedAt: null }).lean<CommentRecord>();
+  const comment = await BoardComment.findOne({ _id: id, deletedAt: null }, null, {
+    session,
+  }).lean<CommentRecord>();
   if (!comment) throw postNotFound();
   return comment;
 };
 
 /** 숨김·해제. 글과 같은 규칙(이미 그 상태면 성공, updatedAt 유지) */
-export const setCommentHidden = async (id: string, adminId: string, hidden: boolean) => {
-  const comment = await findComment(id);
+export const setCommentHidden = async (
+  id: string,
+  adminId: string,
+  hidden: boolean,
+  session?: ClientSession,
+) => {
+  const comment = await findComment(id, session);
   const update = hidden
     ? { $set: { hiddenAt: new Date(), hiddenBy: adminId } }
     : { $unset: { hiddenAt: 1, hiddenBy: 1 } };
   if (hidden !== Boolean(comment.hiddenAt)) {
-    await BoardComment.updateOne({ _id: comment._id }, update, { timestamps: false });
+    await BoardComment.updateOne({ _id: comment._id }, update, { timestamps: false, session });
   }
   return { ok: true as const };
 };

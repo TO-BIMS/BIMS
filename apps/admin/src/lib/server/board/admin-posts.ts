@@ -9,6 +9,7 @@ import {
   type BoardCommentDoc,
   type BoardPostDoc,
 } from '@repo/db';
+import type { ClientSession } from 'mongodb';
 import type { z } from 'zod';
 
 import { adminPostListQuerySchema, type AdminPostDetail } from '@/lib/schema/board';
@@ -69,9 +70,11 @@ export const listAdminPosts = async ({ page, limit, visibility, q }: ListQuery) 
 };
 
 /** 삭제되지 않은 글(숨김 포함) */
-const findPost = async (id: string) => {
+const findPost = async (id: string, session?: ClientSession) => {
   await connectDB();
-  const post = await BoardPost.findOne({ _id: id, deletedAt: null }).lean<PostRecord>();
+  const post = await BoardPost.findOne({ _id: id, deletedAt: null }, null, {
+    session,
+  }).lean<PostRecord>();
   if (!post) throw postNotFound();
   return post;
 };
@@ -106,13 +109,18 @@ export const getAdminPostDetail = async (id: string): Promise<AdminPostDetail> =
  * 숨김·해제. 이미 그 상태면 그대로 성공(명세 에러가 404뿐). 처음 숨긴 시각·관리자를 유지한다.
  * 관리자 처리는 글 수정이 아니므로 updatedAt("(수정됨)")을 바꾸지 않는다.
  */
-export const setPostHidden = async (id: string, adminId: string, hidden: boolean) => {
-  const post = await findPost(id);
+export const setPostHidden = async (
+  id: string,
+  adminId: string,
+  hidden: boolean,
+  session?: ClientSession,
+) => {
+  const post = await findPost(id, session);
   const update = hidden
     ? { $set: { hiddenAt: new Date(), hiddenBy: adminId } }
     : { $unset: { hiddenAt: 1, hiddenBy: 1 } };
   if (hidden !== Boolean(post.hiddenAt)) {
-    await BoardPost.updateOne({ _id: post._id }, update, { timestamps: false });
+    await BoardPost.updateOne({ _id: post._id }, update, { timestamps: false, session });
   }
   return { ok: true as const };
 };
