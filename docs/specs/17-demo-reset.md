@@ -37,7 +37,7 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 | 9 | attendances | ③의 지난 약 4주 CLASS 일정 전부: 출석 약 85%, 지각 약 8%, 조퇴·결석·공결 섞음, 최근 2~3일 UNCONFIRMED 몇 건. ⑤는 교육 기간 전체를 같은 비율로(UNCONFIRMED 없음, 2026-12-15). ⑥·⑦은 개강일부터 어제까지, 출석 약 95%·지각 약 2%(수업일이 많아 같은 비율이면 전원이 누적 지각 4회를 넘는다, 2026-12-16) | 일정 날짜 기준, checkInAt은 시작 전후 분 단위 랜덤 |
 | 10 | banners | 4 (`seed/` 이미지, 문구는 `seed-texts.md` 5절, 2026-12-16) | - |
 | 11 | cms_posts | NEWS: PUBLISHED 6, DRAFT 1, HIDDEN 1 / INTERVIEW: PUBLISHED 4, DRAFT 1. **인터뷰는 모두 `cohortId`**(⑤ 종료 기수 중심, 09번 기수 뱃지, 2026-12-15) | publishedAt = reset−3~60d. **`createdAt`은 publishedAt과 같게**(뉴스 "NEW" 뱃지가 최근 30일 글에만 붙도록, 2026-12-15) |
-| 12 | board_posts / comments / reports | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1. 신고 4건: 대기 2(글 1·댓글 1), 승인 1(숨김 글), 반려 1(2026-12-16, 사유 원문은 `seed-texts.md` 2절 끝) | createdAt = reset−1~30d. 신고는 reset−1d, 처리 시각은 그 뒤 |
+| 12 | board_posts / comments / reports | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1. 신고 4건: 대기 2(글 1·댓글 1), 승인 1(숨김 글), 반려 1(2026-12-16, 사유 원문은 `seed-texts.md` 2절 끝) | createdAt = reset−1~30d. 신고는 reset−2d, 처리 시각은 그 뒤(숨김 글의 숨김 시각 reset−1d 09:00보다 앞서게, #164) |
 | 13 | inquiries | 8 내외: APPLY·CURRICULUM·COST·ETC 골고루, OPEN 4·IN_PROGRESS 2·ANSWERED 2 | createdAt = reset−1~7d |
 | 14 | report_exports | 2건 | reset−3d, reset−20d |
 | 15 | assignments / assignment_submissions | ③·⑤·⑥·⑦에 3차까지(③·⑦은 1·2차 마감 지남·3차 진행 중, ⑤·⑥은 모두 마감). 대부분 제출, 미제출 몇 건, 제출 2~3건에는 예시 PDF (2026-12-15·16) | ③ dueAt = reset−14d, −4d, +7d / ⑤ reset−170d, −110d, −50d / ⑥ −110d, −60d, −12d / ⑦ −70d, −20d, +10d |

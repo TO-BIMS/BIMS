@@ -43,6 +43,7 @@ const MODEL_BY_COLLECTION: Record<keyof SeedData['collections'], { syncIndexes: 
   cms_posts: models.CmsPost,
   board_posts: models.BoardPost,
   board_comments: models.BoardComment,
+  board_reports: models.BoardReport,
   inquiries: models.Inquiry,
   report_exports: models.ReportExport,
   assignments: models.Assignment,

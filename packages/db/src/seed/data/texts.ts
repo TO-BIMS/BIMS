@@ -152,6 +152,41 @@ export const BOARD_TITLES = [
   '운영 정책 위반으로 숨김 처리된 글',
 ] as const;
 
+/** 게시판 신고 4건 (seed-texts.md "신고"). post는 BOARD_TITLES 순번(1부터), comment는 그 글의 댓글 순번(1부터) */
+export const BOARD_REPORTS = [
+  {
+    post: 12,
+    comment: null,
+    reporter: '새벽커밋',
+    status: 'PENDING',
+    reason:
+      '외부 화상 모임을 모집하는 글인데, 커뮤니티에서 모집해도 되는 내용인지 확인 부탁드립니다.',
+  },
+  {
+    post: 12,
+    comment: 1,
+    reporter: '버그헌터',
+    status: 'PENDING',
+    reason:
+      '수강생끼리 모이는 글에 수강생이 아닌 분이 참여를 요청하고 있어 확인이 필요해 보입니다.',
+  },
+  {
+    post: 15,
+    comment: null,
+    reporter: '타입스크립트',
+    status: 'APPROVED',
+    reason:
+      '공부와 관계없는 중고 물품 판매 글입니다. 비슷한 글이 반복해서 올라오는 것 같아 신고합니다.',
+  },
+  {
+    post: 5,
+    comment: null,
+    reporter: '일반회원',
+    status: 'REJECTED',
+    reason: '수업과 관계없는 개인적인 고민 글이라 게시판 성격에 맞지 않는 것 같습니다.',
+  },
+] as const;
+
 export const COMMENT_TEXTS = [
   '정리 감사합니다! 많이 배워 갑니다.',
   '저도 같은 고민 했어요.',

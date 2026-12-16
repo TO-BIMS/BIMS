@@ -6,6 +6,13 @@ export type AdminRole = (typeof ADMIN_ROLES)[number];
 export const MEMBER_STATUSES = ['ACTIVE', 'BANNED'] as const;
 export type MemberStatus = (typeof MEMBER_STATUSES)[number];
 
+/** 게시판 신고 (10번 "신고", 2026-12-16 PM 결정) */
+export const BOARD_REPORT_TARGET_TYPES = ['POST', 'COMMENT'] as const;
+export type BoardReportTargetType = (typeof BOARD_REPORT_TARGET_TYPES)[number];
+
+export const BOARD_REPORT_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+export type BoardReportStatus = (typeof BOARD_REPORT_STATUSES)[number];
+
 export const CONSENT_KINDS = [
   'TERMS',
   'PRIVACY',

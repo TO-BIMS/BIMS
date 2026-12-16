@@ -104,7 +104,7 @@
 | POST | `/api/board/posts/[id]/hide` · `/unhide` | 전체 관리자 | |
 | DELETE | `/api/board/posts/[id]` | 전체 관리자 | soft 삭제 + 이미지 삭제 |
 | GET | `/api/board/posts/[id]` | 전체 관리자 | 숨김 포함 상세 + 댓글 전체(숨김 포함, 삭제 제외) |
-| GET | `/api/board/comments` | 전체 관리자 | 모든 글의 댓글 목록(숨김 포함, 삭제 제외). ADM-16 "댓글" 탭 (2026-12-16 PM 결정) |
+| GET | `/api/board/comments` | 전체 관리자 | 모든 글의 댓글 목록(숨김 포함, 삭제 제외). **삭제된 글에 달린 댓글도 뺀다**(관리자도 그 글을 열 수 없음) (2026-12-16 PM 결정, #164). ADM-16 "댓글" 탭 (2026-12-16 PM 결정) |
 | POST | `/api/board/comments/[id]/hide` · `/unhide` | 전체 관리자 | |
 | DELETE | `/api/board/comments/[id]` | 전체 관리자 | soft 삭제 |
 | GET | `/api/board/reports` | 전체 관리자 | 신고 목록 (2026-12-16 PM 결정) |
@@ -131,6 +131,7 @@ type PostListQuery = PageQuery & {
 }
 // 게시판 검색 조건(제목·닉네임 부분 일치, 탈퇴 회원 닉네임 제외)은 admin·web이 같이 쓰는 서버 로직이라
 // packages/db/src/services/board/build-board-post-search.ts의 buildBoardPostSearch(q) 한 곳에 둔다(2026-12-14 PM 결정, #130). 정규식 escape는 @repo/utils의 escapeRegex.
+// 관리자 댓글 검색(내용·닉네임)은 같은 폴더 build-board-comment-search.ts의 buildBoardCommentSearch(q). 닉네임으로 회원 찾기는 두 함수가 같이 쓴다(#164).
 
 type PostListItem = {
   id: Id
@@ -266,8 +267,8 @@ type AdminPostDetail = AdminPostListItem & {
 type AdminCommentListItem = AdminBoardComment & { post: { id: Id; title: string } }
 type AdminCommentListQuery = AdminPageQuery & {
   visibility?: 'ALL' | 'VISIBLE' | 'HIDDEN'  // 기본 ALL
-  q?: string                // 댓글 내용·작성자 닉네임 부분 일치
-}
+  q?: string                // 댓글 내용·작성자 닉네임 부분 일치. ADM-16 댓글 탭 검색창 (2026-12-16 PM 결정, #164)
+}                           // 삭제된 댓글과 삭제된 글에 달린 댓글은 결과에 없다
 
 type BoardReportStatus = 'PENDING' | 'APPROVED' | 'REJECTED'  // 화면: 대기 / 승인 / 반려
 type AdminBoardReport = {
@@ -276,7 +277,7 @@ type AdminBoardReport = {
   post: { id: Id; title: string }   // 댓글 신고면 그 댓글이 달린 글
   comment: { id: Id; content: string } | null  // 글 신고면 null
   targetAuthor: AdminBoardAuthor
-  targetState: 'VISIBLE' | 'HIDDEN' | 'DELETED'  // 지금 상태
+  targetState: 'VISIBLE' | 'HIDDEN' | 'DELETED'  // 지금 상태. 대상이 삭제됐거나 댓글 신고인데 그 글이 삭제됐으면 DELETED, 그 밖에는 숨김 여부 (2026-12-16 PM 결정, #164)
   reporter: AdminBoardAuthor        // 신고한 회원. 탈퇴했으면 withdrawn: true
   reason: string
   status: BoardReportStatus

@@ -102,6 +102,23 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(c.board_comments.length).toBeGreaterThan(20);
   });
 
+  it('신고 4건: 대상이 있고, 신고자는 대상 작성자가 아니며, 승인 대상은 숨김이다 (10번)', () => {
+    const targets = new Map([...c.board_posts, ...c.board_comments].map((d) => [String(d._id), d]));
+    expect(c.board_reports.map((r) => r.status)).toEqual([
+      'PENDING',
+      'PENDING',
+      'APPROVED',
+      'REJECTED',
+    ]);
+    for (const report of c.board_reports) {
+      const target = targets.get(String(report.targetId));
+      expect(target).toBeDefined();
+      expect(String(target?.authorId)).not.toBe(String(report.reporterId));
+      expect(Boolean(report.handledBy)).toBe(report.status !== 'PENDING');
+      if (report.status === 'APPROVED') expect(target?.hiddenAt).toBeDefined();
+    }
+  });
+
   it('댓글은 평문 content(1~500자)만 있고 contentHtml·imageKeys가 없다 (01번)', () => {
     for (const comment of c.board_comments) {
       expect(typeof comment.content).toBe('string');
