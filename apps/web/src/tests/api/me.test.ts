@@ -183,3 +183,17 @@ describe('DELETE /api/me (탈퇴)', () => {
     );
   });
 });
+
+describe('DELETE /api/me 밴 기록', () => {
+  it('밴 중인 회원이 탈퇴하면 ban을 지우고 status는 ACTIVE다 (10번 탈퇴 4단계)', async () => {
+    users.findOne.mockResolvedValue(
+      user({ status: 'BANNED', ban: { reason: 'x', bannedBy: 'admin', bannedAt: new Date() } }),
+    );
+    const response = await DELETE(req('DELETE', { password: 'right' }), ctx);
+    expect(response.status).toBe(200);
+    expect(users.updateOne.mock.calls[0]?.[1]).toMatchObject({
+      $set: { status: 'ACTIVE' },
+      $unset: { ban: 1 },
+    });
+  });
+});
