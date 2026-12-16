@@ -11,6 +11,9 @@ describe('09번 web', () => {
         id: ID,
         imageUrl: 'https://cdn.example.com/cms/a.webp',
         alt: '배너',
+        subtitle: '소제목',
+        title: '제목',
+        description: '설명',
         linkUrl: null,
       }).success,
     ).toBe(true);

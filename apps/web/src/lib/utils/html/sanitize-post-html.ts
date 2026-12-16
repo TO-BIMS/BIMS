@@ -1,8 +1,7 @@
+import { filterPostStyle } from '@repo/ui';
 import DOMPurify from 'isomorphic-dompurify';
 
 import { isBoardImageSrc } from '@/lib/utils/image';
-
-import { filterPostStyle } from './filter-post-style';
 
 // 게시판 에디터가 만드는 태그만 허용한다 (docs/specs/10)
 // span은 글꼴·크기·색·배경색, p의 style은 정렬을 담는다. style 값은 filterPostStyle로 다시 거른다.

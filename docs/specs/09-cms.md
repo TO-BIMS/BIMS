@@ -25,7 +25,7 @@
 | 설명 | `description` | 필수, 1~150자 | `<p>` |
 | 이동 링크 | `linkUrl` | **선택**. `https://` 또는 `/`로 시작 | 있으면 배너 전체가 링크, 없으면 눌러도 이동하지 않음 |
 
-- 문구는 평문이다(HTML·줄바꿈 없음).
+- 문구는 평문이다(HTML·줄바꿈 없음). 화면은 한 줄 입력칸을 쓰고, 서버는 줄바꿈을 따로 막지 않는다(2026-12-16).
 - 사용자 화면: `isActive`인 배너를 `order` 순으로, 2장 이상이면 슬라이더.
 
 ## 뉴스·인터뷰 상태
@@ -43,7 +43,8 @@
   - 경로는 admin 앱의 `/cms/preview`(admin+). 관리자 공통 레이아웃(사이드바·상단) 밖에 둔다. **사용자 화면과 같은 렌더링 컴포넌트**(`packages/ui`)를 쓴다. 맨 위에 "미리보기 · 아직 게시된 화면이 아닙니다." 줄만 더하고 사이트 헤더·푸터는 넣지 않는다.
   - 서버에 저장하지 않는다(새 API 없음). 지금 편집 중인 제목·본문·기수 뱃지·대표 이미지 주소를 브라우저 안에서 새 탭으로 넘긴다. 예: 같은 출처의 `sessionStorage`에 넣고 `window.open`(새 탭이 열릴 때 복사됨). 에디터 HTML은 게시 화면과 같은 sanitize를 거쳐 그린다.
   - 편집 화면은 그대로 남아 입력한 내용이 사라지지 않는다. 주소로 직접 들어와 보여 줄 내용이 없으면 "미리볼 내용이 없습니다. 편집 화면에서 미리보기를 눌러 주세요."
-- MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장.
+- MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장. admin도 web과 같은 `isomorphic-dompurify`를 쓰고, `style` 허용 값 검사 `filterPostStyle`은 두 앱이 같이 쓰도록 `@repo/ui`에 둔다(2026-12-16). 직접 올린 이미지(`temp/`·`cms/`·`seed/` 키)가 아닌 `<img>`는 지운다.
+- 본문 이미지와 `imageKeys`가 다르면 게시판(10번)과 같다: 둘 다에 있는 키만 저장하고 본문에만 있는 `<img>`는 지운다. **이 글이 이미 가진 키가 아닌 `cms/`·`seed/` 키는 400 `INVALID_UPLOAD`**(12번 문구). 썸네일 `thumbnailKey`와 배너 `imageKey`도 같다: 새 이미지(`temp/`)이거나 그 글·배너가 지금 쓰는 키여야 한다. 다른 글의 이미지를 가리키면 삭제할 때 그 파일까지 지워지기 때문이다(2026-12-16).
 - 게시물 수 제한 없음.
 - 본문 글자 수(태그 제외)와 본문 이미지 수는 게시판과 같은 `@repo/utils`의 `getHtmlTextLength`·`countHtmlImages`로 센다(2026-12-13).
 - 카드 `excerpt`는 `@repo/utils`의 `getHtmlText`(태그를 빼고 `&amp;` 같은 문자를 되돌린 텍스트. `getHtmlTextLength`도 이 함수를 쓴다)로 만든다. 문단(`p`·`h2`·`h3`·`li`·`blockquote`·`br`) 사이는 공백 하나로 띄우고 이어진 공백은 하나로 줄인다. 100자는 글자 단위로 세고(이모지가 반으로 잘리지 않게), 넘으면 끝 공백을 지운 뒤 `…`를 붙인다(2026-12-16 PM 결정).
@@ -83,6 +84,22 @@
 | PATCH | `/api/cms-posts/[id]` | admin+ | 내용 수정 |
 | POST | `/api/cms-posts/[id]/publish` · `/hide` | admin+ | 상태 전이 |
 | DELETE | `/api/cms-posts/[id]` | admin+ | |
+
+## 입력 오류 문구 (2026-12-16)
+
+서버 400 `fields`와 화면이 같은 문구를 쓴다.
+
+| 입력 | 빈 값 | 길이 초과 |
+| --- | --- | --- |
+| 배너 배경 이미지 | "배경 이미지를 올려 주세요." | - |
+| 배너 대체 텍스트 | "대체 텍스트를 입력해 주세요." | "대체 텍스트는 100자 이내로 입력해 주세요." |
+| 배너 소제목 | "소제목을 입력해 주세요." | "소제목은 50자 이내로 입력해 주세요." |
+| 배너 제목 | "제목을 입력해 주세요." | "제목은 60자 이내로 입력해 주세요." |
+| 배너 설명 | "설명을 입력해 주세요." | "설명은 150자 이내로 입력해 주세요." |
+| 배너 이동 링크 | (선택) | "링크는 500자 이내로 입력해 주세요." 형식은 "링크는 'https://' 또는 '/'로 시작해야 합니다." |
+| 글 제목 | "제목을 입력해 주세요." | "제목은 100자 이내로 입력해 주세요." |
+| 글 본문 | "본문을 입력해 주세요."(sanitize 뒤 글자가 없을 때도) | "본문은 20,000자 이내로 입력해 주세요." |
+| 글 본문 이미지 | - | "이미지는 5장까지 첨부할 수 있습니다" |
 
 ## API 스키마 (확정 2026-12-11)
 
@@ -190,13 +207,13 @@ type CmsPostRequest = {
   cohortId: Id | null       // INTERVIEW는 필수(null이면 "기수를 선택해 주세요."), NEWS는 null만 허용 (2026-12-15)
 }
 type CreateCmsPostRequest = CmsPostRequest & { action: 'DRAFT' | 'PUBLISH' }
-type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체, 상태는 그대로
+type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체(유형 변경 포함), 상태는 그대로
 ```
 
 | 엔드포인트 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- |
 | `GET /api/banners` | | `AdminBanner[]` (`order` 순) | |
-| `POST /api/banners` | `BannerRequest` | 201 `AdminBanner` (맨 뒤 순서) | 400, 409 `BANNER_LIMIT` "배너는 최대 8장까지 등록할 수 있습니다" |
+| `POST /api/banners` | `BannerRequest` | 201 `AdminBanner` (맨 뒤 순서) | 400(`INVALID_UPLOAD` 포함), 409 `BANNER_LIMIT` "배너는 최대 8장까지 등록할 수 있습니다" |
 | `PATCH /api/banners/[id]` | `UpdateBannerRequest` | `AdminBanner` | 400, 404 |
 | `DELETE /api/banners/[id]` | | `Ok` | 404 |
 | `PUT /api/banners/order` | `BannerOrderRequest` | `AdminBanner[]` | 400 `ORDER_MISMATCH` "배너 목록이 바뀌었습니다. 새로고침 후 다시 시도해 주세요." |

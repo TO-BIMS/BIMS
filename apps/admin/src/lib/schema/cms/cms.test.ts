@@ -42,6 +42,17 @@ describe('09번 CMS 요청', () => {
     expect(updateCmsPostRequestSchema.safeParse({ ...post, imageKeys: six }).success).toBe(false);
   });
 
+  it.each([
+    [{ title: ' ' }, '제목을 입력해 주세요.'],
+    [{ title: 'a'.repeat(101) }, '제목은 100자 이내로 입력해 주세요.'],
+    [{ contentHtml: '<p></p>' }, '본문을 입력해 주세요.'],
+    [{ contentHtml: 'a'.repeat(20_001) }, '본문은 20,000자 이내로 입력해 주세요.'],
+    [{ contentHtml: `<p>본문</p>${img.repeat(6)}` }, '이미지는 5장까지 첨부할 수 있습니다'],
+  ])('CmsPostRequest: 오류 문구 %#', (change, message) => {
+    const result = updateCmsPostRequestSchema.safeParse({ ...post, ...change });
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([message]);
+  });
+
   it('CmsPostRequest: 제목 trim 1~100자', () => {
     expect(updateCmsPostRequestSchema.safeParse({ ...post, title: 'a'.repeat(101) }).success).toBe(
       false,

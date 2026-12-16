@@ -6,6 +6,9 @@ export const bannerSchema = z.object({
   id: idSchema,
   imageUrl: publicUrlSchema,
   alt: z.string(),
+  subtitle: z.string(),
+  title: z.string(),
+  description: z.string(),
   /** null이면 눌러도 이동하지 않음 */
   linkUrl: z.string().nullable(),
 });

@@ -6,6 +6,7 @@ export {
   type RichTextEditorProps,
 } from './components/rich-text-editor';
 export { cn } from './lib/cn';
+export { filterPostStyle } from './lib/filter-post-style';
 export {
   findStyleOptionValue,
   normalizeStyleValue,
