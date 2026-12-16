@@ -1,12 +1,18 @@
 import { idParam, pageResponse } from '@repo/db/schemas';
 import { http, HttpResponse } from 'msw';
 
+import { NEWS_NEW_BADGE_DAYS } from '@/lib/constants';
 import { cmsPostCardSchema, cmsPostDetailSchema, cmsPostListQuerySchema } from '@/lib/schema/cms';
 import { mockCmsPosts, type MockCmsPostRecord } from '@/mocks/data/cms';
 import { errorResponse, validationError } from '@/mocks/utils';
 
-// 가짜 데이터에는 인터뷰만 있고, 09번에서 인터뷰의 isNew는 항상 false다
-const toDetail = (post: MockCmsPostRecord) => ({ ...post, isNew: false });
+const NEW_BADGE_MS = NEWS_NEW_BADGE_DAYS * 24 * 60 * 60 * 1000;
+
+// 09번: 뉴스이고 createdAt부터 30일이 지나지 않았으면 NEW. 인터뷰는 항상 false
+const toDetail = (post: MockCmsPostRecord) => ({
+  ...post,
+  isNew: post.type === 'NEWS' && Date.now() - Date.parse(post.createdAt) < NEW_BADGE_MS,
+});
 
 export const cmsHandlers = [
   http.get('/api/cms-posts', ({ request }) => {

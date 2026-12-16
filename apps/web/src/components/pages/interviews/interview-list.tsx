@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
@@ -13,12 +13,12 @@ import { InterviewLoading } from './interview-loading';
 import { InterviewPagination } from './interview-pagination';
 import { InterviewSearchForm } from './interview-search-form';
 
-export const InterviewList = () => {
+/** rawPage: 주소의 page 값 그대로(없으면 null). 페이지(서버)가 searchParams에서 읽어 넘긴다 */
+export const InterviewList = ({ rawPage }: { rawPage: string | null }) => {
   const router = useRouter();
-  const rawPage = useSearchParams().get('page');
   // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
-  const { data, isPending, isError, refetch } = useCmsPosts('INTERVIEW', requestedPage);
+  const { data, isPending, isError, error, refetch } = useCmsPosts('INTERVIEW', requestedPage);
 
   const totalPages = data?.page.totalPages ?? 0;
   const currentPage = data ? resolvePage(rawPage, totalPages) : requestedPage;
@@ -32,7 +32,7 @@ export const InterviewList = () => {
 
   const renderPosts = () => {
     if (isPending || isInvalidPage) return <InterviewLoading />;
-    if (isError) return <InterviewError onRetry={() => refetch()} />;
+    if (isError) return <InterviewError message={error.message} onRetry={() => refetch()} />;
     if (data.data.length === 0) return <InterviewEmpty />;
     return (
       <>
