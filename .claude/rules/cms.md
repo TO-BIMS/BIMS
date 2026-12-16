@@ -13,3 +13,4 @@ paths:
 - 배너 최대 8장.
 - web은 PUBLISHED만 반환.
 - HTML은 서버에서 sanitize.
+- 서버 API는 web·admin 모두 dev에 있다(#173, #178). MSW를 새로 만들지 않는다.

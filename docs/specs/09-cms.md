@@ -230,7 +230,9 @@ type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체(유형 변경 포�
 00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
 
 - 앱: web(공개 `/api/banners`, `/api/cms-posts`), admin(`/api/banners/...`, `/api/cms-posts/...`).
-- 이미지 업로드는 12번 `POST /api/uploads/admin`을 거친다. 그 엔드포인트의 BE 여부도 따로 확인한다.
+- **이 명세 API 표의 BE(web·admin)는 모두 dev에 있다(#173, #178, 2026-12-16).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. 이미 있는 web MSW 핸들러(`apps/web/src/mocks/handlers/cms.ts`)는 지우지 않는다.
+- 이미지 업로드는 12번 `POST /api/uploads/admin`을 거친다(dev에 있음).
+- ADM-15 미리보기의 sanitize는 `sanitizeCmsHtml`(`apps/admin/src/lib/utils/html`)을 쓴다. 다른 사이트 주소의 이미지는 이 함수가 아니라 저장할 때 서버가 지운다.
 
 ## 완료 기준
 
