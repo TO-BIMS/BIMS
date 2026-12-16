@@ -9,6 +9,7 @@ import { admin } from 'better-auth/plugins';
 
 import { ADMIN_PASSWORD_MIN, ADMIN_SESSION_HOURS } from '@/lib/constants/auth';
 
+import { blockAdminPluginPaths } from './block-admin-plugin-paths';
 import { demoAccountLocked, demoLockedTargetId, isDemoSelfLockedRequest } from './demo-guard';
 import { checkLoginBlocked, recordLoginResult } from './login-failures';
 import { ac, roles } from './permissions';
@@ -101,5 +102,5 @@ export const auth = betterAuth({
 
 export type AdminSession = typeof auth.$Infer.Session;
 
-/** `/api/auth/[...all]/route.ts`에서 쓰는 핸들러 */
-export const adminAuthHandler = toNextJsHandler(auth);
+/** `/api/auth/[...all]/route.ts`에서 쓰는 핸들러. admin 플러그인 경로는 막는다(02번, #175) */
+export const adminAuthHandler = blockAdminPluginPaths(toNextJsHandler(auth));
