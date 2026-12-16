@@ -72,9 +72,9 @@ export const postListQueryOptions = (page: number) =>
 export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 ```
 
-- 컴포넌트는 훅만 쓴다. 컴포넌트에서 `queryKey` 배열이나 axios를 직접 쓰지 않는다.
+- 컴포넌트는 훅만 쓴다. 컴포넌트에서 `queryKey` 배열이나 axios를 직접 쓰지 않는다. 서버 데이터의 조회·변경은 모두 TanStack Query 커스텀 훅(`src/hooks/<관심사>/`)으로 하고, `useEffect`로 불러오지 않는다(2026-12-16 PM 결정).
 - 응답 타입은 스키마의 `z.infer`다. 응답을 화면용으로 바꾸는 가공은 `src/lib/utils/<관심사>/`의 순수 함수로 한다. 응답에 없는 값을 화면에서 추측해 만들지 않는다(필요하면 ③).
-- MSW로 개발하는 동안 서버 컴포넌트에서 API를 미리 부르지 않는다(`AGENTS.md` "MSW 목업 구조").
+- MSW로 개발하는 동안 서버 컴포넌트에서 API를 미리 부르지 않는다(`AGENTS.md` "MSW 목업 구조"). 실제 API가 dev에 있으면 page·중첩 layout에서 서버 함수로 prefetch하고 `HydrationBoundary`로 감싼다(`AGENTS.md` "서버 prefetch와 HydrationBoundary", 2026-12-16 PM 결정).
 
 ### 3.2 변경
 
