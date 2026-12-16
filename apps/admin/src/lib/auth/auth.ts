@@ -29,6 +29,8 @@ export const auth = betterAuth({
       // 데모 계정(접속 정보 공개): 역할과 관계없이 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제 불가.
       // 값은 시드만 쓴다. 바꾸는 API는 두지 않는다(DEMO_ACCOUNT_LOCKED, 02번)
       isDemo: { type: 'boolean', required: false, defaultValue: false, input: false },
+      // 삭제한 계정(02번 "관리자 계정 삭제"). 값은 DELETE /api/admin-users/[id]만 쓴다
+      deletedAt: { type: 'date', required: false, input: false },
     },
   },
   session: {
