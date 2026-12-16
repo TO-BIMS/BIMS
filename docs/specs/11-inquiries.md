@@ -48,7 +48,7 @@ type CreateInquiryRequest = {
   name: string              // personNameInput
   email: string             // emailInput
   type: InquiryType
-  courseId: Id | null       // 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId)
+  courseId: Id | null       // 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId "존재하지 않는 과정입니다."). 비공개 과정은 있으므로 통과 (2026-12-17)
   content: string           // trim 1~1000자 (INQUIRY_CONTENT_MAX_LENGTH). 실패 문구: 빈 값 "문의 내용을 입력해 주세요.", 길이 "문의 내용은 1,000자 이내로 입력해 주세요."(2026-12-14). 화면에 글자 수 "0/1000"
   agreeInquiry: true
   realEmailConfirmed: true
@@ -61,9 +61,9 @@ type AdminInquiryListItem = {
   name: string
   email: string
   type: InquiryType
-  course: { id: Id; name: string } | null
+  course: { id: Id; name: string } | null  // 과정을 고르지 않았거나 그 과정이 삭제됐으면 null (2026-12-17)
   status: InquiryStatus
-  contentPreview: string    // 내용 앞 50자
+  contentPreview: string    // 내용 앞 50자. 말줄임(…)은 화면이 붙인다 (2026-12-17)
   createdAt: IsoDateTime
   repliedAt: IsoDateTime | null
 }
@@ -75,11 +75,11 @@ type InquiryListQuery = AdminPageQuery & {
 }
 type AdminInquiryDetail = AdminInquiryListItem & {
   content: string
-  statusHistory: { from: InquiryStatus; to: InquiryStatus; by: AdminRef; at: IsoDateTime }[]  // 관리자가 상태를 바꾼 기록만. 접수 시각은 createdAt(2026-12-16)
+  statusHistory: { from: InquiryStatus; to: InquiryStatus; by: AdminRef; at: IsoDateTime }[]  // 관리자가 상태를 바꾼 기록만. 접수 시각은 createdAt(2026-12-16). 답변을 보내 ANSWERED가 될 때도 보낸 관리자로 남긴다 (2026-12-17)
   reply: { body: string; sentBy: AdminRef; sentAt: IsoDateTime } | null
 }
 type UpdateInquiryStatusRequest = { status: InquiryStatus }
-type ReplyInquiryRequest = { body: string }  // trim 1~5,000자
+type ReplyInquiryRequest = { body: string }  // trim 1~5,000자. 실패 문구: 빈 값 "답변 내용을 입력해 주세요.", 길이 "답변 내용은 5,000자 이내로 입력해 주세요." (2026-12-17)
 ```
 
 | 엔드포인트 | 요청 | 응답 | 에러 |
@@ -90,7 +90,7 @@ type ReplyInquiryRequest = { body: string }  // trim 1~5,000자
 | `PATCH /api/inquiries/[id]` | `UpdateInquiryStatusRequest` | `AdminInquiryDetail` | 404, 409 `SAME_STATUS` "이미 같은 상태입니다." |
 | `POST /api/inquiries/[id]/reply` | `ReplyInquiryRequest` | `{ inquiry: AdminInquiryDetail; email: EmailResult }` | 404, 409 `ALREADY_REPLIED` "이미 답변한 문의입니다.", 429 `EMAIL_DAILY_LIMIT` "오늘 발송 한도를 넘었습니다. 내일 다시 시도해 주세요.", 502 `EMAIL_FAILED` "메일 발송에 실패했습니다. 잠시 후 다시 시도해 주세요." |
 
-- 답변은 한 번만 보낸다. 발송이 실패하면(`EMAIL_FAILED`, `EMAIL_DAILY_LIMIT`) `reply`를 저장하지 않고 상태도 바꾸지 않는다. 키가 없는 환경(Preview·Staging)은 `email: 'SKIPPED_NO_KEY'`로 저장·ANSWERED 처리한다.
+- 답변은 한 번만 보낸다. 보내기 전에 `reply`가 없는지 확인하고, 저장할 때도 `reply`가 없을 때만 저장한다(늦게 저장한 쪽은 409 `ALREADY_REPLIED`). 두 관리자가 동시에 보내면 메일이 2통 나갈 수 있지만 잠금 필드는 두지 않는다 (2026-12-17 PM 결정). 발송이 실패하면(`EMAIL_FAILED`, `EMAIL_DAILY_LIMIT`) `reply`를 저장하지 않고 상태도 바꾸지 않는다. 키가 없는 환경(Preview·Staging)은 `email: 'SKIPPED_NO_KEY'`로 저장·ANSWERED 처리한다.
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 
