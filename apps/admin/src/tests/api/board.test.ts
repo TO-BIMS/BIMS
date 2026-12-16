@@ -10,16 +10,20 @@ import {
 import { errorResponseSchema, pageResponse } from '@repo/db/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { POST as hideComment } from '@/app/api/board/comments/[id]/hide/route';
 import { DELETE as deleteComment } from '@/app/api/board/comments/[id]/route';
+import { POST as unhideComment } from '@/app/api/board/comments/[id]/unhide/route';
 import { POST as hidePost } from '@/app/api/board/posts/[id]/hide/route';
 import { DELETE as deletePost, GET as getPost } from '@/app/api/board/posts/[id]/route';
 import { POST as unhidePost } from '@/app/api/board/posts/[id]/unhide/route';
 import { GET as listPosts } from '@/app/api/board/posts/route';
 import { requireAdmin } from '@/lib/auth';
 import { adminPostDetailSchema, adminPostListItemSchema } from '@/lib/schema/board';
+import { recordAudit } from '@/lib/server/audit';
 import { removeObjects } from '@/lib/storage';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
 vi.mock('@/lib/storage', () => ({
@@ -187,5 +191,24 @@ describe('숨김·삭제 (admin)', () => {
   it('없는 댓글 삭제는 404', async () => {
     vi.mocked(BoardComment.findOne).mockReturnValue(query(null));
     expect((await deleteComment(req('DELETE'), ctx())).status).toBe(404);
+    expect(recordAudit).not.toHaveBeenCalled();
+  });
+
+  // 이미 그 상태라 바뀐 것이 없어도 성공하면 기록한다 (20번)
+  it.each([
+    ['게시글 1건 숨김', hidePost],
+    ['게시글 1건 숨김 해제', unhidePost],
+    ['게시글 1건 삭제', deletePost],
+    ['댓글 1건 숨김', hideComment],
+    ['댓글 1건 숨김 해제', unhideComment],
+    ['댓글 1건 삭제', deleteComment],
+  ])('성공하면 감사 로그 "%s" 하나', async (summary, handler) => {
+    vi.mocked(BoardPost.findOne).mockReturnValue(query(postDoc({ hiddenAt: at })));
+    vi.mocked(BoardComment.findOne).mockReturnValue(query({ _id: POST_ID, hiddenAt: at }));
+    expect((await handler(req('POST'), ctx())).status).toBe(200);
+    expect(recordAudit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ role: 'manager' }),
+      { action: 'BOARD', targetId: POST_ID, summary },
+    );
   });
 });
