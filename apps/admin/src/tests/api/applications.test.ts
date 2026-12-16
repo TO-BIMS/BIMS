@@ -1,0 +1,209 @@
+// @vitest-environment node
+import { apiErrors } from '@repo/api';
+import { Application, InviteCode, Student } from '@repo/db';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { POST as accept } from '@/app/api/applications/[id]/accept/route';
+import { GET as portfolio } from '@/app/api/applications/[id]/portfolio/route';
+import { POST as reject } from '@/app/api/applications/[id]/reject/route';
+import { POST as review } from '@/app/api/applications/[id]/review/route';
+import { GET as list } from '@/app/api/applications/route';
+import { requireAdmin } from '@/lib/auth';
+import { notify } from '@/lib/email';
+import { recordAudit } from '@/lib/server/audit';
+import { deleteObject } from '@/lib/storage';
+
+const ID = '0123456789abcdef01234567';
+const COHORT_ID = 'cccccccccccccccccccccccc';
+const ADMIN_ID = 'dddddddddddddddddddddddd';
+const STUDENT_ID = 'eeeeeeeeeeeeeeeeeeeeeeee';
+const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('session'));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
+vi.mock('@/lib/server/admin-users', () => ({
+  findAdminNames: vi.fn(async () => new Map([['dddddddddddddddddddddddd', '데모 관리자']])),
+}));
+vi.mock('@/lib/email', () => ({
+  notify: { accepted: vi.fn(async () => 'SENT'), rejected: vi.fn(async () => 'SENT') },
+}));
+vi.mock('@/lib/storage', () => ({
+  createDownloadUrl: vi.fn(async () => 'https://r2/presigned'),
+  deleteObject: vi.fn(async () => true),
+}));
+vi.mock('@repo/db', () => ({
+  connectDB: vi.fn(async () => ({
+    connection: { transaction },
+    Types: {
+      ObjectId: class {
+        toString = () => 'eeeeeeeeeeeeeeeeeeeeeeee';
+      },
+    },
+  })),
+  Application: {
+    find: vi.fn(),
+    countDocuments: vi.fn(),
+    findById: vi.fn(),
+    findOneAndUpdate: vi.fn(),
+    updateOne: vi.fn(),
+  },
+  Cohort: { find: vi.fn(), findById: vi.fn() },
+  Course: { findById: vi.fn() },
+  Student: { create: vi.fn() },
+  InviteCode: { create: vi.fn() },
+}));
+
+const { Cohort, Course } = await import('@repo/db');
+const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
+const ctx = { params: Promise.resolve({ id: ID }) };
+const post = (route: typeof accept) =>
+  route(new Request(`http://localhost/api/applications/${ID}`, { method: 'POST' }), ctx);
+const read = async (response: Response) =>
+  (await response.json()) as { data?: any; error?: { code: string } }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const application = (overrides: Record<string, unknown> = {}) => ({
+  _id: ID,
+  cohortId: COHORT_ID,
+  name: '홍길동',
+  email: 'hong@example.com',
+  status: 'SUBMITTED',
+  portfolio: {
+    key: 'applications/a.pdf',
+    fileName: '포트폴리오_홍길동.pdf',
+    size: 10,
+    mime: 'application/pdf',
+  },
+  createdAt: new Date('2026-12-10T00:00:00Z'),
+  ...overrides,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('APP_BASE_URL', 'https://dev.bims.kr');
+  vi.mocked(requireAdmin).mockResolvedValue({
+    session: { user: { id: ADMIN_ID } },
+    role: 'admin',
+  } as never);
+  vi.mocked(Application.findById).mockReturnValue(lean(application()) as never);
+  vi.mocked(Application.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
+  vi.mocked(Cohort.find).mockReturnValue(lean([{ _id: COHORT_ID, name: 'FE 17기' }]) as never);
+  vi.mocked(Cohort.findById).mockReturnValue(
+    lean({ name: 'FE 17기', number: 17, courseId: 'x' }) as never,
+  );
+  vi.mocked(Course.findById).mockReturnValue(lean({ code: 'FE' }) as never);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe('신청 관리 API', () => {
+  it('manager는 목록 403', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    const response = await list(new Request('http://localhost/api/applications'), {
+      params: Promise.resolve({}),
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('검토 시작: REVIEWING, 메일 없음, 감사 로그. 이미 검토 중이면 409', async () => {
+    vi.mocked(Application.findOneAndUpdate).mockReturnValue(
+      lean(
+        application({ status: 'REVIEWING', reviewedBy: ADMIN_ID, reviewedAt: new Date() }),
+      ) as never,
+    );
+
+    const body = await read(await post(review));
+
+    expect(body.data).toMatchObject({ status: 'REVIEWING', reviewedBy: { name: '데모 관리자' } });
+    expect(notify.accepted).not.toHaveBeenCalled();
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'APPLICATION',
+      targetId: ID,
+      summary: 'FE 17기 신청 검토 시작',
+    });
+
+    vi.mocked(Application.findById).mockReturnValue(
+      lean(application({ status: 'REVIEWING' })) as never,
+    );
+    expect((await read(await post(review))).error?.code).toBe('ALREADY_REVIEWING');
+  });
+
+  it('검토 중에서 승인: 수강생·초대 코드 30일, 포트폴리오 삭제, 합격 메일에 초대 링크', async () => {
+    vi.mocked(Application.findById).mockReturnValue(
+      lean(application({ status: 'REVIEWING' })) as never,
+    );
+
+    const body = await read(await post(accept));
+
+    expect(body.data).toEqual({ studentId: STUDENT_ID, email: 'SENT' });
+    expect(Student.create).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: '홍길동', email: 'hong@example.com', applicationId: ID })],
+      { session: 'session' },
+    );
+    const [[invite]] = vi.mocked(InviteCode.create).mock.calls[0]! as unknown as [
+      [{ code: string; expiresAt: Date }],
+    ];
+    expect(invite.code).toHaveLength(24);
+    expect(invite.expiresAt.getTime() - Date.now()).toBeGreaterThan(29 * 24 * 3600_000);
+    expect(deleteObject).toHaveBeenCalledWith('applications/a.pdf');
+    expect(Application.updateOne).toHaveBeenLastCalledWith(
+      { _id: ID },
+      { $set: { 'portfolio.deletedAt': expect.any(Date) } },
+    );
+    expect(notify.accepted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inviteUrl: `https://dev.bims.kr/invite/${invite.code}`,
+        cohort: { courseCode: 'FE', number: 17 },
+      }),
+    );
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'APPLICATION',
+      targetId: ID,
+      summary: 'FE 17기 신청 합격 처리',
+    });
+  });
+
+  it('이미 처리된 신청 승인은 409, APP_BASE_URL이 없으면 아무것도 바꾸지 않는다', async () => {
+    vi.mocked(Application.findById).mockReturnValue(
+      lean(application({ status: 'ACCEPTED' })) as never,
+    );
+    expect((await read(await post(accept))).error?.code).toBe('ALREADY_DECIDED');
+
+    vi.stubEnv('APP_BASE_URL', '');
+    vi.mocked(Application.findById).mockReturnValue(lean(application()) as never);
+    expect((await post(accept)).status).toBe(500);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('불합격: R2 삭제가 실패하면 deleteError만 남기고 처리는 유지', async () => {
+    vi.mocked(deleteObject).mockResolvedValueOnce(false);
+
+    const body = await read(await post(reject));
+
+    expect(body.data).toEqual({ email: 'SENT' });
+    expect(Application.updateOne).toHaveBeenCalledWith(
+      { _id: ID, status: { $in: ['SUBMITTED', 'REVIEWING'] } },
+      { $set: expect.objectContaining({ status: 'REJECTED', decidedBy: ADMIN_ID }) },
+      { session: undefined },
+    );
+    expect(Application.updateOne).toHaveBeenLastCalledWith(
+      { _id: ID },
+      { $set: { 'portfolio.deleteError': '파일 삭제에 실패했습니다.' } },
+    );
+    expect(notify.rejected).toHaveBeenCalled();
+  });
+
+  it('포트폴리오: 처리 전 5분 주소, 삭제 후 410', async () => {
+    const get = () =>
+      portfolio(new Request(`http://localhost/api/applications/${ID}/portfolio`), ctx);
+    expect((await read(await get())).data.url).toBe('https://r2/presigned');
+
+    vi.mocked(Application.findById).mockReturnValue(
+      lean(
+        application({ portfolio: { ...application().portfolio, deletedAt: new Date() } }),
+      ) as never,
+    );
+    const deleted = await get();
+    expect(deleted.status).toBe(410);
+    expect((await read(deleted)).error?.code).toBe('PORTFOLIO_DELETED');
+  });
+});
