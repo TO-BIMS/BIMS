@@ -1,11 +1,10 @@
 # 10. 커뮤니티 · 마이페이지 · 밴 · 탈퇴
 
-> 출처: 콘텐츠 기획서 5.6, 6.1(게시판 관리), 9장. 데이터: 01번 `board_posts`, `board_comments`, `user`, `students`.
+> 출처: 콘텐츠 기획서 5.6, 6.1(게시판 관리), 9장. 데이터: 01번 `board_posts`, `board_comments`, `board_reports`, `user`, `students`.
 
 ## 범위
 
-- 1차: 게시글·댓글 CRUD(읽기 공개, 쓰기 회원), 기수 뱃지, 관리자 숨김·삭제, 밴·해제, 마이페이지(프로필 이미지, 닉네임, 뱃지), 회원 탈퇴
-- 2차: 신고 접수·처리
+- 1차: 게시글·댓글 CRUD(읽기 공개, 쓰기 회원), 기수 뱃지, 관리자 숨김·삭제, 밴·해제, 마이페이지(프로필 이미지, 닉네임, 뱃지), 회원 탈퇴, **글·댓글 신고와 관리자 처리**(2차에서 1차로 옮김, 2026-12-16 PM 결정)
 - 제외: 밴 해제 요청 창구(이메일·Discord 안내만)
 
 ## 기수 뱃지
@@ -53,11 +52,29 @@
 - MUST: **에디터에서 적용한 서식은 모두 읽기 화면에 그대로 보여야 한다.** 서식은 태그(`strong`, `em`, `ul`, `ol`, `li`, `a`)와 인라인 `style`(글꼴·크기·색·배경색·정렬)로 저장된다. sanitize는 이 태그와 `style`을 남기되, `style` 값은 **에디터 선택지(`packages/ui`의 `rich-text-style-options`)에 있는 값만** 남긴다(이전 팔레트 색 예외 없음. `LEGACY_COLORS`는 2026-12-13 삭제)(`url()` 같은 위험한 값 차단). 서버 저장과 화면 표시가 같은 허용 목록을 쓴다.
 - 에디터에 서식을 새로 추가하면, sanitize 허용 태그·`style` 목록을 **같은 PR에서 함께** 고친다. 둘 중 하나만 바꾸면 작성 화면과 읽기 화면이 달라진다.
 
+## 신고 (2026-12-16 PM 결정)
+
+- 활성 회원은 **남의 글과 댓글**을 신고할 수 있다. 글 상세(WEB-08)의 글과 댓글마다 "신고" 버튼을 둔다. 내 글·댓글에는 버튼이 없다. 비로그인 사용자가 누르면 로그인 화면으로 보냈다가 돌아온다. 밴 중인 회원은 신고할 수 없다(글·댓글 쓰기와 같은 403 `BANNED`).
+- "신고" → 모달에서 사유를 적는다: 필수, 1~300자(앞뒤 공백 제거), 글자 수 "0/300". 사유 종류는 고르지 않는다. 성공하면 "신고가 접수되었습니다."를 보여 준다.
+- 같은 회원은 같은 글·댓글을 **한 번만** 신고할 수 있다(처리된 뒤에도). 두 번째는 409.
+- 신고해도 관리자가 승인하기 전까지 글·댓글은 그대로 보인다. 신고 수나 신고한 사람은 사용자 화면에 보이지 않는다.
+- 관리자는 게시판 관리(ADM-16)의 **"신고" 탭**에서 대상 글·댓글, 작성자, 신고한 회원(닉네임·이메일), 신고 사유, 신고 시각을 보고 **승인** 또는 **반려**한다. 전체 관리자(manager 포함). 탭은 주소 쿼리 `?tab=posts|comments|reports`(기본 `posts`)로 연다. 대기 중인 신고는 대시보드 "처리 대기"의 "게시판 신고" 항목(15번)에 건수로 보이고, 누르면 `/board?tab=reports`로 이동한다(2026-12-16 PM 결정).
+
+| 처리 | 결과 |
+| --- | --- |
+| 승인 | 상태 `APPROVED`, 대상 글·댓글을 **숨김** 처리(이미 숨김·삭제면 상태만 바꿈). 같은 대상의 대기 중인 다른 신고도 함께 승인된다 |
+| 반려 | 그 신고만 `REJECTED`. 글·댓글은 그대로 |
+
+- 신고 검토 모달의 글 본문은 `GET /api/board/posts/[id]`로 불러온다(삭제된 글이면 제목만 보인다).
+- 처리한 신고는 다시 바꿀 수 없다(409). 잘못 승인했으면 게시글·댓글 탭에서 숨김을 해제한다(신고 상태는 그대로). 삭제와 작성자 밴은 승인과 별개로 관리자가 직접 한다.
+- 신고한 회원에게 결과를 알리지 않는다(메일·알림 없음).
+- 신고한 회원이 탈퇴하면 `reporterId = null`로 바꾸고 "탈퇴한 사용자"로 표시한다. 신고 기록은 남긴다.
+
 ## 회원 탈퇴 (MUST, 순서대로)
 
 - MUST: `isDemo` 회원(공개 데모 계정)은 탈퇴(`DELETE /api/me`)·이메일 변경·비밀번호 변경이 불가하다 → 403 `DEMO_ACCOUNT_LOCKED`(탈퇴는 이 검사가 비밀번호 확인 400보다 먼저, 2026-12-13)(02번 "데모 계정 보호"). 닉네임·프로필 이미지 변경은 허용한다(확정. 다음 초기화 때 시드 값으로 돌아간다). 닉네임 변경도 가입과 같은 규칙(02번 "닉네임 규칙", 대소문자 구분 없는 중복 검사)을 쓴다.
 
-1. 회원이 작성한 글·댓글: `authorId = null`, `authorWithdrawn = true`. 문서는 남긴다.
+1. 회원이 작성한 글·댓글: `authorId = null`, `authorWithdrawn = true`. 문서는 남긴다. 회원이 한 신고는 `reporterId = null`로 바꾼다(2026-12-16).
 2. 회원의 프로필 이미지와 그 회원 글에 첨부된 `board/` 이미지 R2 삭제, `user.image = null`. 탈퇴한 작성자의 글은 본문 이미지를 모두 "삭제된 이미지" 안내로 렌더링한다(`seed/` 이미지는 R2에서 지우지 않지만 화면은 같은 안내, #74).
 3. 연동된 수강생: `userId`, `linkedAt` 제거(수강생·출결 기록은 유지).
 4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. **같은 이메일 재가입 허용**: `user.email`을 `withdrawn+<userId>@deleted.local`로, `user.name`(닉네임)을 `withdrawn-<userId>`로 바꿔 원래 이메일·닉네임을 비운다(`null`은 닉네임 unique 인덱스에서 서로 충돌하므로 쓰지 않는다. 화면에는 "탈퇴한 사용자"로 표시). `account`의 비밀번호 해시도 삭제한다(`account` 문서는 남기고 `password` 필드만 `$unset`, #74).
@@ -74,6 +91,7 @@
 | PATCH/DELETE | `/api/board/posts/[id]` | 작성자(활성) | 수정 시 빠진 이미지 R2 삭제, 삭제는 soft + 이미지 삭제 |
 | POST | `/api/board/posts/[id]/comments` | 활성 회원 | |
 | PATCH/DELETE | `/api/board/comments/[id]` | 작성자(활성) | |
+| POST | `/api/board/posts/[id]/reports` · `/api/board/comments/[id]/reports` | 활성 회원 | 글·댓글 신고 (2026-12-16 PM 결정) |
 | GET | `/api/me` | 회원 | `{ email, nickname, image, badges[], status, ban? }` — **phone, gender 없음** |
 | PATCH | `/api/me` | 회원 | `{ nickname?, image? }`. `image`는 공개 버킷 `profile/` 키(URL 아님). 이미지 교체 시 이전 파일 삭제 |
 | DELETE | `/api/me` | 회원 | 탈퇴. `{ password }` **비밀번호 재확인 필수**, 틀리면 400 "비밀번호가 올바르지 않습니다." |
@@ -86,8 +104,11 @@
 | POST | `/api/board/posts/[id]/hide` · `/unhide` | 전체 관리자 | |
 | DELETE | `/api/board/posts/[id]` | 전체 관리자 | soft 삭제 + 이미지 삭제 |
 | GET | `/api/board/posts/[id]` | 전체 관리자 | 숨김 포함 상세 + 댓글 전체(숨김 포함, 삭제 제외) |
+| GET | `/api/board/comments` | 전체 관리자 | 모든 글의 댓글 목록(숨김 포함, 삭제 제외). ADM-16 "댓글" 탭 (2026-12-16 PM 결정) |
 | POST | `/api/board/comments/[id]/hide` · `/unhide` | 전체 관리자 | |
 | DELETE | `/api/board/comments/[id]` | 전체 관리자 | soft 삭제 |
+| GET | `/api/board/reports` | 전체 관리자 | 신고 목록 (2026-12-16 PM 결정) |
+| POST | `/api/board/reports/[id]/approve` · `/reject` | 전체 관리자 | 신고 승인(대상 숨김)·반려 (2026-12-16 PM 결정) |
 | GET | `/api/members` | 전체 관리자 | 회원 목록(탈퇴 제외) |
 | POST | `/api/members/[id]/ban` | 전체 관리자 | `{ reason, expiresAt? }` |
 | POST | `/api/members/[id]/unban` | 전체 관리자 | |
@@ -149,6 +170,7 @@ type BoardComment = {
 | `POST /api/board/posts/[id]/comments` | `CommentRequest` | 201 `BoardComment` | 400, 401, 403, 404 |
 | `PATCH /api/board/comments/[id]` | `CommentRequest` | `BoardComment` | 400, 401, 403, 404 |
 | `DELETE /api/board/comments/[id]` | | `Ok` | 401, 403, 404 |
+| `POST /api/board/posts/[id]/reports` · `POST /api/board/comments/[id]/reports` | `BoardReportRequest` | 201 `Ok` | 400, 401, 403, 404, 409 |
 | `GET /api/me` | | `Me` | 401 |
 | `PATCH /api/me` | `UpdateMeRequest` | `Me` | 400, 401, 409 |
 | `DELETE /api/me` | `WithdrawRequest` | `Ok` | 400, 401, 403 |
@@ -164,6 +186,8 @@ type CreatePostRequest = {
 type UpdatePostRequest = CreatePostRequest  // 전체 교체. 빠진 board/ 키는 서버가 R2에서 삭제
 
 type CommentRequest = { content: string }   // trim 후 1~500자
+
+type BoardReportRequest = { reason: string } // trim 후 1~300자 (BOARD_REPORT_REASON_MAX). 실패 문구: 빈 값 "신고 사유를 입력해 주세요.", 길이 "신고 사유는 300자 이내로 입력해 주세요."
 
 type Me = {
   id: Id
@@ -192,6 +216,8 @@ type WithdrawRequest = { password: string }  // 1자 이상(형식 검사 없음
 | 밴된 회원의 쓰기 | 403 `BANNED` | "커뮤니티 이용이 제한된 계정입니다." |
 | 남의 글·댓글 수정·삭제 | 403 `FORBIDDEN` | "권한이 없습니다." |
 | 없음·숨김·삭제된 글·댓글 | 404 `NOT_FOUND` | "삭제되었거나 존재하지 않는 글입니다." |
+| 내 글·댓글 신고 | 400 `CANNOT_REPORT_OWN` | "내가 쓴 글이나 댓글은 신고할 수 없습니다." |
+| 같은 대상을 다시 신고 | 409 `ALREADY_REPORTED` | "이미 신고했습니다." |
 | 닉네임 중복 | 409 `NICKNAME_TAKEN` | "이미 사용 중인 닉네임입니다." |
 | 탈퇴 비밀번호 틀림 | 400 `INVALID_PASSWORD` | "비밀번호가 올바르지 않습니다." |
 | 데모 계정 탈퇴 | 403 `DEMO_ACCOUNT_LOCKED` | 02번 문구 |
@@ -237,6 +263,32 @@ type AdminPostDetail = AdminPostListItem & {
   comments: AdminBoardComment[]  // 작성순, 숨김 포함, 삭제 제외
 }
 
+type AdminCommentListItem = AdminBoardComment & { post: { id: Id; title: string } }
+type AdminCommentListQuery = AdminPageQuery & {
+  visibility?: 'ALL' | 'VISIBLE' | 'HIDDEN'  // 기본 ALL
+  q?: string                // 댓글 내용·작성자 닉네임 부분 일치
+}
+
+type BoardReportStatus = 'PENDING' | 'APPROVED' | 'REJECTED'  // 화면: 대기 / 승인 / 반려
+type AdminBoardReport = {
+  id: Id
+  targetType: 'POST' | 'COMMENT'
+  post: { id: Id; title: string }   // 댓글 신고면 그 댓글이 달린 글
+  comment: { id: Id; content: string } | null  // 글 신고면 null
+  targetAuthor: AdminBoardAuthor
+  targetState: 'VISIBLE' | 'HIDDEN' | 'DELETED'  // 지금 상태
+  reporter: AdminBoardAuthor        // 신고한 회원. 탈퇴했으면 withdrawn: true
+  reason: string
+  status: BoardReportStatus
+  handledBy: AdminRef | null
+  handledAt: IsoDateTime | null
+  createdAt: IsoDateTime            // 신고 시각
+}
+type AdminBoardReportListQuery = AdminPageQuery & {
+  status?: BoardReportStatus        // 생략하면 전체
+  targetType?: 'POST' | 'COMMENT'   // 생략하면 전체
+}
+
 type MemberListItem = {
   id: Id
   email: string
@@ -264,8 +316,11 @@ type BanRequest = {
 | `GET /api/board/posts/[id]` | | `AdminPostDetail` | 404 |
 | `POST /api/board/posts/[id]/hide` · `/unhide` | | `Ok` | 404 |
 | `DELETE /api/board/posts/[id]` | | `Ok` | 404 |
+| `GET /api/board/comments` | `AdminCommentListQuery` | `Page<AdminCommentListItem>` (최신순) | 400 |
 | `POST /api/board/comments/[id]/hide` · `/unhide` | | `Ok` | 404 |
 | `DELETE /api/board/comments/[id]` | | `Ok` | 404 |
+| `GET /api/board/reports` | `AdminBoardReportListQuery` | `Page<AdminBoardReport>` (신고 시각 최신순) | 400 |
+| `POST /api/board/reports/[id]/approve` · `/reject` | | `AdminBoardReport` | 404, 409 `ALREADY_HANDLED` "이미 처리한 신고입니다." |
 | `GET /api/members` | `MemberListQuery` | `Page<MemberListItem>` | 400 |
 | `POST /api/members/[id]/ban` | `BanRequest` | `Ok` | 400, 404, 409 `CONFLICT` "이미 이용이 제한된 회원입니다." |
 | `POST /api/members/[id]/unban` | | `Ok` | 404, 409 `CONFLICT` "이용이 제한된 회원이 아닙니다." (만료된 밴은 "밴 아님"으로 본다) |
@@ -275,7 +330,7 @@ type BanRequest = {
 00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
 
 - 앱: web(`/api/board/...`, `/api/me`), admin(`/api/board/...`, `/api/members/...`).
-- 이 명세 API 표의 BE(web 게시판·`/api/me` GET·PATCH·DELETE, admin 게시판 관리·회원 목록·밴·해제)는 2026-12-14 기준 모두 dev에 있다. 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. 이미 있는 web MSW 핸들러(`apps/web/src/mocks/handlers/board.ts`·`me.ts`)는 지우지 않는다.
+- 이 명세 API 표의 BE(web 게시판·`/api/me` GET·PATCH·DELETE, admin 게시판 관리·회원 목록·밴·해제)는 2026-12-14 기준 모두 dev에 있다. 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. **신고 API와 관리자 댓글 목록(`GET /api/board/comments`)은 2026-12-16에 추가되어 아직 없다.** 이미 있는 web MSW 핸들러(`apps/web/src/mocks/handlers/board.ts`·`me.ts`)는 지우지 않는다.
 
 ## 완료 기준
 
@@ -299,6 +354,11 @@ type BanRequest = {
 - [ ] 501자 댓글은 400, 500자는 저장된다.
 - [ ] 작성자 정보에 밴 상태·이메일이 없다(web). 기수가 없는 회원의 글에는 뱃지가 없다.
 - [ ] 댓글 `content`에 HTML을 넣어도 화면에 태그가 글자로 보인다(실행되지 않는다).
+- [ ] 내 글·댓글에는 "신고" 버튼이 없고, API로 직접 신고해도 400.
+- [ ] 같은 글을 두 번 신고하면 409. 사유가 비었거나 301자면 400.
+- [ ] 신고를 승인하면 글·댓글이 사용자 화면에서 사라지고, 같은 대상의 대기 중인 신고도 승인으로 바뀐다. 반려하면 글·댓글은 그대로 보인다.
+- [ ] 이미 처리한 신고를 다시 승인·반려하면 409.
+- [ ] 사용자 API 응답에 신고 수와 신고한 회원 정보가 없다.
 - [ ] web 응답이 위 API 스키마의 Zod 파싱을 통과한다(필드 누락·추가 없음).
 
 ## TBD

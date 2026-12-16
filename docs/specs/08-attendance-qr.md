@@ -72,13 +72,18 @@ ABSENT, EXCUSED는 관리자만 설정한다.
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/attendances/options` | 전체 관리자 | 기수·일정 선택 목록(이름만). 캘린더(ADM-06)의 과정·기수 선택은 이 목록이 아니라 04번 `GET /api/cohorts`를 쓴다(2026-12-16) |
+| GET | `/api/attendances/options` | 전체 관리자 | `?cohortId=&date=` 그 기수의 그날 수업 일정. 과정·기수 선택 목록은 캘린더(ADM-06)와 같이 04번 `GET /api/cohorts`를 쓴다(2026-12-16) |
 | GET | `/api/attendances` | 전체 관리자 | `?scheduleId=`(일정 하나의 현황) |
-| GET | `/api/attendances/grid` | 전체 관리자 | `?cohortId=&from=&to=`(기간 표) |
 | GET | `/api/attendances/unconfirmed` | 전체 관리자 | 미확인 목록 |
 | PUT | `/api/attendances` | 전체 관리자 | `{ scheduleId, studentId, finalStatus, reason }` → 출결 문서가 없으면 만들고 있으면 고친다. `source: ADMIN`, `history` 추가 |
 
-- **자동 반영 (MUST)**: 출결 현황 화면은 TanStack Query `refetchInterval`(예: 5초)로 갱신하고, 마지막 갱신 이후 새로 들어온 기록을 강조 표시한다. Vercel 환경이라 WebSocket·SSE 대신 폴링을 쓴다.
+- **출결 현황(ADM-11)은 과정 → 기수 → 날짜를 골라 하루치 출결을 보고 고치는 화면**이다 (2026-12-16 PM 결정).
+  - **과정 → 기수**: 캘린더(ADM-06)와 같은 선택 상자 2개. 끝난 기수도 고를 수 있다. 처음 들어오면 진행 중 기수 가운데 개강일이 가장 늦은 기수가 골라져 있고, 진행 중 기수가 없으면 "과정과 기수를 선택해 주세요."만 보인다.
+  - **날짜**: 기본값은 **오늘**(KST). 지난 날짜를 고르면 그날의 출결 기록이 보인다. 내일부터는 고를 수 없다.
+  - 그날 수업이 없으면 표 대신 "이 날짜에는 수업이 없습니다.", 휴강이면 "휴강한 수업입니다."를 보여 준다. 하루에 수업이 2개 이상일 때만 수업 선택 상자를 하나 더 보인다.
+  - **수정**: 표의 맨 오른쪽 칸에 수강생마다 "수정" 버튼. 누르면 고른 날짜의 **출결 수정 모달**이 열린다. 날짜와 수강생 이름, 지금 결과를 보여 주고, 결과(출석 / 지각 / 조퇴 / 결석 / 공결)와 사유(필수, 200자)를 입력해 `PUT /api/attendances`로 저장한다. 미확인 목록(ADM-12), 수강생 상세의 출결 기록(ADM-10)과 **같은 모달**이며 컴포넌트 하나를 함께 쓴다(먼저 만드는 사람이 `apps/admin/src/components/common/attendance-edit-modal.tsx`에 만든다). 적은 사유는 수강생 상세의 출결 기록에 코멘트로 보인다(07번). 입실·퇴실 시각은 고치지 않는다. 아직 시작하지 않은 수업이면 버튼이 비활성이다.
+- 그래프와 기간 표는 두지 않는다 (2026-12-16 PM 결정). 월별 출석률 그래프는 기수 상세(19번), 진행 중 기수의 금일 출결 요약은 대시보드(15번), 수강생 × 날짜 표는 보고서(14번)에 있다.
+- **자동 반영 (MUST)**: 출결 현황 화면은 **날짜가 오늘일 때** TanStack Query `refetchInterval`(예: 5초)로 갱신하고, 마지막 갱신 이후 새로 들어온 기록을 강조 표시한다. Vercel 환경이라 WebSocket·SSE 대신 폴링을 쓴다. 지난 날짜에서는 자동 갱신과 "N초 전 갱신" 표시가 없고, 수정한 뒤에만 다시 불러온다.
 - 출결이 없는 수강생도 "기록 없음"으로 보이게 수강생 목록과 합쳐 응답한다. DROP 제외. 수강생 정보는 **이름과 id만**(manager도 쓰는 화면).
 
 ## API 스키마 (확정 2026-12-11)
@@ -133,11 +138,10 @@ type ScanResponse = {
 
 ```ts
 type AttendanceOptions = {
-  cohorts: { id: Id; name: string; status: CohortStatus }[]   // 진행 중 기수 먼저
   schedules: { id: Id; title: string; startAt: IsoDateTime; endAt: IsoDateTime; canceledAt: IsoDateTime | null }[]
-  // cohortId를 주면 그 기수의 date(기본 오늘, KST) CLASS 일정, 안 주면 []
+  // 그 기수의 date(기본 오늘, KST) CLASS 일정. 시작 시각 순, 수업이 없으면 []
 }
-type AttendanceOptionsQuery = { cohortId?: Id; date?: IsoDate }
+type AttendanceOptionsQuery = { cohortId: Id; date?: IsoDate }
 
 type AttendanceRow = {
   studentId: Id
@@ -156,13 +160,6 @@ type ScheduleAttendance = {
   rows: AttendanceRow[]     // DROP 제외 수강생 전원, 이름순
   serverTime: IsoDateTime
 }
-
-type AttendanceGrid = {
-  students: { id: Id; name: string }[]
-  schedules: { id: Id; startAt: IsoDateTime; canceledAt: IsoDateTime | null }[]  // CLASS만
-  cells: { studentId: Id; scheduleId: Id; attendanceId: Id | null; finalStatus: FinalStatus | null }[]
-}
-type AttendanceGridQuery = { cohortId: Id; from: IsoDate; to: IsoDate }  // 최대 62일
 
 type UnconfirmedItem = {
   attendanceId: Id | null
@@ -186,9 +183,8 @@ type UpdateAttendanceRequest = {
 
 | 엔드포인트 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- |
-| `GET /api/attendances/options` | `AttendanceOptionsQuery` | `AttendanceOptions` | 400 |
+| `GET /api/attendances/options` | `AttendanceOptionsQuery` | `AttendanceOptions` | 400, 404 |
 | `GET /api/attendances` | `{ scheduleId: Id }` | `ScheduleAttendance` | 404 |
-| `GET /api/attendances/grid` | `AttendanceGridQuery` | `AttendanceGrid` | 400, 404 |
 | `GET /api/attendances/unconfirmed` | `{ cohortId?: Id }` | `UnconfirmedItem[]` (날짜 내림차순) | |
 | `PUT /api/attendances` | `UpdateAttendanceRequest` | `AttendanceRow` | 400, 404, 409 `CLASS_NOT_STARTED` "아직 시작하지 않은 수업입니다.", 409 `STUDENT_DROPPED` |
 
@@ -225,6 +221,7 @@ type UpdateAttendanceRequest = {
 - [ ] 다른 기수 QR 스캔 → 403. 없는 토큰 → 410.
 - [ ] 요청에 시각 값을 넣어도 판정이 바뀌지 않는다(스키마에서 거부).
 - [ ] 스캔 후 관리자 출결 화면이 새로고침 없이 몇 초 안에 결과를 보여 준다.
+- [ ] 지난 날짜를 고르면 그날 기록이 보이고, "수정"으로 바꾼 결과와 사유가 저장된다(출처는 관리자 수정).
 - [ ] DROP 수강생은 QR 조회·스캔 모두 제외.
 - [ ] QR 스캔이 성공해 출결 결과를 받으면 `trackEvent('qr_scan')`를 보낸다(판정 결과만 값으로 허용, 학생 정보 없음).
 

@@ -16,7 +16,7 @@
 
 ## 대상 컬렉션
 
-applications, students, invite_codes, assignments, assignment_submissions, team_projects, audit_logs, operation_settings(기본값으로 복원), cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
+applications, students, invite_codes, assignments, assignment_submissions, team_projects, audit_logs, operation_settings(기본값으로 복원), cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, board_reports, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
 
 컬렉션은 drop하지 않고 문서만 지운다. 인덱스(특히 Better Auth `user`의 닉네임 unique 인덱스, 01번 "인덱스 요약")가 그대로 남아야 한다.
 
@@ -32,12 +32,12 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 | 4 | cohorts | 모든 기수에 `classTime`과 강사진 1~2명(`seed/instructors/` 예시 이미지), 담당 클래스 매니저(데모 manager)·담당 관리자(데모 admin) 각 1명(2026-12-15). ① 모집 중: capacity 100, 포트폴리오 REQUIRED·자소서 OPTIONAL, `optionsLockedAt` 있음 ② 모집 중: 신청 없음(옵션 잠기지 않음) ③ 진행 중 ④ 모집 예정 ⑤ 종료 ⑥ BE 8기 진행 중 ⑦ AI 2기 진행 중(2026-12-16) | ①② recruitStart = reset−14d, recruitEnd = reset+90d, start = reset+100d / ③ start = reset−28d, end = reset+120d / ④ recruitStart = reset+30d / ⑤ end = reset−30d / ⑥⑦은 아래 "시드 구현 메모" |
 | 5 | schedules | ③의 CLASS 09:00~18:00 KST를 **주말 포함 매일**(개강~종료, 언제 스캔해도 판정 결과가 나오도록), 행사·프로젝트 몇 개, 휴강 1일(`canceledAt`), 전체 일정 몇 개, 관리자 연차 1(`LEAVE`). **이번 주에 주요 일정이 3개 이상** 보이게 배치(2026-12-15). **⑤·⑥·⑦의 CLASS는 월~금 개강~종료**(2026-12-15·16 PM 결정). ⑤·⑥·⑦은 공휴일의 CLASS를 휴강(`canceledAt`)으로 넣고 출결 기록을 만들지 않는다. **③은 예외로 공휴일에도 휴강을 넣지 않는다**(언제 스캔해도 판정 결과가 나와야 하므로. 04번 "공휴일", 2026-12-16 PM 결정) | ③·⑤ 기간 전체, 휴강은 reset−7d 근처 |
 | 6 | applications | ①에 SUBMITTED 5건·REVIEWING 3건(2026-12-15, 포트폴리오 예시 PDF·자소서 포함), ACCEPTED 2·REJECTED 2. ③·⑤·⑥·⑦에도 REJECTED 5건씩(지원 내역용, 2026-12-15·16) | createdAt = reset−1~10d |
-| 7 | students | ③ 20명: 인증(userId 연결) 다수, 미인증 3(유효 코드), 만료 코드 1, DROPPED(DROP_OUT) 1, DROPPED(PRE_START) 1. ⑤ COMPLETED 15명. ⑥·⑦ 12명씩: 인증 10, 미인증 1(유효 코드), DROPPED(DROP_OUT) 1(2026-12-16) | drop.droppedAt = reset−10d 등 |
+| 7 | students | ③ 20명: 인증(userId 연결) 다수, 미인증 3(유효 코드), 만료 코드 1, DROPPED(DROP_OUT) 1, DROPPED(PRE_START) 1. ③ 중 2명에게 관리자 메모 1건씩(2026-12-16): "노트북 고장으로 대여 장비 사용 중", "다음 주 중 진로 면담 예정". ⑤ COMPLETED 15명. ⑥·⑦ 12명씩: 인증 10, 미인증 1(유효 코드), DROPPED(DROP_OUT) 1(2026-12-16) | drop.droppedAt = reset−10d 등 |
 | 8 | invite_codes | 미인증 수강생용 유효 코드 5개(③ 3, ⑥·⑦ 1씩, 외부 공개 안 함, 코드 상태 표시용), 만료 코드 1, 사용된 코드(인증 수강생들) | 유효: expiresAt = reset+30d / 만료: reset−1d |
 | 9 | attendances | ③의 지난 약 4주 CLASS 일정 전부: 출석 약 85%, 지각 약 8%, 조퇴·결석·공결 섞음, 최근 2~3일 UNCONFIRMED 몇 건. ⑤는 교육 기간 전체를 같은 비율로(UNCONFIRMED 없음, 2026-12-15). ⑥·⑦은 개강일부터 어제까지, 출석 약 95%·지각 약 2%(수업일이 많아 같은 비율이면 전원이 누적 지각 4회를 넘는다, 2026-12-16) | 일정 날짜 기준, checkInAt은 시작 전후 분 단위 랜덤 |
-| 10 | banners | 3~4 (`seed/` 이미지) | - |
+| 10 | banners | 4 (`seed/` 이미지, 문구는 `seed-texts.md` 5절, 2026-12-16) | - |
 | 11 | cms_posts | NEWS: PUBLISHED 6, DRAFT 1, HIDDEN 1 / INTERVIEW: PUBLISHED 4, DRAFT 1. **인터뷰는 모두 `cohortId`**(⑤ 종료 기수 중심, 09번 기수 뱃지, 2026-12-15) | publishedAt = reset−3~60d. **`createdAt`은 publishedAt과 같게**(뉴스 "NEW" 뱃지가 최근 30일 글에만 붙도록, 2026-12-15) |
-| 12 | board_posts / comments | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1 | createdAt = reset−1~30d |
+| 12 | board_posts / comments / reports | 글 15 내외(작성자 다수가 기수 뱃지 보유), 댓글 다수, `authorWithdrawn` 글 1, 숨김 글 1. 신고 4건: 대기 2(글 1·댓글 1), 승인 1(숨김 글), 반려 1(2026-12-16, 사유 원문은 `seed-texts.md` 2절 끝) | createdAt = reset−1~30d. 신고는 reset−1d, 처리 시각은 그 뒤 |
 | 13 | inquiries | 8 내외: APPLY·CURRICULUM·COST·ETC 골고루, OPEN 4·IN_PROGRESS 2·ANSWERED 2 | createdAt = reset−1~7d |
 | 14 | report_exports | 2건 | reset−3d, reset−20d |
 | 15 | assignments / assignment_submissions | ③·⑤·⑥·⑦에 3차까지(③·⑦은 1·2차 마감 지남·3차 진행 중, ⑤·⑥은 모두 마감). 대부분 제출, 미제출 몇 건, 제출 2~3건에는 예시 PDF (2026-12-15·16) | ③ dueAt = reset−14d, −4d, +7d / ⑤ reset−170d, −110d, −50d / ⑥ −110d, −60d, −12d / ⑦ −70d, −20d, +10d |
@@ -59,9 +59,9 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
   - ① ACCEPTED 2건은 ① 기수 수강생 2명(미연동, 초대 코드 없음)으로 만든다.
 - **날짜 보충**(표에 없던 값): ③ 모집 reset−90d~−40d / ①② 종료 reset+280d / ④ 모집 마감 reset+120d·개강 +130d·종료 +310d / ⑤ 개강 reset−210d.
 - **⑤ 종료 기수에도 수업 일정과 출결을 넣는다**(2026-12-15 PM 결정. 12-11의 "넣지 않는다"를 바꿈). 종료 기수의 기수 상세, 월별 출석률 그래프, 출결 보고서를 데모에서 볼 수 있게 하기 위해서다. 출결이 약 2,000건 늘어난다.
-- **⑥ BE 8기·⑦ AI 2기(진행 중)**(2026-12-16 PM 결정): 대시보드 월별 출석률 그래프에 FE·BE·AI 선이 모두 나오게 한다. ⑥ 정원 20·모집 reset−220d~−160d·교육 reset−150d~+30d, ⑦ 정원 15·모집 reset−170d~−110d·교육 reset−100d~+80d. ⑦은 신청이 정원보다 많아 접수율이 100%를 넘는 예(17/15, 113%)다.
+- **⑥ BE 8기·⑦ AI 2기(진행 중)**(2026-12-16 PM 결정): 대시보드의 금일 출결 요약과 기수 카드가 여러 과정의 진행 중 기수로 채워지게 한다. ⑥ 정원 20·모집 reset−220d~−160d·교육 reset−150d~+30d, ⑦ 정원 15·모집 reset−170d~−110d·교육 reset−100d~+80d. ⑦은 신청이 정원보다 많아 접수율이 100%를 넘는 예(17/15, 113%)다.
 - **R2 파일**: 포트폴리오 `applications/seed-portfolio-N.pdf` 8개와 과제 `assignments/seed-assignment-N.pdf` 3개는 `pnpm seed`가 예시 PDF를 만들어 dev 비공개 버킷에 올린다(`seedFiles`, `packages/storage/src/seed/run.ts`, 2026-12-16). 배너·강사·썸네일은 `seed/...` 키만 넣는다(파일 미업로드 상태라 화면에서 이미지가 깨진다. 시드 이미지는 QA·QC 단계에서 한꺼번에 추가한다, 2026-12-16 PM 결정).
-- **문구**: 시드 문구는 `packages/db/src/seed/data/texts.ts` 한 파일에 모았다. 문구가 확정되면 이 파일만 고친다. **게시판 글 본문·댓글과 뉴스·인터뷰 본문은 `docs/planning/seed-texts.md` 원문을 문장을 바꾸지 않고 옮긴다**(HTML로 옮기는 규칙도 그 문서 1장, 2026-12-16 PM 결정).
+- **문구**: 시드 문구는 `packages/db/src/seed/data/texts.ts` 한 파일에 모았다. 문구가 확정되면 이 파일만 고친다. **배너 문구, 게시판 글 본문·댓글과 뉴스·인터뷰 본문은 `docs/planning/seed-texts.md` 원문을 문장을 바꾸지 않고 옮긴다**(HTML로 옮기는 규칙도 그 문서 1장, 2026-12-16 PM 결정).
 - **재사용**: `buildSeed(resetAt)`는 DB에 접근하지 않는 순수 함수라 초기화 때 재사용할 수 있다. 다만 실행은 **GitHub Actions 예약 워크플로**로 한다(확정, 아래 "실행 방식").
 
 ## QR 체험

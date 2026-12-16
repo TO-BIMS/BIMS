@@ -134,6 +134,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt, restoredBy?, restoredAt? }`? | 복귀해도 지우지 않고 `restored*`를 채운다(07번) |
 | `statusHistory` | `{ from, to, by, at, reason? }[]` | |
 | `infoHistory` | `{ field: 'name' \| 'email' \| 'phone' \| 'gender', from, to, by, at }[]` | 관리자가 수강생 정보를 고친 기록(07번). `from`·`to`는 바뀌기 전·후 값(없으면 null) |
+| `memos` | `{ _id, content, by, at }[]` | 관리자 메모(특이사항, 07번, 2026-12-16 PM 결정). 관리자에게만 보인다 |
 | `linkConsent` | `Consent`? | 연동 시 개인정보 동의 |
 
 인증 수강생 = `userId != null && status != 'DROPPED'`.
@@ -146,7 +147,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `studentId`, `cohortId` | ObjectId | |
 | `expiresAt` | Date | 발급 + 30일 |
 | `usedAt`, `usedBy` | Date?, ObjectId? | |
-| `revokedAt` | Date? | 재발급·DROP·연결 해제 시 |
+| `revokedAt` | Date? | 재발급·DROP 시. 연결 해제는 코드를 바꾸지 않는다(이미 사용된 코드라 계속 "사용됨", 2026-12-16 PM 결정) |
 
 TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함). 상태는 계산: 사용됨 > 무효 > 만료 > 유효.
 
@@ -214,7 +215,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### banners
 
-`imageKey`(정식 `cms/` 키, 공개 버킷), `alt`, `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
+`imageKey`(정식 `cms/` 키, 공개 버킷. 배경 이미지), `alt`, `subtitle`·`title`·`description`(배너 문구, 모두 필수, 2026-12-16), `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
 
 ### cms_posts
 
@@ -247,11 +248,25 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다(뱃지 부여 대상은 10번 "기수 뱃지": 인증 수강생만, 밴 중·탈퇴는 제외).
 
+### board_reports (2026-12-16 PM 결정)
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `targetType` | `'POST' \| 'COMMENT'` | |
+| `targetId` | ObjectId | 신고한 글 또는 댓글 |
+| `postId` | ObjectId | 글 신고면 `targetId`와 같음, 댓글 신고면 그 댓글이 달린 글 |
+| `reporterId` | ObjectId? | 신고한 회원. 탈퇴 시 null |
+| `reason` | string | 평문 1~300자 |
+| `status` | `'PENDING' \| 'APPROVED' \| 'REJECTED'` | 기본 `PENDING` |
+| `handledBy`, `handledAt` | ObjectId?, Date? | 처리한 관리자와 시각 |
+
+처리 규칙은 10번 "신고".
+
 ## 문의
 
 ### inquiries
 
-`name`, `email`, `type`(`'APPLY' | 'CURRICULUM' | 'COST' | 'ETC'`), `courseId?`, `content`, `status`(`'OPEN' | 'IN_PROGRESS' | 'ANSWERED'`), `consent`, `statusHistory[]`. `reply { body, sentBy, sentAt }`?(답변 메일 발송 후).
+`name`, `email`, `type`(`'APPLY' | 'CURRICULUM' | 'COST' | 'ETC'`), `courseId?`, `content`, `status`(`'OPEN' | 'IN_PROGRESS' | 'ANSWERED'`), `consent`, `statusHistory { from, to, by, at }[]`(관리자가 상태를 바꿀 때만 추가. 접수 때는 빈 배열이고 네 값 모두 필수, 2026-12-16). `reply { body, sentBy, sentAt }`?(답변 메일 발송 후).
 
 ## 기타
 
@@ -298,3 +313,5 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `courses (code)` unique, `courses (slug)` unique
 - `cohorts (courseId)`
 - `board_comments (postId)`
+- `board_reports (targetType, targetId, reporterId)` unique, `reporterId`가 ObjectId인 문서만(partial. 탈퇴로 null이 된 신고끼리 부딪히지 않게)
+- `board_reports (status, createdAt)`

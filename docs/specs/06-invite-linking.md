@@ -29,7 +29,7 @@
 POST 처리 (MUST, 트랜잭션):
 
 1. `requireActiveMember`. 코드 조회, 없으면 404.
-2. 상태 판정: `usedAt` 있음 → 본인이면 409 "이미 연동되었습니다", 아니면 409 "이미 사용된 코드입니다". `revokedAt` → 410. `expiresAt < now` → 410.
+2. 상태 판정: `usedAt` 있음 → 지금 이 코드로 연동돼 있는 본인이면 409 "이미 연결되었습니다", 아니면 409 "이미 사용된 코드입니다". `revokedAt` → 410. `expiresAt < now` → 410.
 3. 수강생 `status === DROPPED`면 410.
 4. 같은 회원이 이미 같은 기수 수강생과 연동돼 있으면 409.
 5. 검증: 전화번호 형식(한국 휴대폰, 하이픈 유무 허용 후 숫자만 저장), 성별 enum, 동의 필수.
@@ -42,7 +42,7 @@ POST 처리 (MUST, 트랜잭션):
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**(ADM-10 버튼): 기존 유효 코드 `revokedAt`, 새 코드 생성, 새 초대 링크 메일 발송(`notify.accepted` 재호출) |
-| POST | `/api/students/[id]/unlink` | admin+ | 연결 해제: `userId`, `linkedAt` 제거. 전화번호·성별은 유지. 재연동은 재발급으로 |
+| POST | `/api/students/[id]/unlink` | admin+ | 연결 해제: `userId`, `linkedAt` 제거. 전화번호·성별은 유지. 코드는 바꾸지 않아 계속 "사용됨"이고, 그 링크로 다시 들어오면 본인도 "이미 사용된 코드입니다"를 본다(2026-12-16 PM 결정). 재연동은 재발급으로 |
 
 ## 규칙
 
@@ -62,7 +62,7 @@ type InviteInfo = {
   state: InviteState        // 수강생이 DROPPED면 REVOKED
   cohortName: string
   expiresAt: IsoDateTime
-  linkedToMe: boolean       // 로그인 회원이 이 코드로 연동한 본인이면 true. 비로그인은 false
+  linkedToMe: boolean       // 로그인 회원이 이 코드로 지금 연동돼 있는 본인이면 true. 연결이 해제됐거나 비로그인이면 false
 }
 
 type LinkInviteRequest = {
@@ -76,7 +76,7 @@ type LinkInviteResponse = { cohortName: string }
 | 엔드포인트 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- |
 | `GET /api/invites/[code]` | | `InviteInfo` | 404 `NOT_FOUND` "존재하지 않는 초대 링크입니다." |
-| `POST /api/invites/[code]/link` | `LinkInviteRequest` | `LinkInviteResponse` | 400, 401, 403 `BANNED`, 404, 409 `ALREADY_LINKED` "이미 연동되었습니다."(본인), 409 `CODE_USED` "이미 사용된 코드입니다.", 409 `COHORT_ALREADY_LINKED` "이미 이 기수에 연동된 계정입니다.", 410 `INVITE_EXPIRED` "만료된 초대 링크입니다.", 410 `INVITE_REVOKED` "더 이상 사용할 수 없는 초대 링크입니다." |
+| `POST /api/invites/[code]/link` | `LinkInviteRequest` | `LinkInviteResponse` | 400, 401, 403 `BANNED`, 404, 409 `ALREADY_LINKED` "이미 연결되었습니다."(본인), 409 `CODE_USED` "이미 사용된 코드입니다.", 409 `COHORT_ALREADY_LINKED` "이미 이 기수에 연동된 계정입니다.", 410 `INVITE_EXPIRED` "만료된 초대 링크입니다.", 410 `INVITE_REVOKED` "더 이상 사용할 수 없는 초대 링크입니다." |
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 
@@ -88,6 +88,7 @@ type LinkInviteResponse = { cohortName: string }
 
 - [ ] 로그인 없이 초대 링크 → 가입 → 자동 로그인 → 연동 페이지로 복귀.
 - [ ] 연동 후 같은 코드로 다른 계정이 시도하면 409 "이미 사용된 코드입니다".
+- [ ] 연결을 해제한 뒤 같은 링크로 들어오면 상태는 `USED`, `linkedToMe`는 `false`이고 "이미 사용된 코드입니다"가 보인다.
 - [ ] 만료(30일 경과) 코드는 410.
 - [ ] 연동 후 web의 어떤 회원 API 응답에도 phone, gender가 없다.
 - [ ] 재발급하면 이전 코드는 410, 새 코드는 사용 가능.

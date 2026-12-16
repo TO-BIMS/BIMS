@@ -170,6 +170,7 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `BANNER_MAX` | 8 | 배너 전체 개수(활성 여부와 무관, 01·09번) | `@repo/db/constants` |
 | `STUDENT_INFO_FIELDS` | `['name','email','phone','gender']` | 수강생 `infoHistory.field` 값 (01·07번) | `@repo/db/constants` |
 | `BANNER_ALT_MAX_LENGTH` | 100 | 배너 대체 텍스트 (09번) | `@repo/db/constants` |
+| `BANNER_SUBTITLE_MAX_LENGTH`·`BANNER_TITLE_MAX_LENGTH`·`BANNER_DESCRIPTION_MAX_LENGTH` | 50·60·150 | 배너 소제목·제목·설명 (09번, 2026-12-16) | `@repo/db/constants` |
 | `EMAIL_DAILY_LIMIT` | 80 | 일일 발송 상한 (Resend 무료 100통보다 낮게) | `@repo/db/constants` |
 | `ATTENDANCE_REFETCH_MS` | 5000 | 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음) | `@repo/db/constants` |
 | `ADMIN_LOGIN_MAX_FAILS`·`ADMIN_LOGIN_BLOCK_MIN` | 3·15 | 관리자 로그인 실패 차단 | `@repo/db/constants` |
@@ -186,6 +187,8 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `MEMBER_IMAGE_TYPE_MESSAGE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" | 회원 이미지 형식 오류 문구 | `@repo/db/constants` |
 | `MEMBER_IMAGE_SIZE_MESSAGE` | "5MB 이하 이미지만 올릴 수 있습니다" | 회원 이미지 용량 오류 문구 | `@repo/db/constants` |
 | `COMMENT_CONTENT_MAX` | 500 | 댓글 길이 (10번). 모델은 검사하지 않고 API 스키마에서만 검사 | web `src/lib/constants/board.ts` |
+| `BOARD_REPORT_REASON_MAX` | 300 | 신고 사유 길이 (10번, 2026-12-16) | web `src/lib/constants/board.ts` |
+| `STUDENT_MEMO_MAX` | 1000 | 수강생 관리자 메모 길이 (07번, 2026-12-16) | admin `src/lib/constants/` |
 | `LATE_EARLY_PER_ABSENCE` | 3 | 지각·조퇴 3회 = 결석 1회 (14번) | admin `src/lib/constants/attendance.ts` |
 | `DEFAULT_OPERATION_SETTINGS` | `{ attendanceRateMin: 80, consecutiveAbsenceAlert: 3, lateCountAlert: 4 }` | 위험 신호 기준의 기본값(20번). 실제 값은 `operation_settings`에서 읽는다. 이전 상수 `ATTENDANCE_RATE_MIN`·`CONSECUTIVE_ABSENCE_ALERT`는 없앤다(2026-12-15) | `@repo/db/constants` |
 | `AUDIT_ACTIONS` | 20번 표 | 감사 로그 작업 종류 (2026-12-15) | `@repo/db/constants` |
