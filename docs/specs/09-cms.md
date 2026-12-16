@@ -14,7 +14,18 @@
 - 순서: 드래그 앤 드롭 후 전체 순서를 한 번에 저장(`PUT /api/banners/order { ids: string[] }`, 배열 순서대로 `order` 0..n-1).
 - 이미지: 12번 명세의 관리자 업로드(`cms/`), **jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하(세로형 1080×1920 가능, 12번), 10MB 이하**. 해상도는 업로드 후 서버에서 확인. 삭제 시 R2 파일도 삭제.
 - 이미지 값(배너 `imageKey`, 썸네일 `thumbnailKey`, 강사 `imageKey`)은 키만 저장(12번 MUST). 뉴스·인터뷰 본문 HTML의 이미지는 12번 `toStorageHtml`/`toDisplayHtml` 규칙을 따른다.
-- 입력: 대체 텍스트(`alt`) **필수**(1~100자), 링크(`linkUrl`) **선택**. 링크가 없는 배너는 눌러도 이동하지 않는다.
+- **이미지는 배경으로만 쓴다.** 글자는 이미지에 넣지 않고 배너마다 문구 3개를 따로 입력받아 이미지 위에 얹는다 (2026-12-16 PM 결정). 이미지는 배너 영역을 꽉 채우게 자른다(`object-fit: cover`).
+
+| 입력 | 필드 | 규칙 | 사용자 화면 |
+| --- | --- | --- | --- |
+| 배경 이미지 | `imageKey` | 필수 | 배경. `alt`가 있으므로 CSS `background-image`가 아니라 문구 뒤에 깐 이미지 요소로 그린다 |
+| 대체 텍스트 | `alt` | 필수, 1~100자 | 이미지의 `alt` |
+| 소제목 | `subtitle` | 필수, 1~50자 | `<p>` |
+| 제목 | `title` | 필수, 1~60자 | `<h2>`. 예: "TO CAMP 16기에서 Frontend 개발자로 성장하세요!" |
+| 설명 | `description` | 필수, 1~150자 | `<p>` |
+| 이동 링크 | `linkUrl` | **선택**. `https://` 또는 `/`로 시작 | 있으면 배너 전체가 링크, 없으면 눌러도 이동하지 않음 |
+
+- 문구는 평문이다(HTML·줄바꿈 없음).
 - 사용자 화면: `isActive`인 배너를 `order` 순으로, 2장 이상이면 슬라이더.
 
 ## 뉴스·인터뷰 상태
@@ -28,7 +39,10 @@
 | 모든 상태 | 수정 | 상태 유지 |
 | 모든 상태 | 삭제 | 문서 삭제 + 본문·썸네일 이미지 R2 삭제 |
 
-- 미리보기: 저장 전 내용도 미리보기 가능. admin에서 **사용자 화면과 같은 렌더링 컴포넌트**(`packages/ui`)로 보여 준다.
+- 미리보기: 저장 전 내용도 미리보기 가능. "미리보기"를 누르면 **브라우저 새 탭**이 열리고, 관리자 메뉴 없이 **창 전체 너비**로 사용자 화면(WEB-05·06 상세)과 같은 모양을 보여 준다 (2026-12-16 PM 결정).
+  - 경로는 admin 앱의 `/cms/preview`(admin+). 관리자 공통 레이아웃(사이드바·상단) 밖에 둔다. **사용자 화면과 같은 렌더링 컴포넌트**(`packages/ui`)를 쓴다. 맨 위에 "미리보기 · 아직 게시된 화면이 아닙니다." 줄만 더하고 사이트 헤더·푸터는 넣지 않는다.
+  - 서버에 저장하지 않는다(새 API 없음). 지금 편집 중인 제목·본문·기수 뱃지·대표 이미지 주소를 브라우저 안에서 새 탭으로 넘긴다. 예: 같은 출처의 `sessionStorage`에 넣고 `window.open`(새 탭이 열릴 때 복사됨). 에디터 HTML은 게시 화면과 같은 sanitize를 거쳐 그린다.
+  - 편집 화면은 그대로 남아 입력한 내용이 사라지지 않는다. 주소로 직접 들어와 보여 줄 내용이 없으면 "미리볼 내용이 없습니다. 편집 화면에서 미리보기를 눌러 주세요."
 - MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장.
 - 게시물 수 제한 없음.
 - 본문 글자 수(태그 제외)와 본문 이미지 수는 게시판과 같은 `@repo/utils`의 `getHtmlTextLength`·`countHtmlImages`로 센다(2026-12-13).
@@ -40,7 +54,7 @@
 
 - 후기(WEB-05)와 뉴스(WEB-06) 목록은 **같은 카드 모양**, 페이지당 **8개**(`CMS_PAGE_SIZE`, 이전 10개).
 - **인터뷰 → 기수 뱃지만.** 관리자가 인터뷰를 쓸 때 기수(`cohortId`)를 **꼭 고른다**(임시저장 포함). 뉴스는 기수를 받지 않는다. 뱃지 문구는 서버가 `<과정 code> <기수 number>`로 만든다(예: 과정 `FE`, 기수 16 → `"FE 16"`).
-  - 기수 선택 목록은 04번 `GET /api/cohorts`(admin+, 모든 기수)를 그대로 쓴다. 기수는 삭제하지 않으므로 연결이 끊기지 않는다.
+  - 기수 선택 목록은 04번 `GET /api/cohorts`(전체 관리자, 모든 기수)를 그대로 쓴다. 기수는 삭제하지 않으므로 연결이 끊기지 않는다.
 - **뉴스 → "NEW" 뱃지만.** 서버 시각 기준 `createdAt`부터 30일(`NEWS_NEW_BADGE_DAYS`)이 지나지 않았으면 `isNew: true`. 판단은 서버가 하고(00번 "시간"), 화면은 값을 그대로 그린다. 인터뷰는 항상 `false`.
 - 뱃지는 카드 타입 `CmsPostCard`에 있으므로 메인 최신 4개(WEB-01), 목록·상세(WEB-05·06), 기수 상세 템플릿의 인터뷰 3개(WEB-02, 04번)에 모두 같이 보인다. 관리자 목록(ADM-14)도 기수 뱃지를 보인다.
 
@@ -78,6 +92,9 @@ type Banner = {
   id: Id
   imageUrl: PublicUrl
   alt: string
+  subtitle: string
+  title: string
+  description: string
   linkUrl: string | null    // null이면 눌러도 이동하지 않음
 }
 
@@ -118,6 +135,9 @@ type AdminBanner = {
   imageKey: StorageKey
   imageUrl: PublicUrl
   alt: string
+  subtitle: string
+  title: string
+  description: string
   linkUrl: string | null
   order: number
   isActive: boolean
@@ -126,6 +146,9 @@ type AdminBanner = {
 type BannerRequest = {
   imageKey: StorageKey      // 새 이미지 'temp/...', 기존 'cms/...'
   alt: string               // trim 1~100자 (BANNER_ALT_MAX_LENGTH)
+  subtitle: string          // trim 1~50자 (2026-12-16)
+  title: string             // trim 1~60자
+  description: string       // trim 1~150자
   linkUrl: string | null    // 'https://...' 또는 '/'로 시작하는 사이트 안 경로, 500자 이하
   isActive: boolean
 }
@@ -192,6 +215,8 @@ type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체, 상태는 그대�
 ## 완료 기준
 
 - [ ] 9번째 배너 생성은 409.
+- [ ] 배너에 소제목·제목·설명·대체 텍스트 중 하나라도 비면 400. 링크는 비워도 저장된다.
+- [ ] 저장하지 않은 글도 "미리보기"를 누르면 새 탭에 창 전체로 보이고, 편집 화면의 내용은 그대로다.
 - [ ] 순서 저장 후 사용자 화면 슬라이더 순서가 같다.
 - [ ] HIDDEN·DRAFT 글은 web 목록·상세에서 보이지 않는다(상세는 404).
 - [ ] web 뉴스·후기 목록은 페이지당 8개, 글이 없으면 "아직 작성된 글이 없습니다." `limit` 9 이상은 400.

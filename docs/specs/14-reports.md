@@ -88,12 +88,12 @@ type ReportExportListQuery = AdminPageQuery & { cohortId?: Id; type?: ReportType
 
 | 엔드포인트 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- |
-| `POST /api/reports` | `ReportRequest` (JSON) | **파일**(성공 시 JSON이 아니다). `Content-Type`: PDF `application/pdf`, XLSX `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`. `Content-Disposition: attachment; filename*=UTF-8''<보고서명>_<기수 이름>_<from>_<to>.<확장자>` (예: `출석률_FE 16기_2026-11-01_2026-11-30.pdf`) | JSON 에러 형식: 400, 400 `UNSUPPORTED_FORMAT` "이 보고서는 선택한 형식으로 내보낼 수 없습니다.", 404 |
+| `POST /api/reports` | `ReportRequest` (JSON) | **파일**(성공 시 JSON이 아니다). `Content-Type`: PDF `application/pdf`, XLSX `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`. `Content-Disposition: attachment; filename*=UTF-8''<보고서명>_<기수 이름>_<from>_<to>.<확장자>` (예: `개인별 출석률_FE 16기_2026-11-01_2026-11-30.pdf`) | JSON 에러 형식: 400, 400 `UNSUPPORTED_FORMAT` "이 보고서는 선택한 형식으로 내보낼 수 없습니다.", 404 |
 | `POST /api/reports/preview` | `ReportPreviewRequest` (JSON) | **PDF 파일**(`application/pdf`, `Content-Disposition: inline`). 수강생 명단(`ROSTER`)은 내보내기 형식이 XLSX뿐이라 **미리보기 전용 PDF 서식**(A4 세로)으로 그린다 | JSON 에러 형식: 400, 404 |
 | `GET /api/reports/exports` | `ReportExportListQuery` | `Page<ReportExport>` (최신순) | 400 |
 
 - FE는 `responseType: 'blob'`으로 받고, 실패 응답(blob)은 JSON으로 읽어 `error.message`를 보여 준다.
-- 보고서명: 월별 출결부, 출석률, 하차 현황, 수강생 명단.
+- 보고서명: 월별 출결 현황, 개인별 출석률, 하차·중도 이탈 현황, 수강생 명단(화면과 같은 이름, 2026-12-16 PM 결정).
 
 ## 주의
 

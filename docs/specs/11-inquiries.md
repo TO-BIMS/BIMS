@@ -75,7 +75,7 @@ type InquiryListQuery = AdminPageQuery & {
 }
 type AdminInquiryDetail = AdminInquiryListItem & {
   content: string
-  statusHistory: { from: InquiryStatus | null; to: InquiryStatus; by: AdminRef | null; at: IsoDateTime }[]  // by null = 접수(시스템)
+  statusHistory: { from: InquiryStatus; to: InquiryStatus; by: AdminRef; at: IsoDateTime }[]  // 관리자가 상태를 바꾼 기록만. 접수 시각은 createdAt(2026-12-16)
   reply: { body: string; sentBy: AdminRef; sentAt: IsoDateTime } | null
 }
 type UpdateInquiryStatusRequest = { status: InquiryStatus }

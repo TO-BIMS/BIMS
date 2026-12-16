@@ -10,34 +10,33 @@
 - "오늘"은 `Asia/Seoul` 기준 날짜 경계로 계산.
 - 계산 규칙은 19번 "모니터링"과 같은 함수를 쓴다. 위험 신호 기준 값은 운영 설정(20번)에서 읽는다.
 
-## 1차 블록 (확정 2026-12-15)
+## 1차 블록 (확정 2026-12-15, 금일 출결 요약과 처리 대기의 게시판 신고는 2026-12-16 PM 결정)
 
 | 블록 | 내용 | 보는 역할 |
 | --- | --- | --- |
-| 오늘 현황 · 진행 중 기수 | 진행 중 기수마다 한 줄: 기수, 상태("수업 중 09:00 ~ 18:00"), 출석(24/28), 지각, 미확인, 출석률(%) | 전체 |
-| 월별 출석률 · 과정별 | 최근 6개월(이번 달 포함)의 과정별 선 차트 | admin+ |
-| 처리 대기 | 미확인 출결, 신청 접수, 검토 대기, 미처리 문의 | 전체 (신청 접수·검토 대기는 admin+) |
+| 금일 출결 요약 · 진행 중 기수 | 위: 진행 중 기수 전체의 오늘 합계(출석률 89%, 출석 62/70, 지각, 미확인). 아래: 진행 중 기수마다 한 줄(기수, 상태 "수업 중 09:00 ~ 18:00", 출석 24/28, 지각, 미확인, 출석률 %) | 전체 |
+| 처리 대기 | 미확인 출결, 신청 접수, 검토 대기, 미처리 문의, 게시판 신고(누르면 ADM-16 "신고" 탭 `/board?tab=reports`) | 전체 (신청 접수·검토 대기는 admin+) |
 | 기수 요약 카드 | 수업 중: 위험 신호·학습 진행·수료 현황 / 모집 중: 신청 검토 대기·모집 파이프라인·인증 현황. "상세 보기" → ADM-22 | 전체 (모집 중 카드는 admin+) |
 | 주요 일정 | 이번 주(월~일)의 주요 일정만. 매일 수업은 넣지 않는다. "캘린더 이동" → ADM-06 | 전체 |
 | 수강생 현황 | 재적·휴학·하차·수료 인원, 하차율. "수강생 목록 이동" → ADM-09 | admin+ |
 | 시스템 | 최근 감사 로그 5건. "감사 로그 이동" → ADM-23 | super_admin |
 
-- 차트: **Recharts**.
+- **대시보드에는 출석률 그래프를 두지 않는다** (2026-12-16 PM 결정). 진행 중 기수가 늘수록 선이 많아져 읽기 어렵기 때문이다. 기수별 출석률 추이는 기수 상세(19번)의 월별 출석률 그래프에서 본다.
 - 시안과 다른 점(MUST 이 문서대로)
   - **주요 일정은 이번 주만** 보인다(시안 예시에는 다음 달 일정도 있음).
   - **수업 중 카드의 세 번째 칸은 항상 수료 현황**이다(시안 FE 16기 카드는 인증 현황으로 그려져 있음).
-  - 월별 출석률의 선은 **과정마다 하나**이고 범례는 과정 이름과 이번 달 값이다(예: "FE 93%").
+  - 시안의 "월별 출석률 · 과정별" 그래프는 만들지 않는다. "오늘 현황" 표는 위에 전체 합계를 더해 **금일 출결 요약**으로 바꾼다.
   - 상단의 수강생·신청자 통합 검색창과 알림 종 아이콘은 1차 기능이 아니라 만들지 않는다.
 
 ## 계산 규칙 (MUST)
 
-- **오늘 현황**: `status = IN_PROGRESS`인 모든 기수. 오늘 `CLASS`(휴강 제외) 하나를 기준으로 하고, 여러 개면 08번과 같이 `now`에 가장 가까운 수업.
+- **금일 출결 요약**: `status = IN_PROGRESS`인 모든 기수. 오늘 `CLASS`(휴강 제외) 하나를 기준으로 하고, 여러 개면 08번과 같이 `now`에 가장 가까운 수업.
   - `state`: 수업 없음 `NO_CLASS`, 시작 전 `BEFORE`("수업 전"), 진행 중 `IN_CLASS`("수업 중"), 끝남 `ENDED`("수업 종료").
   - 오늘이 팀 프로젝트 차수 기간(19번) 안이면 `isTeamProject: true`이고, 진행 중일 때 "수업 중" 대신 "팀 프로젝트"로 표시한다.
   - 출석·지각은 입실 결과로 센다. 관리자가 확정한 값(`source: ADMIN`)이 있으면 확정값이 우선이고, 공결은 출석에 넣는다. 미확인은 입실 기록도 확정값도 없는 수강생 수.
   - 출석률 = 출석 ÷ 대상 × 100, 정수 반올림(지각은 출석에 넣지 않는다). 수업이 없거나 시작 전이면 `null`. **오늘 화면용 값이며 14번 출석률과 다른 값**이다.
-- **월별 출석률**: 그 달에 수업이 있었던 그 과정 모든 기수(종료 포함) 수강생의 월 출석률 평균(19번 "월별 출석률"과 같은 계산). 수업이 없던 달은 `null`. 비공개 과정도 포함한다.
-- **처리 대기**: 미확인 출결은 08번 미확인 목록 수와 어제·오늘 수, 신청 접수는 `SUBMITTED` 수, 검토 대기는 `REVIEWING` 수, 미처리 문의는 `OPEN` 수와 접수 후 24시간이 지난 수.
+  - `summary`(전체 합계, 2026-12-16 PM 결정): 수업이 시작된 기수(`IN_CLASS`·`ENDED`)만 더한 값. 출석률은 출석 합계 ÷ 대상 합계 × 100, 정수 반올림(기수별 출석률의 평균이 아니다). 시작된 수업이 없으면 `null`이고 합계 자리에 "오늘 시작한 수업이 없습니다."를 보여 준다. 기수별 줄은 그대로 보인다.
+- **처리 대기**: 미확인 출결은 08번 미확인 목록 수와 어제·오늘 수, 신청 접수는 `SUBMITTED` 수, 검토 대기는 `REVIEWING` 수, 미처리 문의는 `OPEN` 수와 접수 후 24시간이 지난 수. **게시판 신고** (2026-12-16 PM 결정)는 `board_reports` 중 `PENDING` 수와 그중 글·댓글 수이며, 같은 대상에 온 신고도 각각 센다(ADM-16 "신고" 탭의 대기 목록과 같은 수). 항목을 누르면 `/board?tab=reports`로 이동한다.
 - **기수 요약 카드 대상**: `IN_PROGRESS`(개강일 순) 다음에 `RECRUITING` 중 모집이 시작된 기수(`recruitState`가 `OPEN` 또는 `CLOSED`, 모집 마감 순). 모집 예정·종료 기수는 나오지 않는다.
   - 수업 중 카드는 `risks`·`learning`·`completion`만, 모집 중 카드는 `recruitment`·`linking`만 채우고 나머지는 `null`.
 - **주요 일정**: 04번 "주요 일정"과 같은 대상. 모집·교육·팀 프로젝트 기간은 **시작일과 종료일만** 이번 주에 들면 각각 한 줄로 보인다("FE 17기 모집 시작", "FE 17기 모집 마감", "FE 16기 개강", "FE 16기 수료", "FE 16기 1차 팀 프로젝트 시작" 등). 문구와 날짜는 캘린더의 주요 일정과 같은 함수로 만든다(04번). 그 밖의 일정은 이번 주와 겹치면 한 줄로 보인다.
@@ -62,18 +61,18 @@ type TodayCohort = {
   unconfirmed: number
   rate: number | null
 }
-type TodayBlock = { date: IsoDate; cohorts: TodayCohort[] }  // 개강일 순
+type TodayBlock = {
+  date: IsoDate
+  summary: { total: number; present: number; late: number; unconfirmed: number; rate: number } | null  // 수업이 시작된 기수 합계 (2026-12-16)
+  cohorts: TodayCohort[]        // 개강일 순
+}
 
 type PendingBlock = {
   unconfirmed: { total: number; yesterday: number; today: number }
   submitted: { total: number; cohortNames: string[] } | null       // manager는 null
   reviewing: { total: number; withPortfolio: number } | null       // manager는 null
   inquiries: { total: number; over24h: number }
-}
-
-type AttendanceTrendBlock = {
-  months: string[]              // 'YYYY-MM' 6개, 오래된 순
-  courses: { courseId: Id; code: string; name: string; rates: (number | null)[] }[]  // months와 같은 순서. 6개월 모두 null인 과정은 제외
+  reports: { total: number; posts: number; comments: number }      // 대기 중인 게시판 신고 (2026-12-16)
 }
 
 type RiskStudent = {
@@ -114,12 +113,12 @@ type SystemBlock = { logs: AuditLog[] }  // 최신 5건
 | --- | --- | --- |
 | `GET /api/dashboard/today` | 전체 관리자 | `TodayBlock` |
 | `GET /api/dashboard/pending` | 전체 관리자 | `PendingBlock` |
-| `GET /api/dashboard/attendance-trend` | admin+ | `AttendanceTrendBlock` (manager는 403) |
 | `GET /api/dashboard/cohorts` | 전체 관리자 | `CohortsBlock` |
 | `GET /api/dashboard/week` | 전체 관리자 | `WeekBlock` |
 | `GET /api/dashboard/students` | admin+ | `StudentsBlock` (manager는 403) |
 | `GET /api/dashboard/system` | super_admin | `SystemBlock` (그 밖은 403) |
 
+- 이전 `GET /api/dashboard/attendance-trend`(과정별 월별 출석률)는 없앴다(2026-12-16 PM 결정). 스키마 파일 `attendance-trend-block-schema.ts`도 지운다.
 - 이전 `GET /api/dashboard/risks`는 없앴다. 위험 신호는 `cohorts` 블록의 기수마다 들어 있다.
 - FE는 역할에 맞지 않는 블록의 API를 부르지 않는다.
 
@@ -129,17 +128,19 @@ type SystemBlock = { logs: AuditLog[] }  // 최신 5건
 
 - 앱: admin(`/api/dashboard/<block>`). 블록마다 BE 여부를 따로 확인한다. 같은 화면 안에서 어떤 블록은 실서버, 어떤 블록은 MSW일 수 있다.
 - 값이 `null`인 지표는 줄째 그리지 않는다.
-- **블록은 항상 그린다**(2026-12-16 PM 결정). 데이터가 없다고 블록을 숨기거나 빈 화면으로 바꾸지 않는다. 진행 중 기수가 없으면 오늘 현황은 제목과 "진행 중인 기수가 없습니다."만 보이고 수업 중 카드가 없다. 그래프, 처리 대기, 모집 중 카드, 주요 일정, 수강생 현황, 시스템은 그대로 보인다(역할별로 보이는 블록은 위 표와 같다).
+- **블록은 항상 그린다**(2026-12-16 PM 결정). 데이터가 없다고 블록을 숨기거나 빈 화면으로 바꾸지 않는다. 진행 중 기수가 없으면 금일 출결 요약은 제목과 "진행 중인 기수가 없습니다."만 보이고 수업 중 카드가 없다. 처리 대기, 모집 중 카드, 주요 일정, 수강생 현황, 시스템은 그대로 보인다(역할별로 보이는 블록은 위 표와 같다).
 
 ## 완료 기준
 
-- [ ] 진행 중 기수는 오늘 수업이 없어도 오늘 현황에 "수업 없음"으로 나온다.
+- [ ] 진행 중 기수는 오늘 수업이 없어도 금일 출결 요약에 "수업 없음"으로 나온다.
 - [ ] 진행 중 기수가 하나도 없어도 나머지 블록은 그대로 보인다.
 - [ ] 수강생 28명, 출석 24·지각 2·기록 없음 2 → 출석률 86%.
+- [ ] 오늘 출석이 20/22·18/20·24/28인 세 기수 → 전체 합계 62/70, 89%. 아직 수업 전인 기수는 합계에 들어가지 않는다.
+- [ ] 글이나 댓글을 신고하면 처리 대기의 게시판 신고가 1 늘고, 승인·반려하면 처리한 만큼 준다. 누르면 ADM-16의 신고 탭이 열린다. manager에게도 보인다.
 - [ ] 주요 일정에 매일 수업은 나오지 않고, 직접 휴강 처리한 수업은 나온다. 평일 공휴일은 기수마다가 아니라 한 줄로 나온다(04번 "공휴일").
 - [ ] 6개월짜리 교육 기간은 개강 주와 수료 주에만 주요 일정에 나온다.
 - [ ] manager에게 신청 관련 숫자(신청 접수·검토 대기·모집 중 카드)가 응답에 없다.
-- [ ] `system`은 super_admin만, `students`·`attendance-trend`는 admin+만 200이다.
+- [ ] `system`은 super_admin만, `students`는 admin+만 200이다.
 - [ ] 개강 전 취소는 하차율에 들어가지 않는다.
 
 ## 후보 블록 (참고, 요청 없으면 만들지 않음)

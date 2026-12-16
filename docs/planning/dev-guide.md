@@ -630,7 +630,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 상태·통신 | TanStack Query, Zustand, Axios | 서버 데이터 캐싱, 화면 상태, API 요청 |
 | 폼 | React Hook Form + Zod | 폼 입력과 검증 (`@hookform/resolvers`) |
 | 에디터 | Tiptap (`@repo/ui`의 `RichTextEditor`) | 게시판 글쓰기, 뉴스·인터뷰 작성. 서식은 읽기 화면에 그대로 보여요 |
-| 차트 | Recharts | admin 대시보드·기수 상세의 월별 출석률 |
+| 차트 | Recharts | admin 기수 상세의 월별 출석률 |
 | 보고서 파일 | exceljs, @react-pdf/renderer | Excel·PDF 보고서 만들기 (Word는 2차) |
 | 드래그 앤 드롭 | dnd-kit (2026-12-14 PM 결정) | Hero Banner(ADM-13)·강사(ADM-05) 순서 변경 |
 | 애니메이션 | Motion | `import { motion } from "motion/react"` |
@@ -882,7 +882,7 @@ packages/tailwind-config/
 
 **What** 뉴스·후기는 `draft`(임시저장) / `published`(게시) / `hidden`(비공개) 상태를 가져요.
 
-**How** 사용자 화면 API는 `published`만 돌려줘요. 미리보기는 admin에서 사용자 화면과 같은 컴포넌트로 보여 줘요(같이 쓸 컴포넌트는 `packages/ui`로). Hero Banner는 최대 8장이고, 순서 값(`order`)을 드래그 앤 드롭으로 바꿔 한 번에 저장해요.
+**How** 사용자 화면 API는 `published`만 돌려줘요. 미리보기는 admin의 새 탭(`/cms/preview`)에서 사용자 화면과 같은 컴포넌트로 보여 줘요(같이 쓸 컴포넌트는 `packages/ui`로). Hero Banner는 최대 8장이고, 순서 값(`order`)을 드래그 앤 드롭으로 바꿔 한 번에 저장해요.
 
 </div>
 

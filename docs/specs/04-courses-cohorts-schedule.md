@@ -99,7 +99,7 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET/POST | `/api/courses` | admin+ | 목록, 생성 `{ name, slug, templateKey }` |
+| GET/POST | `/api/courses` | admin+ | 목록, 생성 `CreateCourseRequest`(아래 API 스키마). 공개 여부 `isVisible`도 함께 저장 (2026-12-16 PM 결정) |
 | PATCH/DELETE | `/api/courses/[id]` | admin+ | PATCH로 `name`, `slug`, `templateKey`, `isVisible` 변경. DELETE는 기수가 있으면 409 |
 | GET | `/api/cohorts` | 전체 관리자 | `?courseId=`. manager는 조회만 하고 신청 수(`applicationCount`)는 `null`(2026-12-15 PM 결정) |
 | POST | `/api/cohorts` | admin+ | 기수 생성 |
@@ -203,8 +203,9 @@ type CreateCourseRequest = {
   slug: string              // /^[a-z0-9-]+$/, 2~50자
   templateKey: TemplateKey
   summary: string           // trim 0~200자
-}                           // 새 과정은 isVisible=false(비공개), order는 맨 뒤
-type UpdateCourseRequest = Partial<CreateCourseRequest> & { isVisible?: boolean; order?: number }
+  isVisible: boolean        // 공개 / 비공개. 등록 화면에서 고른 값 (2026-12-16 PM 결정)
+}                           // order는 맨 뒤
+type UpdateCourseRequest = Partial<CreateCourseRequest> & { order?: number }
 
 type AdminCohortListItem = {
   id: Id

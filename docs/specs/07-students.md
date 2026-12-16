@@ -5,7 +5,7 @@
 ## 범위
 
 - 1차: 부트캠프 전체 수강생 목록(기수 필터)·상세, 인증/미인증 표시, 코드 상태·재발급·연결 해제(06번), 상태 변경(재적·휴학·수료), DROP, 관리자에 의한 정보 수정
-- 2차: 특이사항·상담 메모
+- 1차 추가 (2026-12-16 PM 결정): 수강생 상세의 출결 요약·전체 출결 기록, 관리자 메모(특이사항)
 - 3차: 개인정보 파기 기능(super_admin 전용, 상세 TBD)
 
 ## 수강생 정보
@@ -32,7 +32,10 @@
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/students` | admin+ | `?cohortId=&status=&linked=&q=` |
-| GET | `/api/students/[id]` | admin+ | 상세 + 코드 이력 + 상태 이력 |
+| GET | `/api/students/[id]` | admin+ | 상세 + 코드 이력 + 상태 이력 + 관리자 메모 |
+| GET | `/api/students/[id]/attendance` | admin+ | 출결 요약 + 전체 출결 기록(페이지). `?page=&limit=` (2026-12-16) |
+| POST | `/api/students/[id]/memos` | admin+ | 관리자 메모 추가 `{ content }` (2026-12-16) |
+| DELETE | `/api/students/[id]/memos/[memoId]` | admin+ | 관리자 메모 삭제 (2026-12-16) |
 | PATCH | `/api/students/[id]` | admin+ | `{ name?, email?, phone?, gender? }`. 성별 변경은 화면에서 경고창 확인 후 전송, `statusHistory`와 별도로 `infoHistory`에 변경 이력 기록 |
 | POST | `/api/students/[id]/status` | admin+ | `{ to: 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED', reason? }` |
 | POST | `/api/students/[id]/drop` | admin+ | `{ type: 'PRE_START' | 'DROP_OUT', reason }` |
@@ -43,6 +46,23 @@
 ## 수료 처리
 
 - 수료(`COMPLETED`)는 관리자가 상태 변경 API로 바꾼다. 기수가 끝나도 자동으로 바뀌지 않는다(00번 "예약 작업 없음").
+
+## 수강생 상세의 출결과 메모 (2026-12-16 PM 결정)
+
+ADM-10 수강생 상세에 아래 네 가지를 더한다. 화면과 API 모두 admin 이상만 쓴다(수강생 상세와 같음).
+
+- **기수 뱃지**: "FE 16"처럼 `cohortBadge`(`<과정 code> <기수 number>`, 09번과 같은 규칙)를 보여 주고, 누르면 그 기수의 상세(ADM-22, `/cohorts/[id]`)로 이동한다.
+- **출결 요약**: 이 수강생이 이 기수에서 기록한 값만 보여 준다. 출석률, 수업일수, 출석·지각·조퇴·결석·공결·미확인 일수.
+  - 기간은 개강일부터 **어제까지**(종료 기수는 수료일까지), 휴강 제외. 19번 "누적 출석률"과 같은 기간이고 출석률은 14번 `calcAttendanceRate`로 계산한다(미확인은 결석으로 계산). 그래서 기수 상세의 수강생 목록에 보이는 출석률과 같다.
+  - 수업일수가 0이면 출석률은 "-". 하차한 수강생은 요약을 계산하지 않고 "하차한 수강생은 출석률을 계산하지 않습니다."를 보여 준다.
+- **전체 출결 기록 표**: 이미 시작한 수업을 최근 날짜부터 한 줄씩, 페이지당 20개. 휴강은 뺀다. 하차한 수강생은 하차한 날까지만 나온다.
+  - 열: 날짜, 수업 시간, 입실 시각, 입실 결과, 퇴실 시각, 퇴실 결과, 최종 결과(출석 / 지각 / 조퇴 / 결석 / 공결 / 미확인, 진행 중이면 "-"), 출처, 맨 오른쪽 "수정" 버튼.
+  - **수정**: 출결 현황(ADM-11)과 **같은 모달, 같은 API**(`PUT /api/attendances`, 08번). 저장하면 표와 출결 요약을 다시 불러온다. 하차한 수강생은 버튼이 비활성이다.
+  - **코멘트**: 관리자가 수정하면서 적은 사유를 그 줄 바로 아래에 "관리자 OOO의 코멘트"로 보여 준다(결과 변경 전 → 후, 사유, 수정 시각). 여러 번 고쳤으면 최신순으로 모두 보여 준다. 출결 현황과 미확인 목록에서 고친 것도 똑같이 보인다. 사유가 없는 수정 기록은 코멘트로 보여 주지 않는다.
+- **관리자 메모**: 출결과 관계없이 이 수강생의 특이사항을 적는 칸. 1~1000자, 최신순으로 작성자 이름과 작성 시각을 함께 보여 준다.
+  - 추가와 삭제만 있다. 고칠 때는 지우고 다시 쓴다. 삭제는 admin 이상이면 누구나 할 수 있고 확인창("메모를 삭제하시겠습니까? 삭제한 메모는 되돌릴 수 없습니다." [취소] [삭제])을 거친다.
+  - 수강생과 manager에게는 보이지 않는다. 하차·수료해도 남는다. 메모가 없으면 "작성한 메모가 없습니다."
+  - 추가·삭제는 감사 로그에 남기되 메모 내용은 넣지 않는다(20번).
 
 ## DROP 처리 (MUST)
 
@@ -55,7 +75,7 @@
 
 ## 하차 복귀 (MUST)
 
-- admin 이상이 수강생 상세에서 "복귀" → 확인창 → `status: ENROLLED`(하차 전 상태가 휴학이었어도 재적으로 돌아온다). `statusHistory`에 복귀를 추가하고, 하차 기록(`drop`)은 지우지 않고 남긴다(`drop.restoredAt`, `drop.restoredBy`).
+- admin 이상이 수강생 상세에서 "복귀"(하차한 수강생에게만 보임) → 확인창("하차 처리를 취소하고 재적 상태로 되돌립니다. 하차 기록은 이력에 남습니다.") → `status: ENROLLED`(하차 전 상태가 휴학이었어도 재적으로 돌아온다). `statusHistory`에 복귀를 추가하고, 하차 기록(`drop`)은 지우지 않고 남긴다(`drop.restoredAt`, `drop.restoredBy`).
 - 복귀 후 출결·보고서 대상에 다시 포함된다. 연동 회원의 기수 뱃지도 다시 보인다(조회 시 계산). 초대 코드는 되살리지 않으며, 미연동이면 재발송으로 새 코드를 보낸다.
 - API: `POST /api/students/[id]/restore` (admin+). DROPPED가 아니면 409.
 
@@ -87,6 +107,7 @@ type StudentListQuery = AdminPageQuery & {
 }
 
 type AdminStudentDetail = AdminStudentListItem & {
+  cohortBadge: string       // '<과정 code> <기수 number>'. 예: 'FE 16' (2026-12-16)
   phone: string | null      // 숫자만. 화면에서 010-1234-5678로 표시
   gender: 'MALE' | 'FEMALE' | null
   linkedAt: IsoDateTime | null
@@ -102,6 +123,38 @@ type AdminStudentDetail = AdminStudentListItem & {
   statusHistory: { from: StudentStatus; to: StudentStatus; by: AdminRef; at: IsoDateTime; reason: string | null }[]  // 최신순
   infoHistory: { field: 'name' | 'email' | 'phone' | 'gender'; from: string | null; to: string | null; by: AdminRef; at: IsoDateTime }[]  // 최신순
   inviteCodes: { state: InviteState; expiresAt: IsoDateTime; usedAt: IsoDateTime | null; revokedAt: IsoDateTime | null; createdAt: IsoDateTime }[]  // 최신순. 코드 문자열은 내보내지 않는다
+  memos: { id: Id; content: string; by: AdminRef; at: IsoDateTime }[]  // 최신순 (2026-12-16)
+}
+
+type StudentAttendance = {
+  summary: {                // 하차한 수강생이면 null
+    attendanceRate: number | null   // 14번 계산식. 수업일수가 0이면 null
+    classDays: number
+    present: number
+    late: number
+    earlyLeave: number
+    absent: number          // 미확인은 세지 않는다
+    excused: number
+    unconfirmed: number
+  } | null
+  records: Page<StudentAttendanceRecord>   // 수업 시작 시각 내림차순
+}
+type StudentAttendanceRecord = {
+  scheduleId: Id
+  title: string
+  startAt: IsoDateTime
+  endAt: IsoDateTime
+  checkInAt: IsoDateTime | null
+  entryResult: EntryResult | null      // 08번
+  checkOutAt: IsoDateTime | null
+  exitResult: ExitResult | null        // 08번
+  finalStatus: FinalStatus | null      // 08번 computeFinalStatus. null = 아직 수업 중이고 기록 없음
+  source: AttendanceSource | null      // 기록이 없으면 null
+  comments: { from: FinalStatus | null; to: FinalStatus; reason: string; by: AdminRef; at: IsoDateTime }[]  // 최신순. attendances.history 중 reason이 있는 것
+}
+type StudentAttendanceQuery = AdminPageQuery
+type CreateStudentMemoRequest = {
+  content: string           // trim 1~1000자 (STUDENT_MEMO_MAX)
 }
 
 type UpdateStudentRequest = {
@@ -125,6 +178,9 @@ type DropStudentRequest = {
 | `GET /api/students` | `StudentListQuery` | `Page<AdminStudentListItem>` (이름순) | 400 |
 | `GET /api/students/[id]` | | `AdminStudentDetail` | 404 |
 | `PATCH /api/students/[id]` | `UpdateStudentRequest` | `AdminStudentDetail` | 400, 404 |
+| `GET /api/students/[id]/attendance` | `StudentAttendanceQuery` | `StudentAttendance` | 400, 404 |
+| `POST /api/students/[id]/memos` | `CreateStudentMemoRequest` | 201 `AdminStudentDetail` | 400, 404 |
+| `DELETE /api/students/[id]/memos/[memoId]` | | `AdminStudentDetail` | 404 |
 | `POST /api/students/[id]/status` | `ChangeStudentStatusRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요.", 409 `SAME_STATUS` "이미 같은 상태입니다." |
 | `POST /api/students/[id]/drop` | `DropStudentRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "이미 하차한 수강생입니다." |
 | `POST /api/students/[id]/restore` | | `AdminStudentDetail` | 404, 409 `NOT_DROPPED` "하차 상태가 아닙니다." |
@@ -144,6 +200,10 @@ type DropStudentRequest = {
 - [ ] DROP된 수강생의 초대 코드는 410.
 - [ ] 개강 전 취소는 하차율 계산에서 빠진다.
 - [ ] 상태 변경마다 `statusHistory`가 남는다.
+- [ ] 출결 현황(ADM-11)에서 사유를 적어 공결로 고치면, 그 수강생 상세의 출결 기록에서 해당 날짜 줄 아래에 관리자 이름과 사유가 보인다.
+- [ ] 수강생 상세에서 지난 출결을 고치면 표와 출결 요약이 새 결과로 바뀐다.
+- [ ] 출결 요약의 출석률이 기수 상세 수강생 목록의 출석률과 같다.
+- [ ] 메모를 추가·삭제하면 감사 로그에 남고, 감사 로그에는 메모 내용이 없다. manager가 메모 API를 부르면 403.
 
 ## TBD
 
