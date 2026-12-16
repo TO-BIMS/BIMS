@@ -28,3 +28,4 @@ export {
   type PostPage,
   type UpdatePostRequest,
 } from './post-schemas';
+export { boardReportRequestSchema, type BoardReportRequest } from './report-schemas';

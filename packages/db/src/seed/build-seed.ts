@@ -15,6 +15,7 @@ import {
   ASSIGNMENT_TITLES,
   AUTHOR_NICKNAMES,
   BANNERS,
+  BOARD_REPORTS,
   BOARD_TITLES,
   COMMENT_TEXTS,
   COMMON_HOLIDAYS,
@@ -79,6 +80,7 @@ export type SeedData = {
     cms_posts: SeedDoc[];
     board_posts: SeedDoc[];
     board_comments: SeedDoc[];
+    board_reports: SeedDoc[];
     inquiries: SeedDoc[];
     report_exports: SeedDoc[];
     assignments: SeedDoc[];
@@ -916,6 +918,28 @@ export const buildSeed = (
       });
     }
   });
+  // 신고 (10번 "신고"). 승인된 신고의 대상(15번 글)은 위에서 이미 숨김이다
+  const boardReports: SeedDoc[] = BOARD_REPORTS.map((report, i) => {
+    const postIndex = report.post - 1;
+    const targetId = report.comment
+      ? seedId(`comment:${postIndex}:${report.comment - 1}`)
+      : seedId(`board:${postIndex}`);
+    const reporter = boardAuthors.find((user) => user.name === report.reporter)!;
+    // 15번 글 숨김(하루 전 9시)보다 앞선 시각
+    const createdAt = at(-2, 10 + i);
+    const handled = report.status !== 'PENDING';
+    return {
+      _id: seedId(`board-report:${i}`),
+      targetType: report.comment ? 'COMMENT' : 'POST',
+      targetId,
+      postId: seedId(`board:${postIndex}`),
+      reporterId: reporter._id,
+      reason: report.reason,
+      status: report.status,
+      createdAt,
+      ...(handled ? { handledBy: adminId, handledAt: addMinutes(createdAt, 60) } : {}),
+    };
+  });
 
   // ── 문의 ──────────────────────────────────────────────────────────
   const inquiryStatuses: InquiryStatus[] = [
@@ -1061,6 +1085,7 @@ export const buildSeed = (
       cms_posts: cmsPosts,
       board_posts: boardPosts,
       board_comments: boardComments,
+      board_reports: boardReports,
       inquiries,
       report_exports: reportExports,
       assignments,

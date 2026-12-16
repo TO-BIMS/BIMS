@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
-import { BoardPost, connectDB, getMemberBadges, getMongoDb } from '@repo/db';
+import { BoardPost, BoardReport, connectDB, getMemberBadges, getMongoDb } from '@repo/db';
 import { errorResponseSchema } from '@repo/db/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,6 +35,7 @@ vi.mock('@repo/db', () => ({
   getMongoDb: vi.fn(),
   BoardPost: { find: vi.fn(), updateMany: vi.fn() },
   BoardComment: { updateMany: vi.fn() },
+  BoardReport: { updateMany: vi.fn() },
   Student: { updateMany: vi.fn() },
 }));
 
@@ -174,5 +175,11 @@ describe('DELETE /api/me (탈퇴)', () => {
       { session: 'tx' },
     );
     expect(removeObjects).toHaveBeenCalledWith(['board/a.png', 'board/b.png', 'profile/old.png']);
+    // 회원이 한 신고는 남기고 신고자만 null (10번 "신고")
+    expect(BoardReport.updateMany).toHaveBeenCalledWith(
+      { reporterId: ME },
+      { $set: { reporterId: null } },
+      { session: 'tx', timestamps: false },
+    );
   });
 });

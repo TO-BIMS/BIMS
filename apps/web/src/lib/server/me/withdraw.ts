@@ -1,7 +1,15 @@
 import 'server-only';
 
 import { ApiError, apiErrors } from '@repo/api';
-import { BoardComment, BoardPost, connectDB, getMongoDb, memberUsers, Student } from '@repo/db';
+import {
+  BoardComment,
+  BoardPost,
+  BoardReport,
+  connectDB,
+  getMongoDb,
+  memberUsers,
+  Student,
+} from '@repo/db';
 
 import { auth } from '@/lib/auth';
 import { removeObjects } from '@/lib/storage';
@@ -46,6 +54,12 @@ export const withdrawMember = async (userId: string, password: string) => {
       session,
       timestamps: false,
     });
+    // 회원이 한 신고는 기록을 남기고 신고자만 끊는다 (10번 "신고", 2026-12-16)
+    await BoardReport.updateMany(
+      { reporterId: user._id },
+      { $set: { reporterId: null } },
+      { session, timestamps: false },
+    );
     // 3. 연동 해제 (수강생·출결 기록은 유지)
     await Student.updateMany(
       { userId: user._id },

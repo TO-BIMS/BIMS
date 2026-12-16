@@ -7,6 +7,7 @@ export { AuditLog, type AuditLogDoc } from './audit-logs';
 export { Banner, type BannerDoc } from './banners';
 export { BoardComment, type BoardCommentDoc } from './board-comments';
 export { BoardPost, type BoardPostDoc } from './board-posts';
+export { BoardReport, type BoardReportDoc } from './board-reports';
 export { CmsPost, type CmsPostDoc } from './cms-posts';
 export { CohortQr, type CohortQrDoc } from './cohort-qr';
 export { Cohort, type CohortDoc } from './cohorts';

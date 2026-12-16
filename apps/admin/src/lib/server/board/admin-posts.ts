@@ -32,7 +32,7 @@ const countComments = async (postIds: ObjectId[]) => {
   return new Map(rows.map((row) => [String(row._id), row.count]));
 };
 
-const VISIBILITY_FILTER = {
+export const VISIBILITY_FILTER = {
   ALL: {},
   VISIBLE: { hiddenAt: null },
   HIDDEN: { hiddenAt: { $ne: null } },
