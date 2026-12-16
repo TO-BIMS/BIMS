@@ -56,9 +56,41 @@ const createRecords = (): MockCmsPostRecord[] =>
     };
   });
 
-export const mockCmsPosts: MockCmsPostRecord[] = createRecords();
+const NEWS_SEEDS: { title: string; status?: CmsPostStatus }[] = [
+  { title: 'T/O Camp FE 17기 모집을 시작합니다' },
+  { title: '12월 수료식 현장 스케치' },
+  { title: '현직 개발자 초청 특강: 신입 개발자의 첫 1년' },
+  { title: '겨울방학 단기 특강 일정 안내' },
+  { title: '아직 다듬는 중인 뉴스', status: 'DRAFT' },
+  { title: 'AI 과정 커리큘럼이 새로워졌습니다' },
+  { title: '협력 기업 채용 연계 프로그램 안내' },
+  { title: 'BE 12기 팀 프로젝트 발표회 후기' },
+  { title: '수강생 학습 공간 리모델링 완료' },
+  { title: '가을 해커톤 수상 팀 소개' },
+  { title: 'T/O Camp 운영 시간 변경 안내' },
+];
+
+// isNew(createdAt 30일 이내)가 늘 보이도록 지금부터 5일 간격으로 거슬러 날짜를 만든다
+const createNewsRecords = (): MockCmsPostRecord[] =>
+  NEWS_SEEDS.map((seed, index) => {
+    const date = new Date(Date.now() - index * 5 * DAY_MS).toISOString();
+    return {
+      id: (index + 1).toString(16).padStart(24, '64e0'),
+      type: 'NEWS',
+      title: seed.title,
+      thumbnailUrl: null,
+      excerpt: 'T/O Camp의 새로운 소식을 전해 드립니다.',
+      publishedAt: date,
+      cohortBadge: null,
+      contentHtml: `<h2>${seed.title}</h2><p>T/O Camp의 새로운 소식을 전해 드립니다.</p>`,
+      status: seed.status ?? 'PUBLISHED',
+      createdAt: date,
+    };
+  });
+
+export const mockCmsPosts: MockCmsPostRecord[] = [...createRecords(), ...createNewsRecords()];
 
 /** 테스트마다 처음 상태로 되돌린다 */
 export const resetCmsDb = () => {
-  mockCmsPosts.splice(0, mockCmsPosts.length, ...createRecords());
+  mockCmsPosts.splice(0, mockCmsPosts.length, ...createRecords(), ...createNewsRecords());
 };

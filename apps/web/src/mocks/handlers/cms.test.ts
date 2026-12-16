@@ -41,9 +41,31 @@ describe('GET /api/cms-posts', () => {
   });
 
   it('글이 없으면 빈 목록, limit 9 이상은 400', async () => {
+    mockCmsPosts.splice(0, mockCmsPosts.length);
     const news = await json(await api('/cms-posts?type=NEWS'));
     expect(news.data).toEqual([]);
     expect((await api('/cms-posts?type=INTERVIEW&limit=9')).status).toBe(400);
+  });
+
+  it('뉴스는 게시된 글만, cohortBadge null, createdAt 30일 안이면 isNew true', async () => {
+    const first = await json(await api('/cms-posts?type=NEWS'));
+    expect(first.page).toEqual({ page: 1, limit: 8, total: 10, totalPages: 2 });
+    first.data.forEach((item: unknown) => cmsPostCardSchema.strict().parse(item));
+    expect(first.data.every((item: { type: string }) => item.type === 'NEWS')).toBe(true);
+    expect(first.data.every((item: { cohortBadge: null }) => item.cohortBadge === null)).toBe(true);
+
+    const day = 24 * 60 * 60 * 1000;
+    for (const item of first.data as { publishedAt: string; isNew: boolean }[]) {
+      // 가짜 데이터는 createdAt = publishedAt
+      expect(item.isNew).toBe(Date.now() - Date.parse(item.publishedAt) < 30 * day);
+    }
+    expect(first.data.some((item: { isNew: boolean }) => item.isNew)).toBe(true);
+    expect(first.data.some((item: { isNew: boolean }) => !item.isNew)).toBe(true);
+  });
+
+  it('인터뷰의 isNew는 항상 false', async () => {
+    const interviews = await json(await api('/cms-posts?type=INTERVIEW'));
+    expect(interviews.data.every((item: { isNew: boolean }) => !item.isNew)).toBe(true);
   });
 });
 
