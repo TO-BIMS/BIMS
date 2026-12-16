@@ -1,3 +1,4 @@
+import { utcToKstDate } from '@repo/utils';
 import type { Types } from 'mongoose';
 
 import type {
@@ -8,6 +9,7 @@ import type {
   ConsentKind,
   InquiryStatus,
 } from '../constants/enums';
+import { KOREAN_HOLIDAYS } from '../constants/holidays';
 import { LEGAL_VERSIONS } from '../constants/legal';
 import { DEFAULT_OPERATION_SETTINGS } from '../constants/limits';
 import { SEED_ADMIN_ACCOUNTS, SEED_MEMBER_ACCOUNTS } from './data/accounts';
@@ -334,6 +336,7 @@ export const buildSeed = (
     });
   }
   // ⑤ 종료 기수도 기수 상세·월별 출석률을 볼 수 있게 교육 기간 전체를 넣는다(17번, PM 2026-12-15)
+  // 04번 공휴일: ⑤⑥⑦의 공휴일 수업은 휴강으로 만든다(출결도 없음). ③은 예외로 그대로 둔다(17번, 2026-12-16)
   const weekdayClasses = (label: string, cohortDoc: SeedDoc, from: number, to: number) => {
     const docs: SeedDoc[] = [];
     for (let day = from; day <= to; day += 1) {
@@ -348,6 +351,7 @@ export const buildSeed = (
         endAt: at(day, 18),
         recurrenceId: seedId(`recurrence:${label}-class`),
         source: 'AUTO',
+        ...(KOREAN_HOLIDAYS[utcToKstDate(at(day))] ? { canceledAt: resetAt } : {}),
       });
     }
     return docs;
@@ -728,7 +732,7 @@ export const buildSeed = (
       random,
       at,
       students: c5Students,
-      schedules: endedClassSchedules,
+      schedules: endedClassSchedules.filter((s) => !s.canceledAt),
       cohortId: c5._id,
       adminId,
     }),
@@ -740,7 +744,7 @@ export const buildSeed = (
         random,
         at,
         ...ongoing,
-        schedules: ongoing.schedules.filter((s) => (s.startAt as Date) < at(0)),
+        schedules: ongoing.schedules.filter((s) => !s.canceledAt && (s.startAt as Date) < at(0)),
         adminId,
         statusLimits: LONG_COURSE_LIMITS,
       }),
