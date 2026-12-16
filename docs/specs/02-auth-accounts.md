@@ -197,8 +197,8 @@ type SetAdminPasswordRequest = {
 | `GET /api/admin-users/me` | 전체 관리자 | | `AdminMe` | 401 |
 | `GET /api/admin-users` | super_admin | | `AdminUser[]` (생성순, 페이지 없음. 최대 1000명) | 403 |
 | `POST /api/admin-users` | super_admin | `CreateAdminUserRequest` | 201 `AdminUser` | 400, 403, 409 `EMAIL_TAKEN` "이미 사용 중인 이메일입니다." |
-| `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 404(대상 없음) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다. 데모 super_admin은 `DEMO_ACCOUNT_LOCKED` |
-| `POST /api/admin-users/[id]/password` | super_admin | `SetAdminPasswordRequest` | `Ok`. 성공하면 **대상 계정의 모든 세션을 끊는다**(2026-12-14) | 400 `VALIDATION_ERROR`, 404(대상 없음) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인(PATCH와 같음) |
+| `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 404(대상 없음·삭제됨, 2026-12-16 PM 결정) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다. 데모 super_admin은 `DEMO_ACCOUNT_LOCKED` |
+| `POST /api/admin-users/[id]/password` | super_admin | `SetAdminPasswordRequest` | `Ok`. 성공하면 **대상 계정의 모든 세션을 끊는다**(2026-12-14) | 400 `VALIDATION_ERROR`, 404(대상 없음·삭제됨, 2026-12-16 PM 결정) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인(PATCH와 같음) |
 | `DELETE /api/admin-users/[id]` | super_admin | | `Ok` | 404(대상 없음·이미 삭제) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다 (2026-12-16 PM 결정) |
 
 - admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
