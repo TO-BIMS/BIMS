@@ -7,8 +7,8 @@ import { findEditableAdminUser } from './admin-users';
 /**
  * DELETE /api/admin-users/[id] (02번 "관리자 계정 삭제"). 과거 기록에 처리자 이름이 남도록
  * 이름만 "<이름>(삭제됨)"으로 남기고 지운다. 한 트랜잭션으로 한다.
+ * 감사 로그에 쓰도록 지우기 전 계정을 돌려준다.
  */
-// SPEC: 20 PM 결정(2026-12-16) 감사 로그(ADMIN_USER 삭제)는 #148에서 다른 ADMIN_USER 작업과 함께 붙인다
 export const deleteAdminUser = async (id: string) => {
   const user = await findEditableAdminUser(id);
   const adminId = toObjectId(user.id);
@@ -40,5 +40,5 @@ export const deleteAdminUser = async (id: string) => {
     );
     await Schedule.deleteMany({ type: 'LEAVE', adminUserId: adminId }, { session });
   });
-  return { ok: true as const };
+  return user;
 };

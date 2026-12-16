@@ -9,6 +9,7 @@ import { DELETE as deleteUser, PATCH } from '@/app/api/admin-users/[id]/route';
 import { GET as getMe } from '@/app/api/admin-users/me/route';
 import { POST as createUser, GET as listUsers } from '@/app/api/admin-users/route';
 import { auth, requireAdmin } from '@/lib/auth';
+import { recordAudit } from '@/lib/server/audit';
 
 const findUserById = vi.fn();
 const collections = {
@@ -19,6 +20,7 @@ const collections = {
 const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('tx'));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('@repo/db', () => ({
   connectDB: async () => ({ connection: { transaction } }),
@@ -57,6 +59,12 @@ const createdAt = new Date('2026-12-13T00:00:00Z');
 const manager = { id: ID, email: 'm@example.com', name: '매니저', role: 'manager', createdAt };
 const loginAs = (user: Record<string, unknown>, role = 'super_admin') =>
   vi.mocked(requireAdmin).mockResolvedValue({ session: { user }, role } as never);
+
+const expectAudit = (summary: string) =>
+  expect(recordAudit).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ role: 'super_admin' }),
+    { action: 'ADMIN_USER', targetId: ID, summary },
+  );
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -110,6 +118,7 @@ describe('GET·POST /api/admin-users', () => {
     expect(api.createUser.mock.calls[0]?.[0]).toMatchObject({
       body: { email: 'new@example.com', password: 'Abcdefgh1!', role: 'admin' },
     });
+    expectAudit('관리자 계정 1개 생성 (매니저)');
   });
 
   it('super_admin 역할로는 만들 수 없다 → 400', async () => {
@@ -130,6 +139,7 @@ describe('GET·POST /api/admin-users', () => {
       code: 'EMAIL_TAKEN',
       message: '이미 사용 중인 이메일입니다.',
     });
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 });
 
@@ -145,6 +155,17 @@ describe('PATCH /api/admin-users/[id]', () => {
     expect(api.setRole.mock.calls[0]?.[0]).toMatchObject({ body: { userId: ID, role: 'admin' } });
     expect(api.banUser.mock.calls[0]?.[0]).toMatchObject({ body: { userId: ID } });
     expect((await read(response)).data).toMatchObject({ role: 'admin', active: false });
+    expectAudit('관리자 계정 1개 역할·활성 변경 (매니저)');
+  });
+
+  it.each([
+    [{ role: 'admin' }, '역할 변경'],
+    [{ active: true }, '활성화'],
+    [{ active: false }, '비활성화'],
+  ])('%j 감사 로그는 "%s"', async (body, label) => {
+    findUserById.mockResolvedValue(manager);
+    await patch(body);
+    expectAudit(`관리자 계정 1개 ${label} (매니저)`);
   });
 
   it('active true면 unban', async () => {
@@ -160,6 +181,7 @@ describe('PATCH /api/admin-users/[id]', () => {
     expect(response.status).toBe(403);
     expect((await read(response)).error?.code).toBe('DEMO_ACCOUNT_LOCKED');
     expect(api.banUser).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 
   it('super_admin 대상 → 403 FORBIDDEN', async () => {
@@ -192,6 +214,7 @@ describe('POST /api/admin-users/[id]/password', () => {
       body: { userId: ID, newPassword: 'Newpass123!' },
     });
     expect(api.revokeUserSessions.mock.calls[0]?.[0]).toMatchObject({ body: { userId: ID } });
+    expectAudit('관리자 계정 1개 비밀번호 변경 (매니저)');
   });
 
   it('admin·manager가 부르면 403 FORBIDDEN', async () => {
@@ -247,6 +270,8 @@ describe('DELETE /api/admin-users/[id]', () => {
     expect(await read(response)).toEqual({ data: { ok: true } });
     expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin']);
     expect(transaction).toHaveBeenCalledTimes(1);
+    // 지우기 전 이름("(삭제됨)" 없음)
+    expectAudit('관리자 계정 1개 삭제 (매니저)');
     expect(collections.admin_user.updateOne.mock.calls[0]?.slice(0, 2)).toEqual([
       { _id: ID },
       {
@@ -287,6 +312,7 @@ describe('DELETE /api/admin-users/[id]', () => {
     findUserById.mockResolvedValueOnce({ ...manager, role: 'super_admin' });
     expect((await read(await remove())).error?.code).toBe('FORBIDDEN');
     expect(transaction).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 
   it('admin·manager가 부르면 403', async () => {

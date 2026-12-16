@@ -8,10 +8,12 @@ import { POST as unban } from '@/app/api/members/[id]/unban/route';
 import { GET as listMembers } from '@/app/api/members/route';
 import { requireAdmin } from '@/lib/auth';
 import { memberListItemSchema } from '@/lib/schema/members';
+import { recordAudit } from '@/lib/server/audit';
 
 const users = { find: vi.fn(), countDocuments: vi.fn(), findOne: vi.fn(), updateOne: vi.fn() };
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
 vi.mock('@repo/db', () => ({
@@ -40,6 +42,12 @@ const errorOf = async (response: Response) =>
   errorResponseSchema.parse(await response.json()).error;
 const kstDate = (offsetDays: number) =>
   new Date(Date.now() + 9 * 3_600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
+
+const expectAudit = (summary: string) =>
+  expect(recordAudit).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ role: 'manager' }),
+    { action: 'MEMBER', targetId: MEMBER, summary },
+  );
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -106,6 +114,7 @@ describe('POST /api/members/[id]/ban', () => {
         ban: { reason: '도배', bannedBy: ADMIN, expiresAt: new Date(`${date}T14:59:59.999Z`) },
       },
     });
+    expectAudit('회원 1명 이용 제한');
   });
 
   it('오늘(KST)은 되고 어제는 400', async () => {
@@ -132,6 +141,7 @@ describe('POST /api/members/[id]/ban', () => {
     expect((await ban(post('http://localhost', { reason: 'a'.repeat(201) }), ctx)).status).toBe(
       400,
     );
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 
   it('없거나 탈퇴한 회원은 404', async () => {
@@ -148,6 +158,7 @@ describe('POST /api/members/[id]/unban', () => {
       $set: { status: 'ACTIVE' },
       $unset: { ban: '' },
     });
+    expectAudit('회원 1명 이용 제한 해제');
   });
 
   it('밴이 아니면(만료 포함) 409', async () => {
@@ -158,5 +169,6 @@ describe('POST /api/members/[id]/unban', () => {
       code: 'CONFLICT',
       message: '이용이 제한된 회원이 아닙니다.',
     });
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 });

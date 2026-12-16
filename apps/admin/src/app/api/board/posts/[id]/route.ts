@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { requireAdmin } from '@/lib/auth';
 import { adminPostDetailSchema } from '@/lib/schema/board';
+import { recordAudit } from '@/lib/server/audit';
 import { deleteAdminPost, getAdminPostDetail } from '@/lib/server/board';
 
 const params = z.object({ id: idParam });
@@ -23,7 +24,13 @@ export const DELETE = createRouteHandler({
   params,
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    await requireAdmin(request.headers);
-    return { data: await deleteAdminPost(params.id) };
+    const admin = await requireAdmin(request.headers);
+    const data = await deleteAdminPost(params.id);
+    await recordAudit(admin, {
+      action: 'BOARD',
+      targetId: params.id,
+      summary: '게시글 1건 삭제',
+    });
+    return { data };
   },
 });
