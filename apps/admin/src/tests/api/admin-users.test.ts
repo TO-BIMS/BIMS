@@ -1,18 +1,32 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
+import { Cohort, Schedule } from '@repo/db';
 import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as setPassword } from '@/app/api/admin-users/[id]/password/route';
-import { PATCH } from '@/app/api/admin-users/[id]/route';
+import { DELETE as deleteUser, PATCH } from '@/app/api/admin-users/[id]/route';
 import { GET as getMe } from '@/app/api/admin-users/me/route';
 import { POST as createUser, GET as listUsers } from '@/app/api/admin-users/route';
 import { auth, requireAdmin } from '@/lib/auth';
 
 const findUserById = vi.fn();
+const collections = {
+  admin_user: { updateOne: vi.fn() },
+  admin_account: { deleteMany: vi.fn() },
+  admin_session: { deleteMany: vi.fn() },
+};
+const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('tx'));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
+vi.mock('@repo/db', () => ({
+  connectDB: async () => ({ connection: { transaction } }),
+  getMongoDb: () => ({ collection: (name: keyof typeof collections) => collections[name] }),
+  toObjectId: (id: string) => id,
+  Cohort: { updateMany: vi.fn() },
+  Schedule: { deleteMany: vi.fn() },
+}));
 vi.mock('@/lib/auth', () => ({
   requireAdmin: vi.fn(),
   auth: {
@@ -208,5 +222,86 @@ describe('POST /api/admin-users/[id]/password', () => {
 
   it('새 비밀번호가 규칙에 맞지 않으면 400', async () => {
     expect((await post({ newPassword: 'short' })).status).toBe(400);
+  });
+});
+
+describe('GET /api/admin-users 삭제한 계정', () => {
+  it('삭제한 계정은 목록에 없다', async () => {
+    api.listUsers.mockResolvedValue({
+      users: [manager, { ...manager, id: 'bbbbbbbbbbbbbbbbbbbbbbbb', deletedAt: createdAt }],
+      total: 2,
+    } as never);
+    const body = await read(await listUsers(new Request('http://localhost'), ctx()));
+    expect((body.data as { id: string }[]).map((user) => user.id)).toEqual([ID]);
+  });
+});
+
+describe('DELETE /api/admin-users/[id]', () => {
+  const remove = () =>
+    deleteUser(new Request('http://localhost', { method: 'DELETE' }), ctx({ id: ID }));
+
+  it('이름만 남기고 지운다: 로그인 정보·세션 삭제, 담당 기수에서 빼고 연차·병가 삭제 (한 트랜잭션)', async () => {
+    findUserById.mockResolvedValue(manager);
+    const response = await remove();
+    expect(response.status).toBe(200);
+    expect(await read(response)).toEqual({ data: { ok: true } });
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin']);
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(collections.admin_user.updateOne.mock.calls[0]?.slice(0, 2)).toEqual([
+      { _id: ID },
+      {
+        $set: {
+          deletedAt: expect.any(Date),
+          email: `deleted+${ID}@deleted.local`,
+          name: '매니저(삭제됨)',
+          updatedAt: expect.any(Date),
+        },
+      },
+    ]);
+    expect(collections.admin_account.deleteMany).toHaveBeenCalledWith(
+      { userId: ID },
+      { session: 'tx' },
+    );
+    expect(collections.admin_session.deleteMany).toHaveBeenCalledWith(
+      { userId: ID },
+      { session: 'tx' },
+    );
+    expect(Cohort.updateMany).toHaveBeenCalledWith(
+      { $or: [{ classManagerIds: ID }, { adminIds: ID }] },
+      { $pull: { classManagerIds: ID, adminIds: ID } },
+      { session: 'tx' },
+    );
+    expect(Schedule.deleteMany).toHaveBeenCalledWith(
+      { type: 'LEAVE', adminUserId: ID },
+      { session: 'tx' },
+    );
+  });
+
+  it('없는 계정·이미 삭제한 계정 → 404, 데모 → 403 DEMO_ACCOUNT_LOCKED, super_admin → 403 FORBIDDEN', async () => {
+    findUserById.mockResolvedValueOnce(null);
+    expect((await remove()).status).toBe(404);
+    findUserById.mockResolvedValueOnce({ ...manager, deletedAt: createdAt });
+    expect((await remove()).status).toBe(404);
+    findUserById.mockResolvedValueOnce({ ...manager, isDemo: true });
+    expect((await read(await remove())).error?.code).toBe('DEMO_ACCOUNT_LOCKED');
+    findUserById.mockResolvedValueOnce({ ...manager, role: 'super_admin' });
+    expect((await read(await remove())).error?.code).toBe('FORBIDDEN');
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('admin·manager가 부르면 403', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    expect((await remove()).status).toBe(403);
+  });
+
+  it('삭제한 계정은 PATCH·비밀번호 변경도 404', async () => {
+    findUserById.mockResolvedValue({ ...manager, deletedAt: createdAt });
+    const patched = await PATCH(json('PATCH', { role: 'admin' }), ctx({ id: ID }));
+    expect(patched.status).toBe(404);
+    const password = await setPassword(
+      json('POST', { newPassword: 'Newpass123!' }),
+      ctx({ id: ID }),
+    );
+    expect(password.status).toBe(404);
   });
 });
