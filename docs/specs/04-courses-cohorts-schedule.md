@@ -104,7 +104,7 @@
 | GET | `/api/cohorts` | 전체 관리자 | `?courseId=`. manager는 조회만 하고 신청 수(`applicationCount`)는 `null`(2026-12-15 PM 결정) |
 | POST | `/api/cohorts` | admin+ | 기수 생성 |
 | GET | `/api/cohorts/[id]` | 전체 관리자 | 기수 기본 정보(수정 폼, 기수 상세 ADM-22). 모니터링·탭 API는 19번 |
-| GET | `/api/admin-users/options` | admin+ | 담당자·연차 대상 선택 목록. 활성 관리자의 이름과 역할만(이메일 없음) |
+| GET | `/api/admin-users/options` | admin+ | 담당자·연차 대상 선택 목록. 활성 관리자의 이름과 역할만(이메일 없음, 삭제된 계정 제외) |
 | PATCH | `/api/cohorts/[id]` | admin+ | 잠긴 뒤 옵션 변경 시 409 |
 | GET | `/api/schedules` | 전체 관리자 | `?cohortId=&from=&to=`. `cohortId`가 없으면 주요 일정 |
 | POST | `/api/schedules` | admin+ | `CreateScheduleRequest`(아래 API 스키마). `source`는 요청으로 받지 않고 서버가 `MANUAL`로 저장 |

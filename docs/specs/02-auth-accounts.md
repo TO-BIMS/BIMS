@@ -45,7 +45,7 @@
 - 관리자 계정은 **데모 계정 3개(super_admin·admin·manager)뿐**이다. prod에도 비공개 super_admin을 두지 않는다. 셋 다 접속 정보를 공개한다(super_admin 아이디 `super_admin@example.com`, 값은 `packages/db/src/seed/data/accounts.ts`).
 - dev는 `pnpm seed`, prod는 24시간 초기화(17번)가 만들고, 매번 원래 상태로 덮어쓴다.
 - **최초 로그인 비밀번호 강제 변경은 없다.** 여러 사람이 같은 데모 계정을 쓰기 때문(콘텐츠 기획서 4.2).
-- admin·manager 계정 생성과 역할 부여는 super_admin만.
+- admin·manager 계정 생성·역할 부여·**삭제**는 super_admin만. super_admin 계정은 납품 때 개발사가 시드로 1개만 넣어 전달하므로 만들거나 지울 수 없다(2026-12-16 PM 결정).
 - **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). 로그인하지 않고 불러도 401이 아니라 같은 403 `FORBIDDEN`이다(이 경로는 누구에게도 열지 않으므로 hook이 세션 확인보다 먼저 막는다, 2026-12-14). super_admin이 아닌 관리자가 `/admin/set-user-password`를 직접 부르면 Better Auth 기본 403(`YOU_ARE_NOT_ALLOWED_TO_SET_USERS_PASSWORD`, 영어 문구)을 그대로 둔다(화면에서 부르지 않는 경로, 2026-12-14). super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
 - **관리자 비밀번호 규칙 (MUST)**: 10자 이상, 대문자·숫자·특수문자 각 1개 이상. Zod: `z.string().min(10).regex(/[A-Z]/).regex(/\d/).regex(/[^A-Za-z0-9]/)`. 생성·변경 화면의 비밀번호 필드 아래에 항상 "10자 이상, 대문자·숫자·특수문자를 각각 1개 이상 포함해 주세요." 표시. 서버에서도 같은 스키마로 검증. super_admin은 삭제·비활성화 불가.
 - 데모 계정 제한은 아래 "데모 계정 보호"를 따른다.
@@ -59,6 +59,19 @@
 | POST | `/api/admin-users` | super_admin | `{ email, name, role, tempPassword }` 생성. 초기 비밀번호는 SA가 담당자에게 직접 전달(메일 발송 없음) |
 | PATCH | `/api/admin-users/[id]` | super_admin | 역할·활성 변경 (super_admin 대상 불가, `isDemo` 대상이면 403 `DEMO_ACCOUNT_LOCKED`) |
 | POST | `/api/admin-users/[id]/password` | super_admin | 하위 계정 비밀번호 변경. 성공하면 그 계정의 모든 세션을 끊는다(2026-12-14) |
+| DELETE | `/api/admin-users/[id]` | super_admin | 하위 계정 삭제(아래 "관리자 계정 삭제", 2026-12-16 PM 결정) |
+
+### 관리자 계정 삭제 (MUST, 2026-12-16 PM 결정)
+
+회원 탈퇴처럼 **이름만 남기고** 계정을 지운다. 과거 기록에 누가 처리했는지 남기기 위해서다. 한 트랜잭션으로 한다.
+
+1. `admin_user`: `deletedAt = now`, `email`을 `deleted+<id>@deleted.local`로(같은 이메일로 다시 만들 수 있게), `name`을 `<이름>(삭제됨)`으로 바꾼다.
+2. 그 계정의 `admin_account`·`admin_session` 문서를 지운다(로그인 불가, 모든 기기 로그아웃).
+3. 모든 기수의 `classManagerIds`·`adminIds`에서 뺀다(`$pull`). 그 관리자의 연차·병가(`type: 'LEAVE'`, `adminUserId`) 일정을 지운다.
+
+- 관리자 목록(`GET /api/admin-users`)과 담당자 선택 목록(`/options`)에는 삭제된 계정이 없다.
+- 과거 기록(출결 수정 코멘트, 수강생 메모, 신청·신고 처리자, 글 숨김, 뉴스 작성자 등)의 `AdminRef.name`은 바뀐 이름("홍길동(삭제됨)")으로 보인다. 감사 로그는 기록 시점 이름 그대로다(20번).
+- 데모 계정과 super_admin은 지울 수 없다. 방문자가 만든 계정은 지운 것까지 포함해 24시간 초기화 때 모두 사라진다(17번).
 
 ## 데모 계정 보호 (MUST)
 
@@ -186,6 +199,7 @@ type SetAdminPasswordRequest = {
 | `POST /api/admin-users` | super_admin | `CreateAdminUserRequest` | 201 `AdminUser` | 400, 403, 409 `EMAIL_TAKEN` "이미 사용 중인 이메일입니다." |
 | `PATCH /api/admin-users/[id]` | super_admin | `UpdateAdminUserRequest` | `AdminUser` | 404(대상 없음) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다. 데모 super_admin은 `DEMO_ACCOUNT_LOCKED` |
 | `POST /api/admin-users/[id]/password` | super_admin | `SetAdminPasswordRequest` | `Ok`. 성공하면 **대상 계정의 모든 세션을 끊는다**(2026-12-14) | 400 `VALIDATION_ERROR`, 404(대상 없음) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인(PATCH와 같음) |
+| `DELETE /api/admin-users/[id]` | super_admin | | `Ok` | 404(대상 없음·이미 삭제) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다 (2026-12-16 PM 결정) |
 
 - admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
 
@@ -214,6 +228,7 @@ type SetAdminPasswordRequest = {
 - [ ] super_admin이 하위 계정 비밀번호를 바꾸면 그 계정의 모든 세션이 끊기고 새 비밀번호로만 로그인된다. 데모 계정·super_admin 대상은 403.
 - [ ] super_admin이 아닌 관리자가 어떤 경로로든(우리 API, Better Auth `/change-password`, `/admin/set-user-password`) 비밀번호를 바꾸면 403.
 - [ ] 로그인하지 않고 관리자 `/change-password`를 부르면 403 `FORBIDDEN`.
+- [ ] super_admin이 하위 계정을 지우면 그 계정은 로그인할 수 없고, 관리자 목록·담당자 선택 목록에서 빠지며, 담당 기수에서 빠지고 연차·병가 일정이 사라진다. 그 관리자가 남긴 기록에는 "<이름>(삭제됨)"이 보인다. 데모 계정·super_admin 대상은 403, super_admin이 아니면 403.
 - [ ] "로그인 유지" 해제로 로그인 후 브라우저를 다시 열면 로그아웃 상태.
 - [ ] 관리자 세션은 12시간 뒤 만료된다.
 - [ ] 회원가입이 성공하면 `trackEvent('sign_up')`를 보낸다(개인정보 값 없음, dev-guide 17장).

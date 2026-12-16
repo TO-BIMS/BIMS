@@ -77,7 +77,7 @@
 1. 회원이 작성한 글·댓글: `authorId = null`, `authorWithdrawn = true`. 문서는 남긴다. 회원이 한 신고는 `reporterId = null`로 바꾼다(2026-12-16).
 2. 회원의 프로필 이미지와 그 회원 글에 첨부된 `board/` 이미지 R2 삭제, `user.image = null`. 탈퇴한 작성자의 글은 본문 이미지를 모두 "삭제된 이미지" 안내로 렌더링한다(`seed/` 이미지는 R2에서 지우지 않지만 화면은 같은 안내, #74).
 3. 연동된 수강생: `userId`, `linkedAt` 제거(수강생·출결 기록은 유지).
-4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. **같은 이메일 재가입 허용**: `user.email`을 `withdrawn+<userId>@deleted.local`로, `user.name`(닉네임)을 `withdrawn-<userId>`로 바꿔 원래 이메일·닉네임을 비운다(`null`은 닉네임 unique 인덱스에서 서로 충돌하므로 쓰지 않는다. 화면에는 "탈퇴한 사용자"로 표시). `account`의 비밀번호 해시도 삭제한다(`account` 문서는 남기고 `password` 필드만 `$unset`, #74).
+4. `user.withdrawnAt = now`, 세션 전부 폐기, 로그인 불가. **같은 이메일 재가입 허용**: `user.email`을 `withdrawn+<userId>@deleted.local`로, `user.name`(닉네임)을 `withdrawn-<userId>`로 바꿔 원래 이메일·닉네임을 비운다(`null`은 닉네임 unique 인덱스에서 서로 충돌하므로 쓰지 않는다. 화면에는 "탈퇴한 사용자"로 표시). `account`의 비밀번호 해시도 삭제한다(`account` 문서는 남기고 `password` 필드만 `$unset`, #74). **밴 기록도 지운다**: `status = 'ACTIVE'`, `ban`은 `$unset`(2026-12-16 PM 결정).
 5. 화면은 홈으로 이동하고 "탈퇴가 완료되었습니다" 안내.
 
 ## API (web)
@@ -331,7 +331,7 @@ type BanRequest = {
 00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
 
 - 앱: web(`/api/board/...`, `/api/me`), admin(`/api/board/...`, `/api/members/...`).
-- 이 명세 API 표의 BE(web 게시판·`/api/me` GET·PATCH·DELETE, admin 게시판 관리·회원 목록·밴·해제)는 2026-12-14 기준 모두 dev에 있다. 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. **신고 API와 관리자 댓글 목록(`GET /api/board/comments`)은 2026-12-16에 추가되어 아직 없다.** 이미 있는 web MSW 핸들러(`apps/web/src/mocks/handlers/board.ts`·`me.ts`)는 지우지 않는다.
+- 이 명세 API 표의 BE(web 게시판·`/api/me` GET·PATCH·DELETE, admin 게시판 관리·회원 목록·밴·해제)는 2026-12-14 기준 모두 dev에 있다. 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. **web 글·댓글 신고 API와 관리자 댓글·신고 목록(`GET /api/board/comments`·`/reports`)도 dev에 있다(#167, 2026-12-16). 신고 승인·반려(`/approve`·`/reject`)만 아직 없다(#148 이후 #164).** 승인·반려만 MSW로 만든다. 이미 있는 web MSW 핸들러(`apps/web/src/mocks/handlers/board.ts`·`me.ts`)는 지우지 않는다.
 
 ## 완료 기준
 
@@ -349,6 +349,7 @@ type BanRequest = {
 - [ ] `/api/me` 응답에 전화번호·성별이 없다.
 - [ ] 탈퇴 후 같은 이메일·같은 닉네임으로 새로 가입할 수 있고, 예전 글은 계속 "탈퇴한 사용자"로 보인다.
 - [ ] 비밀번호를 틀리면 탈퇴되지 않는다.
+- [ ] 밴 중인 회원이 탈퇴하면 그 `user` 문서에 `ban`이 없고 `status`는 ACTIVE다.
 - [ ] `isDemo` 회원이 탈퇴·비밀번호 변경·이메일 변경을 시도하면 403 `DEMO_ACCOUNT_LOCKED`.
 - [ ] 관리자가 `isDemo` 회원(`member@example.com`)을 밴하면 성공하고, 그 계정으로 로그인하면 밴 안내 배너가 보인다.
 - [ ] 6번째 이미지를 첨부하면(업로드 발급·글 저장 모두) 400.
