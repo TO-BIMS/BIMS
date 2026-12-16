@@ -46,7 +46,7 @@
 - dev는 `pnpm seed`, prod는 24시간 초기화(17번)가 만들고, 매번 원래 상태로 덮어쓴다.
 - **최초 로그인 비밀번호 강제 변경은 없다.** 여러 사람이 같은 데모 계정을 쓰기 때문(콘텐츠 기획서 4.2).
 - admin·manager 계정 생성·역할 부여·**삭제**는 super_admin만. super_admin 계정은 납품 때 개발사가 시드로 1개만 넣어 전달하므로 만들거나 지울 수 없다(2026-12-16 PM 결정).
-- **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). 로그인하지 않고 불러도 401이 아니라 같은 403 `FORBIDDEN`이다(이 경로는 누구에게도 열지 않으므로 hook이 세션 확인보다 먼저 막는다, 2026-12-14). super_admin이 아닌 관리자가 `/admin/set-user-password`를 직접 부르면 Better Auth 기본 403(`YOU_ARE_NOT_ALLOWED_TO_SET_USERS_PASSWORD`, 영어 문구)을 그대로 둔다(화면에서 부르지 않는 경로, 2026-12-14). super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
+- **관리자 비밀번호는 super_admin만 바꾼다 (2026-12-14 PM 결정)**: 하위 계정(admin·manager)의 비밀번호는 생성 때 super_admin이 정한 초기 비밀번호를 쓰고, 바꿀 때도 super_admin이 ADM-21에서 바꾼다. 관리자 본인이 자기 비밀번호를 바꾸는 기능은 없다. Better Auth `/change-password`도 관리자 인스턴스에서는 모든 계정에 403 `FORBIDDEN` "관리자 비밀번호는 super_admin만 변경할 수 있습니다."(데모 계정은 기존대로 `DEMO_ACCOUNT_LOCKED`가 먼저). 로그인하지 않고 불러도 401이 아니라 같은 403 `FORBIDDEN`이다(이 경로는 누구에게도 열지 않으므로 hook이 세션 확인보다 먼저 막는다, 2026-12-14). `/admin/set-user-password` 등 admin 플러그인 경로는 아래 "Better Auth admin 경로 차단"대로 누구에게나 403 `FORBIDDEN`이다. super_admin 계정(데모)의 비밀번호는 누구도 바꿀 수 없다(시드만). 방문자가 데모 super_admin으로 만든 계정은 `isDemo: false`이고 다음 초기화 때 삭제된다.
 - **관리자 비밀번호 규칙 (MUST)**: 10자 이상, 대문자·숫자·특수문자 각 1개 이상. Zod: `z.string().min(10).regex(/[A-Z]/).regex(/\d/).regex(/[^A-Za-z0-9]/)`. 생성·변경 화면의 비밀번호 필드 아래에 항상 "10자 이상, 대문자·숫자·특수문자를 각각 1개 이상 포함해 주세요." 표시. 서버에서도 같은 스키마로 검증. super_admin은 삭제·비활성화 불가.
 - 데모 계정 제한은 아래 "데모 계정 보호"를 따른다.
 
@@ -86,9 +86,10 @@
 | --- | --- | --- |
 | 본인 (회원·관리자) | `/change-password`, `/change-email`, `/delete-user`, `/unlink-account` | 세션 사용자가 `isDemo`면 403 |
 | 본인 (회원·관리자) | `/update-user` | body에 `email`이 있을 때만 403(이름 변경은 허용) |
-| 대상 (관리자 admin 플러그인) | `/admin/set-user-password`, `/admin/remove-user`, `/admin/set-role`, `/admin/ban-user`, `/admin/update-user` | `body.userId` 대상이 `isDemo`면 403 |
+| 대상 (관리자 admin 플러그인) | `/admin/set-user-password`, `/admin/remove-user`, `/admin/set-role`, `/admin/ban-user`, `/admin/update-user` | HTTP 요청은 모두 403 `FORBIDDEN`(#175). 우리 API가 서버에서 부르는 `auth.api.*`는 `body.userId` 대상이 `isDemo`면 403 `DEMO_ACCOUNT_LOCKED` |
 | 우리 API | `POST /api/admin-users/[id]/password`, `PATCH /api/admin-users/[id]`, `DELETE /api/me`, 닉네임 외 프로필 이메일 변경 | Route Handler에서도 같은 검사 |
 
+- **Better Auth admin 경로 차단 (2026-12-17 PM 결정, #175)**: 관리자 인스턴스의 `/api/auth/admin/*` HTTP 요청은 역할·로그인 여부와 관계없이 403 `{ code: "FORBIDDEN", message: "권한이 없습니다." }`(Better Auth 형식, `/change-password`와 같음)이다. 세션도 대상 계정도 확인하지 않는다. 막는 곳은 HTTP 입구 `adminAuthHandler`(`apps/admin/src/lib/auth/auth.ts`)다. 우리 API(`/api/admin-users`)가 서버에서 부르는 `auth.api.*`는 입구를 지나지 않아 그대로 동작하고, 감사 로그(20번)와 "관리자 계정 삭제" 처리를 거친다. 로그인·로그아웃·세션 조회 경로는 막지 않는다.
 - 비밀번호 재설정(`/request-password-reset`, `/reset-password`)은 `sendResetPassword`를 설정하지 않아 1차에서는 쓸 수 없다. 2차에서 비밀번호 찾기를 만들 때 데모 계정 차단을 같이 넣는다.
 
 ## 관리자 로그인 보호
@@ -219,7 +220,7 @@ type SetAdminPasswordRequest = {
 - [ ] 차단 중 ADM-01은 로그인 버튼 바로 아래에 차단 문구를 보여 주고, 남은 시간 동안 버튼이 비활성이다.
 - [ ] 데모 계정은 비밀번호 변경·삭제 시도 시 403, 최초 로그인 후 바로 모든 메뉴 사용 가능.
 - [ ] 데모 계정으로 Better Auth `/change-password`를 직접 호출하면 403 `DEMO_ACCOUNT_LOCKED`.
-- [ ] 데모 super_admin이 다른 데모 계정에 `/admin/set-role`·`/admin/ban-user`를 호출하면 403, 방문자가 만든 관리자 계정에는 200.
+- [ ] super_admin을 포함해 누가 `/api/auth/admin/*`(예: `/admin/create-user`·`/admin/remove-user`·`/admin/set-role`)를 직접 부르면 403 `FORBIDDEN`. 같은 작업을 `/api/admin-users`로 하면 성공하고, 데모 계정 대상은 403 `DEMO_ACCOUNT_LOCKED`(#175).
 - [ ] 위 "데모 계정 보호" 표의 모든 경로(본인·대상·우리 API)를 더미 요청 크로스체크(backend-guide 7.1) 표에 넣고, 데모 계정 403·일반 계정 200을 확인한다. 자동 테스트는 판정 함수 단위 테스트로 하고, 경로 통합은 이 크로스체크로 확인한다(2026-12-13).
 - [ ] 회원가입에 필수 동의 3개가 없으면 400.
 - [ ] 비밀번호 `abcdefg1`(8자)은 통과, `abcdefgh`·`12345678`·`abc1`은 400.
