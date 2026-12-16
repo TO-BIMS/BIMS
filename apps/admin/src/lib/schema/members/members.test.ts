@@ -30,6 +30,13 @@ describe('10번 회원 관리', () => {
       true,
     );
     expect(banRequestSchema.safeParse({ reason: '도배', expiresAt: AT }).success).toBe(false);
-    expect(banRequestSchema.safeParse({ reason: ' ' }).success).toBe(false);
+  });
+
+  it.each([
+    [{ reason: ' ' }, '이용 제한 사유를 입력해 주세요.'],
+    [{}, '이용 제한 사유를 입력해 주세요.'],
+    [{ reason: 'a'.repeat(201) }, '이용 제한 사유는 200자 이내로 입력해 주세요.'],
+  ])('BanRequest: 사유가 비었거나 201자면 한국어 문구', (body, message) => {
+    expect(banRequestSchema.safeParse(body).error?.issues[0]?.message).toBe(message);
   });
 });

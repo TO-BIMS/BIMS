@@ -8,30 +8,41 @@ import {
   findMemberUsers,
   getMemberBadges,
 } from '@repo/db';
-import { pageResponse } from '@repo/db/schemas';
+import { dataResponse, errorResponseSchema, pageResponse } from '@repo/db/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as listComments } from '@/app/api/board/comments/route';
+import { POST as approve } from '@/app/api/board/reports/[id]/approve/route';
+import { POST as reject } from '@/app/api/board/reports/[id]/reject/route';
 import { GET as listReports } from '@/app/api/board/reports/route';
 import { requireAdmin } from '@/lib/auth';
 import { adminBoardReportSchema, adminCommentListItemSchema } from '@/lib/schema/board';
+import { recordAudit } from '@/lib/server/audit';
 
 const admins = { find: vi.fn() };
+const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('tx'));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
 vi.mock('@/lib/storage', () => ({ removeObjects: vi.fn(), toDisplayHtml: (html: string) => html }));
 vi.mock('@repo/db', () => ({
-  connectDB: vi.fn(),
+  connectDB: async () => ({ connection: { transaction } }),
   getMongoDb: () => ({ collection: () => admins }),
   findMemberUsers: vi.fn(),
   getMemberBadges: vi.fn(),
   buildBoardPostSearch: vi.fn(async () => ({})),
   buildBoardCommentSearch: vi.fn(async () => ({})),
-  BoardPost: { find: vi.fn() },
-  BoardComment: { find: vi.fn(), countDocuments: vi.fn() },
-  BoardReport: { find: vi.fn(), countDocuments: vi.fn() },
+  BoardPost: { find: vi.fn(), findOne: vi.fn(), countDocuments: vi.fn(), updateOne: vi.fn() },
+  BoardComment: { find: vi.fn(), findOne: vi.fn(), countDocuments: vi.fn(), updateOne: vi.fn() },
+  BoardReport: {
+    find: vi.fn(),
+    findById: vi.fn(),
+    countDocuments: vi.fn(),
+    updateOne: vi.fn(),
+    updateMany: vi.fn(),
+  },
 }));
 
 const ADMIN = 'eeeeeeeeeeeeeeeeeeeeeeee';
@@ -185,4 +196,117 @@ describe('GET /api/board/reports (admin "신고" 탭)', () => {
     const response = await listReports(req('http://localhost/api/board/reports?status=DONE'), ctx);
     expect(response.status).toBe(400);
   });
+});
+
+describe('POST /api/board/reports/[id]/approve · /reject', () => {
+  const REPORT_ID = '222222222222222222222222';
+  const reportCtx = { params: Promise.resolve({ id: REPORT_ID }) };
+  const request = () => new Request('http://localhost', { method: 'POST' });
+  const mockReport = (targetType: 'POST' | 'COMMENT') => {
+    const report = {
+      _id: REPORT_ID,
+      targetType,
+      targetId: targetType === 'POST' ? POST_ID : COMMENT_ID,
+      postId: POST_ID,
+      reporterId: REPORTER,
+      reason: '욕설',
+      status: 'PENDING',
+      createdAt: at,
+    };
+    vi.mocked(BoardReport.findById)
+      .mockReturnValueOnce(query(report))
+      .mockReturnValue(query({ ...report, status: 'APPROVED', handledBy: ADMIN, handledAt: at }));
+  };
+
+  beforeEach(() => {
+    vi.mocked(BoardReport.findById).mockReset();
+    vi.mocked(BoardReport.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
+    vi.mocked(BoardPost.countDocuments).mockResolvedValue(1 as never);
+    vi.mocked(BoardComment.countDocuments).mockResolvedValue(1 as never);
+    vi.mocked(BoardPost.findOne).mockReturnValue(query(post));
+    vi.mocked(BoardComment.findOne).mockReturnValue(query({ ...comment, hiddenAt: undefined }));
+    vi.mocked(BoardPost.find).mockReturnValue(query([post]));
+    vi.mocked(BoardComment.find).mockReturnValue(query([comment]));
+    admins.find.mockReturnValue({ toArray: async () => [{ _id: ADMIN, name: '관리자' }] });
+  });
+
+  it.each([
+    ['POST', POST_ID, BoardPost, BoardComment, '게시글 신고 1건 승인'],
+    ['COMMENT', COMMENT_ID, BoardComment, BoardPost, '댓글 신고 1건 승인'],
+  ] as const)(
+    '%s 신고 승인: 대상을 숨기고 같은 대상의 대기 신고도 승인, 기록은 하나',
+    async (targetType, targetId, Target, Other, summary) => {
+      mockReport(targetType);
+      const response = await approve(request(), reportCtx);
+      const { data } = dataResponse(adminBoardReportSchema.strict()).parse(await response.json());
+      expect(data).toMatchObject({ status: 'APPROVED', handledBy: { id: ADMIN, name: '관리자' } });
+      const handled = { status: 'APPROVED', handledBy: ADMIN, handledAt: expect.any(Date) };
+      expect(BoardReport.updateOne).toHaveBeenCalledWith(
+        { _id: REPORT_ID, status: 'PENDING' },
+        { $set: handled },
+        { session: 'tx' },
+      );
+      expect(BoardReport.updateMany).toHaveBeenCalledWith(
+        { targetType, targetId, status: 'PENDING' },
+        { $set: handled },
+        { session: 'tx' },
+      );
+      expect(Target.updateOne).toHaveBeenCalledWith(
+        { _id: targetId },
+        { $set: { hiddenAt: expect.any(Date), hiddenBy: ADMIN } },
+        { timestamps: false, session: 'tx' },
+      );
+      expect(Other.updateOne).not.toHaveBeenCalled();
+      expect(recordAudit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ role: 'manager' }),
+        { action: 'BOARD', targetId: REPORT_ID, summary },
+      );
+    },
+  );
+
+  it('이미 숨긴 글은 처음 숨긴 기록을 유지하고, 삭제된 글은 신고 상태만 바꾼다', async () => {
+    mockReport('POST');
+    vi.mocked(BoardPost.findOne).mockReturnValue(query({ ...post, hiddenAt: at }));
+    expect((await approve(request(), reportCtx)).status).toBe(200);
+    mockReport('POST');
+    vi.mocked(BoardPost.countDocuments).mockResolvedValue(0 as never);
+    vi.mocked(BoardPost.findOne).mockReturnValue(query(null));
+    expect((await approve(request(), reportCtx)).status).toBe(200);
+    expect(BoardPost.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('반려: 그 신고만 바꾸고 글·댓글은 그대로', async () => {
+    mockReport('COMMENT');
+    expect((await reject(request(), reportCtx)).status).toBe(200);
+    expect(BoardReport.updateOne).toHaveBeenCalledWith(
+      { _id: REPORT_ID, status: 'PENDING' },
+      { $set: { status: 'REJECTED', handledBy: ADMIN, handledAt: expect.any(Date) } },
+    );
+    expect(BoardReport.updateMany).not.toHaveBeenCalled();
+    expect(BoardComment.updateOne).not.toHaveBeenCalled();
+    expect(vi.mocked(recordAudit).mock.calls[0]?.[1].summary).toBe('댓글 신고 1건 반려');
+  });
+
+  it.each([
+    ['승인', approve],
+    ['반려', reject],
+  ])(
+    '이미 처리한 신고 %s → 409, 없는 신고 → 404, 비로그인 → 401. 기록 없음',
+    async (_, handler) => {
+      mockReport('POST');
+      vi.mocked(BoardReport.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
+      const handled = await handler(request(), reportCtx);
+      expect(handled.status).toBe(409);
+      expect(errorResponseSchema.parse(await handled.json()).error).toMatchObject({
+        code: 'ALREADY_HANDLED',
+        message: '이미 처리한 신고입니다.',
+      });
+      expect(BoardPost.updateOne).not.toHaveBeenCalled();
+      vi.mocked(BoardReport.findById).mockReset().mockReturnValue(query(null));
+      expect((await handler(request(), reportCtx)).status).toBe(404);
+      vi.mocked(requireAdmin).mockRejectedValue(apiErrors.unauthenticated());
+      expect((await handler(request(), reportCtx)).status).toBe(401);
+      expect(recordAudit).not.toHaveBeenCalled();
+    },
+  );
 });
