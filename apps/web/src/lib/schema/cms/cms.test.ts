@@ -43,4 +43,12 @@ describe('09번 web', () => {
     expect(cmsPostListQuerySchema.safeParse({ type: 'NEWS', limit: '9' }).success).toBe(false);
     expect(cmsPostListQuerySchema.safeParse({}).success).toBe(false);
   });
+
+  it('CmsPostListQuery: q는 trim 후 50자까지, 빈 값은 없는 것으로 본다', () => {
+    const parseQ = (q: string) => cmsPostListQuerySchema.safeParse({ type: 'NEWS', q });
+    expect(parseQ(' 모집 ').data?.q).toBe('모집');
+    expect(parseQ(' ').data?.q).toBeUndefined();
+    expect(parseQ('a'.repeat(50)).success).toBe(true);
+    expect(parseQ('a'.repeat(51)).success).toBe(false);
+  });
 });

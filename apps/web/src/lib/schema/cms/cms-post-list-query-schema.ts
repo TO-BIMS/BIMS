@@ -1,4 +1,5 @@
 import { CMS_POST_TYPES } from '@repo/db/constants';
+import { optionalQueryText } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { CMS_PAGE_SIZE } from '@/lib/constants';
@@ -11,6 +12,8 @@ export const cmsPostListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   /** 1~8, 기본 8(CMS_PAGE_SIZE). 메인 홈은 limit=4(HOME_LATEST_COUNT) */
   limit: z.coerce.number().int().min(1).max(CMS_PAGE_SIZE).default(CMS_PAGE_SIZE),
+  /** 제목 부분 일치 */
+  q: optionalQueryText,
 });
 
 export type CmsPostListQuery = z.input<typeof cmsPostListQuerySchema>;
