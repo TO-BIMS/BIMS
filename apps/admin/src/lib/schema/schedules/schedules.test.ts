@@ -80,6 +80,17 @@ describe('04번 일정', () => {
     ).toBe(false);
   });
 
+  it('CreateScheduleRequest: 반복 요일은 월~금만, 토·일은 400', () => {
+    const parse = (weekdays: string[]) =>
+      createScheduleRequestSchema.safeParse({
+        ...create,
+        repeat: { weekdays, until: '2027-01-11' },
+      }).success;
+    expect(parse(['MON', 'TUE', 'WED', 'THU', 'FRI'])).toBe(true);
+    expect(parse(['SAT'])).toBe(false);
+    expect(parse(['MON', 'SUN'])).toBe(false);
+  });
+
   it('ScheduleScopeQuery: 기본 one', () => {
     expect(scheduleScopeQuerySchema.parse({})).toEqual({ scope: 'one' });
     expect(scheduleScopeQuerySchema.safeParse({ scope: 'all' }).success).toBe(false);

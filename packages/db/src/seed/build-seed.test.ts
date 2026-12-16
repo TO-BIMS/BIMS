@@ -210,7 +210,7 @@ describe('buildSeed 출결', () => {
     expect(days.every((d) => d.getUTCDay() >= 1 && d.getUTCDay() <= 5)).toBe(true);
     expect(classes.length).toBeGreaterThan(125);
     const records = c.attendances.filter((a) => a.cohortId === c5._id);
-    expect(records).toHaveLength(classes.length * 15);
+    expect(records).toHaveLength(classes.filter((s) => !s.canceledAt).length * 15);
     expect(records.some((a) => a.finalStatus === 'UNCONFIRMED')).toBe(false);
   });
 
@@ -226,6 +226,25 @@ describe('buildSeed 출결', () => {
       expect(records.length).toBeGreaterThan(700);
       expect(risky.length).toBeLessThan(active.length / 2);
     }
+  });
+
+  it('⑤⑥⑦의 평일 공휴일 수업은 휴강이고, ③은 공휴일도 그대로다 (04번)', () => {
+    const kstDate = (s: SeedDoc) =>
+      new Date((s.startAt as Date).getTime() + 9 * 3600_000).toISOString().slice(0, 10);
+    const ended = c.schedules.filter((s) => s.type === 'CLASS' && s.cohortId === c5._id);
+    // 2026-05-13 ~ 2026-11-09 평일 공휴일: 05-25, 06-03, 07-17, 08-17, 09-24, 09-25, 10-05, 10-09
+    expect(ended.filter((s) => s.canceledAt).map(kstDate)).toEqual([
+      '2026-05-25',
+      '2026-06-03',
+      '2026-07-17',
+      '2026-08-17',
+      '2026-09-24',
+      '2026-09-25',
+      '2026-10-05',
+      '2026-10-09',
+    ]);
+    const ongoing = c.schedules.filter((s) => s.type === 'CLASS' && s.cohortId === c3._id);
+    expect(ongoing.find((s) => kstDate(s) === '2026-12-25')?.canceledAt).toBeUndefined();
   });
 
   it('오늘 출결과 휴강일·DROP 이후 출결이 없다', () => {

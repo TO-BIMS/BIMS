@@ -1,4 +1,4 @@
-import { idSchema, isoDateSchema, isoDateTimeSchema, weekdaySchema } from '@repo/db/schemas';
+import { idSchema, isoDateSchema, isoDateTimeSchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { diffIsoDates, toKstDate } from '@/lib/utils/date';
@@ -18,10 +18,14 @@ export const createScheduleRequestSchema = z
     startAt: isoDateTimeSchema,
     /** > startAt. CLASS·반복은 같은 KST 날짜, 그 밖은 최대 366일 */
     endAt: isoDateTimeSchema,
-    /** weekdays 1~7개, until은 시작일 이후 1년 이내 */
+    // SPEC: 04 PM 결정(2026-12-16) 반복 요일은 월~금만. 주말 일정은 반복 없이 직접 등록한다
+    /** weekdays는 MON~FRI 중 1~5개, until은 시작일 이후 1년 이내. 공휴일은 서버가 건너뛴다 */
     repeat: z
       .object({
-        weekdays: z.array(weekdaySchema).min(1).max(7),
+        weekdays: z
+          .array(z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI']))
+          .min(1)
+          .max(5),
         until: isoDateSchema,
       })
       .optional(),
