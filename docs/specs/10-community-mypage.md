@@ -306,7 +306,7 @@ type MemberListQuery = AdminPageQuery & {
 }
 
 type BanRequest = {
-  reason: string            // trim 후 1~200자
+  reason: string            // trim 후 1~200자. 실패 문구: 빈 값 "이용 제한 사유를 입력해 주세요.", 길이 "이용 제한 사유는 200자 이내로 입력해 주세요." (2026-12-16 PM 결정)
   expiresAt?: IsoDate       // 이 날짜(KST) 23:59:59까지 밴. 오늘(KST)부터 가능, 지난 날짜는 400 fields.expiresAt "오늘 이후 날짜를 선택해 주세요." 생략하면 "해제 시까지"
 }
 ```
