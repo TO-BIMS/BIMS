@@ -66,7 +66,7 @@ export const withdrawMember = async (userId: string, password: string) => {
       { $set: { userId: null }, $unset: { linkedAt: 1 } },
       { session },
     );
-    // 4. 같은 이메일·닉네임으로 재가입할 수 있게 비우고, 세션·비밀번호 해시를 지운다
+    // 4. 같은 이메일·닉네임으로 재가입할 수 있게 비우고, 밴 기록·세션·비밀번호 해시를 지운다
     await memberUsers().updateOne(
       { _id: user._id },
       {
@@ -75,8 +75,10 @@ export const withdrawMember = async (userId: string, password: string) => {
           email: `withdrawn+${userId}@deleted.local`,
           name: `withdrawn-${userId}`,
           image: null,
+          status: 'ACTIVE',
           updatedAt: now,
         },
+        $unset: { ban: 1 },
       },
       { session },
     );
