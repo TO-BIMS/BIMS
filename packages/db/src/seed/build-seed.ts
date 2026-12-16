@@ -15,14 +15,17 @@ import {
   ASSIGNMENT_TITLES,
   AUTHOR_NICKNAMES,
   BANNERS,
+  BOARD_BODIES,
+  BOARD_COMMENTS,
   BOARD_REPORTS,
   BOARD_TITLES,
-  COMMENT_TEXTS,
   COMMON_HOLIDAYS,
   COURSES,
   INQUIRIES,
   INSTRUCTORS,
+  INTERVIEW_BODIES,
   INTERVIEW_TITLES,
+  NEWS_BODIES,
   NEWS_TITLES,
   PERSON_NAMES,
   PROJECT_SCHEDULES,
@@ -31,7 +34,6 @@ import {
   TEAM_IDEAS,
   TEAM_MEMO,
   TEAM_ROLES,
-  toHtml,
 } from './data/texts';
 import {
   addDays,
@@ -154,7 +156,7 @@ export const buildSeed = (
 
   const { demoStudent, general, banned } = SEED_MEMBER_ACCOUNTS;
   const demoStudentUser = member('demo-student', demoStudent.email, demoStudent.name, -40, true);
-  const generalUser = member('general', general.email, general.name, -20, true);
+  const generalUser = member('general', general.email, general.name, -40, true);
   const authorUsers = AUTHOR_NICKNAMES.map((nickname, i) =>
     member(`author-${i}`, email(`author${String(i + 1).padStart(2, '0')}`), nickname, -38 + i),
   );
@@ -867,16 +869,21 @@ export const buildSeed = (
   const cmsStatus = (title: string) =>
     title.startsWith('[임시저장]') ? 'DRAFT' : title.startsWith('[숨김]') ? 'HIDDEN' : 'PUBLISHED';
   const cmsPosts = [
-    ...NEWS_TITLES.map((title, i) => ({ type: 'NEWS', title, i })),
-    ...INTERVIEW_TITLES.map((title, i) => ({ type: 'INTERVIEW', title, i })),
-  ].map(({ type, title, i }) => {
+    ...NEWS_TITLES.map((title, i) => ({ type: 'NEWS', title, body: NEWS_BODIES[i]!, i })),
+    ...INTERVIEW_TITLES.map((title, i) => ({
+      type: 'INTERVIEW',
+      title,
+      body: INTERVIEW_BODIES[i]!,
+      i,
+    })),
+  ].map(({ type, title, body, i }) => {
     const status = cmsStatus(title);
     const publishedAt = status === 'DRAFT' ? undefined : at(-3 - i * 9, 10);
     return {
       _id: seedId(`cms:${type}:${i}`),
       type,
       title: title.replace(/^\[(임시저장|숨김)\] /, ''),
-      contentHtml: toHtml(`${title.replace(/^\[(임시저장|숨김)\] /, '')} 본문 예시입니다.`),
+      contentHtml: body.join(''),
       thumbnailKey: `seed/cms/${type.toLowerCase()}-${i + 1}.webp`,
       // 인터뷰 주인공은 ⑤ 종료 기수(FE 15기) 수료생 → 카드 뱃지 "FE 15" (09번, 2026-12-15)
       ...(type === 'INTERVIEW' ? { cohortId: c5._id } : {}),
@@ -898,7 +905,7 @@ export const buildSeed = (
       authorId: withdrawn ? null : pick(boardAuthors, i)._id,
       authorWithdrawn: withdrawn,
       title,
-      contentHtml: toHtml(`${title} — 본문 예시입니다.`),
+      contentHtml: BOARD_BODIES[i]!.join(''),
       imageKeys: [],
       createdAt: at(-1 - ((i * 2) % 30), 12 + (i % 9)),
       ...(hidden ? { hiddenAt: at(-1, 9), hiddenBy: adminId } : {}),
@@ -906,17 +913,16 @@ export const buildSeed = (
   });
   const boardComments: SeedDoc[] = [];
   boardPosts.forEach((post, postIndex) => {
-    const count = 1 + (postIndex % 4);
-    for (let i = 0; i < count; i += 1) {
+    BOARD_COMMENTS[postIndex]!.forEach((content, i) => {
       boardComments.push({
         _id: seedId(`comment:${postIndex}:${i}`),
         postId: post._id,
         authorId: pick(boardAuthors, postIndex + i + 3)._id,
         authorWithdrawn: false,
-        content: pick(COMMENT_TEXTS, postIndex + i),
+        content,
         createdAt: addMinutes(post.createdAt as Date, 30 + i * 45),
       });
-    }
+    });
   });
   // 신고 (10번 "신고"). 승인된 신고의 대상(15번 글)은 위에서 이미 숨김이다
   const boardReports: SeedDoc[] = BOARD_REPORTS.map((report, i) => {

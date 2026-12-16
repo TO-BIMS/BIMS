@@ -130,6 +130,25 @@ describe('buildSeed 개수 (17번 명세)', () => {
     }
   });
 
+  it('글 본문과 댓글에 자리 표시 문구가 없고, 게시판 본문에 h2·blockquote가 없다 (17번)', () => {
+    const texts = [
+      ...c.cms_posts.map((p) => p.contentHtml),
+      ...c.board_posts.map((p) => p.contentHtml),
+      ...c.board_comments.map((comment) => comment.content),
+    ];
+    expect(texts.every((text) => text && !String(text).includes('본문 예시입니다'))).toBe(true);
+    expect(c.board_posts.some((p) => /<(h2|blockquote)/.test(String(p.contentHtml)))).toBe(false);
+  });
+
+  it('회원의 글·댓글은 가입한 뒤에 썼다', () => {
+    const joinedAt = new Map(seed.memberUsers.map((u) => [String(u._id), u.createdAt]));
+    for (const doc of [...c.board_posts, ...c.board_comments]) {
+      if (doc.authorWithdrawn) continue;
+      const joined = joinedAt.get(String(doc.authorId)) as Date;
+      expect((doc.createdAt as Date).getTime()).toBeGreaterThan(joined.getTime());
+    }
+  });
+
   it('CMS 글은 imageKeys, 수강생은 infoHistory 배열을 가진다 (01번)', () => {
     expect(c.cms_posts.every((p) => Array.isArray(p.imageKeys))).toBe(true);
     expect(c.students.every((s) => Array.isArray(s.infoHistory))).toBe(true);
