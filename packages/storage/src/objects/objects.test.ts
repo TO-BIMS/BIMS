@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { commitUpload } from './commit-upload';
 import { deleteObjects } from './delete-objects';
+import { getObjectInfo } from './get-object-info';
 
 const send = vi.fn();
 
@@ -176,5 +177,21 @@ describe('deleteObjects', () => {
       'bims-dev-private',
       'bims-dev-public',
     ]);
+  });
+});
+
+describe('getObjectInfo', () => {
+  it('applications/ 키는 비공개 버킷에서 크기·형식을 읽는다', async () => {
+    send.mockReset();
+    send.mockResolvedValue({ ContentLength: 2048, ContentType: 'application/pdf' });
+
+    expect(await getObjectInfo('applications/a.pdf')).toEqual({
+      size: 2048,
+      mime: 'application/pdf',
+    });
+    expect((send.mock.calls[0]![0] as Command).input).toEqual({
+      Bucket: 'bims-dev-private',
+      Key: 'applications/a.pdf',
+    });
   });
 });
