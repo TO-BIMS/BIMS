@@ -1437,7 +1437,7 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 - 모든 CI/CD는 GitHub Actions YAML로 수행, Vercel Git 자동 배포는 비활성화 (`vercel.json`: `"git": { "deploymentEnabled": false }`)
 - 배포: Vercel CLI (`vercel pull` → `vercel build` → `vercel deploy --prebuilt`)
 - Vercel 프로젝트: 앱별 1개씩 총 5개 (Root Directory: `apps/web`, `apps/admin`, `apps/qr`, `apps/about`, `apps/storybook`)
-- 함수 리전: `icn1`(서울). DB(Atlas 서울)와 같은 지역에 두려고 web·admin·qr의 `vercel.json`에 `"regions": ["icn1"]`을 둬요(2026-12-14 PM 결정)
+- 함수 리전: `icn1`(서울). DB(Atlas 서울)와 같은 지역에 두려고 **Vercel 프로젝트 설정**에 등록했어요(2026-12-17 PM). 등록한 뒤 새로 배포한 것부터 적용돼요. 같은 값을 `vercel.json`에 또 적지 않아요
 - 변경된 앱만 배포, `@repo/ui` 변경 시 이를 쓰는 모든 앱 배포
 - dev 배포 워크플로: `concurrency: { group: deploy-dev, cancel-in-progress: false }`
 - CI 설치: `pnpm/action-setup` → `pnpm install --frozen-lockfile`
