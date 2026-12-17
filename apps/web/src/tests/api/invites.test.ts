@@ -118,7 +118,12 @@ describe('POST /api/invites/[code]/link', () => {
     expect(response.status).toBe(200);
     expect((await read(response)).data).toEqual({ cohortName: 'FE 16기' });
     expect(InviteCode.updateOne).toHaveBeenCalledWith(
-      { _id: 'eeeeeeeeeeeeeeeeeeeeeeee', usedAt: null },
+      {
+        _id: 'eeeeeeeeeeeeeeeeeeeeeeee',
+        usedAt: null,
+        revokedAt: null,
+        expiresAt: { $gt: expect.any(Date) },
+      },
       { $set: { usedAt: expect.any(Date), usedBy: ME } },
       { session: 'session' },
     );
@@ -187,6 +192,25 @@ describe('POST /api/invites/[code]/link', () => {
   it('동시에 먼저 연동된 코드면 409 CODE_USED, 수강생은 바꾸지 않는다', async () => {
     vi.mocked(InviteCode.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
     expect((await read(await link())).error?.code).toBe('CODE_USED');
+    expect(Student.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('저장 직전에 재발급·하차로 무효가 되면 다시 판정해 410 INVITE_REVOKED', async () => {
+    vi.mocked(InviteCode.findOne)
+      .mockReturnValueOnce(lean(invite()) as never)
+      .mockReturnValueOnce(lean(invite({ revokedAt: new Date() })) as never);
+    vi.mocked(InviteCode.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
+    expect((await read(await link())).error?.code).toBe('INVITE_REVOKED');
+    expect(InviteCode.updateOne).toHaveBeenCalledWith(
+      {
+        _id: 'eeeeeeeeeeeeeeeeeeeeeeee',
+        usedAt: null,
+        revokedAt: null,
+        expiresAt: { $gt: expect.any(Date) },
+      },
+      expect.anything(),
+      { session: 'session' },
+    );
     expect(Student.updateOne).not.toHaveBeenCalled();
   });
 });

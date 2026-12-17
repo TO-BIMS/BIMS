@@ -1,0 +1,238 @@
+// @vitest-environment node
+import { apiErrors } from '@repo/api';
+import { InviteCode, Student } from '@repo/db';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { POST as drop } from '@/app/api/students/[id]/drop/route';
+import { POST as invite } from '@/app/api/students/[id]/invite/route';
+import { POST as restore } from '@/app/api/students/[id]/restore/route';
+import { GET as getOne, PATCH } from '@/app/api/students/[id]/route';
+import { POST as changeStatus } from '@/app/api/students/[id]/status/route';
+import { POST as unlink } from '@/app/api/students/[id]/unlink/route';
+import { GET as list } from '@/app/api/students/route';
+import { requireAdmin } from '@/lib/auth';
+import { notify } from '@/lib/email';
+import { recordAudit } from '@/lib/server/audit';
+
+const ID = '0123456789abcdef01234567';
+const COHORT_ID = 'cccccccccccccccccccccccc';
+const ADMIN_ID = 'dddddddddddddddddddddddd';
+const USER_ID = 'eeeeeeeeeeeeeeeeeeeeeeee';
+const OLD = new Date('2026-12-01T00:00:00Z');
+const NEW = new Date('2026-12-10T00:00:00Z');
+const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('session'));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
+vi.mock('@/lib/server/admin-users', () => ({
+  findAdminNames: vi.fn(async () => new Map([['dddddddddddddddddddddddd', '데모 관리자']])),
+}));
+vi.mock('@/lib/email', () => ({ notify: { accepted: vi.fn(async () => 'SENT') } }));
+vi.mock('@repo/db', () => ({
+  connectDB: vi.fn(async () => ({ connection: { transaction } })),
+  findMemberUsers: vi.fn(async () => new Map()),
+  getCohortBadges: vi.fn(async () => new Map([['cccccccccccccccccccccccc', 'FE 16']])),
+  Student: { find: vi.fn(), countDocuments: vi.fn(), findById: vi.fn(), updateOne: vi.fn() },
+  InviteCode: { find: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
+  Cohort: { find: vi.fn(), findById: vi.fn() },
+  Course: { findById: vi.fn() },
+}));
+
+const { Cohort, Course } = await import('@repo/db');
+const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
+const sorted = (value: unknown) => ({ sort: vi.fn().mockReturnValue(lean(value)) });
+const ctx = { params: Promise.resolve({ id: ID }) };
+const call = (route: typeof drop, method: string, body?: unknown) =>
+  route(
+    new Request(`http://localhost/api/students/${ID}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+    ctx,
+  );
+const read = async (response: Response) =>
+  (await response.json()) as { data?: any; error?: { code: string; message: string } }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const student = (overrides: Record<string, unknown> = {}) => ({
+  _id: ID,
+  cohortId: COHORT_ID,
+  name: '홍길동',
+  email: 'hong@example.com',
+  status: 'ENROLLED',
+  userId: null,
+  statusHistory: [
+    { from: 'ENROLLED', to: 'ON_LEAVE', by: ADMIN_ID, at: OLD },
+    { from: 'ON_LEAVE', to: 'ENROLLED', by: ADMIN_ID, at: NEW, reason: '복학' },
+  ],
+  infoHistory: [],
+  memos: [{ _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', content: '면담 예정', by: ADMIN_ID, at: OLD }],
+  createdAt: OLD,
+  ...overrides,
+});
+const codes = [
+  { code: 'new-secret', studentId: ID, expiresAt: new Date('2099-01-01'), createdAt: NEW },
+  { code: 'old-secret', studentId: ID, expiresAt: NEW, revokedAt: NEW, createdAt: OLD },
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('APP_BASE_URL', 'https://dev.bims.kr');
+  vi.mocked(requireAdmin).mockResolvedValue({
+    session: { user: { id: ADMIN_ID } },
+    role: 'admin',
+  } as never);
+  vi.mocked(Student.findById).mockReturnValue(lean(student()) as never);
+  vi.mocked(Student.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
+  vi.mocked(InviteCode.find).mockReturnValue(sorted(codes) as never);
+  vi.mocked(Cohort.find).mockReturnValue(lean([{ _id: COHORT_ID, name: 'FE 16기' }]) as never);
+  vi.mocked(Cohort.findById).mockReturnValue(lean({ number: 16, courseId: 'x' }) as never);
+  vi.mocked(Course.findById).mockReturnValue(lean({ code: 'FE' }) as never);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe('수강생 관리 API (07번)', () => {
+  it('admin+만 쓴다. manager는 403', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    const response = await list(new Request('http://localhost/api/students'), {
+      params: Promise.resolve({}),
+    });
+    expect(response.status).toBe(403);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.anything(), ['super_admin', 'admin']);
+  });
+
+  it('목록: 미인증 필터는 userId null, 코드 상태는 최신 코드 기준', async () => {
+    vi.mocked(Student.find).mockReturnValue({
+      sort: () => ({ skip: () => ({ limit: () => lean([student()]) }) }),
+    } as never);
+    vi.mocked(Student.countDocuments).mockResolvedValue(1 as never);
+    const response = await list(new Request('http://localhost/api/students?linked=false&q=홍'), {
+      params: Promise.resolve({}),
+    });
+    const body = await read(response);
+    expect(Student.find).toHaveBeenCalledWith(expect.objectContaining({ userId: null }));
+    expect(body.data[0]).toMatchObject({ cohortName: 'FE 16기', inviteState: 'VALID' });
+  });
+
+  it('상세: 뱃지, 이력·메모 최신순, 코드 문자열은 내보내지 않는다', async () => {
+    const body = await read(await getOne(new Request('http://localhost'), ctx));
+    expect(body.data.cohortBadge).toBe('FE 16');
+    expect(body.data.statusHistory[0]).toMatchObject({ to: 'ENROLLED', reason: '복학' });
+    expect(body.data.inviteCodes.map((code: { state: string }) => code.state)).toEqual([
+      'VALID',
+      'REVOKED',
+    ]);
+    expect(JSON.stringify(body.data)).not.toContain('secret');
+    expect(body.data.memos[0]).toMatchObject({
+      id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+      by: { name: '데모 관리자' },
+    });
+  });
+
+  it('정보 수정: 바뀐 필드만 infoHistory에 남긴다', async () => {
+    const response = await call(PATCH, 'PATCH', { name: '홍길동', phone: '010-1234-5678' });
+    expect(response.status).toBe(200);
+    const update = vi.mocked(Student.updateOne).mock.calls[0]![1] as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(update.$set).toEqual({ phone: '01012345678' });
+    expect(update.$push.infoHistory.$each).toEqual([
+      expect.objectContaining({ field: 'phone', from: null, to: '01012345678' }),
+    ]);
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'STUDENT',
+      targetId: ID,
+      summary: '수강생 1명 정보 수정 (홍길동)',
+    });
+  });
+
+  it('정보 수정: 모두 같은 값이면 200, 저장·감사 로그 없음', async () => {
+    const response = await call(PATCH, 'PATCH', { name: '홍길동' });
+    expect(response.status).toBe(200);
+    expect(Student.updateOne).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
+  });
+
+  it('상태 변경: statusHistory를 남기고, 같은 상태·하차한 수강생은 409', async () => {
+    const ok = await call(changeStatus, 'POST', { to: 'COMPLETED' });
+    expect(ok.status).toBe(200);
+    expect(Student.updateOne).toHaveBeenCalledWith(
+      { _id: ID, status: 'ENROLLED' },
+      expect.objectContaining({
+        $push: { statusHistory: expect.objectContaining({ from: 'ENROLLED', to: 'COMPLETED' }) },
+      }),
+    );
+
+    const same = await read(await call(changeStatus, 'POST', { to: 'ENROLLED' }));
+    expect(same.error?.code).toBe('SAME_STATUS');
+
+    vi.mocked(Student.findById).mockReturnValue(lean(student({ status: 'DROPPED' })) as never);
+    const dropped = await read(await call(changeStatus, 'POST', { to: 'ENROLLED' }));
+    expect(dropped.error?.message).toBe('하차한 수강생입니다. 먼저 복귀 처리해 주세요.');
+  });
+
+  it('하차: 상태·기록과 쓰지 않은 코드 무효를 한 트랜잭션으로. 이미 하차면 409', async () => {
+    const response = await call(drop, 'POST', { type: 'DROP_OUT', reason: '개인 사정' });
+    expect(response.status).toBe(200);
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(InviteCode.updateMany).toHaveBeenCalledWith(
+      { studentId: ID, usedAt: null, revokedAt: null },
+      { $set: { revokedAt: expect.any(Date) } },
+      { session: 'session' },
+    );
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'STUDENT',
+      targetId: ID,
+      summary: '수강생 1명 하차 처리 (홍길동)',
+    });
+
+    vi.mocked(Student.findById).mockReturnValue(lean(student({ status: 'DROPPED' })) as never);
+    const again = await read(await call(drop, 'POST', { type: 'DROP_OUT', reason: '개인 사정' }));
+    expect(again.error).toMatchObject({
+      code: 'STUDENT_DROPPED',
+      message: '이미 하차한 수강생입니다.',
+    });
+  });
+
+  it('복귀: 하차 상태가 아니면 409 NOT_DROPPED', async () => {
+    vi.mocked(Student.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
+    const body = await read(await call(restore, 'POST'));
+    expect(body.error?.code).toBe('NOT_DROPPED');
+  });
+
+  it('초대 재발송: 이전 코드 무효 + 새 코드 + 메일. 연동·하차면 409', async () => {
+    const body = await read(await call(invite, 'POST'));
+    expect(body.data).toMatchObject({ email: 'SENT' });
+    expect(InviteCode.updateMany).toHaveBeenCalledTimes(1);
+    expect(InviteCode.create).toHaveBeenCalledTimes(1);
+    expect(notify.accepted).toHaveBeenCalledWith(
+      expect.objectContaining({ cohort: { courseCode: 'FE', number: 16 } }),
+    );
+
+    vi.mocked(Student.findById).mockReturnValue(lean(student({ userId: USER_ID })) as never);
+    expect((await read(await call(invite, 'POST'))).error?.code).toBe('ALREADY_LINKED');
+
+    vi.mocked(Student.findById).mockReturnValue(lean(student({ status: 'DROPPED' })) as never);
+    expect((await read(await call(invite, 'POST'))).error?.code).toBe('STUDENT_DROPPED');
+  });
+
+  it('초대 재발송: APP_BASE_URL이 없으면 아무것도 바꾸지 않고 500', async () => {
+    vi.stubEnv('APP_BASE_URL', '');
+    const response = await call(invite, 'POST');
+    expect(response.status).toBe(500);
+    expect(InviteCode.create).not.toHaveBeenCalled();
+    expect(notify.accepted).not.toHaveBeenCalled();
+  });
+
+  it('연동 해제: 회원 연결만 지우고, 연동이 없으면 409 NOT_LINKED', async () => {
+    const ok = await call(unlink, 'POST');
+    expect(ok.status).toBe(200);
+    expect(Student.updateOne).toHaveBeenCalledWith(
+      { _id: ID, userId: { $ne: null } },
+      { $set: { userId: null }, $unset: { linkedAt: 1 } },
+    );
+    expect(InviteCode.updateMany).not.toHaveBeenCalled();
+
+    vi.mocked(Student.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
+    expect((await read(await call(unlink, 'POST'))).error?.code).toBe('NOT_LINKED');
+  });
+});

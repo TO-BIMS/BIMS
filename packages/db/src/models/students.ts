@@ -62,6 +62,14 @@ const studentSchema = new Schema(
       ),
     ],
     linkConsent: { type: consentSchema, default: undefined },
+    /** 관리자 메모(특이사항, 07번, 2026-12-16). 관리자에게만 보인다 */
+    memos: [
+      new Schema({
+        content: { type: String, required: true },
+        by: { type: Schema.Types.ObjectId, required: true },
+        at: { type: Date, required: true },
+      }),
+    ],
   },
   { timestamps: true, collection: 'students' },
 );

@@ -1,0 +1,23 @@
+import { createRouteHandler } from '@repo/api';
+import { dataResponse, idParam, okSchema } from '@repo/db/schemas';
+import { z } from 'zod';
+
+import { requireAdmin } from '@/lib/auth';
+import { recordAudit } from '@/lib/server/audit';
+import { unlinkStudent } from '@/lib/server/students';
+
+// POST /api/students/[id]/unlink (06·07번): admin+. 연동된 계정이 없으면 409 NOT_LINKED
+export const POST = createRouteHandler({
+  params: z.object({ id: idParam }),
+  response: dataResponse(okSchema),
+  handler: async ({ request, params }) => {
+    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const student = await unlinkStudent(params.id);
+    await recordAudit(admin, {
+      action: 'STUDENT',
+      targetId: params.id,
+      summary: `수강생 1명 연동 해제 (${student.name})`,
+    });
+    return { data: { ok: true as const } };
+  },
+});
