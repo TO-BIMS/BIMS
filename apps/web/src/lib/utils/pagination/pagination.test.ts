@@ -1,7 +1,7 @@
 import { getListHref } from './get-list-href';
 import { getRawPage } from './get-raw-page';
 import { getTotalPages } from './get-total-pages';
-import { paginate } from './paginate';
+import { paginate } from './pagination';
 import { resolvePage } from './resolve-page';
 
 describe('pagination', () => {
