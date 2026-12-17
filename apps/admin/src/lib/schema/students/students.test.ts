@@ -16,6 +16,7 @@ const detail = {
   inviteState: null,
   inviteExpiresAt: null,
   createdAt: AT,
+  cohortBadge: 'FE 16',
   phone: null,
   gender: null,
   linkedAt: null,
@@ -33,6 +34,7 @@ const detail = {
       code: 'secret',
     },
   ],
+  memos: [{ id: ID, content: '면담 예정', by: ADMIN, at: AT }],
 };
 
 describe('07번 수강생', () => {
