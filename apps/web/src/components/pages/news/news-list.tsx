@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
@@ -13,26 +14,55 @@ import { NewsLoading } from './news-loading';
 import { NewsPagination } from './news-pagination';
 import { NewsSearchForm } from './news-search-form';
 
-/** rawPage: 주소의 page 값 그대로(없으면 null). 페이지(서버)가 searchParams에서 읽어 넘긴다 */
-export const NewsList = ({ rawPage }: { rawPage: string | null }) => {
+/** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
+const getListHref = (q: string, page = 1) => {
+  const params = new URLSearchParams(q ? { q, page: String(page) } : { page: String(page) });
+  return `/news?${params}`;
+};
+
+type NewsListProps = {
+  /** 주소의 page 값 그대로(없으면 null). 페이지(서버)가 searchParams에서 읽어 넘긴다 */
+  rawPage: string | null;
+  /** 검색어(없으면 ''). 페이지가 50자로 잘라 넘긴다 */
+  q: string;
+};
+
+export const NewsList = ({ rawPage, q }: NewsListProps) => {
   const router = useRouter();
   // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
-  const { data, isPending, isError, error, refetch } = useCmsPosts('NEWS', requestedPage);
+  const { data, isPending, isError, error, refetch } = useCmsPosts(
+    'NEWS',
+    requestedPage,
+    q || undefined,
+  );
 
   const totalPages = data?.page.totalPages ?? 0;
   const currentPage = data ? resolvePage(rawPage, totalPages) : requestedPage;
-  usePrefetchCmsPosts('NEWS', currentPage, totalPages);
+  usePrefetchCmsPosts('NEWS', currentPage, totalPages, q || undefined);
 
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
   const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
   useEffect(() => {
-    if (isInvalidPage) router.replace('/news');
-  }, [isInvalidPage, router]);
+    if (isInvalidPage) router.replace(q ? getListHref(q) : '/news');
+  }, [isInvalidPage, q, router]);
 
   const renderPosts = () => {
     if (isPending || isInvalidPage) return <NewsLoading />;
     if (isError) return <NewsError message={error.message} onRetry={() => refetch()} />;
+    if (data.data.length === 0 && q) {
+      return (
+        <div className="py-40 text-center text-text-secondary">
+          <p>검색 결과가 없습니다.</p>
+          <Link
+            href="/news"
+            className="mt-8 inline-block text-14 leading-[20px] text-text-link underline"
+          >
+            전체 목록 보기
+          </Link>
+        </div>
+      );
+    }
     if (data.data.length === 0) return <NewsEmpty />;
     return (
       <>
@@ -42,7 +72,11 @@ export const NewsList = ({ rawPage }: { rawPage: string | null }) => {
             <NewsCard key={post.id} post={post} />
           ))}
         </ul>
-        <NewsPagination currentPage={currentPage} totalPages={totalPages} />
+        <NewsPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          getHref={(page) => getListHref(q, page)}
+        />
       </>
     );
   };
@@ -58,7 +92,11 @@ export const NewsList = ({ rawPage }: { rawPage: string | null }) => {
           </p>
         </div>
         <div className="w-full shrink-0 sm:w-300">
-          <NewsSearchForm />
+          <NewsSearchForm
+            key={q}
+            defaultValue={q}
+            onSearch={(next) => router.push(getListHref(next))}
+          />
         </div>
       </header>
 

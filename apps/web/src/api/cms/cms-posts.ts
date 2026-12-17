@@ -5,13 +5,14 @@ import type { CmsPostCard, CmsPostDetail } from '@/lib/schema/cms';
 
 type CmsPostType = CmsPostCard['type'];
 
-/** GET /api/cms-posts?type=&page= (09번, PUBLISHED만, publishedAt 내림차순, 페이지당 8개) */
+/** GET /api/cms-posts?type=&page=&q= (09번, PUBLISHED만, publishedAt 내림차순, 페이지당 8개. q는 제목 검색) */
 export const getCmsPosts = async (
   type: CmsPostType,
   page: number,
+  q?: string,
 ): Promise<{ data: CmsPostCard[]; page: PageMeta }> => {
   const response = await axiosInstance.get<{ data: CmsPostCard[]; page: PageMeta }>('/cms-posts', {
-    params: { type, page },
+    params: { type, page, q },
   });
   return response.data;
 };

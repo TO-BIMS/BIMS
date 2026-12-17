@@ -4,6 +4,8 @@ import Link from 'next/link';
 type NewsPaginationProps = {
   currentPage: number;
   totalPages: number;
+  /** 쪽 번호 → 주소. 검색어를 남기는 일은 목록이 정한다 */
+  getHref: (page: number) => string;
 };
 
 /** 한 번에 보여 줄 쪽 번호 개수 (이전 1 2 3 4 5 다음) */
@@ -17,8 +19,6 @@ const getVisiblePages = (currentPage: number, totalPages: number) => {
   return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 };
 
-const getHref = (page: number) => `/news?page=${page}`;
-
 const boxClass =
   'flex h-36 min-w-36 items-center justify-center rounded-sm border-1 px-8 text-14 leading-[20px]';
 const linkClass = cn(
@@ -28,7 +28,7 @@ const linkClass = cn(
 const disabledClass = cn(boxClass, 'border-border-divider bg-bg-surface text-navy-300');
 
 /** 2쪽 미만이면 그리지 않는다 */
-export const NewsPagination = ({ currentPage, totalPages }: NewsPaginationProps) => {
+export const NewsPagination = ({ currentPage, totalPages, getHref }: NewsPaginationProps) => {
   if (totalPages < 2) return null;
 
   return (

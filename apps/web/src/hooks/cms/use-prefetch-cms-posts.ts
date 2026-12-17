@@ -9,10 +9,11 @@ export const usePrefetchCmsPosts = (
   type: CmsPostCard['type'],
   page: number,
   totalPages: number,
+  q?: string,
 ) => {
   const queryClient = useQueryClient();
   useEffect(() => {
     if (page >= totalPages) return;
-    void queryClient.prefetchQuery(cmsPostListQueryOptions(type, page + 1));
-  }, [queryClient, type, page, totalPages]);
+    void queryClient.prefetchQuery(cmsPostListQueryOptions(type, page + 1, q));
+  }, [queryClient, type, page, totalPages, q]);
 };

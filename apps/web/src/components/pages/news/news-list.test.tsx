@@ -21,12 +21,12 @@ const server = setupServer(...cmsHandlers);
 let container: HTMLDivElement;
 let root: Root;
 
-const renderList = async (rawPage: string | null) => {
+const renderList = async (rawPage: string | null, q = '') => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
-        <NewsList rawPage={rawPage} />
+        <NewsList rawPage={rawPage} q={q} />
       </QueryClientProvider>,
     );
   });
@@ -81,6 +81,29 @@ describe('NewsList 쪽 번호', () => {
       expect(replace).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('NewsList 검색', () => {
+  it('제목에 검색어가 들어간 글만 그린다', async () => {
+    await renderList(null, '안내');
+    await vi.waitFor(() => expect(container.querySelectorAll('li').length).toBeGreaterThan(0));
+    const titles = [...container.querySelectorAll('li p')].map((p) => p.textContent);
+    expect(titles.every((title) => title?.includes('안내'))).toBe(true);
+  });
+
+  it('결과가 없으면 "검색 결과가 없습니다."와 전체 목록 링크를 보여 준다', async () => {
+    await renderList(null, '없는검색어');
+    await vi.waitFor(() => expect(container.textContent).toContain('검색 결과가 없습니다.'));
+    expect(container.querySelector('a[href="/news"]')?.textContent).toBe('전체 목록 보기');
+    expect(container.textContent).not.toContain('아직 작성된 글이 없습니다.');
+  });
+
+  it('검색 중 없는 쪽이면 q를 남긴 1쪽 주소로 바꾼다', async () => {
+    await renderList('99', '안내');
+    await vi.waitFor(() =>
+      expect(replace).toHaveBeenCalledWith('/news?q=%EC%95%88%EB%82%B4&page=1'),
+    );
+  });
 });
 
 describe('NewsList NEW 뱃지', () => {
