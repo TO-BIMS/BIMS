@@ -71,18 +71,12 @@ const WriteButton = ({ isLoggedIn, isBanned, onGuestClick }: WriteButtonProps) =
 type PostListProps = {
   /** 주소의 page 값 그대로(없으면 null). 페이지(서버)가 searchParams에서 읽어 넘긴다 */
   rawPage: string | null;
-  /** 주소의 q 값 그대로(없으면 '') */
-  rawQuery: string;
+  /** 검색어(없으면 ''). 페이지가 50자로 잘라 넘긴다 */
+  q: string;
 };
 
-export const PostList = ({ rawPage, rawQuery }: PostListProps) => {
+export const PostList = ({ rawPage, q }: PostListProps) => {
   const router = useRouter();
-  // 주소에 직접 넣은 51자 이상 검색어는 API가 400을 주므로 00번 상한(50자)까지만 쓴다.
-  // 자른 끝에 이모지 반쪽이 남으면 요청 주소를 만들지 못하므로 지운다
-  const q = rawQuery
-    .trim()
-    .slice(0, 50)
-    .replace(/[\uD800-\uDBFF]$/, '');
   const { isLoggedIn, isBanned, isPending: isUserPending } = useCurrentUser();
   // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);

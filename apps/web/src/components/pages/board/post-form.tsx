@@ -129,11 +129,7 @@ export const PostForm = ({
 
       <div className="flex flex-col gap-6">
         <span className="text-14 leading-[20px] font-medium">
-          본문{' '}
-          <span className="font-normal text-neutral-500">
-            (필수) · 이미지 최대 {BOARD_IMAGE_MAX}장, 장당 {MEMBER_IMAGE_MAX_MB}MB · jpg, png, webp,
-            gif
-          </span>
+          본문 <span className="font-normal text-neutral-500">(필수)</span>
         </span>
         <Controller
           control={control}
@@ -155,6 +151,11 @@ export const PostForm = ({
             />
           )}
         />
+        {/* WEB-09: 에디터 아래에 항상 보이고, 이미지 오류는 이 문구 아래에 뜬다 */}
+        <p className="text-13 leading-[18px] text-text-secondary">
+          이미지는 jpg·png·webp·gif, 장당 {MEMBER_IMAGE_MAX_MB}MB, 글당 {BOARD_IMAGE_MAX}장까지 올릴
+          수 있어요
+        </p>
         {contentError && (
           <p id="post-content-error" role="alert" className="text-14 leading-[20px] text-red-600">
             {contentError}

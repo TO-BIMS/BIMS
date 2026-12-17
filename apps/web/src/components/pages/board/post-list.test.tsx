@@ -23,7 +23,7 @@ const renderList = async (rawPage: string | null) => {
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
-        <PostList rawPage={rawPage} rawQuery="" />
+        <PostList rawPage={rawPage} q="" />
       </QueryClientProvider>,
     );
   });
