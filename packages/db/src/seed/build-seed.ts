@@ -888,7 +888,8 @@ export const buildSeed = (
     })),
   ].map(({ type, title, body, i }) => {
     const status = cmsStatus(title);
-    const publishedAt = status === 'DRAFT' ? undefined : at(-3 - i * 9, 10);
+    // 인터뷰는 주인공이 수료한 뒤(FE 15기 종료 reset−30일)에 게시되도록 간격을 좁힌다 (17번)
+    const publishedAt = status === 'DRAFT' ? undefined : at(-3 - i * (type === 'NEWS' ? 9 : 2), 10);
     return {
       _id: seedId(`cms:${type}:${i}`),
       type,

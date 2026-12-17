@@ -11,4 +11,5 @@ paths:
 
 - 데이터 생성과 렌더링 분리.
 - PDF 한글 폰트 임베드.
-- 출석률 계산식은 TBD — 임의로 정하지 말 것.
+- 출석률은 `calcAttendanceRate`, 기준 미달은 `getRiskReasons`(`apps/admin/src/lib/utils/attendance/`)를 쓴다. 새로 만들지 않는다.
+- 서버 API는 dev에 있다(#196). MSW를 새로 만들지 않는다.

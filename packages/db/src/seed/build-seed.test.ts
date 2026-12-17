@@ -86,11 +86,20 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(unused.filter((i) => (i.expiresAt as Date).getTime() <= now)).toHaveLength(1);
   });
 
-  it('CMS: NEWS 게시 6·임시 1·숨김 1, INTERVIEW 게시 4·임시 1', () => {
+  it('CMS: NEWS 게시 10·임시 1·숨김 1, INTERVIEW 게시 10·임시 1', () => {
     const of = (type: string, status: string) =>
       c.cms_posts.filter((p) => p.type === type && p.status === status).length;
-    expect([of('NEWS', 'PUBLISHED'), of('NEWS', 'DRAFT'), of('NEWS', 'HIDDEN')]).toEqual([6, 1, 1]);
-    expect([of('INTERVIEW', 'PUBLISHED'), of('INTERVIEW', 'DRAFT')]).toEqual([4, 1]);
+    expect([of('NEWS', 'PUBLISHED'), of('NEWS', 'DRAFT'), of('NEWS', 'HIDDEN')]).toEqual([
+      10, 1, 1,
+    ]);
+    expect([of('INTERVIEW', 'PUBLISHED'), of('INTERVIEW', 'DRAFT')]).toEqual([10, 1]);
+  });
+
+  it('CMS: 인터뷰는 주인공이 수료한 뒤(FE 15기 종료 후)에 게시된다 (17번)', () => {
+    const interviews = c.cms_posts.filter(
+      (p) => p.type === 'INTERVIEW' && p.status === 'PUBLISHED',
+    );
+    expect(interviews.every((p) => (p.publishedAt as Date) > (c5.endDate as Date))).toBe(true);
   });
 
   it('CMS: 인터뷰는 모두 cohortId(카드 기수 뱃지), 뉴스는 없음 (09번)', () => {
