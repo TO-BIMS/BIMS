@@ -53,7 +53,7 @@ describe('InterviewList 쪽 번호', () => {
     'page=%s처럼 없는 쪽이면 1쪽 주소로 한 번 바꾼다',
     async (query) => {
       await renderList(query);
-      await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/interviews?page=1'));
+      await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/interviews'));
       expect(replace).toHaveBeenCalledTimes(1);
     },
   );

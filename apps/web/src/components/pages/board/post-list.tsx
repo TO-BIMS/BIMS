@@ -1,26 +1,20 @@
 'use client';
 
-import { cn } from '@repo/ui';
+import { cn, Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { useCurrentUser } from '@/hooks/auth';
 import { usePosts } from '@/hooks/board';
-import { resolvePage } from '@/lib/utils/pagination';
+import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { LoginRequiredDialog } from './login-required-dialog';
-import { Pagination } from './pagination';
 import { POST_ROW_COLUMNS, PostListItem } from './post-list-item';
 import { PostSearchForm } from './post-search-form';
 import { ErrorState, LoadingState } from './status-message';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
-const getListHref = (q: string, page = 1) => {
-  const params = new URLSearchParams(q ? { q, page: String(page) } : { page: String(page) });
-  return `/board?${params}`;
-};
-
 const writeButtonClass =
   'inline-flex h-36 shrink-0 items-center rounded-md px-16 text-14 leading-[20px] font-medium';
 
@@ -92,7 +86,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
   const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
   useEffect(() => {
-    if (isInvalidPage) router.replace(getListHref(q));
+    if (isInvalidPage) router.replace(getListHref('/board', q));
   }, [isInvalidPage, q, router]);
 
   const renderPosts = () => {
@@ -148,9 +142,11 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
           </ul>
         </div>
         <Pagination
+          linkComponent={Link}
+          className="mt-24"
           currentPage={currentPage}
           totalPages={totalPages}
-          getHref={(page) => getListHref(q, page)}
+          getHref={(page) => getListHref('/board', q, page)}
         />
       </>
     );
@@ -182,7 +178,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
             <PostSearchForm
               key={q}
               defaultValue={q}
-              onSearch={(next) => router.push(getListHref(next))}
+              onSearch={(next) => router.push(getListHref('/board', next))}
             />
           </div>
         </div>

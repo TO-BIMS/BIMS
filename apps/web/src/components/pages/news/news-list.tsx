@@ -1,25 +1,20 @@
 'use client';
 
+import { Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
-import { resolvePage } from '@/lib/utils/pagination';
+import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { NewsCard } from './news-card';
 import { NewsEmpty } from './news-empty';
 import { NewsError } from './news-error';
 import { NewsLoading } from './news-loading';
-import { NewsPagination } from './news-pagination';
 import { NewsSearchForm } from './news-search-form';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
-const getListHref = (q: string, page = 1) => {
-  const params = new URLSearchParams(q ? { q, page: String(page) } : { page: String(page) });
-  return `/news?${params}`;
-};
-
 type NewsListProps = {
   /** 주소의 page 값 그대로(없으면 null). 페이지(서버)가 searchParams에서 읽어 넘긴다 */
   rawPage: string | null;
@@ -44,7 +39,7 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
   const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
   useEffect(() => {
-    if (isInvalidPage) router.replace(q ? getListHref(q) : '/news');
+    if (isInvalidPage) router.replace(getListHref('/news', q));
   }, [isInvalidPage, q, router]);
 
   const renderPosts = () => {
@@ -72,10 +67,12 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
             <NewsCard key={post.id} post={post} />
           ))}
         </ul>
-        <NewsPagination
+        <Pagination
+          linkComponent={Link}
+          className="mt-32"
           currentPage={currentPage}
           totalPages={totalPages}
-          getHref={(page) => getListHref(q, page)}
+          getHref={(page) => getListHref('/news', q, page)}
         />
       </>
     );
@@ -95,7 +92,7 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
           <NewsSearchForm
             key={q}
             defaultValue={q}
-            onSearch={(next) => router.push(getListHref(next))}
+            onSearch={(next) => router.push(getListHref('/news', next))}
           />
         </div>
       </header>

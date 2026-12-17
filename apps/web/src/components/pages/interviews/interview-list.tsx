@@ -1,25 +1,20 @@
 'use client';
 
+import { Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
-import { resolvePage } from '@/lib/utils/pagination';
+import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { InterviewCard } from './interview-card';
 import { InterviewEmpty } from './interview-empty';
 import { InterviewError } from './interview-error';
 import { InterviewLoading } from './interview-loading';
-import { InterviewPagination } from './interview-pagination';
 import { InterviewSearchForm } from './interview-search-form';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
-const getListHref = (q: string, page = 1) => {
-  const params = new URLSearchParams(q ? { q, page: String(page) } : { page: String(page) });
-  return `/interviews?${params}`;
-};
-
 type InterviewListProps = {
   /** 주소의 page 값 그대로(없으면 null). 페이지(서버)가 searchParams에서 읽어 넘긴다 */
   rawPage: string | null;
@@ -44,7 +39,7 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
   const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
   useEffect(() => {
-    if (isInvalidPage) router.replace(getListHref(q));
+    if (isInvalidPage) router.replace(getListHref('/interviews', q));
   }, [isInvalidPage, q, router]);
 
   const renderPosts = () => {
@@ -71,10 +66,12 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
             <InterviewCard key={post.id} post={post} />
           ))}
         </ul>
-        <InterviewPagination
+        <Pagination
+          linkComponent={Link}
+          className="mt-32"
           currentPage={currentPage}
           totalPages={totalPages}
-          getHref={(page) => getListHref(q, page)}
+          getHref={(page) => getListHref('/interviews', q, page)}
         />
       </>
     );
@@ -96,7 +93,7 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
           <InterviewSearchForm
             key={q}
             defaultValue={q}
-            onSearch={(next) => router.push(getListHref(next))}
+            onSearch={(next) => router.push(getListHref('/interviews', next))}
           />
         </div>
       </header>
