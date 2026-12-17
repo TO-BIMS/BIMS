@@ -4,6 +4,7 @@ import Link from 'next/link';
 type InterviewPaginationProps = {
   currentPage: number;
   totalPages: number;
+  getHref: (page: number) => string;
 };
 
 /** 한 번에 보여 줄 쪽 번호 개수 (이전 1 2 3 4 5 다음) */
@@ -17,8 +18,6 @@ const getVisiblePages = (currentPage: number, totalPages: number) => {
   return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 };
 
-const getHref = (page: number) => `/interviews?page=${page}`;
-
 const boxClass =
   'flex h-36 min-w-36 items-center justify-center rounded-sm border-1 px-8 text-14 leading-[20px]';
 const linkClass = cn(
@@ -28,7 +27,11 @@ const linkClass = cn(
 const disabledClass = cn(boxClass, 'border-border-divider bg-bg-surface text-navy-300');
 
 /** 2쪽 미만이면 그리지 않는다 */
-export const InterviewPagination = ({ currentPage, totalPages }: InterviewPaginationProps) => {
+export const InterviewPagination = ({
+  currentPage,
+  totalPages,
+  getHref,
+}: InterviewPaginationProps) => {
   if (totalPages < 2) return null;
 
   return (
