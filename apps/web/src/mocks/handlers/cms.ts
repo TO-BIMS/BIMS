@@ -20,9 +20,12 @@ export const cmsHandlers = [
     const query = cmsPostListQuerySchema.safeParse(Object.fromEntries(searchParams));
     if (!query.success) return validationError(query.error);
 
-    const { type, page, limit } = query.data;
+    const { type, page, limit, q } = query.data;
+    // 09번: q는 제목 부분 일치(대소문자 무시)
+    const keyword = q?.toLowerCase() ?? '';
     const published = mockCmsPosts
       .filter((post) => post.type === type && post.status === 'PUBLISHED')
+      .filter((post) => post.title.toLowerCase().includes(keyword))
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     const start = (page - 1) * limit;
 
