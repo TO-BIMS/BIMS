@@ -3,6 +3,7 @@ export * from './date';
 export * from './html';
 export * from './image';
 export * from './query';
+export * from './rate-limit';
 export * from './request';
 export * from './validation';
 export * from './text';
