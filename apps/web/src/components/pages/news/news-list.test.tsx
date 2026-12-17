@@ -100,9 +100,7 @@ describe('NewsList 검색', () => {
 
   it('검색 중 없는 쪽이면 q를 남긴 1쪽 주소로 바꾼다', async () => {
     await renderList('99', '안내');
-    await vi.waitFor(() =>
-      expect(replace).toHaveBeenCalledWith('/news?q=%EC%95%88%EB%82%B4&page=1'),
-    );
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/news?q=%EC%95%88%EB%82%B4'));
   });
 });
 
