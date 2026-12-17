@@ -1,6 +1,8 @@
 import { idSchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
+import { RISK_REASONS } from '@/lib/constants';
+
 /** 15번 `RiskStudent`. 판정 기준은 운영 설정 값 (14번 "위험 신호 기준") */
 export const riskStudentSchema = z.object({
   studentId: idSchema,
@@ -11,7 +13,7 @@ export const riskStudentSchema = z.object({
   consecutiveAbsences: z.int().min(0),
   /** 누적 지각 */
   lateCount: z.int().min(0),
-  reasons: z.array(z.enum(['LOW_RATE', 'CONSECUTIVE_ABSENCE', 'LATE_COUNT'])).min(1),
+  reasons: z.array(z.enum(RISK_REASONS)).min(1),
 });
 
 export type RiskStudent = z.infer<typeof riskStudentSchema>;

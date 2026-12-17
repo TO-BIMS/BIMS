@@ -8,27 +8,12 @@ import { kstDateToUtc, utcToKstDate } from '@repo/utils';
 import type { StudentAttendance, StudentAttendanceRecord } from '@/lib/schema/students';
 import { findAdminNames } from '@/lib/server/admin-users';
 import type { AttendanceRecord, ClassSchedule } from '@/lib/server/attendance';
-import { calcAttendanceRate, computeFinalStatus } from '@/lib/utils/attendance';
+import { computeFinalStatus, summarizeAttendance } from '@/lib/utils/attendance';
 
 import { findStudent } from './students';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const toIso = (date?: Date | null) => (date ? date.toISOString() : null);
-
-/** 출결 요약: 어제까지의 수업만. 미확인은 결석과 따로 세고 출석률에서는 결석으로 계산 (14번) */
-const summarize = (statuses: (AttendanceFinalStatus | null)[]) => {
-  const counts = { present: 0, late: 0, earlyLeave: 0, absent: 0, excused: 0, unconfirmed: 0 };
-  for (const status of statuses) {
-    if (status === 'PRESENT') counts.present += 1;
-    if (status === 'LATE') counts.late += 1;
-    if (status === 'EARLY_LEAVE') counts.earlyLeave += 1;
-    if (status === 'ABSENT') counts.absent += 1;
-    if (status === 'EXCUSED') counts.excused += 1;
-    if (status === 'UNCONFIRMED') counts.unconfirmed += 1;
-  }
-  const classDays = statuses.length;
-  return { attendanceRate: calcAttendanceRate({ classDays, ...counts }), classDays, ...counts };
-};
 
 /** GET /api/students/[id]/attendance (07번). 휴강 제외, 이미 시작한 수업, 최근순 */
 export const getStudentAttendance = async (
@@ -97,7 +82,9 @@ export const getStudentAttendance = async (
     // 기수 상세(19번)와 같은 기간: 개강일부터 어제까지
     summary: dropped
       ? null
-      : summarize(schedules.filter((schedule) => schedule.startAt < todayStart).map(statusOf)),
+      : summarizeAttendance(
+          schedules.filter((schedule) => schedule.startAt < todayStart).map(statusOf),
+        ),
     records: {
       data: pageSchedules.map(toRecord),
       page: buildPageMeta({ page, limit, total: schedules.length }),
