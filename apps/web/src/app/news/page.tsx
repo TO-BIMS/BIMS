@@ -1,12 +1,37 @@
-import { NewsList } from '@/components/pages/news';
+import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
-// 데이터는 클라이언트에서 받는다(MSW 개발 중에는 서버 prefetch를 하지 않는다, AGENTS.md "MSW 목업 구조").
-// 쪽 번호는 서버에서 읽어 넘겨, 제목·검색창이 첫 HTML에 들어가게 한다
+import { NewsList } from '@/components/pages/news';
+import { CMS_PAGE_SIZE } from '@/lib/constants';
+import { cmsPostKeys } from '@/lib/query/query-key';
+import { listCmsPosts } from '@/lib/server/cms';
+import { resolvePage } from '@/lib/utils/pagination';
+import { normalizeSearchQuery } from '@/lib/utils/search';
+
 const NewsPage = async ({ searchParams }: PageProps<'/news'>) => {
-  const { page } = await searchParams;
+  const { page, q } = await searchParams;
   // ?page=1&page=2처럼 여러 개면 첫 값을 쓴다(useSearchParams.get과 같은 동작)
   const rawPage = (Array.isArray(page) ? page[0] : page) ?? null;
-  return <NewsList rawPage={rawPage} />;
+  const query = normalizeSearchQuery(q);
+
+  // 키는 NewsList의 useCmsPosts와 같아야 캐시를 이어받는다
+  const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
+  const queryClient = new QueryClient();
+  await queryClient.prefetchQuery({
+    queryKey: cmsPostKeys.list('NEWS', requestedPage, query),
+    queryFn: () =>
+      listCmsPosts({
+        type: 'NEWS',
+        page: requestedPage,
+        limit: CMS_PAGE_SIZE,
+        q: query || undefined,
+      }),
+  });
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <NewsList rawPage={rawPage} q={query} />
+    </HydrationBoundary>
+  );
 };
 
 export default NewsPage;
