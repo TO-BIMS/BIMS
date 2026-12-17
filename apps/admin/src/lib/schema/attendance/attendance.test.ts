@@ -1,5 +1,5 @@
 import { AT, ID } from '../test-fixtures';
-import { attendanceGridQuerySchema } from './attendance-grid-query-schema';
+import { attendanceOptionsQuerySchema } from './attendance-options-query-schema';
 import { attendanceRowSchema } from './attendance-row-schema';
 import { updateAttendanceRequestSchema } from './update-attendance-request-schema';
 
@@ -29,15 +29,9 @@ describe('08번 admin 출결', () => {
     ).toBe(true);
   });
 
-  it('AttendanceGridQuery: 최대 62일', () => {
-    expect(
-      attendanceGridQuerySchema.safeParse({ cohortId: ID, from: '2026-12-01', to: '2027-01-31' })
-        .success,
-    ).toBe(true);
-    expect(
-      attendanceGridQuerySchema.safeParse({ cohortId: ID, from: '2026-12-01', to: '2027-02-01' })
-        .success,
-    ).toBe(false);
+  it('AttendanceOptionsQuery: cohortId 필수, date는 선택', () => {
+    expect(attendanceOptionsQuerySchema.safeParse({ cohortId: ID }).success).toBe(true);
+    expect(attendanceOptionsQuerySchema.safeParse({ date: '2026-12-17' }).success).toBe(false);
   });
 
   it('UpdateAttendanceRequest: UNCONFIRMED로는 바꿀 수 없다, 사유 필수', () => {
