@@ -3,6 +3,7 @@ import type { AttendanceFinalStatus } from '@repo/db/constants';
 import type { RiskReason } from '@/lib/constants';
 import type { OperationSettings } from '@/lib/schema/settings';
 
+import { countConsecutiveAbsences } from './count-consecutive-absences';
 import { summarizeAttendance } from './summarize-attendance';
 
 /**
@@ -16,15 +17,11 @@ export const getRiskReasons = (
   const { attendanceRate, late } = summarizeAttendance(statuses);
   if (attendanceRate === null) return [];
 
-  let consecutiveAbsences = 0;
-  for (const status of [...statuses].reverse()) {
-    if (status !== 'ABSENT' && status !== 'UNCONFIRMED') break;
-    consecutiveAbsences += 1;
-  }
-
   const reasons: RiskReason[] = [];
   if (attendanceRate < settings.attendanceRateMin) reasons.push('LOW_RATE');
-  if (consecutiveAbsences >= settings.consecutiveAbsenceAlert) reasons.push('CONSECUTIVE_ABSENCE');
+  if (countConsecutiveAbsences(statuses) >= settings.consecutiveAbsenceAlert) {
+    reasons.push('CONSECUTIVE_ABSENCE');
+  }
   if (late >= settings.lateCountAlert) reasons.push('LATE_COUNT');
   return reasons;
 };
