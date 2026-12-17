@@ -52,7 +52,7 @@ render(ReportData, format) → Buffer                                 // PDF | X
   - 출석률이 `attendanceRateMin`(80%) **미만** → `LOW_RATE`
   - 최근 연속 결석이 `consecutiveAbsenceAlert`(3일) **이상** → `CONSECUTIVE_ABSENCE`. 어제까지의 수업 일정을 최근 것부터 거꾸로 세고, 휴강은 건너뛰며, 미확인은 출석률과 같이 결석으로 센다
   - 누적 지각이 `lateCountAlert`(4회) **이상** → `LATE_COUNT`(조퇴는 세지 않는다)
-  - **보고서는 보고 기간 안의 수업만으로 판정한다 (2026-12-17 PM 결정)**. 셋 다 같은 범위다. 판정 함수는 대시보드·기수 상세와 같고 넘기는 수업만 다르다. 한 달 보고서는 대시보드와 결과가 다를 수 있어 표 아래에 "보고 기간 안의 수업으로 판정"이라고 적는다.
+  - **보고서는 보고 기간 안의 수업만으로 판정한다 (2026-12-17 PM 결정)**. 셋 다 같은 범위다. 판정 함수는 대시보드·기수 상세와 같은 `getRiskReasons(statuses, settings)`(`apps/admin/src/lib/utils/attendance/`, #196)이고 넘기는 수업만 다르다. 한 달 보고서는 대시보드와 결과가 다를 수 있어 표 아래에 "보고 기간 안의 수업으로 판정"이라고 적는다.
   - 이전의 "주의"(지각·조퇴가 3의 배수 직전) 단계는 없앴다.
 
 ## API (admin)
@@ -128,7 +128,8 @@ type ReportExportListQuery = AdminPageQuery & { cohortId?: Id; type?: ReportType
 
 00번 "FE 구현 기준"을 따른다. FE 작업을 시작하기 전에 위 API 표의 엔드포인트마다 BE가 dev에 있는지(`apps/<앱>/src/app/api/<경로>/route.ts`에 그 메서드가 있는지) 확인한다. **BE가 있으면 그 Route Handler가 쓰는 요청·응답 스키마, 경로, 쿼리 이름, 상태 코드, 에러 코드에 맞춰 엄격히** 만들고 MSW를 새로 만들지 않는다. **BE가 없으면 MSW로** 만든다(핸들러는 이 명세 "API 스키마" 절과 같은 모양·에러 코드·문구로 응답).
 
-- 앱: admin(`/api/reports`, `/api/reports/preview`, `/api/reports/exports`).
+- 앱: admin(`/api/reports`, `/api/reports/preview`, `/api/reports/exports`). 셋 다 dev에 있다(#196). MSW를 새로 만들지 않는다.
+- 월별 출결 PDF는 기간이 길면 느리다(Preview에서 28일 약 4초, 로컬에서 평일 1년 18초). 만드는 동안 진행 중 표시를 하고 버튼을 막는다.
 - `POST /api/reports`·`/api/reports/preview`는 성공하면 JSON이 아니라 파일이다. BE가 없어 MSW로 만들 때도 같은 `Content-Type`·`Content-Disposition`으로 작은 파일을 돌려준다. 실패는 JSON `{ error }`다.
 
 ## 완료 기준
