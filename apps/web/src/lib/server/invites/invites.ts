@@ -62,10 +62,13 @@ export const getInviteInfo = async (code: string, userId?: string): Promise<Invi
 
 const codeUsed = () => inviteError(409, 'CODE_USED', '이미 사용된 코드입니다.');
 
-/** 계정 연동 (06번 POST 처리 2~8). 전화번호·성별은 저장만 하고 돌려주지 않는다 */
-export const linkInvite = async (code: string, userId: string, body: LinkInviteRequest) => {
-  const { invite, student } = await findInvite(code);
-  const now = new Date();
+/** 코드 상태가 유효가 아니면 06번 판정 순서대로 409·410 */
+const assertLinkable = (
+  invite: InviteRecord,
+  student: StudentRecord,
+  userId: string,
+  now: Date,
+) => {
   const state = stateOf(invite, student, now);
   if (state === 'USED') {
     if (isLinkedTo(invite, student, userId)) {
@@ -77,6 +80,13 @@ export const linkInvite = async (code: string, userId: string, body: LinkInviteR
     throw inviteError(410, 'INVITE_REVOKED', '더 이상 사용할 수 없는 초대 링크입니다.');
   }
   if (state === 'EXPIRED') throw inviteError(410, 'INVITE_EXPIRED', '만료된 초대 링크입니다.');
+};
+
+/** 계정 연동 (06번 POST 처리 2~8). 전화번호·성별은 저장만 하고 돌려주지 않는다 */
+export const linkInvite = async (code: string, userId: string, body: LinkInviteRequest) => {
+  const { invite, student } = await findInvite(code);
+  const now = new Date();
+  assertLinkable(invite, student, userId, now);
   const sameCohort = await Student.exists({
     cohortId: student.cohortId,
     userId,
@@ -87,14 +97,16 @@ export const linkInvite = async (code: string, userId: string, body: LinkInviteR
   }
 
   const mongoose = await connectDB();
+  let saved = false;
   await mongoose.connection.transaction(async (session) => {
-    // 동시에 같은 코드로 연동하면 먼저 저장한 쪽만 통과한다
+    // 동시에 연동·재발급·하차가 겹치면 아직 쓸 수 있는 코드일 때만 저장한다
     const used = await InviteCode.updateOne(
-      { _id: invite._id, usedAt: null },
+      { _id: invite._id, usedAt: null, revokedAt: null, expiresAt: { $gt: now } },
       { $set: { usedAt: now, usedBy: userId } },
       { session },
     );
-    if (used.modifiedCount === 0) throw codeUsed();
+    if (used.modifiedCount === 0) return;
+    saved = true;
     await Student.updateOne(
       { _id: student._id },
       {
@@ -109,5 +121,11 @@ export const linkInvite = async (code: string, userId: string, body: LinkInviteR
       { session },
     );
   });
+  if (!saved) {
+    // 저장 직전에 코드가 바뀌었으면 다시 읽어 같은 순서로 판정한다
+    const latest = await findInvite(code);
+    assertLinkable(latest.invite, latest.student, userId, now);
+    throw codeUsed();
+  }
   return { cohortName: await findCohortName(student.cohortId) };
 };
