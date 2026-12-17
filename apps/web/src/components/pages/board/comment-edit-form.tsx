@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { COMMENT_CONTENT_MAX } from '@/lib/constants';
 import { commentFormSchema, type CommentFormValues } from '@/lib/schema/board';
@@ -27,11 +27,14 @@ export const CommentEditForm = ({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<CommentFormValues>({
     resolver: zodResolver(commentFormSchema),
     defaultValues: { content: defaultContent },
   });
+
+  const content = useWatch({ control, name: 'content' });
 
   const fieldId = `comment-edit-${commentId}`;
 
@@ -58,7 +61,11 @@ export const CommentEditForm = ({
         <p role="alert" className="text-14 leading-[20px] text-red-600">
           {errors.content?.message ?? (isError ? '댓글을 수정하지 못했습니다.' : '')}
         </p>
-        <div className="flex shrink-0 gap-8">
+        <div className="flex shrink-0 items-center gap-8">
+          {/* WEB-08 "댓글 글자 수": 새 댓글 입력창과 같이 입력하면서 보여 준다 */}
+          <span className="text-12 leading-[16px] text-base-400 tabular-nums">
+            {content.length}/{COMMENT_CONTENT_MAX}
+          </span>
           <button
             type="button"
             onClick={onCancel}
