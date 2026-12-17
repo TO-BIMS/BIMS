@@ -6,29 +6,34 @@ import { diffIsoDates } from '@/lib/utils/date';
 import { reportExportFormatSchema } from './report-export-format-schema';
 import { reportTypeSchema } from './report-type-schema';
 
+const previewFields = z.object({
+  type: reportTypeSchema,
+  cohortId: idSchema,
+  from: isoDateSchema,
+  /** from 이상, 최대 366일 */
+  to: isoDateSchema,
+  /** 특이사항, trim 0~1000자 */
+  note: z.string().trim().max(1000).optional(),
+  /** ROSTER만, 기본 true */
+  maskPhone: z.boolean().optional(),
+});
+
+const isValidPeriod = (value: { from: string; to: string }) => {
+  const days = diffIsoDates(value.from, value.to);
+  return days >= 0 && days + 1 <= 366; // 시작일·종료일 포함 366일
+};
+const periodError = { path: ['to'], message: '기간은 시작일부터 366일 이내여야 합니다.' };
+
+/** 14번 `ReportPreviewRequest` (POST /api/reports/preview, 성공 응답은 PDF) */
+export const reportPreviewRequestSchema = previewFields.refine(isValidPeriod, periodError);
+
 /**
  * 14번 `ReportRequest` (POST /api/reports, 성공 응답은 파일).
  * 보고서별 허용 형식은 14번 "보고서 4종" 표 — route에서 400 UNSUPPORTED_FORMAT.
  */
-export const reportRequestSchema = z
-  .object({
-    type: reportTypeSchema,
-    cohortId: idSchema,
-    from: isoDateSchema,
-    /** from 이상, 최대 366일 */
-    to: isoDateSchema,
-    format: reportExportFormatSchema,
-    /** 특이사항, trim 0~1000자 */
-    note: z.string().trim().max(1000).optional(),
-    /** ROSTER만, 기본 true */
-    maskPhone: z.boolean().optional(),
-  })
-  .refine(
-    (value) => {
-      const days = diffIsoDates(value.from, value.to);
-      return days >= 0 && days + 1 <= 366; // 시작일·종료일 포함 366일
-    },
-    { path: ['to'], message: '기간은 시작일부터 366일 이내여야 합니다.' },
-  );
+export const reportRequestSchema = previewFields
+  .extend({ format: reportExportFormatSchema })
+  .refine(isValidPeriod, periodError);
 
+export type ReportPreviewRequest = z.infer<typeof reportPreviewRequestSchema>;
 export type ReportRequest = z.infer<typeof reportRequestSchema>;

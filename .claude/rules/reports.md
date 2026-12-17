@@ -1,7 +1,8 @@
 ---
 paths:
   - "apps/admin/src/app/api/reports/**"
-  - "apps/admin/src/lib/reports/**"
+  - "apps/admin/src/lib/server/reports/**"
+  - "apps/admin/src/lib/schema/reports/**"
 ---
 
 # 14-reports

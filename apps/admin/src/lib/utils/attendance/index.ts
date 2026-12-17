@@ -1,2 +1,4 @@
-export { computeFinalStatus } from './compute-final-status';
 export { calcAttendanceRate } from './calc-attendance-rate';
+export { computeFinalStatus } from './compute-final-status';
+export { getRiskReasons } from './get-risk-reasons';
+export { summarizeAttendance } from './summarize-attendance';
