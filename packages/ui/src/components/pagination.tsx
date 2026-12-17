@@ -1,11 +1,24 @@
-import { cn } from '@repo/ui';
-import Link from 'next/link';
+import type { ComponentType, ReactNode } from 'react';
 
-type PaginationProps = {
+import { cn } from '../lib/cn';
+
+type PaginationLinkProps = {
+  href: string;
+  className?: string;
+  'aria-label'?: string;
+  children: ReactNode;
+};
+
+export type PaginationProps = {
   currentPage: number;
   totalPages: number;
   /** 쪽 번호 → 주소. 검색어를 남기는 일은 목록이 정한다 */
   getHref: (page: number) => string;
+  /**
+   * 쪽 링크를 그릴 컴포넌트. Next 앱은 next/link의 Link를 넘겨 새로고침 없이 옮긴다
+   * (@repo/ui는 next에 의존하지 않는다). 없으면 <a>
+   */
+  linkComponent?: ComponentType<PaginationLinkProps> | 'a';
   /** 바깥 여백. 놓이는 화면마다 위 간격이 달라 목록이 정한다 */
   className?: string;
 };
@@ -30,8 +43,14 @@ const linkClass = cn(
 );
 const disabledClass = cn(boxClass, 'border-border-divider bg-bg-surface text-navy-300');
 
-/** 사용자 목록 쪽 번호 페이지네이션(게시판·뉴스·인터뷰). 2쪽 미만이면 그리지 않는다 */
-export const Pagination = ({ currentPage, totalPages, getHref, className }: PaginationProps) => {
+/** 사용자·관리자 목록의 쪽 번호 페이지네이션. 2쪽 미만이면 그리지 않는다(00번 명세) */
+export const Pagination = ({
+  currentPage,
+  totalPages,
+  getHref,
+  linkComponent: LinkComponent = 'a',
+  className,
+}: PaginationProps) => {
   if (totalPages < 2) return null;
 
   return (
@@ -40,9 +59,9 @@ export const Pagination = ({ currentPage, totalPages, getHref, className }: Pagi
       className={cn('flex items-center justify-center gap-4', className)}
     >
       {currentPage > 1 ? (
-        <Link href={getHref(currentPage - 1)} className={linkClass}>
+        <LinkComponent href={getHref(currentPage - 1)} className={linkClass}>
           이전
-        </Link>
+        </LinkComponent>
       ) : (
         <span aria-disabled="true" className={disabledClass}>
           이전
@@ -61,15 +80,20 @@ export const Pagination = ({ currentPage, totalPages, getHref, className }: Pagi
             {page}
           </span>
         ) : (
-          <Link key={page} href={getHref(page)} aria-label={`${page}쪽`} className={linkClass}>
+          <LinkComponent
+            key={page}
+            href={getHref(page)}
+            aria-label={`${page}쪽`}
+            className={linkClass}
+          >
             {page}
-          </Link>
+          </LinkComponent>
         ),
       )}
       {currentPage < totalPages ? (
-        <Link href={getHref(currentPage + 1)} className={linkClass}>
+        <LinkComponent href={getHref(currentPage + 1)} className={linkClass}>
           다음
-        </Link>
+        </LinkComponent>
       ) : (
         <span aria-disabled="true" className={disabledClass}>
           다음

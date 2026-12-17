@@ -1,10 +1,10 @@
 'use client';
 
+import { Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { Pagination } from '@/components/common';
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
@@ -67,6 +67,7 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
           ))}
         </ul>
         <Pagination
+          linkComponent={Link}
           className="mt-32"
           currentPage={currentPage}
           totalPages={totalPages}

@@ -1,4 +1,5 @@
 export { Button, buttonVariants, type ButtonProps } from './components/button';
+export { Pagination, type PaginationProps } from './components/pagination';
 export {
   RichTextEditor,
   richTextContentClass,

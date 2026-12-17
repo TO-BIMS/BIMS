@@ -1,11 +1,10 @@
 'use client';
 
-import { cn } from '@repo/ui';
+import { cn, Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { Pagination } from '@/components/common';
 import { useCurrentUser } from '@/hooks/auth';
 import { usePosts } from '@/hooks/board';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
@@ -143,6 +142,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
           </ul>
         </div>
         <Pagination
+          linkComponent={Link}
           className="mt-24"
           currentPage={currentPage}
           totalPages={totalPages}
