@@ -63,6 +63,15 @@ describe('GET /api/cms-posts', () => {
     expect(first.data.some((item: { isNew: boolean }) => !item.isNew)).toBe(true);
   });
 
+  it('q는 제목 부분 일치(대소문자 무시)로 거른다', async () => {
+    const result = await json(await api('/cms-posts?type=NEWS&q=t%2Fo%20camp'));
+    expect(result.data.length).toBeGreaterThan(0);
+    expect(
+      result.data.every((item: { title: string }) => item.title.toLowerCase().includes('t/o camp')),
+    ).toBe(true);
+    expect(result.page.total).toBe(result.data.length);
+  });
+
   it('인터뷰의 isNew는 항상 false', async () => {
     const interviews = await json(await api('/cms-posts?type=INTERVIEW'));
     expect(interviews.data.every((item: { isNew: boolean }) => !item.isNew)).toBe(true);
