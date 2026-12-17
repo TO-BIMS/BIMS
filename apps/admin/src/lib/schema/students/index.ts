@@ -14,3 +14,14 @@ export {
   updateStudentRequestSchema,
   type UpdateStudentRequest,
 } from './update-student-request-schema';
+export {
+  createStudentMemoRequestSchema,
+  type CreateStudentMemoRequest,
+} from './create-student-memo-request-schema';
+export {
+  studentAttendanceQuerySchema,
+  studentAttendanceRecordSchema,
+  studentAttendanceSchema,
+  type StudentAttendance,
+  type StudentAttendanceRecord,
+} from './student-attendance-schema';

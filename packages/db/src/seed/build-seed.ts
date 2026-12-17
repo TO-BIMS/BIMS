@@ -572,6 +572,12 @@ export const buildSeed = (
     students.push(student);
     c3Students.push(student);
   });
+  // ③ 재적 수강생 2명에게 관리자 메모 1건씩 (17번 7번 행, 2026-12-16)
+  ['노트북 고장으로 대여 장비 사용 중', '다음 주 중 진로 면담 예정'].forEach((content, i) => {
+    c3Students[i]!.memos = [
+      { _id: seedId(`memo:c3:${i}`), content, by: adminId, at: at(-3 + i, 10) },
+    ];
+  });
 
   // ⑤ COMPLETED 15명
   const c5Students: SeedDoc[] = [];

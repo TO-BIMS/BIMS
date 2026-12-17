@@ -66,6 +66,11 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(
       c3Students.map((s) => (s.drop as { type: string } | undefined)?.type).filter(Boolean),
     ).toEqual(['DROP_OUT', 'PRE_START']);
+    const withMemo = c3Students.filter((s) => Array.isArray(s.memos));
+    expect(withMemo.map((s) => s.status)).toEqual(['ENROLLED', 'ENROLLED']);
+    expect(
+      withMemo.flatMap((s) => (s.memos as { content: string }[]).map((m) => m.content)),
+    ).toEqual(['노트북 고장으로 대여 장비 사용 중', '다음 주 중 진로 면담 예정']);
     const c5Students = c.students.filter((s) => s.cohortId === c5._id);
     expect(c5Students).toHaveLength(15);
     expect(c5Students.every((s) => s.status === 'COMPLETED')).toBe(true);
