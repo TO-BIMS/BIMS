@@ -147,7 +147,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 ## 앱 내부 구조 (web, admin, qr 공통)
 
-`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|common/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, `query/query-key/`, `query/query-options/<관심사>/`, schema, storage, email, analytics, `utils/<관심사>/`), `src/mocks/`(MSW를 쓰는 앱만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
+`src/app/`(페이지), `src/app/api/`(Route Handlers), `src/api/core/`(axios), `src/api/<관심사>/<함수>.ts`(FE 요청 함수), `src/components/pages|ui/`, `src/hooks/<관심사>/`, `src/lib/`(auth, constants, `query/query-key/`, `query/query-options/<관심사>/`, schema, storage, email, analytics, `utils/<관심사>/`), `src/mocks/`(MSW를 쓰는 앱만), `src/providers/`, `src/stores/`, `src/types/`, `src/proxy.ts`.
 
 ### 폴더는 관심사 묶음 (MUST, 프로젝트 전체)
 
@@ -159,6 +159,20 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
   - 묶지 않는 것: 서로 다른 관심사의 함수, 서버 전용 코드와 `'use client'` 코드.
 - 폴더마다 `index.ts`(barrel)를 두고 밖으로 내보낼 것을 다시 export한다(아래 export 규칙).
 - 적용 예: `src/api/board/posts.ts`, `src/hooks/board/use-posts.ts`, `src/lib/schema/board/post-schemas.ts`, `src/components/pages/board/post-list.tsx`.
+
+### 공통 컴포넌트 찾기와 위치 (MUST, 모든 앱 공통, 2026-12-17 PM 결정)
+
+화면 컴포넌트를 만들기 **전에** 아래 순서로 확인한다.
+
+1. `packages/ui`(`@repo/ui`)에 쓸 수 있는 컴포넌트가 있는지 찾는다.
+2. 없으면 그 앱의 `src/components/ui/`에서 찾는다.
+3. 둘 다 없을 때만 새로 만든다. 만든 뒤 다른 앱도 같은 UI를 쓰는지 다른 앱의 `src/components/`와 화면 명세에서 확인한다.
+   - 다른 앱도 쓴다 → `packages/ui`에 `*.stories.tsx`와 함께 등록한다. 공용 패키지 변경이라 작업 순서 3의 ③이다(구현 전 결정 목록에 넣는다).
+   - 이 앱에서만 재사용한다 → `apps/<앱>/src/components/ui/`에 둔다.
+   - 한 관심사 화면에서만 쓴다 → `apps/<앱>/src/components/pages/<관심사>/`에 둔다.
+
+- 예전 이름 `src/components/common/`은 쓰지 않는다(`src/components/ui/`로 바꿨다).
+- 폼 입력 필드의 위치는 `docs/conventions/frontend-guide.md` 3.3.1을 따른다.
 
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
@@ -249,6 +263,7 @@ export default Page;
 ### 커스텀 훅 위치 (MUST, 모든 앱 공통)
 
 - **서버 데이터는 TanStack Query 커스텀 훅으로만 다룬다 (MUST, 2026-12-16 PM 결정)**: 조회는 `useQuery`, 생성·수정·삭제·업로드는 `useMutation`을 감싼 `src/hooks/<관심사>/`의 커스텀 훅을 만들어 쓴다. 컴포넌트·이벤트 핸들러에서 `src/api/` 요청 함수나 axios를 직접 부르지 않고, `useEffect` + `useState`로 서버 데이터를 불러오거나 들고 있지 않는다. 로딩·에러·재시도·캐시 무효화는 훅(TanStack Query)에 맡긴다. 예외는 서버 컴포넌트의 prefetch(위 "서버 prefetch")뿐이다.
+- **변경(mutation)도 조회 훅과 똑같이 커스텀 훅으로 만든다 (MUST, 2026-12-17 PM 결정)**: `useMutation`과 `useQueryClient`는 `src/hooks/<관심사>/`의 훅 안에서만 부르고, 성공 뒤 쿼리 무효화도 그 훅 안에서 한다. 컴포넌트는 훅이 돌려준 `mutate`·`mutateAsync`·`isPending`만 쓴다. **컴포넌트에서 `useQueryClient`로 queryClient를 불러오거나 `useMutation`으로 mutation을 직접 만들지 않는다.**
 
 - 모든 커스텀 훅은 `apps/<앱>/src/hooks/`에 둔다. 컴포넌트 파일 안이나 다른 폴더에 훅을 정의하지 않는다(그 컴포넌트에서만 쓰는 간단한 상태 묶음도 훅으로 뺄 때는 이 경로).
 - TanStack Query 훅(조회 `useQuery`, 변경 `useMutation`)은 **도메인(관심사) 폴더**로 묶는다: `src/hooks/<관심사>/<훅>.ts`. 같은 관심사의 조회·생성·수정·삭제 훅은 한 폴더에 모은다.

@@ -42,7 +42,7 @@ BIMS의 화면 코드(web, admin, qr, about의 페이지·컴포넌트·훅·요
 | --- | --- | --- |
 | 페이지 | `src/app/<경로>/page.tsx` | 데이터 조회·상태 처리는 페이지 컴포넌트로 넘긴다 |
 | 화면 컴포넌트 | `src/components/pages/<관심사>/<이름>.tsx` | 그 관심사 화면에서만 쓰는 것 |
-| 앱 공통 컴포넌트 | `src/components/common/<이름>.tsx` | 한 앱 안 여러 관심사가 쓰는 것 |
+| 앱 공통 컴포넌트 | `src/components/ui/<이름>.tsx` | 한 앱 안에서 재사용하는 것. 만들기 전에 `@repo/ui` → 이 폴더 순서로 먼저 찾는다(`AGENTS.md` "공통 컴포넌트 찾기와 위치") |
 | 여러 앱 공통 UI | `packages/ui/src/components/<이름>.tsx` + `<이름>.stories.tsx` | web·admin·qr·about 중 둘 이상이 쓰거나 디자인 시스템에 속하는 것. 새로 만들거나 고치면 ③ |
 | 요청 함수 | `src/api/<관심사>/<함수>.ts` | 실제 BE 경로로만. 처음부터 명세 API 표의 경로로 쓴다 |
 | 쿼리 키·옵션 | `src/lib/query/query-key/<관심사>.ts`, `src/lib/query/query-options/<관심사>/` | 조회 훅은 모두 쿼리 옵션을 거친다 |
@@ -78,7 +78,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 
 ### 3.2 변경
 
-- 변경 훅(`useMutation`)은 `src/api/<관심사>/`의 요청 함수를 쓰고, 성공하면 **관련 쿼리 키를 무효화**한다(목록·상세·개수 등). 어떤 키를 무효화하는지 훅 안에 모은다.
+- 변경 훅(`useMutation`)은 `src/api/<관심사>/`의 요청 함수를 쓰고, 성공하면 **관련 쿼리 키를 무효화**한다(목록·상세·개수 등). 어떤 키를 무효화하는지 훅 안에 모은다. 컴포넌트에서 `useMutation`·`useQueryClient`를 직접 부르지 않고 훅의 `mutate`·`mutateAsync`만 쓴다(2026-12-17 PM 결정).
 - 성공 후 이동·안내 문구는 화면설계서와 콘텐츠 기획서를 따른다. 없으면 ③.
 - 같은 버튼을 두 번 누르지 못하게 요청 중에는 버튼을 막는다(`isPending`).
 
@@ -104,7 +104,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 
 - **폼 컴포넌트는 폼마다 하나**: `login-form.tsx`, `signup-form.tsx`, `inquiry-form.tsx`, `apply-form.tsx`, `comment-form.tsx`, `comment-edit-form.tsx`처럼 화면의 폼마다 따로 둔다. 여러 폼을 공용 폼 하나로 합치고 `variant`·`mode`·`type` prop으로 필드나 흐름을 바꾸지 않는다. 두 폼이 비슷해 보여도 합치지 않는다.
 - **입력 필드는 공용 필드 컴포넌트를 쓴다**: 라벨, 입력, 안내 문구, 에러 문구를 한 번에 그리는 필드를 만들어 모든 폼이 같이 쓴다.
-  - 위치: 처음에는 web의 `src/components/common/form/`(+ barrel). admin·qr도 쓰게 되면 `@repo/ui`로 옮긴다(복사하지 않는다. `@repo/ui`에 react-hook-form 의존성을 넣는 일은 그때 ③).
+  - 위치: 처음에는 web의 `src/components/ui/form/`(+ barrel). admin·qr도 쓰게 되면 `@repo/ui`로 옮긴다(복사하지 않는다. `@repo/ui`에 react-hook-form 의존성을 넣는 일은 그때 ③).
   - 종류: 실제로 쓰는 것만 만든다. 우선 `TextField`(text·email·password), `TextareaField`(글자 수 표시 포함), `CheckboxField`(동의·실제 이메일 확인). 파일 선택·셀렉트는 그 필드가 처음 필요한 화면 이슈에서 만든다.
   - 모양: `<T extends FieldValues>`를 받고 props는 `control: Control<T>`, `name: FieldPath<T>`, `label`, 선택 `description`과 그 입력에 필요한 HTML 속성(`type`, `placeholder`, `maxLength`, `autoComplete`)만 둔다. 안에서는 `useController`로 값과 `fieldState.error`를 읽어 에러 문구를 입력 아래에 보여 준다.
   - 접근성: `label`과 입력을 `htmlFor`·`id`로 잇고, 에러가 있으면 `aria-invalid`와 `aria-describedby`(에러 문구 id)를 단다.
@@ -172,7 +172,7 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 
 ### 3.7 목록·페이지네이션
 
-- 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). 공용 `Pagination`은 `@repo/ui`에 두기로 되어 있다. 지금 web 게시판의 페이지네이션을 공용으로 옮기는 작업은 ③(PM과 담당 정하기).
+- 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). 공용 `Pagination`은 `@repo/ui`에 두기로 되어 있다. 공용 `Pagination`은 **안경찬(AhnKC)이 만든다(2026-12-17 PM 결정)**. 다른 사람은 화면용 페이지네이션을 새로 만들거나 복사하지 않고, `@repo/ui`에 올라오면 가져다 쓴다.
 - 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
 
 ### 3.8 분석 이벤트
@@ -242,7 +242,8 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 - [ ] 화면설계서의 구성 요소·상태·문구를 모두 그렸다(빈 목록, 로딩, 오류, 권한 없음, 페이지네이션 1쪽·여러 쪽)
 - [ ] 요청 함수의 경로·메서드·필드가 명세 API 표·스키마와 같다
 - [ ] 요청·응답 타입은 기존 스키마의 `z.infer`만 썼다
-- [ ] 조회는 쿼리 옵션을 거치고, 변경 후 관련 쿼리 키를 무효화한다
+- [ ] 조회는 쿼리 옵션을 거치고, 변경 후 관련 쿼리 키를 무효화한다. 컴포넌트에 `useMutation`·`useQueryClient`가 없다
+- [ ] 컴포넌트를 새로 만들기 전에 `@repo/ui`와 앱의 `components/ui/`를 확인했다
 - [ ] 폼 스키마는 요청 스키마에서 만들었고, 서버 `fields`가 폼 에러로 붙는다
 - [ ] 서버 에러는 `code`로 분기하고 `message`를 그대로 보여 준다
 - [ ] 시간은 KST로 표시하고, 판정은 서버 값을 쓴다
