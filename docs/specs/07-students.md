@@ -55,7 +55,7 @@ ADM-10 수강생 상세에 아래 네 가지를 더한다. 화면과 API 모두 
 - **출결 요약**: 이 수강생이 이 기수에서 기록한 값만 보여 준다. 출석률, 수업일수, 출석·지각·조퇴·결석·공결·미확인 일수.
   - 기간은 개강일부터 **어제까지**(종료 기수는 수료일까지), 휴강 제외. 19번 "누적 출석률"과 같은 기간이고 출석률은 14번 `calcAttendanceRate`로 계산한다(미확인은 결석으로 계산). 그래서 기수 상세의 수강생 목록에 보이는 출석률과 같다.
   - 수업일수가 0이면 출석률은 "-". 하차한 수강생은 요약을 계산하지 않고 "하차한 수강생은 출석률을 계산하지 않습니다."를 보여 준다.
-- **전체 출결 기록 표**: 이미 시작한 수업을 최근 날짜부터 한 줄씩, 페이지당 20개. 휴강은 뺀다. 하차한 수강생은 하차한 날까지만 나온다.
+- **전체 출결 기록 표**: 이미 시작한 수업을 최근 날짜부터 한 줄씩, 페이지당 20개. 휴강은 뺀다. 하차한 수강생은 하차한 날(KST)의 수업까지 나온다(2026-12-17). 복귀한 수강생은 하차 기간 수업도 그대로 계산한다(미확인 → 결석. 기수 상세·대시보드와 같은 함수라 출석률이 같아야 한다, 2026-12-17).
   - 열: 날짜, 수업 시간, 입실 시각, 입실 결과, 퇴실 시각, 퇴실 결과, 최종 결과(출석 / 지각 / 조퇴 / 결석 / 공결 / 미확인, 진행 중이면 "-"), 출처, 맨 오른쪽 "수정" 버튼.
   - **수정**: 출결 현황(ADM-11)과 **같은 모달, 같은 API**(`PUT /api/attendances`, 08번). 저장하면 표와 출결 요약을 다시 불러온다. 하차한 수강생은 버튼이 비활성이다.
   - **코멘트**: 관리자가 수정하면서 적은 사유를 그 줄 바로 아래에 "관리자 OOO의 코멘트"로 보여 준다(결과 변경 전 → 후, 사유, 수정 시각). 여러 번 고쳤으면 최신순으로 모두 보여 준다. 출결 현황과 미확인 목록에서 고친 것도 똑같이 보인다. 사유가 없는 수정 기록은 코멘트로 보여 주지 않는다.
@@ -72,6 +72,9 @@ ADM-10 수강생 상세에 아래 네 가지를 더한다. 화면과 API 모두 
 4. 이후 출결 대상·보고서 대상에서 제외(08, 14번에서 `status != DROPPED` 필터).
 5. `PRE_START`(개강 전 취소)는 하차율 집계에서 제외.
 6. 문서는 삭제하지 않는다.
+7. 하차한 수강생도 정보 수정·메모·연동 해제는 할 수 있다. 막는 것은 상태 변경과 초대 재발송뿐이다(2026-12-17).
+8. 복귀한 뒤 다시 하차하면 `drop`을 새 기록으로 덮어쓴다. 이전 하차는 `statusHistory`에 사유와 함께 남는다(모델은 그대로, 2026-12-17).
+9. `PRE_START`는 개강 뒤에도 고를 수 있다(제한 없음, 2026-12-17).
 
 ## 하차 복귀 (MUST)
 
@@ -177,14 +180,14 @@ type DropStudentRequest = {
 | --- | --- | --- | --- |
 | `GET /api/students` | `StudentListQuery` | `Page<AdminStudentListItem>` (이름순) | 400 |
 | `GET /api/students/[id]` | | `AdminStudentDetail` | 404 |
-| `PATCH /api/students/[id]` | `UpdateStudentRequest` | `AdminStudentDetail` | 400, 404 |
+| `PATCH /api/students/[id]` | `UpdateStudentRequest` | `AdminStudentDetail` | 400, 404. 값이 같은 필드는 `infoHistory`에 남기지 않고, 모두 같으면 200이며 이력·감사 로그를 남기지 않는다(2026-12-17) |
 | `GET /api/students/[id]/attendance` | `StudentAttendanceQuery` | `StudentAttendance` | 400, 404 |
 | `POST /api/students/[id]/memos` | `CreateStudentMemoRequest` | 201 `AdminStudentDetail` | 400, 404 |
 | `DELETE /api/students/[id]/memos/[memoId]` | | `AdminStudentDetail` | 404 |
 | `POST /api/students/[id]/status` | `ChangeStudentStatusRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요.", 409 `SAME_STATUS` "이미 같은 상태입니다." |
 | `POST /api/students/[id]/drop` | `DropStudentRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "이미 하차한 수강생입니다." |
 | `POST /api/students/[id]/restore` | | `AdminStudentDetail` | 404, 409 `NOT_DROPPED` "하차 상태가 아닙니다." |
-| `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연동된 수강생입니다.", 409 `STUDENT_DROPPED` |
+| `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연동된 수강생입니다.", 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요."(2026-12-17). `APP_BASE_URL`이 없는 환경(Preview)은 아무것도 바꾸지 않고 500(05번 승인과 같음) |
 | `POST /api/students/[id]/unlink` | | `Ok` | 404, 409 `NOT_LINKED` "연동된 계정이 없습니다." |
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
