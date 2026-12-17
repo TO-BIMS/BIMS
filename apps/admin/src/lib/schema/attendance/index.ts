@@ -1,9 +1,4 @@
 export {
-  attendanceGridQuerySchema,
-  type AttendanceGridQuery,
-} from './attendance-grid-query-schema';
-export { attendanceGridSchema, type AttendanceGrid } from './attendance-grid-schema';
-export {
   attendanceOptionsQuerySchema,
   type AttendanceOptionsQuery,
 } from './attendance-options-query-schema';

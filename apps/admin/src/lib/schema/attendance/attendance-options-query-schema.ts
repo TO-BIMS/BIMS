@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 /** 08번 `AttendanceOptionsQuery`. date 생략 시 오늘(KST, 서버 시각) */
 export const attendanceOptionsQuerySchema = z.object({
-  cohortId: idSchema.optional(),
+  cohortId: idSchema,
   date: isoDateSchema.optional(),
 });
 

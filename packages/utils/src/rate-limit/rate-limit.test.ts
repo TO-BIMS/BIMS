@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { PUBLIC_FORM_RATE_LIMIT } from '@/lib/constants';
-
 import { evaluateRateLimit } from './evaluate-rate-limit';
 import { getRateLimitWindowStart } from './get-rate-limit-window-start';
+
+const PUBLIC_FORM_RATE_LIMIT = { windowMs: 600_000, max: 5 };
 
 const windowStart = new Date('2026-12-12T01:00:00.000Z');
 const at = (ms: number) => new Date(windowStart.getTime() + ms);

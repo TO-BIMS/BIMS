@@ -17,7 +17,7 @@
 ## 상시 QR
 
 - 기수마다 `cohort_qr` 문서 1개(`cohortId` unique, `token` 추측 불가). 기수 생성 시 만든다(없으면 첫 조회 때 생성).
-- 시간 제한이 없다. `qrPayload`는 `${QR_BASE_URL}/?t=<token>` 형식의 문자열로 확정한다(휴대폰 기본 카메라로 찍어도 qr 페이지가 열린다). 스캔 API는 이 문자열 전체를 받고, 서버가 `t` 값을 꺼내 조회한다.
+- 시간 제한이 없다. `qrPayload`는 `${QR_BASE_URL}/?t=<token>` 형식의 문자열로 확정한다(휴대폰 기본 카메라로 찍어도 qr 페이지가 열린다). 스캔 API는 이 문자열 전체를 받고, 서버가 `t` 값을 꺼내 조회한다. `QR_BASE_URL`이 없는 환경(Preview)에서는 요청이 들어온 qr 앱 주소로 만든다(2026-12-17).
 - 재발급은 제안 단계(1차에서 만들지 않음). 만든다면 새 `token`으로 교체 → 이전 QR 스캔은 410.
 
 ## API (qr 앱)
@@ -34,7 +34,7 @@
 1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회, `QR_SCAN_RATE_LIMIT`, 키 `QR_SCAN:<userId>`, 기록은 `public_form_rate_limits`. 초과면 429 `RATE_LIMITED`, 00번 "공개 POST 보호"와 같은 응답).
 2. `payload`로 `cohort_qr` 조회. 없거나 재발급으로 바뀐 토큰 → 410 "유효하지 않은 QR입니다".
 3. 회원과 연동된, 그 기수의 수강생(`status != DROPPED`) 찾기. 없으면 403 "이 기수의 수강생이 아닙니다".
-4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정.
+4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정: 수업 시간 범위(시작~종료)까지의 거리로 재고, 진행 중이면 0이다(시작 시각만 재면 오전 수업 직후 퇴실 스캔이 오후 수업 입실로 기록되기 때문, 2026-12-17). QR 화면의 오늘 수업도 같은 기준.
 5. `attendances (scheduleId, studentId)` upsert 후 판정:
 
 | 기존 기록 | 조건 | 결과 |
@@ -52,7 +52,7 @@
 
 ## finalStatus 계산
 
-`computeFinalStatus(att, schedule, now)`. 관리자가 확정한 값(`source: ADMIN`)이 있으면 우선.
+`computeFinalStatus(att, schedule, now)`. 관리자가 확정한 값(`source: ADMIN`)이 있으면 우선. 확정한 뒤 수강생이 스캔해도 입실·퇴실 시각과 판정만 기록하고 확정값과 `source`는 그대로 둔다(예: 공결 유지, 2026-12-17).
 
 - 예약 작업이 없으므로(00번) 미확인은 **조회할 때 계산**한다. 출결 문서가 없는 수강생도 `att = null`로 이 함수를 거친다. 관리자 출결 화면·미확인 목록·보고서·대시보드는 모두 이 함수 하나를 쓴다.
 - 스캔·관리자 수정 때 저장하는 `finalStatus`는 그 시점 결과다. 응답에 저장값을 그대로 내보내지 않는다.
@@ -185,8 +185,8 @@ type UpdateAttendanceRequest = {
 | --- | --- | --- | --- |
 | `GET /api/attendances/options` | `AttendanceOptionsQuery` | `AttendanceOptions` | 400, 404 |
 | `GET /api/attendances` | `{ scheduleId: Id }` | `ScheduleAttendance` | 404 |
-| `GET /api/attendances/unconfirmed` | `{ cohortId?: Id }` | `UnconfirmedItem[]` (날짜 내림차순) | |
-| `PUT /api/attendances` | `UpdateAttendanceRequest` | `AttendanceRow` | 400, 404, 409 `CLASS_NOT_STARTED` "아직 시작하지 않은 수업입니다.", 409 `STUDENT_DROPPED` |
+| `GET /api/attendances/unconfirmed` | `{ cohortId?: Id }` | `UnconfirmedItem[]` (날짜 내림차순. `cohortId`가 없으면 모든 기수의 끝난 수업 전부, 휴강 제외, 2026-12-17) | |
+| `PUT /api/attendances` | `UpdateAttendanceRequest` | `AttendanceRow` | 400, 404, 409 `CLASS_NOT_STARTED` "아직 시작하지 않은 수업입니다.", 409 `STUDENT_DROPPED` "하차한 수강생입니다."(휴강·수업이 아닌 일정, 그 기수 수강생이 아니면 404 공통 문구, 2026-12-17) |
 
 ## qr 페이지 (루트 `/` 하나)
 
