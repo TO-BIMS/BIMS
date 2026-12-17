@@ -28,11 +28,11 @@
 
 POST 처리 (MUST, 트랜잭션):
 
-1. `requireActiveMember`. 코드 조회, 없으면 404.
-2. 상태 판정: `usedAt` 있음 → 지금 이 코드로 연동돼 있는 본인이면 409 "이미 연결되었습니다", 아니면 409 "이미 사용된 코드입니다". `revokedAt` → 410. `expiresAt < now` → 410.
-3. 수강생 `status === DROPPED`면 410.
-4. 같은 회원이 이미 같은 기수 수강생과 연동돼 있으면 409.
-5. 검증: 전화번호 형식(한국 휴대폰, 하이픈 유무 허용 후 숫자만 저장), 성별 enum, 동의 필수.
+1. 검증: 전화번호 형식(한국 휴대폰, 하이픈 유무 허용 후 숫자만 저장), 성별 enum, 동의 필수. 공용 `createRouteHandler`가 먼저 하므로 400이 아래 오류보다 앞선다(다른 API와 같음, 2026-12-17).
+2. `requireActiveMember`. 코드 조회, 없으면 404 "존재하지 않는 초대 링크입니다."(GET과 같음, 2026-12-17).
+3. 상태 판정: `usedAt` 있음 → 지금 이 코드로 연동돼 있는 본인이면 409 "이미 연결되었습니다", 아니면 409 "이미 사용된 코드입니다". `revokedAt` → 410. `expiresAt < now` → 410.
+4. 수강생 `status === DROPPED`면 410.
+5. 같은 회원이 이미 같은 기수 수강생과 연동돼 있으면 409.
 6. `students`에 `phone`, `gender`, `userId`, `linkedAt`, `linkConsent` 저장.
 7. `invite_codes`에 `usedAt`, `usedBy` 저장.
 8. 응답 `{ data: { cohortName } }` (전화번호·성별을 돌려주지 않음).
@@ -76,7 +76,7 @@ type LinkInviteResponse = { cohortName: string }
 | 엔드포인트 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- |
 | `GET /api/invites/[code]` | | `InviteInfo` | 404 `NOT_FOUND` "존재하지 않는 초대 링크입니다." |
-| `POST /api/invites/[code]/link` | `LinkInviteRequest` | `LinkInviteResponse` | 400, 401, 403 `BANNED`, 404, 409 `ALREADY_LINKED` "이미 연결되었습니다."(본인), 409 `CODE_USED` "이미 사용된 코드입니다.", 409 `COHORT_ALREADY_LINKED` "이미 이 기수에 연동된 계정입니다.", 410 `INVITE_EXPIRED` "만료된 초대 링크입니다.", 410 `INVITE_REVOKED` "더 이상 사용할 수 없는 초대 링크입니다." |
+| `POST /api/invites/[code]/link` | `LinkInviteRequest` | `LinkInviteResponse` | 400, 401, 403 `BANNED`, 404 "존재하지 않는 초대 링크입니다.", 409 `ALREADY_LINKED` "이미 연결되었습니다."(본인), 409 `CODE_USED` "이미 사용된 코드입니다.", 409 `COHORT_ALREADY_LINKED` "이미 이 기수에 연동된 계정입니다.", 410 `INVITE_EXPIRED` "만료된 초대 링크입니다.", 410 `INVITE_REVOKED` "더 이상 사용할 수 없는 초대 링크입니다." |
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 
