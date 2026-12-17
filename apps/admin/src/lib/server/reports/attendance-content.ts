@@ -3,7 +3,7 @@ import { utcToKstDate } from '@repo/utils';
 
 import type { RiskReason } from '@/lib/constants';
 import type { OperationSettings } from '@/lib/schema/settings';
-import { getRiskReasons, summarizeAttendance } from '@/lib/utils/attendance';
+import { averageAttendanceRate, getRiskReasons, summarizeAttendance } from '@/lib/utils/attendance';
 
 import { formatPercent, type ReportContent, type ReportTable } from './report-data';
 
@@ -31,17 +31,10 @@ const toCounts = (statuses: AttendanceFinalStatus[]) => {
   return [sum.present, sum.late, sum.earlyLeave, sum.absent, sum.excused, sum.unconfirmed];
 };
 
-const averageRate = (students: AttendanceReportStudent[]) => {
-  let total = 0;
-  let count = 0;
-  for (const { statuses } of students) {
-    const { attendanceRate } = summarizeAttendance(statuses);
-    if (attendanceRate === null) continue;
-    total += attendanceRate;
-    count += 1;
-  }
-  return count === 0 ? null : total / count;
-};
+const averageRate = (students: AttendanceReportStudent[]) =>
+  averageAttendanceRate(
+    students.map(({ statuses }) => summarizeAttendance(statuses).attendanceRate),
+  );
 
 const commonMetrics = ({ classes, students }: AttendanceInput) => [
   { label: '대상 인원', value: `${students.length}명` },
