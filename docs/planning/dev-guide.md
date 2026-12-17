@@ -670,7 +670,7 @@ web, admin, qr 공통 구조예요.
 | `src/api/core/` | axios instance |
 | `src/api/<관심사>/<리소스>.ts` | FE 요청 함수. 같은 리소스의 요청 함수는 한 파일에 묶어요(예: `src/api/board/posts.ts`에 게시글 요청 함수 5개, 2026-12-13), axios instance 사용, 관심사 폴더의 `index.ts`로 내보내요. 백엔드 `src/app/api/`와 다른 폴더예요 |
 | `src/components/pages/` | 페이지별 컴포넌트 |
-| `src/components/common/` | 이 앱 안에서만 쓰는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`) |
+| `src/components/ui/` | 이 앱 안에서 재사용하는 공통 컴포넌트 (여러 앱 공통은 `@repo/ui`). 만들기 전에 `@repo/ui` → 이 폴더 순서로 먼저 찾아요 (2026-12-17) |
 | `src/hooks/<관심사>/` | **모든 커스텀 훅**. TanStack Query 훅은 도메인 폴더로 묶어요(예: `hooks/board/`에 `use-posts.ts`, `use-create-post.ts`, `use-edit-post.ts`, `use-delete-post.ts`). 파일 이름은 kebab-case, 훅 이름은 `useCreatePost`처럼 camelCase |
 | `src/lib/` | auth, constants, metadata, query(query-key, query-options), schema, storage, email, analytics, utils, query-client.ts |
 | `src/mocks/` | MSW 핸들러(`handlers/<관심사>.ts`)와 가짜 데이터(`data/<관심사>/`). MockAPI 같은 외부 목업 서버는 쓰지 않아요(2026-12-11). FE는 BE API가 dev에 있으면 그 BE 코드에 맞춰 만들고, BE가 아직 없을 때만 MSW로 만들어요. web·admin·qr 모두 같아요. BE가 나중에 생겨도 핸들러는 지우지 않아요(2026-12-14 PM 결정) |
