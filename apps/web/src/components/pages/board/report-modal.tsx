@@ -2,10 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
 import { Modal } from '@/components/ui';
+import { FieldError, TextareaField } from '@/components/ui/form';
 import { BOARD_REPORT_REASON_MAX } from '@/lib/constants';
 import { boardReportRequestSchema, type BoardReportRequest } from '@/lib/schema/board';
 
@@ -26,7 +27,6 @@ type ReportModalProps = {
 export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
   const [isDone, setIsDone] = useState(false);
   const {
-    register,
     handleSubmit,
     setError,
     control,
@@ -36,7 +36,6 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
     mode: 'onBlur',
     defaultValues: { reason: '' },
   });
-  const reason = useWatch({ control, name: 'reason' });
 
   const submit = async (values: BoardReportRequest) => {
     try {
@@ -93,28 +92,16 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
       }
     >
       <form id={FORM_ID} onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <label htmlFor="report-reason" className="text-14 leading-[20px] font-bold">
-            신고 사유 <span className="font-normal text-text-link">(필수)</span>
-          </label>
-          <span className="text-12 leading-[16px] text-base-400 tabular-nums">
-            {reason.length}/{BOARD_REPORT_REASON_MAX}
-          </span>
-        </div>
-        <textarea
-          id="report-reason"
-          rows={4}
+        <TextareaField
+          control={control}
+          name="reason"
+          label="신고 사유"
+          required
           maxLength={BOARD_REPORT_REASON_MAX}
           placeholder="신고 사유를 입력해 주세요"
-          aria-invalid={errors.reason ? true : undefined}
-          className="resize-none rounded-[10px] border-1 border-border-default px-16 py-12 text-15 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none"
-          {...register('reason')}
         />
-        {(errors.reason ?? errors.root) && (
-          <p role="alert" className="text-14 leading-[20px] text-red-600">
-            {errors.reason?.message ?? errors.root?.message}
-          </p>
-        )}
+        {/* 신고 실패(서버 오류)는 입력 오류가 아니라서 필드 밖에 둔다 */}
+        <FieldError message={errors.root?.message} />
       </form>
     </Modal>
   );

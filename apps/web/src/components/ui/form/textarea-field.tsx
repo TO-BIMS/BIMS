@@ -9,6 +9,7 @@ type TextareaFieldProps<T extends FieldValues> = {
   label: string;
   /** 라벨을 화면에서 숨긴다(스크린리더에는 읽힘). 댓글처럼 자리가 뻔한 입력에 쓴다 */
   hideLabel?: boolean;
+  required?: boolean;
   /** 글자 수 "n/최대"를 보여 주고 그 이상 입력하지 못하게 한다 */
   maxLength: number;
   placeholder?: string;
@@ -21,6 +22,7 @@ export const TextareaField = <T extends FieldValues>({
   name,
   label,
   hideLabel,
+  required,
   maxLength,
   ...textareaProps
 }: TextareaFieldProps<T>) => {
@@ -36,6 +38,7 @@ export const TextareaField = <T extends FieldValues>({
         className={hideLabel ? 'sr-only' : 'text-14 leading-[20px] font-bold text-text-primary'}
       >
         {label}
+        {required && <span className="ml-4 text-12 font-normal text-text-link">(필수)</span>}
       </label>
       <textarea
         id={id}
