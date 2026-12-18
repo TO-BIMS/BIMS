@@ -9,6 +9,7 @@
 - 시드의 날짜는 **초기화 시각(`resetAt`) 기준 상대값**으로 매번 다시 계산해 넣는다(예: `recruitEndAt = resetAt + 90일`).
 - **데모 계정은 지우지 않고 원래 상태로 덮어쓴다**: 관리자 데모 3개와 공개 회원 데모 계정(`demo-student`, `member`)의 비밀번호 해시·이메일·이름·역할·활성 상태(`banned: false`/`status: ACTIVE`)·`isDemo`를 시드 값으로 재설정한다. 고정 `_id` 기준이라 같은 문서가 갱신된다.
 - **회원 데모 계정도 덮어쓴다**: `demo-student`·`member`(그리고 나머지 시드 회원)는 닉네임(`name`)·프로필 이미지(`image`, 시드 값 없음)·`status: ACTIVE`·`ban` 해제·`isDemo`·비밀번호 해시를 시드 값으로 되돌린다. 방문자가 바꾼 닉네임·이미지, 데모 관리자가 건 밴이 모두 풀린다. 구현은 시드 회원 문서를 계정·세션째 지우고 같은 `_id`로 다시 넣는다(세션도 끊긴다).
+- **방문자가 가입한 회원도 모두 지운다**(2026-12-18 PM 결정): 초기화는 회원 `user`·`session`·`account`를 전부 지우고 시드 회원을 다시 넣는다(개인정보처리방침의 "모든 정보는 24시간마다 초기화될 때 삭제"와 맞춤. 시드 회원과 같은 닉네임을 쓰는 방문자가 있어도 실패하지 않음). `pnpm seed`는 지금처럼 시드 회원만 바꾼다(dev의 팀원 계정 유지).
 - **방문자가 만든 관리자 계정**(`isDemo`가 아닌 `admin_user`)은 `admin_account`·`admin_session`과 함께 삭제한다.
 - `isDemo` 계정은 평소에도 비밀번호·이메일 변경·삭제가 막혀 있다(02번 "데모 계정 보호"). 덮어쓰기는 막히지 않은 경로로 바뀐 값까지 되돌리기 위한 것이다.
 - 관리자 데모 계정 3개(super_admin·admin·manager)와 공개 회원 계정의 접속 정보는 **모두 공개**한다. prod에도 비공개 super_admin은 두지 않는다.
@@ -20,7 +21,7 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 
 컬렉션은 drop하지 않고 문서만 지운다. 인덱스(특히 Better Auth `user`의 닉네임 unique 인덱스, 01번 "인덱스 요약")가 그대로 남아야 한다.
 
-대상이 아닌 컬렉션: `email_daily_counts`는 **비우지 않는다**. 초기화 뒤에도 그날 보낸 메일 수를 이어서 세야 Resend 하루 100통(계정 공용)을 넘지 않는다. 지난 날짜 문서는 TTL(7일)로 저절로 지워진다(2026-12-13 확정).
+대상이 아닌 컬렉션: `job_locks`(실행 잠금, 01번)와 `email_daily_counts`. `email_daily_counts`는 **비우지 않는다**. 초기화 뒤에도 그날 보낸 메일 수를 이어서 세야 Resend 하루 100통(계정 공용)을 넘지 않는다. 지난 날짜 문서는 TTL(7일)로 저절로 지워진다(2026-12-13 확정).
 
 ## 시드 데이터 목록 [제안 개수]
 
@@ -62,7 +63,7 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 - **⑥ BE 8기·⑦ AI 2기(진행 중)**(2026-12-16 PM 결정): 대시보드의 금일 출결 요약과 기수 카드가 여러 과정의 진행 중 기수로 채워지게 한다. ⑥ 정원 20·모집 reset−220d~−160d·교육 reset−150d~+30d, ⑦ 정원 15·모집 reset−170d~−110d·교육 reset−100d~+80d. ⑦은 신청이 정원보다 많아 접수율이 100%를 넘는 예(17/15, 113%)다.
 - **R2 파일**: 포트폴리오 `applications/seed-portfolio-N.pdf` 8개와 과제 `assignments/seed-assignment-N.pdf` 3개는 `pnpm seed`가 예시 PDF를 만들어 dev 비공개 버킷에 올린다(`seedFiles`, `packages/storage/src/seed/run.ts`, 2026-12-16). 배너·강사·썸네일은 `seed/...` 키만 넣는다(파일 미업로드 상태라 화면에서 이미지가 깨진다. 시드 이미지는 QA·QC 단계에서 한꺼번에 추가한다, 2026-12-16 PM 결정).
 - **문구**: 시드 문구는 `packages/db/src/seed/data/texts.ts` 한 파일에 모았다. 문구가 확정되면 이 파일만 고친다. **배너 문구, 게시판 글 본문·댓글과 뉴스·인터뷰 본문은 `docs/planning/seed-texts.md` 원문을 문장을 바꾸지 않고 옮긴다**(HTML로 옮기는 규칙도 그 문서 1장, 2026-12-16 PM 결정).
-- **재사용**: `buildSeed(resetAt)`는 DB에 접근하지 않는 순수 함수라 초기화 때 재사용할 수 있다. 다만 실행은 **GitHub Actions 예약 워크플로**로 한다(확정, 아래 "실행 방식").
+- **재사용**: `buildSeed(resetAt)`는 DB에 접근하지 않는 순수 함수라 초기화 때 재사용할 수 있다. 실행은 **Vercel Cron**으로 한다(아래 "실행 방식").
 
 ## QR 체험
 
@@ -70,10 +71,12 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
 
 ## 화면
 
-데모 안내 배너(web, qr, admin 모두 표시, 공통 컴포넌트): "개인정보 입력 금지"(1차부터), "다음 초기화까지 N시간"(초기화 적용 시점부터). API를 두지 않고 순수 함수 `getNextDemoResetAt(now)`(`@repo/db/constants`, 매일 04:00 KST = cron `0 19 * * *` UTC)로 계산한다. 이 함수와 배너 문구는 데모 초기화 자동화(이 문서 "초기화 작업") 작업에 포함해 함께 만든다.
+데모 안내 배너(web, qr, admin 모두 표시, 공통 컴포넌트): "개인정보 입력 금지", "다음 초기화까지 약 N시간". 두 문구 모두 배너를 만들 때부터 항상 보이고 켜고 끄는 값은 두지 않는다(2026-12-18 PM 결정). N은 다음 04:00까지 남은 시간을 올림한 값이다(실제 실행은 04:00~04:59 사이라 "약"을 붙인다). API를 두지 않고 순수 함수 `getNextDemoResetAt(now)`(`@repo/db/constants`, 매일 04:00 KST = cron `0 19 * * *` UTC)로 계산한다. 이 함수와 배너 문구는 데모 초기화 자동화(이 문서 "초기화 작업") 작업에 포함해 함께 만든다.
 
 ## 완료 기준
 
+- [ ] `CRON_SECRET`이 없거나 틀린 요청, 운영이 아닌 환경의 요청은 거부되고 데이터가 그대로다.
+- [ ] 초기화를 연달아 두 번 실행해도 결과가 같고, 5분 안에 끝난다.
 - [ ] 초기화 직후 모든 시드 화면(메인, 과정 상세, 신청 목록, 수강생, 출결, CMS, 게시판, 문의)이 비어 있지 않다.
 - [ ] 시드 게시판·뉴스·인터뷰의 본문과 댓글이 `seed-texts.md` 원문과 같고, "본문 예시입니다" 같은 자리 표시 문구가 없다.
 - [ ] 방문자가 만든 신청·글·문의는 사라지고, 방문자가 삭제한 시드 글은 돌아온다.
@@ -83,14 +86,34 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
 - [ ] 방문자가 바꾼 운영 설정은 기본값으로 돌아오고, 방문자의 감사 로그는 사라진다.
 - [ ] 방문자가 만든 관리자 계정은 초기화 후 사라지고, 데모 계정의 이메일·역할·활성 상태·비밀번호는 시드 값으로 돌아온다.
 
-## 실행 방식 (확정 2026-12-11)
+## 실행 방식 (2026-12-18 PM 결정, GitHub Actions에서 Vercel Cron으로 변경)
 
-- `.github/workflows/demo-reset.yml`: 매일 새벽(KST 04:00, `cron: '0 19 * * *'` UTC) + 수동 실행(`workflow_dispatch`).
-- `environment: production`에서 `pnpm --filter @repo/db demo-reset` 실행: `buildSeed(resetAt)` 결과로 prod DB를 다시 깔고, 데모 계정을 원래 상태로 덮어쓰고, R2 방문자 업로드를 지운 뒤 예시 PDF를 다시 올린다(한 스크립트).
-- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체를 지운 뒤, 예시 PDF(`seedFiles`)를 비공개 버킷에 다시 올린다(포트폴리오 예시는 승인·불합격 때 지워지므로 매번 올린다). 같은 스크립트에서 한다.
+- 바꾼 이유: 공개 저장소의 GitHub 예약 실행은 60일 동안 활동이 없으면 꺼지고, 기본 브랜치에서만 돌며, `production` Environment의 PM 승인을 매번 기다린다. `.github/workflows/demo-reset.yml`은 만들지 않는다.
+- `apps/admin/vercel.json`의 `crons`에 `{ "path": "/api/cron/demo-reset", "schedule": "0 19 * * *" }`(UTC, KST 04:00)를 넣는다. 예약은 **운영 배포에서만** 돈다. 무료 요금제(Hobby)는 하루 1회까지이고, **04:00~04:59 사이**에 실행된다.
+- `GET /api/cron/demo-reset`(admin 앱)
+
+  | 조건 | 응답 |
+  | --- | --- |
+  | `CRON_SECRET`이 없거나 `Authorization: Bearer <CRON_SECRET>`와 다름 | 401 `UNAUTHENTICATED` (아무것도 바꾸지 않음) |
+  | 운영 환경이 아님(`VERCEL_ENV !== 'production'`) | 403 `FORBIDDEN` (아무것도 바꾸지 않음) |
+  | 이미 실행 중 | 409 `CONFLICT` "초기화가 이미 실행 중입니다." |
+  | 성공 | 200 `{ ok: true }`(`okSchema`) |
+
+- 하는 일(한 번의 요청에서 차례로): `buildSeed(resetAt)` 결과로 운영 DB를 다시 깔고, 데모 계정을 원래 상태로 덮어쓰고, R2 방문자 업로드를 지운 뒤 예시 PDF를 다시 올린다.
+- R2: 방문자가 올린 `board/`, `profile/`, `cms/`, `applications/` 객체를 지운 뒤, 예시 PDF(`seedFiles`)를 비공개 버킷에 다시 올린다(포트폴리오 예시는 승인·불합격 때 지워지므로 매번 올린다).
+- **5분 안에 끝나야 한다**(무료 요금제의 함수 실행 한도 300초. `maxDuration = 300`을 코드에 적는다). 300초를 넘겨 강제로 끊기면 Sentry가 아니라 Vercel 로그에 504로만 남는다.
+- Vercel은 실패해도 다시 실행하지 않고, 드물게 같은 예약을 두 번 부르거나 빠뜨릴 수 있다. 그래서 **다시 실행하면 언제나 정상 상태로 돌아와야 하고**, 두 번 불려도 겹쳐 실행되지 않아야 한다(2026-12-18 PM 결정).
+  - 잠금: `job_locks`(01번)에 만료 시각(시작 + 6분)이 있는 잠금을 잡고, 끝나면 성공·실패와 관계없이 푼다. 강제로 끊겨도 만료 뒤에는 다시 실행할 수 있다.
+  - 재시도: 실행 중에 방문자가 만든 문서와 부딪혀 DB 채우기가 실패하면 같은 요청에서 **한 번만** 다시 한다. 또 실패하면 500이다.
+  - 순서는 DB, R2다. R2가 실패하면 DB는 복원된 채로 500이다.
+- 실패하면 500으로 응답하고 Sentry에 남긴다(Discord 알림은 두지 않는다).
+- **자동 초기화는 납품할 때 켠다.** 개발 환경(dev)에는 필요 없다. `CRON_SECRET`을 등록하기 전에는 예약이 불러도 401로 끝난다. 납품 때 PM이 할 일:
+  1. 운영 R2 키로 파일 목록 조회와 삭제가 되는지 확인한다(방문자 파일을 찾아 지우는 데 필요).
+  2. Vercel의 admin 프로젝트 환경 변수(Production)에 `CRON_SECRET`을 등록한다(16자 이상 무작위 값). Vercel이 예약 요청에 이 값을 붙이므로 GitHub Environment가 아니라 **Vercel에 넣는 예외**다.
+  3. 운영에 배포한다(등록한 값은 새 배포부터 쓰인다). 배너가 있는 web·qr도 이때 함께 나가므로 **배포 전에 2번을 끝낸다**.
+  4. Vercel의 Cron Jobs 화면에 예약이 보이는지 확인하고, 한 번 실행해 결과와 걸린 시간을 확인한다.
 - Atlas Scheduled Trigger와 `bims_seed` DB는 쓰지 않는다. 시드 정의는 `buildSeed` 하나뿐이다.
-- 실패하면 배포 채널(Discord)로 알린다.
 
 ## TBD
 
-없음(2026-12-11 확정). 시드 개수·문구는 현재 시드(PR #10) 값으로 확정하고, 문구는 `packages/db/src/seed/data/texts.ts`에서 고친다.
+없음(2026-12-18 확정). 시드 개수·문구는 현재 시드(PR #10) 값으로 확정하고, 문구는 `packages/db/src/seed/data/texts.ts`에서 고친다.
