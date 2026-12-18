@@ -17,11 +17,14 @@ export const BOARD_IMAGE_ACCEPT = Object.values(MEMBER_IMAGE_EXTENSIONS_BY_MIME)
   .join(',');
 
 export const POST_TITLE_MAX = 100;
+// SPEC: 10 본문은 텍스트 기준 2,000자, 에디터에서도 더 입력하지 못하게 막는다 (PM 결정 2026-12-18, 원래 10,000자)
 export const POST_CONTENT_TEXT_MAX = 2_000;
 export const COMMENT_CONTENT_MAX = 500;
 export const BOARD_REPORT_REASON_MAX = 300;
 export const POSTS_PER_PAGE = 10;
 
+// SPEC: 10 본문이 가득 찼을 때 이미지를 넣으려 하면 보이는 문구 (PM 결정 2026-12-18)
+export const BOARD_IMAGE_TEXT_FULL_MESSAGE = `본문이 ${POST_CONTENT_TEXT_MAX.toLocaleString('ko-KR')}자를 넘어 이미지를 넣을 수 없어요.`;
 export const BOARD_IMAGE_COUNT_MESSAGE = `이미지는 ${BOARD_IMAGE_MAX}장까지 첨부할 수 있습니다`;
 export const BOARD_IMAGE_SIZE_MESSAGE = MEMBER_IMAGE_SIZE_MESSAGE;
 export const BOARD_IMAGE_TYPE_MESSAGE = MEMBER_IMAGE_TYPE_MESSAGE;

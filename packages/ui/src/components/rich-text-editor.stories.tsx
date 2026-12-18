@@ -42,6 +42,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Board: Story = {
   args: {
+    maxLength: 2000,
     maxImages: 5,
     onPickImage: readAsDataUrl,
     isImageSrcAllowed: (src) => src.startsWith('data:image/'),

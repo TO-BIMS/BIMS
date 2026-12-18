@@ -9,7 +9,8 @@ import {
   FontSize,
   TextStyle,
 } from '@tiptap/extension-text-style';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { CharacterCount } from '@tiptap/extensions';
+import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useRef } from 'react';
 
@@ -63,6 +64,15 @@ export type RichTextEditorProps = {
   isImageSrcAllowed?: (src: string) => boolean;
   /** 붙여넣은 이미지를 isImageSrcAllowed로 뺐을 때 호출된다(안내 문구 표시용) */
   onImageRejected?: () => void;
+  /**
+   * 글자 수 한도. 넘게 입력하지 못하고, 붙여넣기는 한도에서 잘린다. 없으면 제한하지 않는다.
+   * 이미지·줄바꿈도 1자로 세므로 서버의 getHtmlTextLength보다 몇 자 엄격하다(넘는 쪽으로는 어긋나지 않음).
+   */
+  maxLength?: number;
+  /** maxLength가 있을 때, 본문이 가득 찬 상태에서 이미지 버튼을 누르면 호출된다(안내 문구 표시용) */
+  onTextLimit?: () => void;
+  /** maxLength가 있을 때 에디터가 센 글자 수를 알린다. 입력이 막히는 지점과 같은 기준이다 */
+  onCharacterCount?: (count: number) => void;
   id?: string;
   ariaLabel?: string;
   ariaInvalid?: boolean;
@@ -116,6 +126,9 @@ export const RichTextEditor = ({
   imageAccept = 'image/*',
   isImageSrcAllowed,
   onImageRejected,
+  maxLength,
+  onTextLimit,
+  onCharacterCount,
   id,
   ariaLabel,
   ariaInvalid,
@@ -145,6 +158,10 @@ export const RichTextEditor = ({
     rejected.forEach((img) => img.remove());
     onRejected?.();
     return doc.body.innerHTML;
+  };
+
+  const reportCount = (current: Editor) => {
+    if (maxLength) onCharacterCount?.(current.storage.characterCount.characters());
   };
 
   const editor = useEditor({
@@ -185,6 +202,8 @@ export const RichTextEditor = ({
         ? [TextAlign.configure({ types: ['paragraph'], alignments: [...RICH_TEXT_ALIGNMENTS] })]
         : []),
       ...(enabled.image ? [Image.configure({ allowBase64: true })] : []),
+      // autoTrim은 끈다: 켜면 한도를 넘는 기존 글을 수정하려고 열 때 앞부분을 지워 버린다
+      ...(maxLength ? [CharacterCount.configure({ limit: maxLength, autoTrim: false })] : []),
     ],
     content: value,
     editorProps: {
@@ -203,6 +222,9 @@ export const RichTextEditor = ({
     onUpdate: ({ editor: current }) => {
       onChange(current.isEmpty ? '' : current.getHTML());
     },
+    // 바깥 값으로 setContent할 때는 onUpdate가 없으므로 글자 수는 모든 변경에서 알린다
+    onCreate: ({ editor: current }) => reportCount(current),
+    onTransaction: ({ editor: current }) => reportCount(current),
   });
 
   // 폼 reset 등으로 바깥 값이 바뀌면 에디터 내용을 맞춘다
@@ -238,6 +260,8 @@ export const RichTextEditor = ({
         maxImages={maxImages}
         onImageLimit={onImageLimit}
         imageAccept={imageAccept}
+        maxLength={maxLength}
+        onTextLimit={onTextLimit}
       />
       <EditorContent editor={editor} />
     </div>
