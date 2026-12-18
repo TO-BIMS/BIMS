@@ -100,10 +100,13 @@ describe('SiteHeader', () => {
   it('햄버거 버튼으로 모바일 메뉴를 열고, 다시 누르거나 Esc로 닫는다', () => {
     render(<SiteHeader />);
     expect(menuButton().getAttribute('aria-label')).toBe('메뉴 열기');
+    // 아이콘은 스프라이트의 symbol을 가리킨다(@repo/ui Icon)
+    expect(menuButton().querySelector('use')?.getAttribute('href')).toMatch(/sprite.*#menu$/);
 
     act(() => menuButton().click());
     expect(container.querySelector('#mobile-menu')).not.toBeNull();
     expect(menuButton().getAttribute('aria-label')).toBe('메뉴 닫기');
+    expect(menuButton().querySelector('use')?.getAttribute('href')).toMatch(/sprite.*#close$/);
 
     act(() => menuButton().click());
     expect(container.querySelector('#mobile-menu')).toBeNull();

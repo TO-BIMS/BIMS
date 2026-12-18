@@ -1,6 +1,6 @@
 'use client';
 
-import { Logo } from '@repo/ui';
+import { Icon, Logo } from '@repo/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -63,14 +63,7 @@ export const SiteHeader = () => {
             onClick={() => setMenuOpenedAt(isMenuOpen ? null : pathname)}
             className="flex size-40 items-center justify-center text-text-primary md:hidden"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-24" fill="none">
-              <path
-                d={isMenuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'}
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
+            <Icon type={isMenuOpen ? 'close' : 'menu'} className="size-24" />
           </button>
         </div>
       </div>

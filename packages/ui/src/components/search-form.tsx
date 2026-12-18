@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 
+import { Icon } from './icon';
+
 // 00번 검색어 규칙: 최대 50자
 const QUERY_MAX_LENGTH = 50;
 
@@ -41,16 +43,7 @@ export const SearchForm = ({ defaultValue, onSearch, placeholder }: SearchFormPr
           aria-label="검색어 지우기"
           className="absolute top-1/2 right-44 flex size-28 -translate-y-1/2 items-center justify-center text-text-secondary hover:text-text-body"
         >
-          <svg
-            aria-hidden
-            viewBox="0 0 16 16"
-            className="size-14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="M3 3l10 10M13 3L3 13" />
-          </svg>
+          <Icon type="close-small" className="size-14" />
         </button>
       )}
       {/* Figma: 38px 남색 버튼이 입력칸 테두리 안쪽 오른쪽(4px 안)에 붙는다 */}
@@ -59,17 +52,7 @@ export const SearchForm = ({ defaultValue, onSearch, placeholder }: SearchFormPr
         aria-label="검색"
         className="absolute top-4 right-4 flex size-38 items-center justify-center rounded-sm bg-brand-midnight text-text-inverse hover:opacity-90"
       >
-        <svg
-          aria-hidden
-          viewBox="0 0 20 20"
-          className="size-18"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <circle cx="9" cy="9" r="6" />
-          <path d="M14 14l4 4" />
-        </svg>
+        <Icon type="search" className="size-18" />
       </button>
     </form>
   );

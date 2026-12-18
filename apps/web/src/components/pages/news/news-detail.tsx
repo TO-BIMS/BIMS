@@ -1,6 +1,6 @@
 'use client';
 
-import { cn, richTextContentClass } from '@repo/ui';
+import { cn, Icon, richTextContentClass } from '@repo/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -32,9 +32,7 @@ export const NewsDetail = ({ postId }: { postId: string }) => {
   return (
     <div className="mx-auto w-full max-w-976">
       <Link href="/news" className={backLinkClass}>
-        <svg aria-hidden viewBox="0 0 16 16" fill="none" className="size-16" stroke="currentColor">
-          <path strokeWidth={1.33} strokeLinecap="round" strokeLinejoin="round" d="M10 4 6 8l4 4" />
-        </svg>
+        <Icon type="chevron-left" className="size-16" />
         목록으로
       </Link>
 
