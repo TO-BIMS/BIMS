@@ -3,10 +3,11 @@
 import { cn, Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { useCurrentUser } from '@/hooks/auth';
 import { usePosts } from '@/hooks/board';
+import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { LoginRequiredDialog } from './login-required-dialog';
@@ -84,10 +85,13 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
   const currentPage = data ? resolvePage(rawPage, totalPages) : requestedPage;
 
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
-  const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
-  useEffect(() => {
-    if (isInvalidPage) router.replace(getListHref('/board', q));
-  }, [isInvalidPage, q, router]);
+  const isInvalidPage = useInvalidPageRedirect({
+    path: '/board',
+    q,
+    rawPage,
+    currentPage,
+    isLoaded: data !== undefined,
+  });
 
   const renderPosts = () => {
     // 로그인 정보(/api/me)도 받은 뒤에 목록을 그려, 로딩 화면이 한 번만 보이게 한다

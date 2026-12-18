@@ -37,9 +37,17 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   // 수정·삭제는 작성자이면서 활성 회원일 때만 (docs/specs/10 "작성자(활성)")
   const canManage = canWrite && post.isMine;
 
-  const handleDelete = () => {
-    setIsDeleteOpen(false);
-    deletePost.mutate(undefined, { onSuccess: () => router.push('/board') });
+  // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deletePost.isError가 보여 준다
+  const handleDelete = async () => {
+    if (deletePost.isPending) return;
+    try {
+      await deletePost.mutateAsync();
+      router.push('/board');
+    } catch {
+      // 실패하면 상세에 남아 삭제 버튼 아래 문구로 알린다
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
   return (

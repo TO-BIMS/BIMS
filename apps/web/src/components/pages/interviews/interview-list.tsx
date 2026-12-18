@@ -3,9 +3,9 @@
 import { Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
+import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { InterviewCard } from './interview-card';
@@ -37,10 +37,13 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
   usePrefetchCmsPosts('INTERVIEW', currentPage, totalPages, q || undefined);
 
   // 범위를 벗어난 page 값은 1쪽으로 보여 주고 주소도 맞춘다
-  const isInvalidPage = data !== undefined && rawPage !== null && String(currentPage) !== rawPage;
-  useEffect(() => {
-    if (isInvalidPage) router.replace(getListHref('/interviews', q));
-  }, [isInvalidPage, q, router]);
+  const isInvalidPage = useInvalidPageRedirect({
+    path: '/interviews',
+    q,
+    rawPage,
+    currentPage,
+    isLoaded: data !== undefined,
+  });
 
   const renderPosts = () => {
     if (isPending || isInvalidPage) return <InterviewLoading />;

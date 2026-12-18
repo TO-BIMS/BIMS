@@ -1,0 +1,81 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+
+import type { BoardComment } from '@/lib/schema/board';
+
+import { CommentSection } from './comment-section';
+
+// 댓글 삭제 확인창이 응답을 받은 뒤에 닫히는지 확인한다(코드리뷰 4번).
+// 데이터·변경 훅은 가짜로 바꾸고, 삭제 응답은 respond()를 부를 때 온다
+const mocks = vi.hoisted(() => ({ respond: () => {} }));
+
+const myComment: BoardComment = {
+  id: '64b0000000000000000000c1',
+  content: '내 댓글',
+  author: { nickname: '데모수강생', badges: [], withdrawn: false },
+  isMine: true,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
+vi.mock('@/hooks/auth', () => ({
+  useCurrentUser: () => ({ canWrite: true, isLoggedIn: true, isPending: false }),
+}));
+
+vi.mock('@/hooks/board', () => ({
+  useComments: () => ({ data: [myComment], isPending: false, isError: false, refetch: vi.fn() }),
+  useCreateComment: () => ({ mutate: vi.fn(), isPending: false }),
+  useEditComment: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteComment: () => ({
+    mutate: vi.fn(),
+    mutateAsync: () =>
+      new Promise<void>((resolve) => {
+        mocks.respond = resolve;
+      }),
+    isPending: false,
+    isError: false,
+  }),
+}));
+
+let container: HTMLDivElement;
+let root: Root;
+
+const dialog = () => container.querySelector('dialog')!;
+const buttonIn = (parent: ParentNode, text: string) =>
+  [...parent.querySelectorAll('button')].find((button) => button.textContent === text)!;
+
+beforeAll(() => {
+  // React에 테스트 환경임을 알려 act 경고를 끈다
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom에 없는 <dialog> 모달 메서드만 흉내 낸다
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe('CommentSection 댓글 삭제', () => {
+  it('삭제 응답이 오기 전에는 확인창이 열려 있고, 응답을 받은 뒤 닫힌다', async () => {
+    act(() => root.render(<CommentSection postId="64b0000000000000000000a1" />));
+    const list = container.querySelector('ul')!;
+
+    act(() => buttonIn(list, '삭제').click());
+    expect(dialog().open).toBe(true);
+    await act(async () => buttonIn(dialog(), '삭제').click());
+    expect(dialog().open).toBe(true);
+
+    await act(async () => mocks.respond());
+    expect(dialog().open).toBe(false);
+  });
+});
