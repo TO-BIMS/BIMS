@@ -17,6 +17,7 @@ export const CommentForm = ({ postId }: { postId: string }) => {
     formState: { errors },
   } = useForm<CommentFormValues>({
     resolver: zodResolver(commentFormSchema),
+    mode: 'onBlur',
     defaultValues: { content: '' },
   });
 

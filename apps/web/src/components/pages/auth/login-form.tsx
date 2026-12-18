@@ -17,6 +17,7 @@ export const LoginForm = ({ returnTo }: { returnTo: string }) => {
   const signIn = useSignIn();
   const { control, handleSubmit } = useForm<LoginFormInput, unknown, LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
+    mode: 'onBlur',
     // 02번: 로그인 유지는 기본 해제(rememberMe: false → 브라우저를 닫으면 로그아웃)
     defaultValues: { email: '', password: '', rememberMe: false },
   });

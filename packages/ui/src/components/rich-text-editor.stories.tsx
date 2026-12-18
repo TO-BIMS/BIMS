@@ -68,3 +68,26 @@ export const TextOnly: Story = {
 export const Invalid: Story = {
   args: { ariaInvalid: true, value: '' },
 };
+
+const BlurValidatedEditor = (args: RichTextEditorProps) => {
+  const [value, setValue] = useState(args.value);
+  const [blurredEmpty, setBlurredEmpty] = useState(false);
+  return (
+    <div className="flex w-640 flex-col gap-12">
+      <RichTextEditor
+        {...args}
+        value={value}
+        onChange={setValue}
+        onBlur={() => setBlurredEmpty(value === '')}
+        ariaInvalid={blurredEmpty}
+      />
+      {blurredEmpty && <p className="text-14 text-red-600">본문을 입력해 주세요.</p>}
+    </div>
+  );
+};
+
+/** 폼 onBlur 검증: 비운 채 에디터 밖을 누르면 오류가 보인다. 툴바를 누를 때는 불리지 않는다 */
+export const ValidateOnBlur: Story = {
+  args: { value: '' },
+  render: (args) => <BlurValidatedEditor {...args} />,
+};
