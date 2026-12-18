@@ -24,7 +24,7 @@ export const SignupForm = ({ returnTo }: { returnTo: string }) => {
   const signUp = useSignUp();
   const { control, handleSubmit, setError } = useForm<SignUpFormInput, unknown, SignUpFormValues>({
     resolver: zodResolver(signUpFormSchema),
-    mode: 'onTouched',
+    mode: 'onBlur',
     // 16번: 동의는 미리 체크하지 않는다
     defaultValues: {
       email: '',

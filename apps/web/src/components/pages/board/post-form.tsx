@@ -64,6 +64,7 @@ export const PostForm = ({
     formState: { errors, isDirty },
   } = useForm<PostFormValues>({
     resolver: zodResolver(postFormSchema),
+    mode: 'onBlur',
     defaultValues,
   });
   // 바꾼 내용이 있으면 링크 이동·새로고침·취소 전에 확인한다
@@ -141,6 +142,7 @@ export const PostForm = ({
             <RichTextEditor
               value={field.value}
               onChange={field.onChange}
+              onBlur={field.onBlur}
               features={BOARD_EDITOR_FEATURES}
               ariaLabel="본문"
               ariaInvalid={Boolean(contentError)}

@@ -39,6 +39,8 @@ export type RichTextEditorProps = {
   /** HTML 문자열. 비어 있으면 '' */
   value: string;
   onChange: (html: string) => void;
+  /** 포커스가 에디터(툴바 포함) 밖으로 나갈 때 호출된다(폼 onBlur 검증용) */
+  onBlur?: () => void;
   /**
    * 켤 기능. 기본은 굵게·기울임·목록·링크·이미지만 켜져 있고,
    * style로 저장되는 글자 모양·정렬은 필요한 화면에서 켠다 (docs/specs/10, 09)
@@ -116,6 +118,7 @@ const DEFAULT_FEATURES: Required<RichTextEditorFeatures> = {
 export const RichTextEditor = ({
   value,
   onChange,
+  onBlur,
   features,
   onPickImage,
   maxImages,
@@ -243,6 +246,11 @@ export const RichTextEditor = ({
         disabled && 'opacity-60',
         className,
       )}
+      // Tiptap onBlur는 본문에서만 오므로, 툴바 선택 상자에서 밖으로 나갈 때도 잡으려고 감싼 div에서 받는다
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        onBlur?.();
+      }}
     >
       <RichTextToolbar
         editor={editor}
