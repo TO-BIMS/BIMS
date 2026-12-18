@@ -33,6 +33,7 @@ vi.mock('@/hooks/auth', () => ({ useCurrentUser: () => ({ canWrite: true }) }));
 
 vi.mock('@/hooks/board', () => ({
   usePost: () => ({ data: myPost, isPending: false, isError: false }),
+  useReportPost: () => ({ mutateAsync: vi.fn() }),
   useDeletePost: () => ({
     mutate: vi.fn(),
     mutateAsync: () => mocks.deleteResult(),
