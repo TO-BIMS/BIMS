@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
+import { FieldError } from './field-error';
+
 type TextFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
@@ -45,20 +47,16 @@ export const TextField = <T extends FieldValues>({
         type={type}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className="h-48 rounded-[10px] border-1 border-border-default bg-white px-16 text-16 text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-red-600 sm:text-15"
+        className="h-48 rounded-[10px] border-1 border-border-default bg-white px-16 text-16 text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-status-error-fg sm:text-15"
         {...inputProps}
         {...field}
         value={field.value ?? ''}
       />
-      {showError && (
-        <p id={`${id}-error`} className="text-13 leading-[18px] font-bold text-red-600">
-          {error}
-        </p>
-      )}
+      <FieldError id={`${id}-error`} message={showError ? error : undefined} />
       {description && (
         <p
           id={`${id}-description`}
-          className={`text-13 leading-[18px] ${error && !showError ? 'font-bold text-red-600' : 'text-text-secondary'}`}
+          className={`text-13 leading-[18px] ${error && !showError ? 'text-status-error-fg' : 'text-text-secondary'}`}
         >
           {description}
         </p>

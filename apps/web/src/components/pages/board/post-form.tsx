@@ -5,6 +5,7 @@ import { RichTextEditor } from '@repo/ui';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { FieldError, TextField } from '@/components/ui/form';
 import { useUnsavedChanges } from '@/hooks/form';
 import { useUploadBoardImage } from '@/hooks/uploads';
 import {
@@ -19,8 +20,6 @@ import {
 } from '@/lib/constants';
 import { postFormSchema, type CreatePostRequest, type PostFormValues } from '@/lib/schema/board';
 import { collectImageKeys, isBoardImageSrc, validateBoardImage } from '@/lib/utils/image';
-
-import { FieldError } from './field-error';
 
 // SPEC: 10 게시판 에디터는 굵게·기울임·목록·링크·이미지와 글꼴·글자 크기·글자 색·배경색·정렬을 연다(2026-12-13 확정).
 const BOARD_EDITOR_FEATURES = {
@@ -58,7 +57,6 @@ export const PostForm = ({
   onCancel,
 }: PostFormProps) => {
   const {
-    register,
     control,
     handleSubmit,
     formState: { errors, isDirty },
@@ -115,21 +113,7 @@ export const PostForm = ({
       noValidate
       className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-white p-20 md:p-40"
     >
-      <div className="flex flex-col gap-6">
-        <label htmlFor="post-title" className="text-14 leading-[20px] font-medium">
-          제목 <span className="font-normal text-neutral-500">(필수)</span>
-        </label>
-        <input
-          id="post-title"
-          type="text"
-          maxLength={POST_TITLE_MAX}
-          aria-invalid={errors.title ? true : undefined}
-          aria-describedby={errors.title ? 'post-title-error' : undefined}
-          className="rounded-md border-1 border-neutral-300 px-12 py-10 text-16 focus:border-neutral-900 focus:outline-none aria-invalid:border-status-error-fg"
-          {...register('title')}
-        />
-        <FieldError id="post-title-error" message={errors.title?.message} />
-      </div>
+      <TextField control={control} name="title" label="제목" required maxLength={POST_TITLE_MAX} />
 
       <div className="flex flex-col gap-6">
         <span className="text-14 leading-[20px] font-medium">
