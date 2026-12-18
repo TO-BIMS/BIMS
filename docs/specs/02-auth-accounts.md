@@ -38,6 +38,7 @@
 - **닉네임 규칙 (MUST)**: 2~12자(앞뒤 공백 제거 후), 한글·영문·숫자만, **중복 불가, 대소문자 구분 없음**(`Abc`와 `abc`는 같은 닉네임. `user.name` unique 인덱스를 collation `{ locale: 'en', strength: 2 }`로 만들고, 가입·변경 때 중복 조회도 같은 collation으로 한다. 탈퇴 계정은 `withdrawn-<userId>`라 충돌하지 않음, 2026-12-13 확정), 변경 횟수 제한 없음. 중복이면 409 `NICKNAME_TAKEN` "이미 사용 중인 닉네임입니다."
 - 이메일은 소문자로 정규화해 저장·비교한다.
 - 가입 성공 시 자동 로그인. `returnTo`가 있으면 그 주소로 이동(03번 명세의 허용 목록 검사).
+- 로그인 화면에서 비밀번호를 비우고 제출하면 "비밀번호를 입력해 주세요."(2026-12-18 PM 결정, #133).
 - 로그인 화면의 "로그인 유지" 체크박스는 **기본 해제**. 해제 상태로 로그인하면 브라우저 세션 쿠키(Better Auth `rememberMe: false`, 브라우저 닫으면 로그아웃), 체크하면 7일.
 
 ## 관리자 계정
@@ -153,7 +154,9 @@ type SignInRequest = { email: string; password: string; rememberMe: boolean }  /
 - 회원가입 hook 에러의 응답 본문은 Better Auth 형식에 맞춘 `{ code, message, fields? }`다(2026-12-13 확정). 화면은 `authClient` 결과의 `error.code`·`error.fields`로 읽는다. `fields`는 우리 API와 같은 규칙(최상위 필드마다 첫 메시지, `@repo/utils`의 `zodErrorToFields`).
   - 검증 오류: `{ code: 'VALIDATION_ERROR', message: '입력값을 확인해 주세요.', fields: { name: '닉네임은 한글, 영문, 숫자만 사용할 수 있습니다.' } }`
   - 닉네임 중복: `{ code: 'NICKNAME_TAKEN', message: '이미 사용 중인 닉네임입니다.' }`
-| `RATE_LIMITED` / HTTP 429 | 회원: "잠시 후 다시 시도해 주세요." / 관리자: "로그인 시도가 너무 많습니다. N분 후 다시 시도해 주세요." |
+| `PASSWORD_TOO_LONG` (Better Auth 기본, 129자 이상) | "비밀번호는 128자 이하로 입력해 주세요."(2026-12-18 PM 결정, #133) |
+| 그 밖의 오류·네트워크 오류 | "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."(00번 `INTERNAL`) |
+| `RATE_LIMITED` / HTTP 429 | 회원: "잠시 후 다시 시도해 주세요."(Better Auth 기본 제한이 10초에 3회라 남은 시간 줄을 쓰지 않고 버튼도 막지 않음, 2026-12-18 PM 결정, #133) / 관리자: "로그인 시도가 너무 많습니다. N분 후 다시 시도해 주세요." |
 | `BANNED_USER` (관리자 비활성 계정) | "비활성화된 계정입니다. super_admin에게 문의해 주세요." |
 
 - 닉네임 중복 확인 API는 따로 두지 않는다. 제출할 때 409로 알린다.

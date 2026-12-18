@@ -12,7 +12,7 @@
 
 ## returnTo 허용 목록 (오픈 리다이렉트 방지)
 
-- MUST: 로그인 후 이동 주소 `returnTo`는 허용 호스트만 받는다: `APP_BASE_URL`(web), `QR_BASE_URL`(qr)의 호스트, 그리고 상대 경로(`/`로 시작, `//` 금지).
+- MUST: 로그인 후 이동 주소 `returnTo`는 허용 출처만 받는다: `APP_BASE_URL`(web), `QR_BASE_URL`(qr)의 출처(프로토콜+호스트), 그리고 같은 사이트의 상대 경로. 글자로 `//`만 막지 않고 **주소를 해석한 뒤 출처를 비교**한다(`/\evil.com`, `/<탭>/evil.com`처럼 브라우저가 다른 사이트로 읽는 값도 막기 위해서다. 2026-12-18 PM 결정, #133).
 - 허용되지 않으면 `/`로 보낸다.
 - 헬퍼: `packages/auth`에 `isSafeReturnTo(url)`.
 
