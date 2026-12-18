@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
+import { FieldError } from './field-error';
+
 type CheckboxFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
@@ -53,11 +55,7 @@ export const CheckboxField = <T extends FieldValues>({
           )}
         </div>
       </div>
-      {error && (
-        <p id={`${id}-error`} className="text-13 leading-[18px] font-bold text-red-600">
-          {error}
-        </p>
-      )}
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 };
