@@ -9,6 +9,8 @@ import { Modal } from '@/components/ui';
 import { BOARD_REPORT_REASON_MAX } from '@/lib/constants';
 import { boardReportRequestSchema, type BoardReportRequest } from '@/lib/schema/board';
 
+import { FieldError } from './field-error';
+
 const FORM_ID = 'report-form';
 const buttonClass = 'h-40 rounded-[10px] px-16 text-14 leading-[20px] font-bold';
 const primaryButtonClass = `${buttonClass} bg-action-primary text-text-inverse hover:bg-action-primary-hover disabled:opacity-50`;
@@ -106,14 +108,10 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
           maxLength={BOARD_REPORT_REASON_MAX}
           placeholder="신고 사유를 입력해 주세요"
           aria-invalid={errors.reason ? true : undefined}
-          className="resize-none rounded-[10px] border-1 border-border-default px-16 py-12 text-15 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none"
+          className="resize-none rounded-[10px] border-1 border-border-default px-16 py-12 text-15 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-status-error-fg"
           {...register('reason')}
         />
-        {(errors.reason ?? errors.root) && (
-          <p role="alert" className="text-14 leading-[20px] text-red-600">
-            {errors.reason?.message ?? errors.root?.message}
-          </p>
-        )}
+        <FieldError message={errors.reason?.message ?? errors.root?.message} />
       </form>
     </Modal>
   );

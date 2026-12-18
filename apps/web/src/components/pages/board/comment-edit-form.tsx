@@ -6,6 +6,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import { COMMENT_CONTENT_MAX } from '@/lib/constants';
 import { commentFormSchema, type CommentFormValues } from '@/lib/schema/board';
 
+import { FieldError } from './field-error';
+
 type CommentEditFormProps = {
   commentId: string;
   defaultContent: string;
@@ -54,14 +56,15 @@ export const CommentEditForm = ({
         // 수정 버튼을 누른 직후 바로 입력하도록
         autoFocus
         aria-invalid={errors.content ? true : undefined}
-        className="resize-y rounded-md border-1 border-neutral-300 px-12 py-10 text-16 focus:border-neutral-900 focus:outline-none sm:text-14"
+        className="resize-y rounded-md border-1 border-neutral-300 px-12 py-10 text-16 focus:border-neutral-900 focus:outline-none aria-invalid:border-status-error-fg sm:text-14"
         {...register('content')}
       />
       <div className="flex items-center justify-between gap-8">
-        <p role="alert" className="text-14 leading-[20px] text-red-600">
-          {errors.content?.message ?? (isError ? '댓글을 수정하지 못했습니다.' : '')}
-        </p>
-        <div className="flex shrink-0 items-center gap-8">
+        <FieldError
+          message={errors.content?.message ?? (isError ? '댓글을 수정하지 못했습니다.' : undefined)}
+        />
+        {/* 오류 문구가 없어도 글자 수·버튼은 오른쪽에 둔다 */}
+        <div className="ml-auto flex shrink-0 items-center gap-8">
           {/* WEB-08 "댓글 글자 수": 새 댓글 입력창과 같이 입력하면서 보여 준다 */}
           <span className="text-12 leading-[16px] text-base-400 tabular-nums">
             {content.length}/{COMMENT_CONTENT_MAX}
