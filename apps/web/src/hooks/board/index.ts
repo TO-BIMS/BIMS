@@ -7,3 +7,5 @@ export { useEditComment } from './use-edit-comment';
 export { useEditPost } from './use-edit-post';
 export { usePost } from './use-post';
 export { usePosts } from './use-posts';
+export { useReportComment } from './use-report-comment';
+export { useReportPost } from './use-report-post';

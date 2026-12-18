@@ -4,20 +4,31 @@ import { useState } from 'react';
 
 import { ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
-import { useComments, useDeleteComment } from '@/hooks/board';
+import { useComments, useDeleteComment, useReportComment } from '@/hooks/board';
 
 import { CommentForm } from './comment-form';
 import { CommentItem } from './comment-item';
 import { ConfirmDialog } from './confirm-dialog';
 import { LoadingState } from './loading-state';
 import { LoginPrompt } from './login-prompt';
+import { LoginRequiredDialog } from './login-required-dialog';
+import { ReportModal } from './report-modal';
 
 export const CommentSection = ({ postId }: { postId: string }) => {
-  const { canWrite, isLoggedIn, isPending: isUserPending } = useCurrentUser();
+  const { canWrite, isLoggedIn, isBanned, isPending: isUserPending } = useCurrentUser();
   const { data: comments, isPending, isError, error, refetch } = useComments(postId);
   const deleteComment = useDeleteComment(postId);
   // 확인창에서 삭제를 누를 댓글(null이면 창이 닫힌 상태)
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const reportComment = useReportComment();
+  // 신고 모달을 연 댓글(null이면 닫힌 상태)
+  const [reportTargetId, setReportTargetId] = useState<string | null>(null);
+  const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
+
+  const handleReport = (commentId: string) => {
+    if (isLoggedIn) setReportTargetId(commentId);
+    else setIsLoginNoticeOpen(true);
+  };
 
   // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deleteComment.isError가 보여 준다
   const handleDelete = async () => {
@@ -51,6 +62,8 @@ export const CommentSection = ({ postId }: { postId: string }) => {
             postId={postId}
             comment={comment}
             canManage={canWrite && comment.isMine}
+            canReport={!comment.isMine && !isBanned}
+            onReport={() => handleReport(comment.id)}
             isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
             onDelete={() => setDeleteTargetId(comment.id)}
           />
@@ -101,6 +114,19 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         message="댓글을 삭제할까요?"
         onConfirm={handleDelete}
         onCancel={() => setDeleteTargetId(null)}
+      />
+
+      {reportTargetId && (
+        <ReportModal
+          onClose={() => setReportTargetId(null)}
+          onSubmit={(request) => reportComment.mutateAsync({ commentId: reportTargetId, request })}
+        />
+      )}
+      <LoginRequiredDialog
+        isOpen={isLoginNoticeOpen}
+        onClose={() => setIsLoginNoticeOpen(false)}
+        message="로그인 후 신고할 수 있습니다"
+        returnTo={`/board/${postId}`}
       />
     </section>
   );

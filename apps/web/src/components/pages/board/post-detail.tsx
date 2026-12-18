@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { isNotFoundError } from '@/api/core';
 import { ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
-import { useDeletePost, usePost } from '@/hooks/board';
+import { useDeletePost, usePost, useReportPost } from '@/hooks/board';
 import { isEdited } from '@/lib/utils/board';
 import { formatDateTime } from '@/lib/utils/date';
 
@@ -16,17 +16,22 @@ import { AuthorLabel } from './author-label';
 import { CommentSection } from './comment-section';
 import { ConfirmDialog } from './confirm-dialog';
 import { LoadingState } from './loading-state';
+import { LoginRequiredDialog } from './login-required-dialog';
 import { PostContent } from './post-content';
+import { ReportModal } from './report-modal';
 
 const manageButtonClass =
   'inline-flex h-44 items-center rounded-[10px] border-1 border-border-default bg-white px-20 text-15 leading-[18px] font-bold text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 
 export const PostDetail = ({ postId }: { postId: string }) => {
   const router = useRouter();
-  const { canWrite } = useCurrentUser();
+  const { canWrite, isLoggedIn, isBanned } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const deletePost = useDeletePost(postId);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const reportPost = useReportPost(postId);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
 
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
@@ -37,6 +42,13 @@ export const PostDetail = ({ postId }: { postId: string }) => {
 
   // 수정·삭제는 작성자이면서 활성 회원일 때만 (docs/specs/10 "작성자(활성)")
   const canManage = canWrite && post.isMine;
+  // 신고는 남의 글만. 밴 회원은 신고할 수 없어 버튼을 숨기고, 비로그인은 눌렀을 때 로그인 안내 (10번 "신고")
+  const canReport = !post.isMine && !isBanned;
+
+  const handleReportClick = () => {
+    if (isLoggedIn) setIsReportOpen(true);
+    else setIsLoginNoticeOpen(true);
+  };
 
   // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deletePost.isError가 보여 준다
   const handleDelete = async () => {
@@ -100,6 +112,15 @@ export const PostDetail = ({ postId }: { postId: string }) => {
               </button>
             </div>
           )}
+          {canReport && (
+            <button
+              type="button"
+              onClick={handleReportClick}
+              className={`${manageButtonClass} shrink-0 self-start`}
+            >
+              신고
+            </button>
+          )}
         </div>
         {deletePost.isError && (
           <p role="alert" className="mt-8 text-14 leading-[20px] text-red-600">
@@ -121,6 +142,19 @@ export const PostDetail = ({ postId }: { postId: string }) => {
         message="게시글을 삭제할까요?"
         onConfirm={handleDelete}
         onCancel={() => setIsDeleteOpen(false)}
+      />
+
+      {isReportOpen && (
+        <ReportModal
+          onClose={() => setIsReportOpen(false)}
+          onSubmit={(request) => reportPost.mutateAsync(request)}
+        />
+      )}
+      <LoginRequiredDialog
+        isOpen={isLoginNoticeOpen}
+        onClose={() => setIsLoginNoticeOpen(false)}
+        message="로그인 후 신고할 수 있습니다"
+        returnTo={`/board/${post.id}`}
       />
     </div>
   );
