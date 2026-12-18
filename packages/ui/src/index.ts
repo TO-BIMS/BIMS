@@ -1,5 +1,7 @@
 export { Button, buttonVariants, type ButtonProps } from './components/button';
 export { DemoBanner, type DemoBannerProps } from './components/demo-banner';
+export { Footer, type FooterProps } from './components/footer';
+export { Logo } from './components/logo';
 export { Pagination, type PaginationProps } from './components/pagination';
 export {
   RichTextEditor,

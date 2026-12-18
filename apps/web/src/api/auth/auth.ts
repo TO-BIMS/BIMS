@@ -30,3 +30,9 @@ export const signUp = async (request: SignUpRequest) => {
   const { error } = await authClient.signUp.email(request);
   if (error) throw toApiError(error);
 };
+
+/** POST /api/auth/sign-out */
+export const signOut = async () => {
+  const { error } = await authClient.signOut();
+  if (error) throw toApiError(error);
+};
