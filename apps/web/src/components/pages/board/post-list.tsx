@@ -5,15 +5,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
 import { usePosts } from '@/hooks/board';
 import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
+import { LoadingState } from './loading-state';
 import { LoginRequiredDialog } from './login-required-dialog';
 import { POST_ROW_COLUMNS, PostListItem } from './post-list-item';
 import { PostSearchForm } from './post-search-form';
-import { ErrorState, LoadingState } from './status-message';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
 const writeButtonClass =
@@ -75,7 +76,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
   const { isLoggedIn, isBanned, isPending: isUserPending } = useCurrentUser();
   // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
-  const { data, isPending, isError, refetch } = usePosts(requestedPage, q || undefined);
+  const { data, isPending, isError, error, refetch } = usePosts(requestedPage, q || undefined);
   const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
 
   const posts = data?.data;
@@ -99,7 +100,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
       return <LoadingState message="게시글을 불러오는 중입니다…" />;
     }
     if (isError) {
-      return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
+      return <ErrorState message={error.message} onRetry={() => refetch()} />;
     }
     if ((!posts || posts.length === 0) && q) {
       return (
@@ -192,7 +193,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
         isOpen={!isLoggedIn && isLoginNoticeOpen}
         onClose={() => setIsLoginNoticeOpen(false)}
         message="로그인 후 글을 작성할 수 있습니다"
-        redirectTo="/board/write"
+        returnTo="/board/write"
       />
 
       {renderPosts()}

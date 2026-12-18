@@ -4,13 +4,13 @@ import { Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { ErrorState } from '@/components/ui';
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
 import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { NewsCard } from './news-card';
 import { NewsEmpty } from './news-empty';
-import { NewsError } from './news-error';
 import { NewsLoading } from './news-loading';
 import { NewsSearchForm } from './news-search-form';
 
@@ -47,7 +47,7 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
 
   const renderPosts = () => {
     if (isPending || isInvalidPage) return <NewsLoading />;
-    if (isError) return <NewsError message={error.message} onRetry={() => refetch()} />;
+    if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
     if (data.data.length === 0 && q) {
       return (
         <div className="py-40 text-center text-text-secondary">

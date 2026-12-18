@@ -1,10 +1,17 @@
+import { hasMemberSessionCookie } from '@repo/auth/session-cookie';
 import { NextResponse, type NextRequest } from 'next/server';
 
-// 골격: 아직 아무것도 막지 않고 통과시킨다.
-// 접근 규칙은 docs/specs/03-proxy-access.md 작업에서 추가한다.
-export const proxy = (_request: NextRequest) => NextResponse.next();
+// 1차 관문: 세션 쿠키가 있는지만 본다. 연동 수강생인지는 page와 API가 확인한다 (docs/specs/03-proxy-access.md)
+export const proxy = (request: NextRequest) => {
+  const webUrl = process.env.APP_BASE_URL;
+  // Preview에는 APP_BASE_URL이 없어 보낼 로그인 주소가 없다
+  if (!webUrl || hasMemberSessionCookie(request.headers)) return NextResponse.next();
+
+  const loginUrl = new URL('/login', webUrl);
+  loginUrl.searchParams.set('returnTo', request.nextUrl.href);
+  return NextResponse.redirect(loginUrl);
+};
 
 export const config = {
-  // 정적 파일과 Next 내부 경로는 제외
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/'],
 };
