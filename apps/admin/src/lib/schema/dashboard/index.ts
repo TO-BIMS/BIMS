@@ -1,7 +1,3 @@
-export {
-  attendanceTrendBlockSchema,
-  type AttendanceTrendBlock,
-} from './attendance-trend-block-schema';
 export { cohortsBlockSchema, type CohortsBlock } from './cohorts-block-schema';
 export { pendingBlockSchema, type PendingBlock } from './pending-block-schema';
 export { riskStudentSchema, type RiskStudent } from './risk-student-schema';

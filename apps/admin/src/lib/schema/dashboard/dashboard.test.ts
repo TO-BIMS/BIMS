@@ -52,6 +52,7 @@ describe('15번 대시보드', () => {
       title: 'FE 17기 모집 마감',
       cohortId: null,
       cohortName: null,
+      canceledAt: null,
     };
     const parse = (type: string) =>
       weekBlockSchema.safeParse({
