@@ -1,4 +1,4 @@
-import { idSchema, isoDateSchema } from '@repo/db/schemas';
+import { idSchema, isoDateSchema, isoDateTimeSchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { scheduleItemTypeSchema } from '../schedules/schedule-type-schema';
@@ -13,6 +13,8 @@ export const weekItemSchema = z.object({
   /** null = 전체 일정 */
   cohortId: idSchema.nullable(),
   cohortName: z.string().nullable(),
+  /** CLASS만. 있으면 제목 옆에 "휴강" 뱃지 */
+  canceledAt: isoDateTimeSchema.nullable(),
 });
 
 export type WeekItem = z.infer<typeof weekItemSchema>;

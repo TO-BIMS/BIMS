@@ -53,6 +53,10 @@ const toDday = (cohort: CohortRecord, now: Date): CohortMonitor['dday'] => {
     : dday('START', cohort.startDate);
 };
 
+const isUrgent = ({ reasons }: RiskStudent) =>
+  reasons.includes('LOW_RATE') || reasons.includes('CONSECUTIVE_ABSENCE');
+
+/** 출석률 미달·연속 결석이 먼저, 그다음 출석률이 낮은 순 (15번 `RiskStudent`) */
 const toRisks = (students: Students, settings: OperationSettings) => {
   const risks: RiskStudent[] = [];
   for (const { _id, name, statuses } of students) {
@@ -68,7 +72,11 @@ const toRisks = (students: Students, settings: OperationSettings) => {
       reasons,
     });
   }
-  return risks;
+  return risks.sort(
+    (a, b) =>
+      Number(isUrgent(b)) - Number(isUrgent(a)) ||
+      (a.attendanceRate ?? 100) - (b.attendanceRate ?? 100),
+  );
 };
 
 const toProgressRate = ({ classes }: CohortAttendance, now: Date) => {
