@@ -7,6 +7,8 @@ import { useCreateComment } from '@/hooks/board';
 import { COMMENT_CONTENT_MAX } from '@/lib/constants';
 import { commentFormSchema, type CommentFormValues } from '@/lib/schema/board';
 
+import { FieldError } from './field-error';
+
 export const CommentForm = ({ postId }: { postId: string }) => {
   const createComment = useCreateComment(postId);
   const {
@@ -36,14 +38,18 @@ export const CommentForm = ({ postId }: { postId: string }) => {
         maxLength={COMMENT_CONTENT_MAX}
         placeholder="댓글을 입력하세요"
         aria-invalid={errors.content ? true : undefined}
-        className="min-h-96 resize-y rounded-[10px] border-1 border-border-default px-16 py-16 text-16 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none sm:text-15"
+        className="min-h-96 resize-y rounded-[10px] border-1 border-border-default px-16 py-16 text-16 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-status-error-fg sm:text-15"
         {...register('content')}
       />
       <div className="flex items-center justify-between gap-8">
-        <p role="alert" className="text-14 leading-[20px] text-red-600">
-          {errors.content?.message ?? (createComment.isError ? '댓글을 등록하지 못했습니다.' : '')}
-        </p>
-        <div className="flex shrink-0 items-center gap-12">
+        <FieldError
+          message={
+            errors.content?.message ??
+            (createComment.isError ? '댓글을 등록하지 못했습니다.' : undefined)
+          }
+        />
+        {/* 오류 문구가 없어도 글자 수·버튼은 오른쪽에 둔다 */}
+        <div className="ml-auto flex shrink-0 items-center gap-12">
           <span className="text-12 leading-[16px] text-base-400 tabular-nums">
             {content.length}/{COMMENT_CONTENT_MAX}
           </span>

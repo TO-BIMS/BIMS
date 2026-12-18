@@ -437,7 +437,7 @@ const AlignIcon = ({ alignment }: { alignment: RichTextAlignment }) => (
 
 type RichTextToolbarProps = Pick<
   RichTextEditorProps,
-  'onPickImage' | 'maxImages' | 'onImageLimit' | 'imageAccept'
+  'onPickImage' | 'maxImages' | 'onImageLimit' | 'imageAccept' | 'maxLength' | 'onTextLimit'
 > & {
   editor: Editor | null;
   /** 기본값을 채운 기능 목록 */
@@ -453,6 +453,8 @@ export const RichTextToolbar = ({
   maxImages,
   onImageLimit,
   imageAccept,
+  maxLength,
+  onTextLimit,
 }: RichTextToolbarProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isPicking, setIsPicking] = useState(false);
@@ -520,6 +522,11 @@ export const RichTextToolbar = ({
   const handleImageButton = () => {
     if (isImageFull) {
       onImageLimit?.();
+      return;
+    }
+    // 이미지도 1자로 세므로 본문이 가득 차면 올리기 전에 막는다(올린 뒤 못 넣으면 R2에 파일만 남는다)
+    if (maxLength && editor && editor.storage.characterCount.characters() >= maxLength) {
+      onTextLimit?.();
       return;
     }
     fileInputRef.current?.click();
