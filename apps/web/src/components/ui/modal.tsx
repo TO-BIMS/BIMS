@@ -22,6 +22,7 @@ type ModalProps = {
  */
 export const Modal = ({ isOpen, onClose, title, description, children, actions }: ModalProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressedOnBackdropRef = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -38,9 +39,12 @@ export const Modal = ({ isOpen, onClose, title, description, children, actions }
       aria-describedby={description ? descriptionId : undefined}
       // Esc로 닫히면 부모 상태도 맞춘다
       onClose={onClose}
-      // 바깥(배경)을 누르면 닫는다
+      // 바깥(배경)을 누르면 닫는다. 입력칸에서 드래그하다 배경에서 떼도 click이 dialog에 오므로 누른 곳도 본다
+      onMouseDown={(event) => {
+        pressedOnBackdropRef.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && pressedOnBackdropRef.current) onClose();
       }}
       className="m-auto w-[calc(100%-40px)] max-w-480 rounded-lg bg-bg-surface p-0 shadow-xl backdrop:bg-bg-scrim"
     >
