@@ -8,7 +8,7 @@ type LoginRequiredDialogProps = {
   onClose: () => void;
   message: string;
   /** 로그인 뒤 돌아올 주소 */
-  redirectTo: string;
+  returnTo: string;
 };
 
 /**
@@ -20,7 +20,7 @@ export const LoginRequiredDialog = ({
   isOpen,
   onClose,
   message,
-  redirectTo,
+  returnTo,
 }: LoginRequiredDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -52,7 +52,7 @@ export const LoginRequiredDialog = ({
         </p>
         <div className="flex w-full gap-8">
           <Link
-            href={`/login?redirect=${encodeURIComponent(redirectTo)}`}
+            href={`/login?returnTo=${encodeURIComponent(returnTo)}`}
             className="flex-1 rounded-md bg-neutral-900 px-16 py-10 text-14 leading-[20px] font-medium text-white hover:bg-neutral-700"
           >
             로그인

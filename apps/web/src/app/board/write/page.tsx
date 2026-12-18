@@ -6,8 +6,7 @@ import { requireActiveMember } from '@/lib/auth';
 import { nullOnApiError } from '@/lib/server/errors';
 
 const BoardWritePage = async () => {
-  // WEB-09는 활성 회원만. 화면을 그리기 전에 서버에서 막아 깜빡이지 않게 한다.
-  // 비로그인도 목록으로: 로그인 페이지·proxy.ts(03번)가 생기면 proxy가 먼저 로그인으로 보낸다
+  // 비로그인은 proxy.ts가 로그인으로 보낸다. 여기서는 만료된 세션·밴을 화면을 그리기 전에 막는다
   const session = await requireActiveMember(await headers()).catch(nullOnApiError);
   if (!session) redirect('/board');
 

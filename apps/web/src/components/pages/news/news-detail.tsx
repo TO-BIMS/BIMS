@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { isNotFoundError } from '@/api/core';
+import { ErrorState } from '@/components/ui';
 import { useCmsPost } from '@/hooks/cms';
 import { formatDate } from '@/lib/utils/date';
 
-import { NewsError } from './news-error';
 import { NewsLoading } from './news-loading';
 import { NewsNewBadge } from './news-new-badge';
 import { NewsThumbnail } from './news-thumbnail';
@@ -24,7 +24,7 @@ export const NewsDetail = ({ postId }: { postId: string }) => {
   if (isError) {
     // 없거나 DRAFT·HIDDEN 글: app/news/[id]/not-found.tsx를 보여 준다
     if (isNotFoundError(error)) notFound();
-    return <NewsError message={error.message} onRetry={() => refetch()} />;
+    return <ErrorState message={error.message} onRetry={() => refetch()} />;
   }
   // 상세 API는 type을 거르지 않으므로 인터뷰 id로 들어오면 없는 글로 본다
   if (post.type !== 'NEWS') notFound();

@@ -5,6 +5,7 @@ import { notFound, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { isNotFoundError } from '@/api/core';
+import { ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
 import { useDeletePost, usePost } from '@/hooks/board';
 import { isEdited } from '@/lib/utils/board';
@@ -14,8 +15,8 @@ import { AuthorAvatar } from './author-avatar';
 import { AuthorLabel } from './author-label';
 import { CommentSection } from './comment-section';
 import { ConfirmDialog } from './confirm-dialog';
+import { LoadingState } from './loading-state';
 import { PostContent } from './post-content';
-import { ErrorState, LoadingState } from './status-message';
 
 const manageButtonClass =
   'inline-flex h-44 items-center rounded-[10px] border-1 border-border-default bg-white px-20 text-15 leading-[18px] font-bold text-text-primary hover:bg-bg-subtle disabled:opacity-50';
@@ -31,7 +32,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   if (isError) {
     // 없거나 숨김·삭제된 글: app/board/[id]/not-found.tsx를 보여 준다
     if (isNotFoundError(error)) notFound();
-    return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
+    return <ErrorState message={error.message} onRetry={() => refetch()} />;
   }
 
   // 수정·삭제는 작성자이면서 활성 회원일 때만 (docs/specs/10 "작성자(활성)")

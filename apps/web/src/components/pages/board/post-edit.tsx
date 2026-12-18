@@ -2,21 +2,22 @@
 
 import { useRouter } from 'next/navigation';
 
+import { ErrorState } from '@/components/ui';
 import { useEditPost, usePost } from '@/hooks/board';
 import { getSubmitErrorMessage } from '@/lib/utils/board';
 
+import { LoadingState } from './loading-state';
 import { PostForm } from './post-form';
-import { ErrorState, LoadingState } from './status-message';
 
 export const PostEdit = ({ postId }: { postId: string }) => {
   const router = useRouter();
-  const { data: post, isPending, isError, refetch } = usePost(postId);
+  const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const editPost = useEditPost(postId);
 
   // 권한(활성 회원·내 글)은 page(서버)가 확인하고 글을 채워 넘긴다
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
-    return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
+    return <ErrorState message={error.message} onRetry={() => refetch()} />;
   }
 
   return (

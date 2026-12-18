@@ -4,13 +4,13 @@ import { Pagination } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { ErrorState } from '@/components/ui';
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
 import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { InterviewCard } from './interview-card';
 import { InterviewEmpty } from './interview-empty';
-import { InterviewError } from './interview-error';
 import { InterviewLoading } from './interview-loading';
 import { InterviewSearchForm } from './interview-search-form';
 
@@ -47,7 +47,7 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
 
   const renderPosts = () => {
     if (isPending || isInvalidPage) return <InterviewLoading />;
-    if (isError) return <InterviewError message={error.message} onRetry={() => refetch()} />;
+    if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
     if (data.data.length === 0 && q) {
       return (
         <div className="flex flex-col items-center rounded-lg border-1 border-border-default bg-bg-surface px-20 py-80 text-center">
