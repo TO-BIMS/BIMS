@@ -175,6 +175,9 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - 폼 입력 필드의 위치는 `docs/conventions/frontend-guide.md` 3.3.1을 따른다.
 - **공용 정적 파일 (2026-12-18 PM 확정, #215)**: 여러 앱이 쓰는 이미지는 `packages/ui/src/assets/images/`, 아이콘은 `packages/ui/src/assets/icons/`에 두고 `@repo/ui` 컴포넌트 안에서만 import한다. 별도 `@repo/assets` 패키지는 만들지 않는다.
   - import 타입은 `packages/ui/src/types/assets.d.ts`에 있다. Next.js는 `{ src }` 객체를, Storybook(Vite)·Vitest는 문자열을 주므로 컴포넌트에서 둘 다 주소로 맞춘다(예: `Logo`). 지금은 `*.png`만 선언되어 있고, 다른 형식은 처음 쓸 때 선언을 추가한다.
+- **아이콘 (MUST, 2026-12-18 PM 결정)**: 아이콘은 `packages/ui/src/assets/icons/<type>.svg`(파일 이름 = type, kebab-case, `viewBox` 필수, 색은 `currentColor`)에 두고, 화면에서는 `@repo/ui`의 `<Icon type="..." className="..." />`만 쓴다. `Icon` 밖에서 `<svg>`·`<path>`를 직접 쓰지 않는다(ESLint로 막음).
+  - 스프라이트 한 장(`sprite.svg`)과 type 이름 목록은 라이브러리 없이 Node 스크립트가 만들고, `pnpm dev`·`pnpm build`를 실행할 때 자동으로 다시 만든다. 아이콘을 추가할 때 따로 명령을 실행하지 않는다.
+  - `Icon` props는 `type`·`className`만 두고 항상 `aria-hidden`이다. 버튼 이름은 감싸는 버튼의 `aria-label`로 붙인다.
 
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
