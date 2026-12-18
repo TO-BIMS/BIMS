@@ -6,11 +6,13 @@ export {
   createUpload,
   deleteObject,
   deleteObjects,
+  deleteVisitorFiles,
   getObjectInfo,
   removeObjects,
   publicUrl,
   toDisplayHtml,
   toStorageHtml,
+  uploadSeedFiles,
   validateUploadRequest,
   type DeleteResult,
 } from '@repo/storage';

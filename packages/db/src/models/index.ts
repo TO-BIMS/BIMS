@@ -16,6 +16,7 @@ export { Course, type CourseDoc } from './courses';
 export { EmailDailyCount, type EmailDailyCountDoc } from './email-daily-counts';
 export { Inquiry, type InquiryDoc } from './inquiries';
 export { InviteCode, type InviteCodeDoc } from './invite-codes';
+export { JobLock, type JobLockDoc } from './job-locks';
 export { OperationSettings, type OperationSettingsDoc } from './operation-settings';
 export { PublicFormRateLimit, type PublicFormRateLimitDoc } from './public-form-rate-limits';
 export { ReportExport, type ReportExportDoc } from './report-exports';
