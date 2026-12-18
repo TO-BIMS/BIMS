@@ -12,6 +12,8 @@ export const pendingBlockSchema = z.object({
   reviewing: z.object({ total: count, withPortfolio: count }).nullable(),
   /** status OPEN */
   inquiries: z.object({ total: count, over24h: count }),
+  /** 게시판 신고 중 status PENDING */
+  reports: z.object({ total: count, posts: count, comments: count }),
 });
 
 export type PendingBlock = z.infer<typeof pendingBlockSchema>;

@@ -29,6 +29,17 @@ export type TodayCohort = z.infer<typeof todayCohortSchema>;
 export const todayBlockSchema = z.object({
   /** 오늘(KST) */
   date: isoDateSchema,
+  /** 수업이 시작된 기수만 더한 값. 없으면 null */
+  summary: z
+    .object({
+      total: count,
+      present: count,
+      late: count,
+      unconfirmed: count,
+      /** 출석 합계 ÷ 대상 합계 × 100. 대상이 0명이면 null */
+      rate: z.number().nullable(),
+    })
+    .nullable(),
   /** 진행 중 기수, 개강일 순 */
   cohorts: z.array(todayCohortSchema),
 });

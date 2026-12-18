@@ -334,6 +334,7 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
       title,
       cohortId,
       cohortName: null,
+      canceledAt: null,
       startAt: kstDateToUtc(day).toISOString(),
     });
     vi.mocked(listSchedules).mockResolvedValue([
@@ -351,6 +352,43 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
     vi.setSystemTime(at('2026-12-20T23:59:00')); // 일요일도 같은 주
     await monitor();
     expect(listSchedules).toHaveBeenLastCalledWith({ from: '2026-12-14', to: '2026-12-20' });
+  });
+
+  it('직접 휴강한 수업은 canceledAt을 넘기고, 수업이 아니면 null', async () => {
+    const canceledAt = '2026-12-15T01:00:00.000Z';
+    const item = { title: '일정', cohortId: null, cohortName: null, startAt: canceledAt };
+    vi.mocked(listSchedules).mockResolvedValue([
+      { ...item, type: 'CLASS', canceledAt },
+      { ...item, type: 'SPECIAL', canceledAt },
+    ] as never);
+    expect((await monitor()).week!.map((row) => row.canceledAt)).toEqual([canceledAt, null]);
+  });
+
+  it('위험 신호는 출석률 미달·연속 결석이 먼저, 그다음 출석률이 낮은 순', async () => {
+    const dates = Array.from({ length: 20 }, (_, i) => new Date(Date.UTC(2026, 10, 27 + i))).map(
+      (date) => date.toISOString().slice(0, 10),
+    );
+    mockClasses(dates.map((date) => classOn(date)));
+    mockStudents([student(1), student(2), student(3)]);
+    // 1: 지각 4번과 떨어진 결석 3번, 2: 최근 연속 결석 3번, 3: 결석 15번
+    const lateStatus = (i: number) => {
+      if (i < 4) return 'LATE';
+      return [6, 8, 10].includes(i) ? 'ABSENT' : 'PRESENT';
+    };
+    mockRows(
+      Attendance,
+      dates.flatMap((date, i) => [
+        decided(date, 1, lateStatus(i)),
+        decided(date, 2, i < 17 ? 'PRESENT' : 'ABSENT'),
+        decided(date, 3, i < 5 ? 'PRESENT' : 'ABSENT'),
+      ]),
+    );
+    const risks = (await monitor()).risks!;
+    expect(risks.map(({ name }) => name)).toEqual(['수강생3', '수강생2', '수강생1']);
+    expect(risks[1]!.reasons).toEqual(['CONSECUTIVE_ABSENCE']);
+    expect(risks[2]!.reasons).toEqual(['LATE_COUNT']);
+    // 출석률만 보면 수강생1이 먼저다
+    expect(risks[1]!.attendanceRate).toBeGreaterThan(risks[2]!.attendanceRate!);
   });
 
   it('상태마다 해당하지 않는 항목은 null이고 D-day 기준이 바뀐다', async () => {
