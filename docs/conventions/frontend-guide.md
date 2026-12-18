@@ -136,6 +136,12 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 | `RATE_LIMITED` | 폼 안의 **제출 버튼 바로 아래**에 요청 제한 안내를 보여 주고 버튼을 막는다(3.4.1) |
 | `INTERNAL`, `NETWORK_ERROR` | 일시 오류 안내, 다시 시도 |
 
+- **에러 화면은 앱에 하나만 둔다 (MUST, 2026-12-18 PM 결정, web은 #203)**
+  - page·layout 렌더 오류는 `src/app/error.tsx` 하나로 처리한다. 페이지·구간마다 `error.tsx`를 만들지 않는다. 서버 렌더 오류는 Next.js가 원래 문구를 가리므로 00번 `INTERNAL` 문구("일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.")를 쓴다.
+  - API 조회 실패는 `src/components/ui/`의 `ErrorState`에 서버 `message`와 다시 시도 함수를 넘긴다. 화면마다 에러 컴포넌트를 새로 만들지 않는다.
+  - 없는 글은 에러 화면이 아니라 `notFound()`로 404 화면을 보여 준다.
+  - admin·qr은 공통 레이아웃이나 첫 화면을 만들 때 같은 방식으로 `error.tsx`를 둔다.
+
 ### 3.4.1 요청 제한 안내 (MUST, 2026-12-13)
 
 횟수 제한(429 `RATE_LIMITED`)에 걸리면 **얼마 동안 막혔는지**를 폼 안에서 바로 알 수 있게 한다.
