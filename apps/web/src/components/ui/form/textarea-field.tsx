@@ -14,6 +14,8 @@ type TextareaFieldProps<T extends FieldValues> = {
   maxLength: number;
   placeholder?: string;
   autoFocus?: boolean;
+  /** 라벨 옆 "(필수)" 표시 */
+  required?: boolean;
 };
 
 /** 라벨·textarea·에러·글자 수를 한 번에 그리는 공용 필드 (FE 가이드 3.3.1). 검증은 폼 스키마가 한다 */
