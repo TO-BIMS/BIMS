@@ -18,9 +18,16 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   // 확인창에서 삭제를 누를 댓글(null이면 창이 닫힌 상태)
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
-  const handleDelete = () => {
-    if (deleteTargetId) deleteComment.mutate(deleteTargetId);
-    setDeleteTargetId(null);
+  // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deleteComment.isError가 보여 준다
+  const handleDelete = async () => {
+    if (!deleteTargetId || deleteComment.isPending) return;
+    try {
+      await deleteComment.mutateAsync(deleteTargetId);
+    } catch {
+      // 실패해도 창은 닫고 목록 아래 문구로 알린다
+    } finally {
+      setDeleteTargetId(null);
+    }
   };
 
   const renderComments = () => {
