@@ -17,7 +17,7 @@ export const BOARD_IMAGE_ACCEPT = Object.values(MEMBER_IMAGE_EXTENSIONS_BY_MIME)
   .join(',');
 
 export const POST_TITLE_MAX = 100;
-export const POST_CONTENT_TEXT_MAX = 10_000;
+export const POST_CONTENT_TEXT_MAX = 2_000;
 export const COMMENT_CONTENT_MAX = 500;
 export const BOARD_REPORT_REASON_MAX = 300;
 export const POSTS_PER_PAGE = 10;

@@ -183,6 +183,8 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
 | `QR_SCAN_RATE_LIMIT` | `{ windowMs: 60000, max: 10 }` | QR 스캔 회원당 1분 10회(키 `QR_SCAN:<userId>`, 2026-12-14) | qr `src/lib/constants/` |
 | `BOARD_IMAGE_MAX` | 5 | 게시판 글당 이미지 장수 (10번) | web `src/lib/constants/board.ts` |
+| `POST_TITLE_MAX` | 100 | 게시판 글 제목 길이 (10번) | web `src/lib/constants/board.ts` |
+| `POST_CONTENT_TEXT_MAX` | 2000 | 게시판 글 본문 길이. HTML 태그를 뺀 글자 수, `getHtmlTextLength`로 셈 (10번) (2026-12-18 PM 결정, 1만 자에서 줄임) | web `src/lib/constants/board.ts` |
 | `MEMBER_IMAGE_MAX_MB`·`MEMBER_IMAGE_MAX_BYTES` | 5·`5 * 1024 * 1024` | 회원 이미지(BOARD·PROFILE) 용량 (12번) | `@repo/db/constants` (2026-12-13) |
 | `MEMBER_IMAGE_EXTENSIONS_BY_MIME` | jpeg → jpg·jpeg, png → png, webp → webp, gif → gif | 회원 이미지 허용 형식 (12번) | `@repo/db/constants` |
 | `MEMBER_IMAGE_TYPE_MESSAGE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" | 회원 이미지 형식 오류 문구 | `@repo/db/constants` |
