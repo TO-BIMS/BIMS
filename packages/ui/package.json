@@ -11,7 +11,8 @@
     "icons": "node scripts/build-icons.mjs",
     "icons:check": "node scripts/build-icons.mjs --check",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.35.2",
@@ -33,12 +34,16 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.16.0",
+    "jsdom": "26.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "~6.0.3"
+    "react-hook-form": "^7.93.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.93.0"
   }
 }

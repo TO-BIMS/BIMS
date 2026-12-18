@@ -1,4 +1,4 @@
-import { Icon } from '@repo/ui';
+import { Icon } from './icon';
 
 type FieldErrorProps = {
   /** 입력칸의 aria-describedby가 가리킬 id */

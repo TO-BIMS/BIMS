@@ -1,11 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { RichTextEditor } from '@repo/ui';
+import { FieldError, RichTextEditor, TextField } from '@repo/ui';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { FieldError, TextField } from '@/components/ui/form';
 import { useUnsavedChanges } from '@/hooks/form';
 import { useUploadBoardImage } from '@/hooks/uploads';
 import {

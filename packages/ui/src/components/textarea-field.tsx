@@ -2,8 +2,9 @@ import { useId } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
 import { FieldError } from './field-error';
+import { FieldLabel } from './field-label';
 
-type TextareaFieldProps<T extends FieldValues> = {
+export type TextareaFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
@@ -33,13 +34,7 @@ export const TextareaField = <T extends FieldValues>({
 
   return (
     <div className="flex flex-col gap-6">
-      <label
-        htmlFor={id}
-        className={hideLabel ? 'sr-only' : 'text-14 leading-[20px] font-bold text-text-primary'}
-      >
-        {label}
-        {required && <span className="ml-4 text-12 font-normal text-text-link">(필수)</span>}
-      </label>
+      <FieldLabel htmlFor={id} label={label} required={required} hidden={hideLabel} />
       <textarea
         id={id}
         rows={3}

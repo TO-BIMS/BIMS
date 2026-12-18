@@ -121,7 +121,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **새 추상화는 두 곳 이상에서 실제로 쓸 때만** 만든다(래퍼, 팩토리, 고차 함수, 공용 헬퍼, 공용 컴포넌트). 한 곳에서만 쓰면 그 자리에 바로 쓴다.
 - **새 타입 기교를 만들지 않는다**: 새 제네릭 타입 매개변수, 조건부 타입, 매핑된 타입, `infer`를 새로 만들지 않는다. 라이브러리나 이미 있는 공용 코드의 제네릭을 쓰는 것은 된다. 타입은 스키마의 `z.infer`와 평범한 `type`으로 충분하다. 예외는 공용 폼 필드의 React Hook Form 제네릭 하나뿐이다(아래 "폼").
 - **읽히는 흐름**: 함수 하나는 한 화면(약 40줄) 안에 들어오게, 중첩은 3단계까지, 조건은 early return으로 쓴다. 중첩 삼항, 길게 이어 붙인 체이닝, `reduce`로 객체 만들기 같은 영리한 코드보다 풀어 쓴 `if`·`for...of`를 쓴다.
-- **폼 (2026-12-13)**: 모든 폼은 React Hook Form + Zod 스키마로 검증하고, 검증 시점은 `mode: 'onBlur'`다(2026-12-18 PM 결정, FE 가이드 3.3). 폼 컴포넌트는 **폼마다 따로** 만든다(로그인, 회원가입, 문의, 수강신청, 댓글 작성, 댓글 수정…). 폼마다 필드와 흐름이 달라서, 공용 폼 하나에 `variant`·`mode` prop으로 분기하면 오히려 읽기 어렵다. 대신 **입력 필드는 공용 필드 컴포넌트로 재사용**한다. 공용 필드만 RHF 타입을 제네릭(`<T extends FieldValues>`, `control: Control<T>`, `name: FieldPath<T>`)으로 받는다. 자세한 모양은 `docs/conventions/frontend-guide.md` 3.3.1.
+- **폼 (2026-12-13)**: 모든 폼은 React Hook Form + Zod 스키마로 검증하고, 검증 시점은 `mode: 'onBlur'`다(2026-12-18 PM 결정, FE 가이드 3.3). 폼 컴포넌트는 **폼마다 따로** 만든다(로그인, 회원가입, 문의, 수강신청, 댓글 작성, 댓글 수정…). 폼마다 필드와 흐름이 달라서, 공용 폼 하나에 `variant`·`mode` prop으로 분기하면 오히려 읽기 어렵다. 대신 **입력 필드는 `@repo/ui`의 공용 필드 컴포넌트만 쓰고**, 앱 코드에서 `<input>`·`<select>`·`<textarea>`를 직접 쓰지 않는다(ESLint로 막음, 2026-12-19 PM 결정). `@repo/ui`에는 필드 단위만 두고 폼은 각 앱에서 조립한다. 공용 필드만 RHF 타입을 제네릭(`<T extends FieldValues>`, `control: Control<T>`, `name: FieldPath<T>`)으로 받는다. 자세한 모양은 `docs/conventions/frontend-guide.md` 3.3.1.
 - **라이브러리가 하는 일을 다시 만들지 않는다**: TanStack Query, React Hook Form, Zod, Better Auth, Next.js가 이미 하는 캐시·폼 상태·검증·세션·라우팅을 직접 구현하지 않는다.
 - **주석은 "왜"만** 한국어 한 줄로 쓴다. 코드가 하는 일을 다시 설명하거나 모든 함수에 JSDoc을 붙이지 않는다. `// SPEC:` 주석은 그대로 둔다.
 - **줄이지 않는 것**: 명세의 MUST(입력 검증, 권한 확인, 에러 코드·문구, sanitize, 트랜잭션, 응답에서 개인정보 빼기)와 완료 기준 테스트는 단순화 대상이 아니다.
@@ -173,6 +173,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - 예전 이름 `src/components/common/`은 쓰지 않는다(`src/components/ui/`로 바꿨다).
 - 폼 입력 필드의 위치는 `docs/conventions/frontend-guide.md` 3.3.1을 따른다.
+- **시안 공통 요소 미리 만들기 (2026-12-19 PM 결정, #220)**: web·admin Figma 시안에 여러 화면에서 반복되는 요소(입력 필드, 에러 문구, 버튼 등)는 화면 이슈를 기다리지 않고 `@repo/ui`에 미리 만든다. 시안은 Figma MCP로 직접 읽는다.
 - **공용 정적 파일 (2026-12-18 PM 확정, #215)**: 여러 앱이 쓰는 이미지는 `packages/ui/src/assets/images/`, 아이콘은 `packages/ui/src/assets/icons/`에 두고 `@repo/ui` 컴포넌트 안에서만 import한다. 별도 `@repo/assets` 패키지는 만들지 않는다.
   - import 타입은 `packages/ui/src/types/assets.d.ts`에 있다. Next.js는 `{ src }` 객체를, Storybook(Vite)·Vitest는 문자열을 주므로 컴포넌트에서 둘 다 주소로 맞춘다(예: `Logo`). 지금은 `*.png`·`*.svg`가 선언되어 있고, 다른 형식은 처음 쓸 때 선언을 추가한다.
 - **아이콘 (MUST, 2026-12-18 PM 결정, #218)**: 아이콘은 `packages/ui/src/assets/icons/<type>.svg`(파일 이름 = type, kebab-case, `viewBox` 필수, 색은 `currentColor`, 안쪽 요소에 `id` 금지: Figma가 내보내는 `clipPath` 등의 id가 스프라이트 안에서 겹치기 때문)에 두고, 화면에서는 `@repo/ui`의 `<Icon type="..." className="..." />`만 쓴다. `Icon` 밖에서 `<svg>`·`<path>`를 직접 쓰지 않는다(ESLint로 막음).
