@@ -1,6 +1,6 @@
 'use client';
 
-import { cn, Pagination } from '@repo/ui';
+import { cn, Pagination, SearchForm } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -12,7 +12,6 @@ import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { LoginRequiredDialog } from './login-required-dialog';
 import { POST_ROW_COLUMNS, PostListItem } from './post-list-item';
-import { PostSearchForm } from './post-search-form';
 import { ErrorState, LoadingState } from './status-message';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
@@ -179,8 +178,9 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
             />
           )}
           <div className="w-full">
-            <PostSearchForm
+            <SearchForm
               key={q}
+              placeholder="제목 또는 닉네임으로 검색"
               defaultValue={q}
               onSearch={(next) => router.push(getListHref('/board', next))}
             />

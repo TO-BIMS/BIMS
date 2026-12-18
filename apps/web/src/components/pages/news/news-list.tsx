@@ -1,6 +1,6 @@
 'use client';
 
-import { Pagination } from '@repo/ui';
+import { Pagination, SearchForm } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -12,7 +12,6 @@ import { NewsCard } from './news-card';
 import { NewsEmpty } from './news-empty';
 import { NewsError } from './news-error';
 import { NewsLoading } from './news-loading';
-import { NewsSearchForm } from './news-search-form';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
 type NewsListProps = {
@@ -92,8 +91,9 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
           </p>
         </div>
         <div className="w-full shrink-0 sm:w-300">
-          <NewsSearchForm
+          <SearchForm
             key={q}
+            placeholder="제목으로 검색"
             defaultValue={q}
             onSearch={(next) => router.push(getListHref('/news', next))}
           />
