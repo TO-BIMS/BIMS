@@ -1,4 +1,3 @@
-import { ApiError } from '@repo/api';
 import { idParam } from '@repo/db/schemas';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { headers } from 'next/headers';
@@ -8,12 +7,7 @@ import { PostEdit } from '@/components/pages/board';
 import { requireActiveMember } from '@/lib/auth';
 import { postKeys } from '@/lib/query/query-key';
 import { getPostDetail } from '@/lib/server/board';
-
-// 401·403·404(ApiError)만 목록으로 보내고, DB 장애 같은 오류는 에러 화면으로 넘긴다
-const nullOnApiError = (error: unknown) => {
-  if (error instanceof ApiError) return null;
-  throw error;
-};
+import { nullOnApiError } from '@/lib/server/errors';
 
 const BoardEditPage = async ({ params }: PageProps<'/board/[id]/edit'>) => {
   const { id } = await params;
