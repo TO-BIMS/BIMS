@@ -1,11 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CheckboxField, TextField } from '@repo/ui';
 import Link from 'next/link';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
-import { CheckboxField, TextField } from '@/components/ui/form';
 import { useSignUp } from '@/hooks/auth';
 import { MEMBER_PASSWORD_HINT, SIGN_UP_CONSENTS } from '@/lib/constants';
 import { signUpFormSchema, type SignUpFormInput, type SignUpFormValues } from '@/lib/schema/auth';

@@ -3,7 +3,7 @@ import { useController, type Control, type FieldPath, type FieldValues } from 'r
 
 import { FieldError } from './field-error';
 
-type CheckboxFieldProps<T extends FieldValues> = {
+export type CheckboxFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;

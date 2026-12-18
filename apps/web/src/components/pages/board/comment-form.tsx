@@ -1,9 +1,9 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { FieldError, TextareaField } from '@repo/ui';
 import { useForm } from 'react-hook-form';
 
-import { FieldError, TextareaField } from '@/components/ui/form';
 import { useCreateComment } from '@/hooks/board';
 import { COMMENT_CONTENT_MAX } from '@/lib/constants';
 import { commentFormSchema, type CommentFormValues } from '@/lib/schema/board';

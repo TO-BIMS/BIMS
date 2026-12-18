@@ -1,9 +1,12 @@
 import { useId } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
+import { fieldControlClass, type FieldSize } from '../lib/field-control-class';
+import { FieldDescription } from './field-description';
 import { FieldError } from './field-error';
+import { FieldLabel } from './field-label';
 
-type TextFieldProps<T extends FieldValues> = {
+export type TextFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
@@ -11,10 +14,12 @@ type TextFieldProps<T extends FieldValues> = {
   description?: string;
   /** 라벨 옆 "(필수)" 표시 */
   required?: boolean;
-  type?: 'text' | 'email' | 'password';
+  type?: 'text' | 'email' | 'password' | 'tel';
   placeholder?: string;
   maxLength?: number;
   autoComplete?: string;
+  disabled?: boolean;
+  size?: FieldSize;
 };
 
 /** 라벨·입력·에러·안내 문구를 한 번에 그리는 공용 필드 (FE 가이드 3.3.1). 검증은 폼 스키마가 한다 */
@@ -25,9 +30,11 @@ export const TextField = <T extends FieldValues>({
   description,
   required,
   type = 'text',
+  disabled,
+  size,
   ...inputProps
 }: TextFieldProps<T>) => {
-  const { field, fieldState } = useController({ control, name });
+  const { field, fieldState } = useController({ control, name, disabled });
   const id = useId();
   const error = fieldState.error?.message;
   // 에러가 안내 문구와 같으면(비밀번호 규칙) 두 번 쓰지 않고 안내 문구를 빨갛게 바꾼다
@@ -38,29 +45,23 @@ export const TextField = <T extends FieldValues>({
 
   return (
     <div className="flex flex-col gap-6">
-      <label htmlFor={id} className="text-14 leading-[20px] font-bold text-text-primary">
-        {label}
-        {required && <span className="ml-4 text-12 font-normal text-text-link">(필수)</span>}
-      </label>
+      <FieldLabel htmlFor={id} label={label} required={required} />
       <input
         id={id}
         type={type}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className="h-48 rounded-[10px] border-1 border-border-default bg-white px-16 text-16 text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-status-error-fg sm:text-15"
+        className={fieldControlClass(size)}
         {...inputProps}
         {...field}
         value={field.value ?? ''}
       />
       <FieldError id={`${id}-error`} message={showError ? error : undefined} />
-      {description && (
-        <p
-          id={`${id}-description`}
-          className={`text-13 leading-[18px] ${error && !showError ? 'text-status-error-fg' : 'text-text-secondary'}`}
-        >
-          {description}
-        </p>
-      )}
+      <FieldDescription
+        id={`${id}-description`}
+        text={description}
+        invalid={Boolean(error) && !showError}
+      />
     </div>
   );
 };
