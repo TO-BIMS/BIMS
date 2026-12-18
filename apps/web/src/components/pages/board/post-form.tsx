@@ -116,8 +116,9 @@ export const PostForm = ({
       <TextField control={control} name="title" label="제목" required maxLength={POST_TITLE_MAX} />
 
       <div className="flex flex-col gap-6">
-        <span className="text-14 leading-[20px] font-medium">
-          본문 <span className="font-normal text-neutral-500">(필수)</span>
+        {/* 제목(TextField) 라벨과 같은 모양 */}
+        <span className="text-14 leading-[20px] font-bold text-text-primary">
+          본문<span className="ml-4 text-12 font-normal text-text-link">(필수)</span>
         </span>
         <Controller
           control={control}
