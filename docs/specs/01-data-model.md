@@ -315,7 +315,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `public_form_rate_limits (key)` unique, `expiresAt` TTL
 - `email_daily_counts (date)` unique, `expiresAt` TTL
 - `job_locks (name)` unique
-- `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
+- `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 데모 초기화(17번)도 없으면 만든다(#205). 직접 만들 때는 이름을 기본값 `name_1`로 두고 unique·collation을 위와 똑같이 맞춘다. 다르면 초기화가 같은 인덱스를 만들다 실패한다. 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
 - `schedules (cohortId, startAt)`
 - `assignments (cohortId, round)` unique, `assignment_submissions (assignmentId, studentId)` unique
 - `team_projects (cohortId, round)` unique

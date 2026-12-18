@@ -5,6 +5,7 @@ export {
   auth,
   getMemberSession,
   isBannedMember,
+  isSafeReturnTo,
   requireActiveMember,
   requireMember,
   type MemberSession,

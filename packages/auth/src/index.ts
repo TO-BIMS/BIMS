@@ -3,4 +3,5 @@ import 'server-only';
 
 export { auth, memberAuthHandler, type MemberSession } from './lib/auth';
 export { isBannedMember } from '@repo/db/constants';
+export { isSafeReturnTo } from './lib/is-safe-return-to';
 export { getMemberSession, requireActiveMember, requireMember } from './lib/session';
