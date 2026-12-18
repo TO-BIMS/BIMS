@@ -59,6 +59,15 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `windowStart` | Date | 창 시작 시각(UTC) |
 | `expiresAt` | Date | TTL 인덱스. 창이 끝나면 자동 삭제 |
 
+### job_locks
+
+예약 작업이 겹쳐 실행되지 않게 하는 잠금(17번 데모 초기화, 2026-12-18). 초기화·시드 대상이 아니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | string | unique. 작업 이름(`'demo-reset'`) |
+| `expiresAt` | Date | 이 시각이 지나면 다른 실행이 잠금을 가져갈 수 있다(시작 + 6분) |
+
 ## 과정·기수·일정
 
 ### courses
@@ -305,6 +314,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `admin_login_failures (ip)` unique, `purgeAt` TTL
 - `public_form_rate_limits (key)` unique, `expiresAt` TTL
 - `email_daily_counts (date)` unique, `expiresAt` TTL
+- `job_locks (name)` unique
 - `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
 - `schedules (cohortId, startAt)`
 - `assignments (cohortId, round)` unique, `assignment_submissions (assignmentId, studentId)` unique
