@@ -173,6 +173,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - 예전 이름 `src/components/common/`은 쓰지 않는다(`src/components/ui/`로 바꿨다).
 - 폼 입력 필드의 위치는 `docs/conventions/frontend-guide.md` 3.3.1을 따른다.
+- **시안 공통 요소 미리 만들기 (2026-12-19 PM 결정, #220)**: web·admin Figma 시안에 여러 화면에서 반복되는 요소(입력 필드, 에러 문구, 버튼 등)는 화면 이슈를 기다리지 않고 `@repo/ui`에 미리 만든다. 시안은 Figma MCP로 직접 읽는다.
 - **공용 정적 파일 (2026-12-18 PM 확정, #215)**: 여러 앱이 쓰는 이미지는 `packages/ui/src/assets/images/`, 아이콘은 `packages/ui/src/assets/icons/`에 두고 `@repo/ui` 컴포넌트 안에서만 import한다. 별도 `@repo/assets` 패키지는 만들지 않는다.
   - import 타입은 `packages/ui/src/types/assets.d.ts`에 있다. Next.js는 `{ src }` 객체를, Storybook(Vite)·Vitest는 문자열을 주므로 컴포넌트에서 둘 다 주소로 맞춘다(예: `Logo`). 지금은 `*.png`·`*.svg`가 선언되어 있고, 다른 형식은 처음 쓸 때 선언을 추가한다.
 - **아이콘 (MUST, 2026-12-18 PM 결정, #218)**: 아이콘은 `packages/ui/src/assets/icons/<type>.svg`(파일 이름 = type, kebab-case, `viewBox` 필수, 색은 `currentColor`, 안쪽 요소에 `id` 금지: Figma가 내보내는 `clipPath` 등의 id가 스프라이트 안에서 겹치기 때문)에 두고, 화면에서는 `@repo/ui`의 `<Icon type="..." className="..." />`만 쓴다. `Icon` 밖에서 `<svg>`·`<path>`를 직접 쓰지 않는다(ESLint로 막음).
