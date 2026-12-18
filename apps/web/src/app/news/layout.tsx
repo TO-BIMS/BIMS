@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react';
 
-// SPEC: 화면설계서 "본문 컨테이너 1200px". 색은 Figma 디자인 토큰(@repo/tailwind-config)
+// SPEC: 화면설계서 "본문 컨테이너 1200px". 배경은 루트 layout이 깐다(WEB-00)
 const NewsLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <div className="min-h-screen bg-bg-page">
-    <main className="mx-auto w-full max-w-1200 px-20 py-24 sm:py-40">{children}</main>
-  </div>
+  <main className="mx-auto w-full max-w-1200 px-20 py-24 sm:py-40">{children}</main>
 );
 
 export default NewsLayout;

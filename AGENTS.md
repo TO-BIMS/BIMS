@@ -173,6 +173,8 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - 예전 이름 `src/components/common/`은 쓰지 않는다(`src/components/ui/`로 바꿨다).
 - 폼 입력 필드의 위치는 `docs/conventions/frontend-guide.md` 3.3.1을 따른다.
+- **공용 정적 파일 (2026-12-18 PM 확정, #215)**: 여러 앱이 쓰는 이미지는 `packages/ui/src/assets/images/`, 아이콘은 `packages/ui/src/assets/icons/`에 두고 `@repo/ui` 컴포넌트 안에서만 import한다. 별도 `@repo/assets` 패키지는 만들지 않는다.
+  - import 타입은 `packages/ui/src/types/assets.d.ts`에 있다. Next.js는 `{ src }` 객체를, Storybook(Vite)·Vitest는 문자열을 주므로 컴포넌트에서 둘 다 주소로 맞춘다(예: `Logo`). 지금은 `*.png`만 선언되어 있고, 다른 형식은 처음 쓸 때 선언을 추가한다.
 
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
