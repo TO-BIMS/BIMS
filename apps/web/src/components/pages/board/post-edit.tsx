@@ -1,10 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 
-import { isNotFoundError } from '@/api/core';
-import { useCurrentUser } from '@/hooks/auth';
 import { useEditPost, usePost } from '@/hooks/board';
 import { getSubmitErrorMessage } from '@/lib/utils/board';
 
@@ -13,20 +10,11 @@ import { ErrorState, LoadingState } from './status-message';
 
 export const PostEdit = ({ postId }: { postId: string }) => {
   const router = useRouter();
-  const { canWrite, isPending: isUserPending } = useCurrentUser();
-  const { data: post, isPending, isError, error, refetch } = usePost(postId);
+  const { data: post, isPending, isError, refetch } = usePost(postId);
   const editPost = useEditPost(postId);
 
-  // 비로그인·밴·다른 사람 글·없는(숨긴) 글이면 목록으로 돌려보낸다
-  const isForbidden =
-    (!isUserPending && !canWrite) || isNotFoundError(error) || (post !== undefined && !post.isMine);
-
-  useEffect(() => {
-    if (isForbidden) router.replace('/board');
-  }, [isForbidden, router]);
-
-  if (isForbidden) return null;
-  if (isPending || isUserPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
+  // 권한(활성 회원·내 글)은 page(서버)가 확인하고 글을 채워 넘긴다
+  if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
     return <ErrorState message="게시글을 불러오지 못했습니다." onRetry={() => refetch()} />;
   }

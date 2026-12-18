@@ -1,28 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 
-import { useCurrentUser } from '@/hooks/auth';
 import { useCreatePost } from '@/hooks/board';
 import { getSubmitErrorMessage } from '@/lib/utils/board';
 
 import { PostForm } from './post-form';
-import { LoadingState } from './status-message';
 
 export const PostWrite = () => {
   const router = useRouter();
-  const { canWrite, isPending } = useCurrentUser();
   const createPost = useCreatePost();
-  const isForbidden = !isPending && !canWrite;
-
-  // 비로그인·밴은 목록으로 돌려보낸다 (비로그인은 proxy.ts가 로그인으로 먼저 보낸다, docs/specs/03)
-  useEffect(() => {
-    if (isForbidden) router.replace('/board');
-  }, [isForbidden, router]);
-
-  if (isPending) return <LoadingState message="회원 정보를 확인하는 중입니다…" />;
-  if (isForbidden) return null;
 
   return (
     <section>
