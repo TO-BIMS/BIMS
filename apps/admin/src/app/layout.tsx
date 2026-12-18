@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { DemoResetBanner } from '@/components/ui';
 import { Providers } from '@/providers/providers';
 
 import './globals.css';
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <html lang="ko">
     <body>
+      <DemoResetBanner />
       <Providers>{children}</Providers>
     </body>
   </html>
