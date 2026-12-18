@@ -26,6 +26,7 @@ vi.mock('@/hooks/board', () => ({
   useComments: () => ({ data: [myComment], isPending: false, isError: false, refetch: vi.fn() }),
   useCreateComment: () => ({ mutate: vi.fn(), isPending: false }),
   useEditComment: () => ({ mutate: vi.fn(), isPending: false }),
+  useReportComment: () => ({ mutateAsync: vi.fn() }),
   useDeleteComment: () => ({
     mutate: vi.fn(),
     mutateAsync: () =>
