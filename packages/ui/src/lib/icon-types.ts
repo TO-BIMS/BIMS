@@ -5,6 +5,7 @@ export const ICON_TYPES = [
   'align-left',
   'align-right',
   'caret-down',
+  'chevron-down',
   'chevron-left',
   'close-small',
   'close',
