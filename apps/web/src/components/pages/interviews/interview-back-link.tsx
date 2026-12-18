@@ -1,3 +1,4 @@
+import { Icon } from '@repo/ui';
 import Link from 'next/link';
 
 export const InterviewBackLink = () => (
@@ -5,9 +6,7 @@ export const InterviewBackLink = () => (
     href="/interviews"
     className="inline-flex items-center gap-6 text-15 leading-[18px] font-bold text-text-link hover:underline"
   >
-    <svg aria-hidden viewBox="0 0 16 16" fill="none" className="size-16" stroke="currentColor">
-      <path strokeWidth={1.33} strokeLinecap="round" strokeLinejoin="round" d="M10 4 6 8l4 4" />
-    </svg>
+    <Icon type="chevron-left" className="size-16" />
     목록으로
   </Link>
 );

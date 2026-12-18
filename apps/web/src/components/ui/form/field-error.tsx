@@ -1,3 +1,5 @@
+import { Icon } from '@repo/ui';
+
 type FieldErrorProps = {
   /** 입력칸의 aria-describedby가 가리킬 id */
   id?: string;
@@ -14,11 +16,7 @@ export const FieldError = ({ id, message }: FieldErrorProps) => {
       role="alert"
       className="flex items-start gap-4 text-14 leading-[20px] text-status-error-fg"
     >
-      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="mt-2 size-16 shrink-0">
-        <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M8 4.5v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        <circle cx="8" cy="11.25" r="0.9" fill="currentColor" />
-      </svg>
+      <Icon type="alert-circle" className="mt-2 size-16 shrink-0" />
       {message}
     </p>
   );

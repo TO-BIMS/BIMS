@@ -26,6 +26,8 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm lint
       - run: pnpm format:check
+      # 커밋된 아이콘 스프라이트가 src/assets/icons와 같은지 확인한다
+      - run: pnpm --filter @repo/ui icons:check
 
   typecheck:
     name: typecheck

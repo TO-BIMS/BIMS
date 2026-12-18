@@ -89,6 +89,20 @@ export const base = [
     },
   },
 
+  // 아이콘은 @repo/ui의 Icon만 쓴다(AGENTS.md "아이콘", 2026-12-18 PM 결정). Icon 파일만 packages/ui에서 끈다
+  {
+    files: ['**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['svg', 'path'].map((tag) => ({
+          selector: `JSXOpeningElement[name.name='${tag}']`,
+          message: `<${tag}>를 직접 쓰지 말고 packages/ui/src/assets/icons에 SVG를 넣어 @repo/ui의 <Icon type="..." />를 쓰세요.`,
+        })),
+      ],
+    },
+  },
+
   // Node 환경에서 실행되는 설정·서버 파일
   {
     files: [
@@ -99,6 +113,7 @@ export const base = [
       '**/src/proxy.ts',
       '**/src/mocks/server.ts',
       '**/e2e/**/*.ts',
+      '**/scripts/**/*.{js,mjs}',
     ],
     languageOptions: {
       globals: {

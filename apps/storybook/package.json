@@ -7,7 +7,9 @@
     "node": ">=26 <27"
   },
   "scripts": {
+    "predev": "pnpm --filter @repo/ui icons",
     "dev": "storybook dev --port 6006 --no-open",
+    "prebuild": "pnpm --filter @repo/ui icons",
     "build": "storybook build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"

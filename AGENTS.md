@@ -174,7 +174,12 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - 예전 이름 `src/components/common/`은 쓰지 않는다(`src/components/ui/`로 바꿨다).
 - 폼 입력 필드의 위치는 `docs/conventions/frontend-guide.md` 3.3.1을 따른다.
 - **공용 정적 파일 (2026-12-18 PM 확정, #215)**: 여러 앱이 쓰는 이미지는 `packages/ui/src/assets/images/`, 아이콘은 `packages/ui/src/assets/icons/`에 두고 `@repo/ui` 컴포넌트 안에서만 import한다. 별도 `@repo/assets` 패키지는 만들지 않는다.
-  - import 타입은 `packages/ui/src/types/assets.d.ts`에 있다. Next.js는 `{ src }` 객체를, Storybook(Vite)·Vitest는 문자열을 주므로 컴포넌트에서 둘 다 주소로 맞춘다(예: `Logo`). 지금은 `*.png`만 선언되어 있고, 다른 형식은 처음 쓸 때 선언을 추가한다.
+  - import 타입은 `packages/ui/src/types/assets.d.ts`에 있다. Next.js는 `{ src }` 객체를, Storybook(Vite)·Vitest는 문자열을 주므로 컴포넌트에서 둘 다 주소로 맞춘다(예: `Logo`). 지금은 `*.png`·`*.svg`가 선언되어 있고, 다른 형식은 처음 쓸 때 선언을 추가한다.
+- **아이콘 (MUST, 2026-12-18 PM 결정, #218)**: 아이콘은 `packages/ui/src/assets/icons/<type>.svg`(파일 이름 = type, kebab-case, `viewBox` 필수, 색은 `currentColor`, 안쪽 요소에 `id` 금지: Figma가 내보내는 `clipPath` 등의 id가 스프라이트 안에서 겹치기 때문)에 두고, 화면에서는 `@repo/ui`의 `<Icon type="..." className="..." />`만 쓴다. `Icon` 밖에서 `<svg>`·`<path>`를 직접 쓰지 않는다(ESLint로 막음).
+  - 스크립트 `packages/ui/scripts/build-icons.mjs`(라이브러리 없음)가 스프라이트 `packages/ui/src/assets/sprite.svg`와 type 목록 `packages/ui/src/lib/icon-types.ts`(`ICON_TYPES`·`IconType`)를 만든다. 원본 SVG와 생성 파일을 모두 커밋한다. 파일 이름이 kebab-case가 아니거나 `viewBox`가 없거나 `id`가 있으면 오류로 멈추고, `width`·`height`·`id`·`class`는 스크립트가 지운다.
+  - 자동 생성: web·admin·qr·about·storybook의 `predev`·`prebuild`에서 돈다. 루트 `pnpm dev`·`pnpm build`도 같은 hook을 거친다. 아이콘을 추가할 때 따로 명령을 실행하지 않는다(직접 만들 때는 `pnpm --filter @repo/ui icons`). CI는 `icons:check`로 커밋된 생성 파일이 원본과 다르면 실패한다.
+  - ESLint(`@repo/eslint-config` base `no-restricted-syntax`)가 `.tsx`의 `<svg>`·`<path>`를 막는다. 예외는 `packages/ui/src/components/icon.tsx` 하나다.
+  - `Icon` props는 `type`·`className`만 두고 항상 `aria-hidden`이다. 버튼 이름은 감싸는 버튼의 `aria-label`로 붙인다.
 
 ### API 코드 위치 (MUST, 모든 앱 공통)
 

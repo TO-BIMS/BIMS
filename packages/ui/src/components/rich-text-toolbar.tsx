@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { cn } from '../lib/cn';
+import type { IconType } from '../lib/icon-types';
 import {
   findStyleOptionValue,
   RICH_TEXT_ALIGNMENTS,
@@ -25,6 +26,7 @@ import {
   type RichTextAlignment,
   type RichTextStyleOption,
 } from '../lib/rich-text-style-options';
+import { Icon } from './icon';
 import type { RichTextEditorFeatures, RichTextEditorProps } from './rich-text-editor';
 
 // RichTextEditor의 서식 도구 줄. 에디터 밖(@repo/ui barrel)으로는 내보내지 않는다.
@@ -35,26 +37,10 @@ const ALIGNMENT_LABELS: Record<RichTextAlignment, string> = {
   right: '오른쪽 정렬',
 };
 
-/** 정렬 아이콘의 가로줄 [x1, x2] (위에서부터 4줄) */
-const ALIGNMENT_LINES: Record<RichTextAlignment, [number, number][]> = {
-  left: [
-    [3, 17],
-    [3, 12],
-    [3, 17],
-    [3, 12],
-  ],
-  center: [
-    [3, 17],
-    [5.5, 14.5],
-    [3, 17],
-    [5.5, 14.5],
-  ],
-  right: [
-    [3, 17],
-    [8, 17],
-    [3, 17],
-    [8, 17],
-  ],
+const ALIGNMENT_ICONS: Record<RichTextAlignment, IconType> = {
+  left: 'align-left',
+  center: 'align-center',
+  right: 'align-right',
 };
 
 const ALLOWED_LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
@@ -169,35 +155,20 @@ type ColorPaletteButtonProps = {
   onChange: (value: string) => void;
 };
 
-/** 색이 없음을 나타내는 빗금 칸 */
+/** 색이 없음을 나타내는 빗금 칸 (흰 바탕 + 빨간 대각선) */
+const NO_COLOR_LINE =
+  'linear-gradient(to top right, transparent calc(50% - 0.75px), #ef4444 calc(50% - 0.75px), #ef4444 calc(50% + 0.75px), transparent calc(50% + 0.75px))';
+
 const NoColorSwatch = ({ className }: { className: string }) => (
-  <svg aria-hidden viewBox="0 0 16 16" className={className} preserveAspectRatio="none">
-    <rect x="0.5" y="0.5" width="15" height="15" fill="#ffffff" stroke="#d4d4d4" />
-    <path d="M2 14 14 2" stroke="#ef4444" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-  </svg>
+  <span
+    aria-hidden
+    className={cn('border-1 border-neutral-300 bg-white', className)}
+    style={{ backgroundImage: NO_COLOR_LINE }}
+  />
 );
 
 /** 글자 색 아이콘 */
 const TextColorIcon = () => <span className="text-15 leading-[16px] font-semibold">A</span>;
-
-/** 형광펜 아이콘 (배경색) */
-const HighlighterIcon = () => (
-  <svg
-    aria-hidden
-    viewBox="0 0 24 24"
-    className="size-16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M3 19h4L17.5 8.5a2.83 2.83 0 0 0-4-4L3 15v4" />
-    <path d="m12.5 5.5 4 4" />
-    <path d="m4.5 13.5 4 4" />
-    <path d="M21 15v4h-8l4-4z" />
-  </svg>
-);
 
 /**
  * 색 아이콘 버튼(글자 색·배경색). 누르면 아래에 색 팔레트 창이 열린다.
@@ -296,9 +267,7 @@ const ColorPaletteButton = ({
             <span aria-hidden className="mt-2 h-4 w-16 rounded-sm border-1 border-neutral-300" />
           )}
         </span>
-        <svg aria-hidden viewBox="0 0 20 20" className="size-12" fill="currentColor">
-          <path d="M5.5 7.5 10 12l4.5-4.5z" />
-        </svg>
+        <Icon type="caret-down" className="size-12" />
       </button>
 
       {isOpen && (
@@ -362,77 +331,6 @@ const ToolbarGroup = ({ label, children }: { label: string; children: ReactNode 
   >
     {children}
   </div>
-);
-
-const ICON_PROPS = {
-  'aria-hidden': true,
-  viewBox: '0 0 24 24',
-  className: 'size-18',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-} as const;
-
-/** 링크 아이콘 (사슬) */
-const LinkIcon = () => (
-  <svg {...ICON_PROPS}>
-    <path d="M10 14a3.5 3.5 0 0 0 5 0l4-4a3.54 3.54 0 0 0-5-5l-.5.5" />
-    <path d="M14 10a3.5 3.5 0 0 0-5 0l-4 4a3.54 3.54 0 0 0 5 5l.5-.5" />
-  </svg>
-);
-
-/** 링크 해제 아이콘 (끊긴 사슬) */
-const UnlinkIcon = () => (
-  <svg {...ICON_PROPS}>
-    <path d="M17 22v-2M9 15l6-6M11 6l.46-.54a5 5 0 0 1 7.07 7.07l-.53.47" />
-    <path d="m13 18-.4.53a5.07 5.07 0 0 1-7.12 0 4.97 4.97 0 0 1 0-7.07L6 11M20 17h2M2 7h2M7 2v2" />
-  </svg>
-);
-
-/** 이미지 아이콘 (사진 액자) */
-const ImageIcon = () => (
-  <svg {...ICON_PROPS}>
-    <rect x="3" y="3" width="18" height="18" rx="3" />
-    <circle cx="9" cy="9" r="1.5" />
-    <path d="m21 15-4.5-4.5L6 21" />
-  </svg>
-);
-
-/** 글머리 목록 아이콘 (점 + 줄) */
-const BulletListIcon = () => (
-  <svg {...ICON_PROPS}>
-    <path d="M9 6h11M9 12h11M9 18h11" />
-    <circle cx="4.5" cy="6" r="1" fill="currentColor" />
-    <circle cx="4.5" cy="12" r="1" fill="currentColor" />
-    <circle cx="4.5" cy="18" r="1" fill="currentColor" />
-  </svg>
-);
-
-/** 번호 목록 아이콘 (1·2·3 + 줄) */
-const OrderedListIcon = () => (
-  <svg {...ICON_PROPS}>
-    <path d="M11 6h9M11 12h9M11 18h9" />
-    <path d="M4 4h1v4M4 8h2" strokeWidth={1.6} />
-    <path d="M3.5 11a1 1 0 0 1 2 .5L3.5 14H6" strokeWidth={1.6} />
-    <path d="M3.5 17h2l-1 1.2a1 1 0 1 1-1 1.3" strokeWidth={1.6} />
-  </svg>
-);
-
-const AlignIcon = ({ alignment }: { alignment: RichTextAlignment }) => (
-  <svg aria-hidden viewBox="0 0 20 20" className="size-16" stroke="currentColor" strokeWidth={1.8}>
-    {ALIGNMENT_LINES[alignment].map(([x1, x2], index) => (
-      <line
-        key={index}
-        x1={x1}
-        x2={x2}
-        y1={4 + index * 4}
-        y2={4 + index * 4}
-        strokeLinecap="round"
-      />
-    ))}
-  </svg>
 );
 
 type RichTextToolbarProps = Pick<
@@ -601,7 +499,7 @@ export const RichTextToolbar = ({
               palette={RICH_TEXT_BACKGROUND_PALETTE}
               columns={RICH_TEXT_PALETTE_COLUMNS}
               resetLabel="배경 없음"
-              icon={<HighlighterIcon />}
+              icon={<Icon type="highlighter" className="size-16" />}
               disabled={disabled}
               onChange={(next) =>
                 next
@@ -663,7 +561,7 @@ export const RichTextToolbar = ({
                     : editor?.chain().focus().setTextAlign(alignment).run()
                 }
               >
-                <AlignIcon alignment={alignment} />
+                <Icon type={ALIGNMENT_ICONS[alignment]} className="size-16" />
               </ToolbarButton>
             ))}
           {enabled.list && (
@@ -674,7 +572,7 @@ export const RichTextToolbar = ({
                 disabled={disabled}
                 onClick={() => editor?.chain().focus().toggleBulletList().run()}
               >
-                <BulletListIcon />
+                <Icon type="list-bullet" className="size-18" />
               </ToolbarButton>
               <ToolbarButton
                 label="번호 목록"
@@ -682,7 +580,7 @@ export const RichTextToolbar = ({
                 disabled={disabled}
                 onClick={() => editor?.chain().focus().toggleOrderedList().run()}
               >
-                <OrderedListIcon />
+                <Icon type="list-ordered" className="size-18" />
               </ToolbarButton>
             </>
           )}
@@ -698,7 +596,7 @@ export const RichTextToolbar = ({
               disabled={disabled}
               onClick={handleLink}
             >
-              {state?.isLink ? <UnlinkIcon /> : <LinkIcon />}
+              <Icon type={state?.isLink ? 'unlink' : 'link'} className="size-18" />
             </ToolbarButton>
           )}
           {enabled.image && onPickImage && (
@@ -708,7 +606,11 @@ export const RichTextToolbar = ({
                 disabled={disabled || isPicking}
                 onClick={handleImageButton}
               >
-                {isPicking ? <span className="text-13">처리 중…</span> : <ImageIcon />}
+                {isPicking ? (
+                  <span className="text-13">처리 중…</span>
+                ) : (
+                  <Icon type="image" className="size-18" />
+                )}
               </ToolbarButton>
               <input
                 ref={fileInputRef}
