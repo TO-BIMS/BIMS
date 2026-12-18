@@ -1,6 +1,6 @@
 'use client';
 
-import { Pagination } from '@repo/ui';
+import { Pagination, SearchForm } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -12,7 +12,6 @@ import { getListHref, resolvePage } from '@/lib/utils/pagination';
 import { InterviewCard } from './interview-card';
 import { InterviewEmpty } from './interview-empty';
 import { InterviewLoading } from './interview-loading';
-import { InterviewSearchForm } from './interview-search-form';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
 type InterviewListProps = {
@@ -93,8 +92,9 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
           </p>
         </div>
         <div className="w-full shrink-0 sm:w-300">
-          <InterviewSearchForm
+          <SearchForm
             key={q}
+            placeholder="제목으로 검색"
             defaultValue={q}
             onSearch={(next) => router.push(getListHref('/interviews', next))}
           />
