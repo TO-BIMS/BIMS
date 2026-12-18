@@ -81,7 +81,6 @@ export const CommentItem = ({
         </div>
         {isEditing ? (
           <CommentEditForm
-            commentId={comment.id}
             defaultContent={comment.content}
             isSaving={editComment.isPending}
             isError={editComment.isError}

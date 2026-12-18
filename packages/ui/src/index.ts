@@ -3,6 +3,7 @@ export { DemoBanner, type DemoBannerProps } from './components/demo-banner';
 export { Footer, type FooterProps } from './components/footer';
 export { Logo } from './components/logo';
 export { Pagination, type PaginationProps } from './components/pagination';
+export { SearchForm, type SearchFormProps } from './components/search-form';
 export {
   RichTextEditor,
   richTextContentClass,

@@ -1,53 +1,39 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
+import { FieldError, TextareaField } from '@/components/ui/form';
 import { useCreateComment } from '@/hooks/board';
 import { COMMENT_CONTENT_MAX } from '@/lib/constants';
 import { commentFormSchema, type CommentFormValues } from '@/lib/schema/board';
 
 export const CommentForm = ({ postId }: { postId: string }) => {
   const createComment = useCreateComment(postId);
-  const {
-    register,
-    handleSubmit,
-    reset,
-    control,
-    formState: { errors },
-  } = useForm<CommentFormValues>({
+  const { handleSubmit, reset, control } = useForm<CommentFormValues>({
     resolver: zodResolver(commentFormSchema),
     mode: 'onBlur',
     defaultValues: { content: '' },
   });
-
-  const content = useWatch({ control, name: 'content' });
 
   const onSubmit = (values: CommentFormValues) =>
     createComment.mutate(values.content, { onSuccess: () => reset() });
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-10">
-      <label htmlFor="comment-content" className="sr-only">
-        댓글
-      </label>
-      <textarea
-        id="comment-content"
-        rows={3}
+      <TextareaField
+        control={control}
+        name="content"
+        label="댓글"
+        hideLabel
         maxLength={COMMENT_CONTENT_MAX}
         placeholder="댓글을 입력하세요"
-        aria-invalid={errors.content ? true : undefined}
-        className="min-h-96 resize-y rounded-[10px] border-1 border-border-default px-16 py-16 text-16 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none sm:text-15"
-        {...register('content')}
       />
+      {/* 등록 실패는 입력 오류가 아니라서 필드 밖에 둔다 */}
       <div className="flex items-center justify-between gap-8">
-        <p role="alert" className="text-14 leading-[20px] text-red-600">
-          {errors.content?.message ?? (createComment.isError ? '댓글을 등록하지 못했습니다.' : '')}
-        </p>
-        <div className="flex shrink-0 items-center gap-12">
-          <span className="text-12 leading-[16px] text-base-400 tabular-nums">
-            {content.length}/{COMMENT_CONTENT_MAX}
-          </span>
+        <FieldError message={createComment.isError ? '댓글을 등록하지 못했습니다.' : undefined} />
+        {/* 오류 문구가 없어도 버튼은 오른쪽에 둔다 */}
+        <div className="ml-auto flex shrink-0 items-center gap-12">
           <button
             type="submit"
             disabled={createComment.isPending}
