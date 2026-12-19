@@ -221,7 +221,7 @@ const form = useForm<InquiryFormValues>({
 | 뱃지 | 서버가 준 `badges`만 그린다. 비어 있으면 뱃지 UI 자체를 그리지 않는다. 다른 태그를 만들지 않는다 | 10번 |
 | 데모 | `isDemo`면 탈퇴 진입을 숨긴다(회원 비밀번호·이메일 변경 화면은 1차에 없음. 서버도 막는다) | 02·10번 |
 | 스타일 | Tailwind 숫자 클래스는 px(`p-16` = 16px), 범위 안 임의 값 금지 | code-style.md |
-| 색 | 화면·컴포넌트는 의미 토큰(Semantic, 예: `status-error-fg`·`text-secondary`·`bg-subtle`)만 쓴다. `red-500` 같은 원시색(Primitives)은 의미 토큰 정의 안에서만 쓰고, hex를 직접 쓰지 않는다. 필요한 의미 토큰이 없으면 같은 이름 규칙으로 Figma Draft Variables와 `@repo/tailwind-config`에 함께 추가한다. 오류 빨강은 `status-error-fg`(글자·테두리·아이콘·위험 버튼)와 `status-error-bg`(옅은 배경) 두 개뿐이다 | 2026-12-20 PM 결정 |
+| 색 | 화면·컴포넌트는 의미 토큰(Semantic, 예: `status-error-fg`·`text-secondary`·`bg-subtle`)만 쓴다. `red-500` 같은 원시색(Primitives)은 의미 토큰 정의 안에서만 쓰고, hex를 직접 쓰지 않는다. 필요한 의미 토큰이 없으면 같은 이름 규칙으로 Figma Draft Variables와 `@repo/tailwind-config`에 함께 추가한다. 오류 빨강은 `status-error-fg`(글자·아이콘·위험 버튼·진한 테두리), `status-error-bg`(옅은 배경), `status-error-border`(옅은 테두리) 세 개뿐이다 | 2026-12-20 PM 결정 |
 | 함수 | 화살표 함수, named export, 폴더별 barrel | code-style.md |
 | 로그 | `console.log` 금지 | `AGENTS.md` |
 | 목업 | BE가 있으면 BE 코드(Route Handler·스키마)에 맞춰 만들고 MSW를 새로 만들지 않는다. BE가 없을 때만 MSW. 외부 목업 서버 금지 | 00번 "FE 구현 기준" |
