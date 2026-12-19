@@ -12,6 +12,6 @@ const SIZE_CLASS: Record<FieldSize, string> = {
 /** 입력칸·선택 상자·날짜·시간 입력이 같이 쓰는 테두리·글자·상태 클래스 (Figma components "Input") */
 export const fieldControlClass = (size: FieldSize = 'md') =>
   cn(
-    'w-full rounded-[10px] border-1 border-border-default bg-white text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-[1.5px] aria-invalid:border-status-error-fg disabled:bg-base-50 disabled:text-base-400',
+    'w-full rounded-[10px] border-1 border-border-default bg-bg-surface text-text-primary placeholder:text-text-muted focus:border-border-brand focus:outline-none aria-invalid:border-[1.5px] aria-invalid:border-status-error-fg disabled:bg-bg-subtle disabled:text-text-muted',
     SIZE_CLASS[size],
   );

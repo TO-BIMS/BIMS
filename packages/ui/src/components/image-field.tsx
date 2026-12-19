@@ -87,7 +87,7 @@ export const ImageField = <T extends FieldValues>({
       <div className="flex flex-wrap items-center gap-16">
         <span
           className={cn(
-            'flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-100',
+            'flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-bg-page',
             previewClassName,
           )}
         >
@@ -95,7 +95,7 @@ export const ImageField = <T extends FieldValues>({
             // 고른 파일(blob 주소)도 그려야 해서 next/image가 아닌 img를 쓴다
             <img src={shownUrl} alt="선택한 이미지 미리보기" className="size-full object-cover" />
           ) : (
-            <Icon type="image-placeholder-simple" className="size-32 text-base-400" />
+            <Icon type="image-placeholder-simple" className="size-32 text-text-muted" />
           )}
         </span>
         <div className="flex flex-wrap items-center gap-8">
@@ -105,7 +105,7 @@ export const ImageField = <T extends FieldValues>({
             onClick={() => inputRef.current?.click()}
             disabled={field.disabled}
             aria-describedby={describedBy || undefined}
-            className="h-40 rounded-[10px] border-1 border-border-brand px-16 text-14 font-bold text-text-link disabled:border-border-default disabled:text-base-400"
+            className="h-40 rounded-[10px] border-1 border-border-brand px-16 text-14 font-bold text-text-link disabled:border-border-default disabled:text-text-muted"
           >
             {shownUrl ? '이미지 변경' : '이미지 선택'}
           </button>

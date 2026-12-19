@@ -41,7 +41,7 @@ export const TextareaField = <T extends FieldValues>({
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="min-h-96 resize-y rounded-[10px] border-1 border-border-default bg-white px-16 py-14 text-15 leading-[22px] text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-[1.5px] aria-invalid:border-status-error-fg"
+        className="min-h-96 resize-y rounded-[10px] border-1 border-border-default bg-bg-surface px-16 py-14 text-15 leading-[22px] text-text-primary placeholder:text-text-muted focus:border-border-brand focus:outline-none aria-invalid:border-[1.5px] aria-invalid:border-status-error-fg"
         {...textareaProps}
         {...field}
         value={value}

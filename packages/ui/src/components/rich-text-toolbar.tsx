@@ -89,8 +89,8 @@ const ToolbarButton = ({ label, isActive, disabled, onClick, children }: Toolbar
     onMouseDown={(event) => event.preventDefault()}
     onClick={onClick}
     className={cn(
-      'flex h-32 min-w-32 items-center justify-center rounded-md px-8 text-14 text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40',
-      isActive && 'bg-neutral-200 text-neutral-900',
+      'flex h-32 min-w-32 items-center justify-center rounded-md px-8 text-14 text-text-body hover:bg-bg-subtle disabled:cursor-not-allowed disabled:opacity-40',
+      isActive && 'bg-bg-page text-text-primary',
     )}
   >
     {children}
@@ -125,7 +125,7 @@ const ToolbarSelect = ({
     disabled={disabled}
     onChange={(event) => onChange(event.target.value)}
     className={cn(
-      'h-32 rounded-md border-1 border-neutral-200 bg-white px-6 text-13 text-neutral-700 hover:bg-neutral-50 disabled:opacity-40',
+      'h-32 rounded-md border-1 border-border-default bg-bg-surface px-6 text-13 text-text-body hover:bg-bg-subtle disabled:opacity-40',
       className,
     )}
   >
@@ -157,12 +157,12 @@ type ColorPaletteButtonProps = {
 
 /** 색이 없음을 나타내는 빗금 칸 (흰 바탕 + 빨간 대각선) */
 const NO_COLOR_LINE =
-  'linear-gradient(to top right, transparent calc(50% - 0.75px), #ef4444 calc(50% - 0.75px), #ef4444 calc(50% + 0.75px), transparent calc(50% + 0.75px))';
+  'linear-gradient(to top right, transparent calc(50% - 0.75px), var(--color-status-error-fg) calc(50% - 0.75px), var(--color-status-error-fg) calc(50% + 0.75px), transparent calc(50% + 0.75px))';
 
 const NoColorSwatch = ({ className }: { className: string }) => (
   <span
     aria-hidden
-    className={cn('border-1 border-neutral-300 bg-white', className)}
+    className={cn('border-1 border-border-default bg-bg-surface', className)}
     style={{ backgroundImage: NO_COLOR_LINE }}
   />
 );
@@ -251,8 +251,8 @@ const ColorPaletteButton = ({
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => setIsOpen((open) => !open)}
         className={cn(
-          'flex h-32 items-center gap-2 rounded-md px-6 text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40',
-          isOpen && 'bg-neutral-200',
+          'flex h-32 items-center gap-2 rounded-md px-6 text-text-body hover:bg-bg-subtle disabled:cursor-not-allowed disabled:opacity-40',
+          isOpen && 'bg-bg-page',
         )}
       >
         <span className="flex flex-col items-center">
@@ -260,11 +260,11 @@ const ColorPaletteButton = ({
           {value || resetColor ? (
             <span
               aria-hidden
-              className="mt-2 h-4 w-16 rounded-sm border-1 border-neutral-300"
+              className="mt-2 h-4 w-16 rounded-sm border-1 border-border-default"
               style={{ backgroundColor: value || resetColor }}
             />
           ) : (
-            <span aria-hidden className="mt-2 h-4 w-16 rounded-sm border-1 border-neutral-300" />
+            <span aria-hidden className="mt-2 h-4 w-16 rounded-sm border-1 border-border-default" />
           )}
         </span>
         <Icon type="caret-down" className="size-12" />
@@ -276,21 +276,21 @@ const ColorPaletteButton = ({
           id={panelId}
           role="dialog"
           aria-label={`${label} 팔레트`}
-          className="invisible fixed z-50 w-max rounded-lg border-1 border-neutral-200 bg-white p-10 shadow-lg"
+          className="invisible fixed z-50 w-max rounded-lg border-1 border-border-default bg-bg-surface p-10 shadow-lg"
         >
           <button
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => choose('')}
             className={cn(
-              'mb-8 flex w-full items-center gap-8 rounded-md px-6 py-4 text-13 text-neutral-700 hover:bg-neutral-100',
-              !value && 'bg-neutral-100 font-semibold',
+              'mb-8 flex w-full items-center gap-8 rounded-md px-6 py-4 text-13 text-text-body hover:bg-bg-subtle',
+              !value && 'bg-bg-subtle font-semibold',
             )}
           >
             {resetColor ? (
               <span
                 aria-hidden
-                className="size-16 rounded-sm border-1 border-neutral-300"
+                className="size-16 rounded-sm border-1 border-border-default"
                 style={{ backgroundColor: resetColor }}
               />
             ) : (
@@ -309,8 +309,8 @@ const ColorPaletteButton = ({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(option.value)}
                 className={cn(
-                  'size-22 rounded-sm border-1 border-black/10 hover:scale-110',
-                  option.value === value && 'ring-2 ring-neutral-900 ring-offset-1',
+                  'size-22 rounded-sm border-1 border-border-default hover:scale-110',
+                  option.value === value && 'ring-2 ring-border-brand ring-offset-1',
                 )}
                 style={{ backgroundColor: option.value }}
               />
@@ -327,7 +327,7 @@ const ToolbarGroup = ({ label, children }: { label: string; children: ReactNode 
   <div
     role="group"
     aria-label={label}
-    className="flex shrink-0 items-center gap-2 border-neutral-200 not-first:ml-4 not-first:border-l-1 not-first:pl-6"
+    className="flex shrink-0 items-center gap-2 border-border-default not-first:ml-4 not-first:border-l-1 not-first:pl-6"
   >
     {children}
   </div>
@@ -451,7 +451,7 @@ export const RichTextToolbar = ({
       role="toolbar"
       aria-label="서식 도구"
       // 모바일: 한 줄로 두고 옆으로 밀어 본다(여러 줄로 쌓이면 구분선이 줄 맨 앞에 남는다) / md 이상: 줄바꿈
-      className="flex flex-nowrap items-center gap-y-4 overflow-x-auto border-b-1 border-neutral-200 px-6 py-4 md:flex-wrap md:overflow-x-visible"
+      className="flex flex-nowrap items-center gap-y-4 overflow-x-auto border-b-1 border-border-default px-6 py-4 md:flex-wrap md:overflow-x-visible"
     >
       {hasDecorateGroup && (
         <ToolbarGroup label="글자 꾸미기">
@@ -483,7 +483,7 @@ export const RichTextToolbar = ({
               columns={RICH_TEXT_PALETTE_COLUMNS}
               resetLabel="기본 색"
               icon={<TextColorIcon />}
-              resetColor="#262626"
+              resetColor="var(--color-text-body)"
               disabled={disabled}
               onChange={(next) =>
                 next
@@ -627,7 +627,7 @@ export const RichTextToolbar = ({
       )}
 
       {enabled.image && onPickImage && maxImages !== undefined && (
-        <span className="ml-auto shrink-0 pr-4 pl-8 text-12 whitespace-nowrap text-neutral-500 tabular-nums">
+        <span className="ml-auto shrink-0 pr-4 pl-8 text-12 whitespace-nowrap text-text-secondary tabular-nums">
           이미지 {state?.imageCount ?? 0}/{maxImages}
         </span>
       )}

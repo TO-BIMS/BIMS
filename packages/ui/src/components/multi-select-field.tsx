@@ -106,7 +106,7 @@ export const MultiSelectField = <T extends FieldValues>({
             fieldControlClass(size),
             'flex h-auto flex-wrap items-center gap-6 py-8',
             MIN_HEIGHT_CLASS[size],
-            field.disabled && 'bg-base-50',
+            field.disabled && 'bg-bg-subtle',
           )}
         >
           {chips.map((chip) => (
@@ -139,7 +139,7 @@ export const MultiSelectField = <T extends FieldValues>({
             aria-expanded={open}
             aria-controls={`${id}-list`}
             aria-describedby={describedBy || undefined}
-            className="flex min-w-80 flex-1 items-center gap-8 self-stretch text-left font-normal text-base-400"
+            className="flex min-w-80 flex-1 items-center gap-8 self-stretch text-left font-normal text-text-muted"
           >
             {chips.length === 0 ? placeholder : <span className="sr-only">항목 추가</span>}
             <Icon type="chevron-down" className="ml-auto size-16 shrink-0 text-text-primary" />
@@ -155,7 +155,7 @@ export const MultiSelectField = <T extends FieldValues>({
             tabIndex={-1}
             ref={listRef}
             onKeyDown={handleListKeyDown}
-            className="absolute top-full right-0 left-0 z-10 mt-4 max-h-240 overflow-y-auto rounded-[10px] border-1 border-border-default bg-white py-4 shadow-md focus:outline-none"
+            className="absolute top-full right-0 left-0 z-10 mt-4 max-h-240 overflow-y-auto rounded-[10px] border-1 border-border-default bg-bg-surface py-4 shadow-md focus:outline-none"
           >
             {options.map((option, index) => (
               <li
@@ -167,7 +167,7 @@ export const MultiSelectField = <T extends FieldValues>({
                 onMouseEnter={() => setActiveIndex(index)}
                 className={cn(
                   'flex h-40 cursor-pointer items-center justify-between px-16 text-15 text-text-primary aria-selected:font-bold',
-                  index === activeIndex && 'bg-base-50',
+                  index === activeIndex && 'bg-bg-subtle',
                 )}
               >
                 {option.label}

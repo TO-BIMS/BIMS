@@ -85,11 +85,11 @@ export type RichTextEditorProps = {
 // 줄 높이는 px가 아닌 비율(1.625 = 16px일 때 26px)로 둔다. px로 고정하면 글자 크기를 키운
 // 줄이 그 높이를 넘쳐 위 줄·툴바를 덮는다. 비율은 글자마다 자기 크기 기준으로 다시 계산된다.
 export const richTextContentClass = cn(
-  'text-16 leading-[1.625] break-words text-neutral-800',
+  'text-16 leading-[1.625] break-words text-text-body',
   '[&_p]:my-4 [&_p]:min-h-[1em]',
   '[&_strong]:font-bold [&_em]:italic',
   '[&_ul]:my-8 [&_ul]:list-disc [&_ul]:pl-24 [&_ol]:my-8 [&_ol]:list-decimal [&_ol]:pl-24',
-  '[&_a]:text-blue-600 [&_a]:underline',
+  '[&_a]:text-text-link [&_a]:underline',
   '[&_img]:my-8 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md',
   // CMS 에디터의 제목(H2·H3)·인용 (09번 "서식 그대로 표시")
   '[&_h2]:mt-24 [&_h2]:mb-8 [&_h2]:text-24 [&_h2]:font-bold',
@@ -241,8 +241,8 @@ export const RichTextEditor = ({
   return (
     <div
       className={cn(
-        'rounded-md border-1 border-neutral-300 bg-white focus-within:border-neutral-900',
-        ariaInvalid && 'border-red-500',
+        'rounded-md border-1 border-border-default bg-bg-surface focus-within:border-border-brand',
+        ariaInvalid && 'border-status-error-fg',
         disabled && 'opacity-60',
         className,
       )}
