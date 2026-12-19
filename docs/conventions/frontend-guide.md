@@ -111,7 +111,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
   - 폼 밖 입력(목록 필터 등)을 위해 RHF 없는 기본 입력(`Select`·`DateInput`·`SegmentedControl`)도 `@repo/ui`에 두고, 필드는 그 위에 얹는다. ESLint 예외는 `packages/ui/src/components/**`다(2026-12-19 PM 결정, #220).
   - 값 형식: 날짜·시간은 브라우저 기본 입력(`type="date"`·`"time"`)으로 받고 값은 00번 `IsoDate`('YYYY-MM-DD')·`HHmm`('HH:mm')이다. 날짜시각 한 칸(`DateTimeField`, `type="datetime-local"`)의 값은 `IsoDateTime`이고 KST↔UTC 변환은 `@repo/utils` 함수로 한다. 기간 한 칸(`DateRangeField`)은 `startName`·`endName` 두 값으로 연결한다. 날짜가 브라우저 형식으로 보여 시안과 조금 달라도 날짜 라이브러리를 들이지 않는다(2026-12-20 PM 결정, #223). 날짜 `min`·`max`는 화면 안내용이고 판단은 서버가 한다. 파일·이미지 필드 값은 `File`이고, 업로드는 저장할 때 폼·훅이 3.6의 업로드 흐름대로 한다. 여러 명 고르기(담당자)는 칩 목록 `MultiSelectField`(2026-12-20, #223), `TextareaField`의 `maxLength`는 필수다(#220).
   - 크기는 md 50 / sm 46 / xs 42(admin 필터) 세 가지다(2026-12-20 PM 결정, #223).
-  - 모양은 **PM의 Figma Draft(사본)**만 참고하고, 시안 수정과 토큰 추가도 Draft에만 한다. 디자이너 담당의 원본 파일은 읽지도 고치지도 않는다. Draft는 나중에 디자이너 담당이 복제해 원본으로 넘겨받는다(2026-12-20 PM 결정). 빨강은 입력 오류뿐 아니라 삭제 링크·경고 숫자까지 모두 기존 `status-error-fg`(red-500) 하나만 쓴다(시안에 다른 빨강이 있어도 따르지 않는다, 2026-12-20 PM 결정, #223).
+  - 모양은 **PM의 Figma Draft(사본)**만 참고하고, 시안 수정과 토큰 추가도 Draft에만 한다. 디자이너 담당의 원본 파일은 읽지도 고치지도 않는다. Draft는 나중에 디자이너 담당이 복제해 원본으로 넘겨받는다(2026-12-20 PM 결정). 색은 5장 "색" 규칙을 따른다.
   - 모양: `<T extends FieldValues>`를 받고 props는 `control: Control<T>`, `name: FieldPath<T>`, `label`, 선택 `description`과 그 입력에 필요한 HTML 속성(`type`, `placeholder`, `maxLength`, `autoComplete`)만 둔다. 안에서는 `useController`로 값과 `fieldState.error`를 읽어 에러 문구를 입력 아래에 보여 준다.
   - 접근성: `label`과 입력을 `htmlFor`·`id`로 잇고, 에러가 있으면 `aria-invalid`와 `aria-describedby`(에러 문구 id)를 단다.
   - 공용 필드 안에서 폼마다 다른 규칙(이메일 확인 비교, 글자 수 한도 같은 검증)을 처리하지 않는다. 검증은 폼 스키마(Zod)가 하고, 필드는 받은 에러를 보여 주기만 한다.
@@ -221,6 +221,7 @@ const form = useForm<InquiryFormValues>({
 | 뱃지 | 서버가 준 `badges`만 그린다. 비어 있으면 뱃지 UI 자체를 그리지 않는다. 다른 태그를 만들지 않는다 | 10번 |
 | 데모 | `isDemo`면 탈퇴 진입을 숨긴다(회원 비밀번호·이메일 변경 화면은 1차에 없음. 서버도 막는다) | 02·10번 |
 | 스타일 | Tailwind 숫자 클래스는 px(`p-16` = 16px), 범위 안 임의 값 금지 | code-style.md |
+| 색 | 화면·컴포넌트는 의미 토큰(Semantic, 예: `status-error-fg`·`text-secondary`·`bg-subtle`)만 쓴다. `red-500` 같은 원시색(Primitives)은 의미 토큰 정의 안에서만 쓰고, hex를 직접 쓰지 않는다. 필요한 의미 토큰이 없으면 같은 이름 규칙으로 Figma Draft Variables와 `@repo/tailwind-config`에 함께 추가한다. 오류 빨강은 `status-error-fg`(글자·테두리·아이콘·위험 버튼)와 `status-error-bg`(옅은 배경) 두 개뿐이다 | 2026-12-20 PM 결정 |
 | 함수 | 화살표 함수, named export, 폴더별 barrel | code-style.md |
 | 로그 | `console.log` 금지 | `AGENTS.md` |
 | 목업 | BE가 있으면 BE 코드(Route Handler·스키마)에 맞춰 만들고 MSW를 새로 만들지 않는다. BE가 없을 때만 MSW. 외부 목업 서버 금지 | 00번 "FE 구현 기준" |
