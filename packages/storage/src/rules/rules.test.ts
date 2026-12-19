@@ -35,6 +35,7 @@ describe('validateUploadRequest: 엔드포인트와 purpose', () => {
     ['admin', 'INSTRUCTOR'],
     ['admin', 'CMS_BODY'],
     ['admin', 'CMS_THUMBNAIL'],
+    ['admin', 'COURSE_THUMBNAIL'],
   ] as const)('%s ← %s 허용', (endpoint, purpose) => {
     const valid =
       purpose === 'PORTFOLIO'
@@ -150,6 +151,7 @@ describe('규칙 표', () => {
     expect(UPLOAD_RULES.PROFILE.destPrefix).toBe('profile/');
     expect(UPLOAD_RULES.CMS_THUMBNAIL.destPrefix).toBe('cms/');
     expect(UPLOAD_RULES.INSTRUCTOR.destPrefix).toBe('cms/instructors/');
+    expect(UPLOAD_RULES.COURSE_THUMBNAIL.destPrefix).toBe('cms/courses/');
   });
 });
 
