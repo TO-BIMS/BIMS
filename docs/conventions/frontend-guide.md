@@ -110,6 +110,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
   - 종류: web·admin Figma 시안에 나오는 입력 종류를 미리 모두 만든다(2026-12-19 PM 결정, 앱마다 따로 만들지 않게 하기 위해서다). 이미 있는 것은 `TextField`(text·email·password), `TextareaField`(글자 수 표시 포함), `CheckboxField`(동의·실제 이메일 확인)이다. 아직 화면에서 쓰지 않는 필드도 stories와 테스트를 붙인다.
   - 폼 밖 입력(목록 필터 등)을 위해 RHF 없는 기본 입력(`Select`·`DateInput`·`Switch` 등)도 `@repo/ui`에 두고, 필드는 그 위에 얹는다. ESLint 예외는 `packages/ui/src/components/**`다(2026-12-19 PM 결정, #220).
   - 값 형식: 날짜·시간은 브라우저 기본 입력(`type="date"`·`"time"`)으로 받고 값은 00번 `IsoDate`('YYYY-MM-DD')·`HHmm`('HH:mm')이다. 날짜 `min`·`max`는 화면 안내용이고 판단은 서버가 한다. 파일·이미지 필드 값은 `File`이고, 업로드는 저장할 때 폼·훅이 3.6의 업로드 흐름대로 한다. 여러 명 고르기는 `CheckboxGroupField`, `TextareaField`의 `maxLength`는 필수다(#220).
+  - 모양은 Figma 원본 시안을 따른다. 오류 색은 기존 `status-error-fg` 토큰 하나만 쓴다(시안에 다른 빨강이 있어도 바꾸지 않는다, 2026-12-20 PM 결정, #223).
   - 모양: `<T extends FieldValues>`를 받고 props는 `control: Control<T>`, `name: FieldPath<T>`, `label`, 선택 `description`과 그 입력에 필요한 HTML 속성(`type`, `placeholder`, `maxLength`, `autoComplete`)만 둔다. 안에서는 `useController`로 값과 `fieldState.error`를 읽어 에러 문구를 입력 아래에 보여 준다.
   - 접근성: `label`과 입력을 `htmlFor`·`id`로 잇고, 에러가 있으면 `aria-invalid`와 `aria-describedby`(에러 문구 id)를 단다.
   - 공용 필드 안에서 폼마다 다른 규칙(이메일 확인 비교, 글자 수 한도 같은 검증)을 처리하지 않는다. 검증은 폼 스키마(Zod)가 하고, 필드는 받은 에러를 보여 주기만 한다.
