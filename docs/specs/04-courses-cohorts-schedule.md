@@ -238,8 +238,8 @@ type CohortRequest = {
   number: number            // 1 이상 정수, 과정 안에서 unique
   name: string              // trim 1~30자
   capacity: number          // 1~999 정수
-  recruitStartAt: IsoDateTime   // 관리자 입력(KST → UTC)
-  recruitEndAt: IsoDateTime     // > recruitStartAt
+  recruitStartAt: IsoDateTime   // 관리자 입력(KST → UTC). 화면(ADM-05)은 날짜만 받고 시작일 00:00:00 KST로 보낸다 (2026-12-20 PM 결정)
+  recruitEndAt: IsoDateTime     // > recruitStartAt. 화면은 날짜만 받고 마감일 23:59:59 KST로 보낸다 (마감일 당일 밤까지 신청, 2026-12-20 PM 결정)
   startDate: IsoDate
   endDate: IsoDate          // >= startDate
   status: CohortStatus
