@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
 import { DateInput } from './date-input';
+import { SegmentedControl } from './segmented-control';
 import { Select } from './select';
-import { Switch } from './switch';
 
-// 폼 밖(목록 필터, 표 안 토글)에서 RHF 없이 쓰는 기본 입력
+// 폼 밖(목록 필터)에서 RHF 없이 쓰는 기본 입력. 시안 필터는 높이 42(xs), 위 라벨 13 bold
 const meta = {
   title: 'Form/FieldControls',
 } satisfies Meta;
@@ -20,17 +20,23 @@ const statusOptions = [
   { value: 'ACCEPTED', label: '합격' },
 ];
 
+const trackOptions = [
+  { value: 'ALL', label: '전체' },
+  { value: 'FE', label: 'FE' },
+  { value: 'BE', label: 'BE' },
+];
+
 const Filters = ({ disabled = false }: { disabled?: boolean }) => {
   const [status, setStatus] = useState('');
   const [date, setDate] = useState('2026-12-19');
-  const [active, setActive] = useState(true);
+  const [track, setTrack] = useState('ALL');
 
   return (
-    <div className="flex items-center gap-12">
+    <div className="flex items-end gap-12">
       <div className="w-160">
         <Select
-          aria-label="상태"
-          size="sm"
+          label="상태"
+          size="xs"
           placeholder="전체"
           options={statusOptions}
           value={status}
@@ -40,15 +46,21 @@ const Filters = ({ disabled = false }: { disabled?: boolean }) => {
       </div>
       <div className="w-180">
         <DateInput
-          aria-label="날짜"
-          size="sm"
+          label="날짜"
+          size="xs"
           value={date}
           max="2026-12-19"
           onChange={setDate}
           disabled={disabled}
         />
       </div>
-      <Switch aria-label="활성" checked={active} onChange={setActive} disabled={disabled} />
+      <SegmentedControl
+        aria-label="트랙"
+        options={trackOptions}
+        value={track}
+        onChange={setTrack}
+        disabled={disabled}
+      />
     </div>
   );
 };

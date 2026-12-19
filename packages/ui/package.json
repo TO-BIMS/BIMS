@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@repo/utils": "workspace:*",
     "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-text-align": "^3.35.2",
     "@tiptap/extension-text-style": "^3.35.2",

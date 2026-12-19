@@ -1,16 +1,17 @@
 import { cn } from './cn';
 
-// md: 폼 입력칸(web·admin 모달), sm: admin 목록 필터(시안 높이 42, 글자 14 굵게)
-export type FieldSize = 'md' | 'sm';
+// md 50: web 폼·admin 모달, sm 46: admin 페이지 폼, xs 42: admin 목록 필터(값 14 굵게) (2026-12-20 PM 결정, #223)
+export type FieldSize = 'md' | 'sm' | 'xs';
 
 const SIZE_CLASS: Record<FieldSize, string> = {
-  md: 'h-48 px-16 text-16 sm:text-15',
-  sm: 'h-42 px-12 text-14 font-bold',
+  md: 'h-50 px-16 text-15',
+  sm: 'h-46 px-16 text-15',
+  xs: 'h-42 px-12 text-14 font-bold',
 };
 
-/** 입력칸·선택 상자·날짜·시간 입력이 같이 쓰는 테두리·글자·상태 클래스 */
+/** 입력칸·선택 상자·날짜·시간 입력이 같이 쓰는 테두리·글자·상태 클래스 (Figma components "Input") */
 export const fieldControlClass = (size: FieldSize = 'md') =>
   cn(
-    'w-full rounded-[10px] border-1 border-border-default bg-white text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-status-error-fg disabled:bg-base-100 disabled:text-base-400',
+    'w-full rounded-[10px] border-1 border-border-default bg-white text-text-primary placeholder:text-base-400 focus:border-brand-periwinkle-600 focus:outline-none aria-invalid:border-[1.5px] aria-invalid:border-status-error-fg disabled:bg-base-50 disabled:text-base-400',
     SIZE_CLASS[size],
   );

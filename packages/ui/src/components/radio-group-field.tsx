@@ -38,14 +38,14 @@ export const RadioGroupField = <T extends FieldValues>({
       disabled={field.disabled}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy || undefined}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-8"
     >
       <FieldLegend label={label} required={required} />
       <div className="flex flex-wrap gap-x-24 gap-y-8">
         {options.map((option, index) => (
           <label
             key={option.value}
-            className="flex items-center gap-8 text-15 text-text-primary has-disabled:text-base-400"
+            className="flex items-center gap-8 text-15 text-text-primary has-checked:font-bold has-disabled:text-base-400"
           >
             <input
               type="radio"
@@ -56,7 +56,8 @@ export const RadioGroupField = <T extends FieldValues>({
               checked={field.value === option.value}
               onChange={() => field.onChange(option.value)}
               onBlur={field.onBlur}
-              className="size-20 accent-action-primary"
+              // 시안 Radio: 원 20, 기본 선 1.5 base-350, 선택하면 선 6 periwinkle-500
+              className="size-20 shrink-0 appearance-none rounded-full border-[1.5px] border-base-350 bg-white checked:border-6 checked:border-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-base-50"
             />
             {option.label}
           </label>

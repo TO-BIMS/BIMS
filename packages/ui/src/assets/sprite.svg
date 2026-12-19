@@ -4,6 +4,7 @@
 <symbol id="align-left" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4H17M3 8H12M3 12H17M3 16H12" /></symbol>
 <symbol id="align-right" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4H17M8 8H17M3 12H17M8 16H17" /></symbol>
 <symbol id="caret-down" viewBox="0 0 20 20" fill="currentColor"><path d="M5.5 7.5 10 12l4.5-4.5z" /></symbol>
+<symbol id="check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 8.5l3 3 6-7" stroke-linecap="round" stroke-linejoin="round" /></symbol>
 <symbol id="chevron-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4" /></symbol>
 <symbol id="chevron-left" viewBox="0 0 16 16" fill="none" stroke="currentColor"><path stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round" d="M10 4 6 8l4 4" /></symbol>
 <symbol id="close-small" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l10 10M13 3L3 13" /></symbol>
@@ -19,4 +20,5 @@
 <symbol id="menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></symbol>
 <symbol id="search" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="6" /><path d="M14 14l4 4" /></symbol>
 <symbol id="unlink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 22v-2M9 15l6-6M11 6l.46-.54a5 5 0 0 1 7.07 7.07l-.53.47" /><path d="m13 18-.4.53a5.07 5.07 0 0 1-7.12 0 4.97 4.97 0 0 1 0-7.07L6 11M20 17h2M2 7h2M7 2v2" /></symbol>
+<symbol id="upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" stroke-linecap="round" stroke-linejoin="round" /></symbol>
 </svg>

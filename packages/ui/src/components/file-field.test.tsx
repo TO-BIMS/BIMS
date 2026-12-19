@@ -23,4 +23,20 @@ describe('FileField', () => {
     click(container.querySelector<HTMLButtonElement>('[aria-label="선택한 파일 삭제"]')!);
     expect(getValue()).toBeNull();
   });
+
+  it('끌어다 놓으면 첫 파일만 값이 된다', () => {
+    const { container, getValue } = renderField((control) => (
+      <FileField control={control} name="value" label="포트폴리오" accept=".pdf" />
+    ));
+    const first = new File(['a'], 'first.pdf');
+    const zone = container.querySelector('input[type="file"] + div')!;
+    act(() => {
+      const event = new Event('drop', { bubbles: true });
+      Object.defineProperty(event, 'dataTransfer', {
+        value: { files: [first, new File(['b'], 'second.pdf')] },
+      });
+      zone.dispatchEvent(event);
+    });
+    expect(getValue()).toBe(first);
+  });
 });

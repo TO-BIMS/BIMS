@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
-import { FieldDescription } from './field-description';
+import { cn } from '../lib/cn';
 import { FieldError } from './field-error';
 import { FieldLabel } from './field-label';
 import { Icon } from './icon';
@@ -14,8 +14,10 @@ export type ImageFieldProps<T extends FieldValues> = {
   accept: string;
   /** 이미 저장된 이미지 주소. 새 파일을 고르지 않았을 때 미리보기로 보여 준다 */
   previewUrl?: string | null;
-  /** 허용 형식·크기 안내(예: "jpg · png · webp · gif · 5MB 이하") */
+  /** 버튼 옆 규격 안내(예: "jpg · png · webp · gif · 5MB 이하") */
   description?: string;
+  /** 미리보기 크기·모양(화면마다 다름. 예: 배너 "aspect-video w-full"). 기본 size-120 */
+  previewClassName?: string;
   required?: boolean;
   disabled?: boolean;
 };
@@ -31,6 +33,7 @@ export const ImageField = <T extends FieldValues>({
   accept,
   previewUrl,
   description,
+  previewClassName = 'size-120',
   required,
   disabled,
 }: ImageFieldProps<T>) => {
@@ -62,9 +65,8 @@ export const ImageField = <T extends FieldValues>({
     if (inputRef.current) inputRef.current.value = '';
   };
 
-  // 문구 확정 전(기획 세션 답 대기, #220): "이미지 선택", "이미지 변경", "삭제", "선택한 이미지 삭제", 미리보기 대체 텍스트
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <FieldLabel htmlFor={id} label={label} required={required} />
       <input
         ref={inputRef}
@@ -81,8 +83,14 @@ export const ImageField = <T extends FieldValues>({
         tabIndex={-1}
         className="sr-only"
       />
-      <div className="flex items-center gap-16">
-        <span className="flex size-120 shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-100">
+      {/* 미리보기가 넓으면(배너) 버튼 줄이 아래로 내려간다 */}
+      <div className="flex flex-wrap items-center gap-16">
+        <span
+          className={cn(
+            'flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-100',
+            previewClassName,
+          )}
+        >
           {shownUrl ? (
             // 고른 파일(blob 주소)도 그려야 해서 next/image가 아닌 img를 쓴다
             <img src={shownUrl} alt="선택한 이미지 미리보기" className="size-full object-cover" />
@@ -90,7 +98,7 @@ export const ImageField = <T extends FieldValues>({
             <Icon type="image-placeholder-simple" className="size-32 text-base-400" />
           )}
         </span>
-        <div className="flex flex-wrap gap-8">
+        <div className="flex flex-wrap items-center gap-8">
           <button
             type="button"
             ref={field.ref}
@@ -112,10 +120,14 @@ export const ImageField = <T extends FieldValues>({
               삭제
             </button>
           )}
+          {description && (
+            <span id={`${id}-description`} className="text-13 text-text-secondary">
+              {description}
+            </span>
+          )}
         </div>
       </div>
       <FieldError id={`${id}-error`} message={error} />
-      <FieldDescription id={`${id}-description`} text={description} />
     </div>
   );
 };

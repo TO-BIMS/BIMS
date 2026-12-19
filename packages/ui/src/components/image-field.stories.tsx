@@ -60,3 +60,20 @@ export const Disabled: Story = {
     </FieldStoryForm>
   ),
 };
+
+export const WidePreview: Story = {
+  render: () => (
+    <FieldStoryForm>
+      {(control) => (
+        <ImageField
+          control={control}
+          name="value"
+          label="배너 이미지"
+          accept="image/jpeg,image/png,image/webp"
+          previewClassName="aspect-video w-full"
+          description="1920×600 권장 · 5MB 이하"
+        />
+      )}
+    </FieldStoryForm>
+  ),
+};

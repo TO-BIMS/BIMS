@@ -38,7 +38,7 @@ export const SelectField = <T extends FieldValues>({
     .join(' ');
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <FieldLabel htmlFor={id} label={label} required={required} />
       <Select
         {...selectProps}

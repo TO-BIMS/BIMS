@@ -6,16 +6,23 @@ export {
 } from './components/checkbox-group-field';
 export { DateField, type DateFieldProps } from './components/date-field';
 export { DateInput, type DateInputProps } from './components/date-input';
+export { DateRangeField, type DateRangeFieldProps } from './components/date-range-field';
+export { DateTimeField, type DateTimeFieldProps } from './components/date-time-field';
+export {
+  DayToggleGroupField,
+  type DayToggleGroupFieldProps,
+} from './components/day-toggle-group-field';
 export { FieldError } from './components/field-error';
 export { FileField, type FileFieldProps } from './components/file-field';
 export { HoneypotField, type HoneypotFieldProps } from './components/honeypot-field';
 export { ImageField, type ImageFieldProps } from './components/image-field';
+export { MultiSelectField, type MultiSelectFieldProps } from './components/multi-select-field';
 export { NumberField, type NumberFieldProps } from './components/number-field';
 export { RadioGroupField, type RadioGroupFieldProps } from './components/radio-group-field';
+export { SegmentedControl, type SegmentedControlProps } from './components/segmented-control';
+export { SegmentedField, type SegmentedFieldProps } from './components/segmented-field';
 export { Select, type SelectOption, type SelectProps } from './components/select';
 export { SelectField, type SelectFieldProps } from './components/select-field';
-export { Switch, type SwitchProps } from './components/switch';
-export { SwitchField, type SwitchFieldProps } from './components/switch-field';
 export { TextareaField, type TextareaFieldProps } from './components/textarea-field';
 export { TextField, type TextFieldProps } from './components/text-field';
 export { TimeField, type TimeFieldProps } from './components/time-field';

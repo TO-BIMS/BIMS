@@ -310,6 +310,15 @@
       }
     },
     "base": {
+      "25": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9803921568627451, 0.984313725490196, 0.9921568627450981],
+          "alpha": 1,
+          "hex": "#FAFBFD"
+        }
+      },
       "50": {
         "$type": "color",
         "$value": {
@@ -360,6 +369,15 @@
         "$extensions": {
           "com.figma.variableId": "VariableID:43:10",
           "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "350": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.7254901960784313, 0.7450980392156863, 0.8156862745098039],
+          "alpha": 1,
+          "hex": "#B9BED0"
         }
       },
       "400": {

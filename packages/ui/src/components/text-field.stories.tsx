@@ -90,3 +90,20 @@ export const Small: Story = {
     </FieldStoryForm>
   ),
 };
+
+export const WithCount: Story = {
+  render: () => (
+    <FieldStoryForm defaultValues={{ value: '프론트엔드 부트캠프' }}>
+      {(control) => (
+        <TextField
+          control={control}
+          name="value"
+          label="과정명"
+          maxLength={30}
+          showCount
+          required
+        />
+      )}
+    </FieldStoryForm>
+  ),
+};

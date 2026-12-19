@@ -17,6 +17,8 @@ export type TextFieldProps<T extends FieldValues> = {
   type?: 'text' | 'email' | 'password' | 'tel';
   placeholder?: string;
   maxLength?: number;
+  /** 라벨 줄 오른쪽에 "n/maxLength"를 보여 준다(ADM-13). maxLength와 함께 쓴다 */
+  showCount?: boolean;
   autoComplete?: string;
   disabled?: boolean;
   size?: FieldSize;
@@ -32,6 +34,7 @@ export const TextField = <T extends FieldValues>({
   type = 'text',
   disabled,
   size,
+  showCount,
   ...inputProps
 }: TextFieldProps<T>) => {
   const { field, fieldState } = useController({ control, name, disabled });
@@ -44,8 +47,15 @@ export const TextField = <T extends FieldValues>({
     .join(' ');
 
   return (
-    <div className="flex flex-col gap-6">
-      <FieldLabel htmlFor={id} label={label} required={required} />
+    <div className="flex flex-col gap-8">
+      <div className="flex items-end justify-between gap-8">
+        <FieldLabel htmlFor={id} label={label} required={required} />
+        {showCount && (
+          <span className="shrink-0 text-13 leading-[18px] text-text-secondary tabular-nums">
+            {String(field.value ?? '').length}/{inputProps.maxLength}
+          </span>
+        )}
+      </div>
       <input
         id={id}
         type={type}

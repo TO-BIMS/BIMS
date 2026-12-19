@@ -29,4 +29,14 @@ describe('TextField', () => {
     ));
     expect(byLabel(container, '팀 번호').disabled).toBe(true);
   });
+
+  it('showCount면 라벨 줄에 "n/최대"를 보여 준다', () => {
+    const { container } = renderField(
+      (control) => (
+        <TextField control={control} name="value" label="과정명" maxLength={30} showCount />
+      ),
+      { defaultValues: { value: '프론트엔드' } },
+    );
+    expect(container.textContent).toContain('5/30');
+  });
 });
