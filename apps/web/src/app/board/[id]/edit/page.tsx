@@ -22,9 +22,11 @@ const BoardEditPage = async ({ params }: PageProps<'/board/[id]/edit'>) => {
   await queryClient.prefetchQuery({ queryKey: postKeys.detail(id), queryFn: () => post });
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <PostEdit postId={id} />
-    </HydrationBoundary>
+    <div className="mx-auto w-full max-w-1200">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <PostEdit postId={id} />
+      </HydrationBoundary>
+    </div>
   );
 };
 

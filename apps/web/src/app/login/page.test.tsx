@@ -28,12 +28,12 @@ describe('/login page', () => {
   it('세션이 없으면(쿠키만 남은 만료 세션 포함) 폼에 허용된 returnTo를 넘긴다', async () => {
     const page = await render('https://qr.bims.kr/');
     expect(mocks.redirect).not.toHaveBeenCalled();
-    expect(page.props).toEqual({ returnTo: 'https://qr.bims.kr/' });
+    expect(page.props.children.props).toEqual({ returnTo: 'https://qr.bims.kr/' });
   });
 
   it('허용되지 않은 returnTo는 / 로 바꾼다', async () => {
     const page = await render('https://evil.com');
-    expect(page.props).toEqual({ returnTo: '/' });
+    expect(page.props.children.props).toEqual({ returnTo: '/' });
   });
 
   it('로그인한 사용자는 허용된 returnTo로, 아니면 / 로 보낸다', async () => {

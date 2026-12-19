@@ -19,9 +19,11 @@ const InterviewDetailPage = async ({ params }: PageProps<'/interviews/[id]'>) =>
   await queryClient.prefetchQuery({ queryKey: cmsPostKeys.detail(id), queryFn: () => post });
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <InterviewDetail postId={id} />
-    </HydrationBoundary>
+    <div className="mx-auto w-full max-w-1200">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <InterviewDetail postId={id} />
+      </HydrationBoundary>
+    </div>
   );
 };
 

@@ -37,8 +37,8 @@ export const SiteHeader = () => {
   }, [isMenuOpen]);
 
   return (
-    <header className="border-b-1 border-border-divider bg-bg-surface">
-      <div className="mx-auto flex h-60 w-full max-w-1200 items-center justify-between gap-16 px-20 md:h-72">
+    <header className="border-b-1 border-border-divider bg-bg-surface px-16 md:px-20">
+      <div className="mx-auto flex h-60 w-full max-w-1200 items-center justify-between gap-16 md:h-72">
         <Link href="/">
           <Logo />
         </Link>
@@ -68,7 +68,10 @@ export const SiteHeader = () => {
         </div>
       </div>
       {isMenuOpen && (
-        <nav id="mobile-menu" className="border-t-1 border-border-divider px-6 py-8 md:hidden">
+        <nav
+          id="mobile-menu"
+          className="-mx-16 border-t-1 border-border-divider px-2 py-8 md:hidden"
+        >
           <ul>
             {NAV_LINKS.map((link) => (
               <li key={link.href}>

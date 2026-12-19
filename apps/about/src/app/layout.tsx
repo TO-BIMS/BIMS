@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <html lang="ko">
     <Gtm />
-    <body>{children}</body>
+    <body>
+      <main>{children}</main>
+    </body>
   </html>
 );
 
