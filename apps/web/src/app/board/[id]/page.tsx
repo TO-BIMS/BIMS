@@ -31,9 +31,11 @@ const BoardDetailPage = async ({ params }: PageProps<'/board/[id]'>) => {
   ]);
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <PostDetail postId={id} />
-    </HydrationBoundary>
+    <div className="mx-auto w-full max-w-1200">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <PostDetail postId={id} />
+      </HydrationBoundary>
+    </div>
   );
 };
 

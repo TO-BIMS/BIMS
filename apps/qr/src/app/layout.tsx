@@ -16,7 +16,9 @@ const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
     <Gtm />
     <body>
       <DemoResetBanner />
-      <Providers>{children}</Providers>
+      <Providers>
+        <main>{children}</main>
+      </Providers>
     </body>
   </html>
 );

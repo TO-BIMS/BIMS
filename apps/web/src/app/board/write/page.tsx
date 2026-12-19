@@ -10,7 +10,11 @@ const BoardWritePage = async () => {
   const session = await requireActiveMember(await headers()).catch(nullOnApiError);
   if (!session) redirect('/board');
 
-  return <PostWrite />;
+  return (
+    <div className="mx-auto w-full max-w-1200">
+      <PostWrite />
+    </div>
+  );
 };
 
 export default BoardWritePage;

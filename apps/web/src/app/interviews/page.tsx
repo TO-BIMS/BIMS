@@ -27,9 +27,11 @@ const InterviewsPage = async ({ searchParams }: PageProps<'/interviews'>) => {
   });
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <InterviewList rawPage={rawPage} q={query} />
-    </HydrationBoundary>
+    <div className="mx-auto w-full max-w-1200">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <InterviewList rawPage={rawPage} q={query} />
+      </HydrationBoundary>
+    </div>
   );
 };
 

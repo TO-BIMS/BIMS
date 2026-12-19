@@ -36,7 +36,7 @@ const RootLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
           <Providers>
             <HydrationBoundary state={dehydrate(queryClient)}>
               <SiteHeader />
-              <div className="flex-1 bg-bg-page">{children}</div>
+              <main className="flex-1 bg-bg-page px-16 py-60 md:px-20 md:py-80">{children}</main>
             </HydrationBoundary>
           </Providers>
           <Footer />

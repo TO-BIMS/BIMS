@@ -13,7 +13,11 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
   // 03번: 쿠키가 아니라 실제 세션을 본다. 세션이 만료되고 쿠키만 남은 사용자도 다시 로그인할 수 있다
   if (await getMemberSession(await headers())) redirect(target);
 
-  return <LoginForm returnTo={target} />;
+  return (
+    <div className="mx-auto w-full max-w-1200">
+      <LoginForm returnTo={target} />
+    </div>
+  );
 };
 
 export default LoginPage;

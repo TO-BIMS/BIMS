@@ -8,8 +8,8 @@ export type FooterProps = {
 
 /** web·qr 공통 푸터 (WEB-00, QR-01) */
 export const Footer = ({ webBaseUrl = '' }: FooterProps) => (
-  <footer className="border-t-1 border-border-default bg-bg-surface">
-    <div className="mx-auto flex w-full max-w-1200 flex-col gap-16 px-20 py-24 md:flex-row md:items-start md:justify-between md:py-28">
+  <footer className="border-t-1 border-border-default bg-bg-surface px-16 md:px-20">
+    <div className="mx-auto flex w-full max-w-1200 flex-col gap-16 py-24 md:flex-row md:items-start md:justify-between md:py-28">
       <div className="flex flex-col gap-6">
         <p className="text-16 leading-[24px] font-bold text-text-primary">T/O Camp</p>
         <p className="text-13 leading-[20px] text-text-secondary md:text-14">
