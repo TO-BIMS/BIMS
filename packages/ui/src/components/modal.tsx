@@ -1,8 +1,9 @@
 'use client';
 
-import { getModalRoot } from '@repo/utils';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+
+import { getModalRoot } from '../lib/get-modal-root';
 
 export type ModalProps = {
   isOpen: boolean;
@@ -17,7 +18,7 @@ export type ModalProps = {
 
 /**
  * 공통 모달. 카드 모양(제목·안내문·본문·버튼 줄)은 여기서 그리고, 들어갈 내용은 쓰는 곳이 넘긴다.
- * SPEC: PM 결정 — body 최상단에 포탈로 띄운다(자리는 @repo/utils getModalRoot).
+ * SPEC: PM 결정 — body 최상단에 포탈로 띄운다(자리는 lib/get-modal-root).
  * 네이티브 <dialog>.showModal()이라 Esc 닫기·포커스 가두기는 브라우저가 한다.
  */
 export const Modal = ({ isOpen, onClose, title, description, children, actions }: ModalProps) => {

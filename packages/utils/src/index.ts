@@ -2,7 +2,6 @@ export * from './courses';
 export * from './date';
 export * from './html';
 export * from './image';
-export * from './modal';
 export * from './query';
 export * from './rate-limit';
 export * from './request';
