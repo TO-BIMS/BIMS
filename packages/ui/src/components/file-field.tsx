@@ -109,7 +109,7 @@ export const FileField = <T extends FieldValues>({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           className={cn(
-            'flex items-center gap-12 rounded-[12px] border-[1.5px] border-dashed bg-base-25 px-18 py-16',
+            'flex items-center gap-12 rounded-[12px] border-[1.5px] border-dashed bg-bg-subtle px-18 py-16',
             dragging ? 'border-action-primary' : 'border-border-strong',
             error && 'border-status-error-fg',
           )}
@@ -133,7 +133,7 @@ export const FileField = <T extends FieldValues>({
             onClick={() => inputRef.current?.click()}
             disabled={field.disabled}
             aria-describedby={describedBy || undefined}
-            className="h-44 shrink-0 rounded-[10px] border-1 border-action-secondary bg-bg-surface px-16 text-15 font-bold text-text-link disabled:border-border-default disabled:text-base-400"
+            className="h-44 shrink-0 rounded-[10px] border-1 border-action-secondary bg-bg-surface px-16 text-15 font-bold text-text-link disabled:border-border-default disabled:text-text-muted"
           >
             파일 선택
           </button>

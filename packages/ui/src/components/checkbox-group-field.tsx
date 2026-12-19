@@ -48,7 +48,7 @@ export const CheckboxGroupField = <T extends FieldValues>({
         {options.map((option, index) => (
           <label
             key={option.value}
-            className="flex h-38 items-center gap-6 rounded-[8px] border-1 border-border-default bg-white px-10 text-14 font-bold text-text-primary has-checked:border-action-secondary has-checked:bg-bg-brand has-disabled:text-base-400"
+            className="flex h-38 items-center gap-6 rounded-[8px] border-1 border-border-default bg-bg-surface px-10 text-14 font-bold text-text-primary has-checked:border-action-secondary has-checked:bg-bg-brand has-disabled:text-text-muted"
           >
             <CheckboxInput
               small

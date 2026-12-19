@@ -915,6 +915,14 @@
           "com.figma.scopes": ["ALL_SCOPES"]
         }
       },
+      "muted": {
+        "$type": "color",
+        "$value": "{Primitives.base.400}",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2030:23964",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
       "link": {
         "$type": "color",
         "$value": "{Primitives.brand.periwinkle-600}",

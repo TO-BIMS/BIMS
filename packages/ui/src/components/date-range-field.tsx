@@ -40,7 +40,7 @@ export const DateRangeField = <T extends FieldValues>({
     .join(' ');
   // 칸 테두리는 감싼 div가 그리고, 안쪽 날짜 입력은 테두리 없이 둔다
   const inputClass =
-    'min-w-0 flex-1 bg-transparent focus:outline-none disabled:text-base-400 aria-invalid:text-status-error-fg';
+    'min-w-0 flex-1 bg-transparent focus:outline-none disabled:text-text-muted aria-invalid:text-status-error-fg';
 
   return (
     <div className="flex flex-col gap-8">
@@ -49,8 +49,8 @@ export const DateRangeField = <T extends FieldValues>({
         aria-invalid={error ? true : undefined}
         className={cn(
           fieldControlClass(size),
-          'flex items-center gap-8 focus-within:border-brand-periwinkle-600',
-          start.field.disabled && 'bg-base-50 text-base-400',
+          'flex items-center gap-8 focus-within:border-border-brand',
+          start.field.disabled && 'bg-bg-subtle text-text-muted',
         )}
       >
         <input

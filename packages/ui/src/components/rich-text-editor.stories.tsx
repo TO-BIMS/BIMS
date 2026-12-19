@@ -16,7 +16,7 @@ const ControlledEditor = (args: RichTextEditorProps) => {
   return (
     <div className="flex w-640 flex-col gap-12">
       <RichTextEditor {...args} value={value} onChange={setValue} />
-      <pre className="text-12 whitespace-pre-wrap text-neutral-500">{value}</pre>
+      <pre className="text-12 whitespace-pre-wrap text-text-secondary">{value}</pre>
     </div>
   );
 };
@@ -82,7 +82,7 @@ const BlurValidatedEditor = (args: RichTextEditorProps) => {
         onBlur={() => setBlurredEmpty(value === '')}
         ariaInvalid={blurredEmpty}
       />
-      {blurredEmpty && <p className="text-14 text-red-600">본문을 입력해 주세요.</p>}
+      {blurredEmpty && <p className="text-14 text-status-error-fg">본문을 입력해 주세요.</p>}
     </div>
   );
 };

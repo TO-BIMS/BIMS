@@ -48,7 +48,7 @@ export const DayToggleGroupField = <T extends FieldValues>({
         {options.map((option, index) => (
           <label
             key={option.value}
-            className="flex size-40 cursor-pointer items-center justify-center rounded-[10px] border-1 border-border-default bg-white text-14 font-bold text-text-primary has-checked:border-action-primary has-checked:bg-action-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-action-primary has-disabled:cursor-not-allowed has-disabled:bg-base-50 has-disabled:text-base-400"
+            className="flex size-40 cursor-pointer items-center justify-center rounded-[10px] border-1 border-border-default bg-bg-surface text-14 font-bold text-text-primary has-checked:border-action-primary has-checked:bg-action-primary has-checked:text-text-inverse has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-action-primary has-disabled:cursor-not-allowed has-disabled:bg-bg-subtle has-disabled:text-text-muted"
           >
             <input
               type="checkbox"

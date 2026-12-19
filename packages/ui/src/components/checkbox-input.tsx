@@ -15,14 +15,14 @@ export const CheckboxInput = ({ small, ...inputProps }: CheckboxInputProps) => (
       type="checkbox"
       {...inputProps}
       className={cn(
-        'peer size-full appearance-none border-[1.5px] border-border-strong bg-bg-surface checked:border-action-primary checked:bg-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-base-50 disabled:checked:opacity-50 aria-invalid:border-status-error-fg',
+        'peer size-full appearance-none border-[1.5px] border-border-strong bg-bg-surface checked:border-action-primary checked:bg-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-bg-subtle disabled:checked:opacity-50 aria-invalid:border-status-error-fg',
         small ? 'rounded-[4px]' : 'rounded-[6px]',
       )}
     />
     <Icon
       type="check"
       className={cn(
-        'pointer-events-none absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100',
+        'pointer-events-none absolute inset-0 m-auto text-text-inverse opacity-0 peer-checked:opacity-100',
         small ? 'size-12' : 'size-16',
       )}
     />

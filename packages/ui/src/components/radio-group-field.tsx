@@ -45,7 +45,7 @@ export const RadioGroupField = <T extends FieldValues>({
         {options.map((option, index) => (
           <label
             key={option.value}
-            className="flex items-center gap-8 text-15 text-text-primary has-checked:font-bold has-disabled:text-base-400"
+            className="flex items-center gap-8 text-15 text-text-primary has-checked:font-bold has-disabled:text-text-muted"
           >
             <input
               type="radio"
@@ -57,7 +57,7 @@ export const RadioGroupField = <T extends FieldValues>({
               onChange={() => field.onChange(option.value)}
               onBlur={field.onBlur}
               // 시안 Radio: 원 20, 기본 선 1.5 border-strong, 선택하면 선 6 periwinkle-500
-              className="size-20 shrink-0 appearance-none rounded-full border-[1.5px] border-border-strong bg-bg-surface checked:border-6 checked:border-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-base-50"
+              className="size-20 shrink-0 appearance-none rounded-full border-[1.5px] border-border-strong bg-bg-surface checked:border-6 checked:border-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-bg-subtle"
             />
             {option.label}
           </label>

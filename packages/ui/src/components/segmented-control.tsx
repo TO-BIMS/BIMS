@@ -36,7 +36,7 @@ export const SegmentedControl = ({
       role="radiogroup"
       {...groupProps}
       className={cn(
-        'inline-flex gap-4 rounded-[10px] bg-base-100 p-4',
+        'inline-flex gap-4 rounded-[10px] bg-bg-page p-4',
         size === 'md' ? 'h-39' : 'h-32',
       )}
     >
@@ -44,7 +44,7 @@ export const SegmentedControl = ({
         <label
           key={option.value}
           className={cn(
-            'flex cursor-pointer items-center justify-center rounded-[8px] font-bold text-text-secondary has-checked:bg-white has-checked:text-text-primary has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-action-primary has-disabled:cursor-not-allowed has-disabled:text-base-400',
+            'flex cursor-pointer items-center justify-center rounded-[8px] font-bold text-text-secondary has-checked:bg-bg-surface has-checked:text-text-primary has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-action-primary has-disabled:cursor-not-allowed has-disabled:text-text-muted',
             size === 'md' ? 'px-16 text-14' : 'px-12 text-13',
           )}
         >

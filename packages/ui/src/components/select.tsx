@@ -44,7 +44,7 @@ export const Select = ({
         // 빈 선택지가 골라져 있으면 글자를 placeholder처럼 회색으로 보여 준다
         className={cn(
           fieldControlClass(size),
-          'appearance-none pr-40 *:text-text-primary has-[option[value=""]:checked]:text-base-400',
+          'appearance-none pr-40 *:text-text-primary has-[option[value=""]:checked]:text-text-muted',
         )}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
