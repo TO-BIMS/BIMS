@@ -8,14 +8,14 @@ type CheckboxInputProps = Omit<ComponentProps<'input'>, 'type' | 'className'> & 
   small?: boolean;
 };
 
-/** 시안 모양 체크박스(선 1.5 base-350, 선택하면 periwinkle-500 + 흰 체크). @repo/ui 필드 안에서만 쓴다 */
+/** 시안 모양 체크박스(선 1.5 border-strong, 선택하면 periwinkle-500 + 흰 체크). @repo/ui 필드 안에서만 쓴다 */
 export const CheckboxInput = ({ small, ...inputProps }: CheckboxInputProps) => (
   <span className={cn('relative flex shrink-0', small ? 'size-16' : 'size-22')}>
     <input
       type="checkbox"
       {...inputProps}
       className={cn(
-        'peer size-full appearance-none border-[1.5px] border-base-350 bg-white checked:border-action-primary checked:bg-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-base-50 disabled:checked:opacity-50 aria-invalid:border-status-error-fg',
+        'peer size-full appearance-none border-[1.5px] border-border-strong bg-bg-surface checked:border-action-primary checked:bg-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-base-50 disabled:checked:opacity-50 aria-invalid:border-status-error-fg',
         small ? 'rounded-[4px]' : 'rounded-[6px]',
       )}
     />

@@ -50,7 +50,7 @@ export const SearchForm = ({ defaultValue, onSearch, placeholder }: SearchFormPr
       <button
         type="submit"
         aria-label="검색"
-        className="absolute top-4 right-4 flex size-38 items-center justify-center rounded-sm bg-brand-midnight text-text-inverse hover:opacity-90"
+        className="absolute top-4 right-4 flex size-38 items-center justify-center rounded-sm bg-action-dark text-text-inverse hover:opacity-90"
       >
         <Icon type="search" className="size-18" />
       </button>
