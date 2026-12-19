@@ -1,0 +1,30 @@
+import type { ComponentProps } from 'react';
+
+import { cn } from '../lib/cn';
+import { Icon } from './icon';
+
+type CheckboxInputProps = Omit<ComponentProps<'input'>, 'type' | 'className'> & {
+  /** 칩 안의 작은 상자(16). 기본은 시안 Checkbox 22 */
+  small?: boolean;
+};
+
+/** 시안 모양 체크박스(선 1.5 base-350, 선택하면 periwinkle-500 + 흰 체크). @repo/ui 필드 안에서만 쓴다 */
+export const CheckboxInput = ({ small, ...inputProps }: CheckboxInputProps) => (
+  <span className={cn('relative flex shrink-0', small ? 'size-16' : 'size-22')}>
+    <input
+      type="checkbox"
+      {...inputProps}
+      className={cn(
+        'peer size-full appearance-none border-[1.5px] border-base-350 bg-white checked:border-action-primary checked:bg-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-base-50 disabled:checked:opacity-50 aria-invalid:border-status-error-fg',
+        small ? 'rounded-[4px]' : 'rounded-[6px]',
+      )}
+    />
+    <Icon
+      type="check"
+      className={cn(
+        'pointer-events-none absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100',
+        small ? 'size-12' : 'size-16',
+      )}
+    />
+  </span>
+);

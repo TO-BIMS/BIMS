@@ -11,6 +11,7 @@ const renderModal = () => {
   act(() =>
     root.render(
       <Modal isOpen onClose={onClose} title="제목" actions={null}>
+        {/* eslint-disable-next-line no-restricted-syntax -- 모달 안 입력칸에서 시작한 드래그를 흉내 내는 테스트용 요소 */}
         <textarea aria-label="입력" />
       </Modal>,
     ),

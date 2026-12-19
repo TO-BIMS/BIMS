@@ -1,4 +1,4 @@
-import { Icon } from '@repo/ui';
+import { Icon } from './icon';
 
 type FieldErrorProps = {
   /** 입력칸의 aria-describedby가 가리킬 id */
@@ -14,9 +14,9 @@ export const FieldError = ({ id, message }: FieldErrorProps) => {
     <p
       id={id}
       role="alert"
-      className="flex items-start gap-4 text-14 leading-[20px] text-status-error-fg"
+      className="flex items-start gap-4 text-13 leading-[18px] font-semibold text-status-error-fg"
     >
-      <Icon type="alert-circle" className="mt-2 size-16 shrink-0" />
+      <Icon type="alert-circle" className="mt-1 size-16 shrink-0" />
       {message}
     </p>
   );

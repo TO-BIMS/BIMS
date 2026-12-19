@@ -5,6 +5,7 @@ export const ICON_TYPES = [
   'align-left',
   'align-right',
   'caret-down',
+  'check',
   'chevron-down',
   'chevron-left',
   'close-small',
@@ -20,6 +21,7 @@ export const ICON_TYPES = [
   'menu',
   'search',
   'unlink',
+  'upload',
 ] as const;
 
 export type IconType = (typeof ICON_TYPES)[number];

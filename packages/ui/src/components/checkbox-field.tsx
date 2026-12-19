@@ -1,9 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
+import { CheckboxInput } from './checkbox-input';
 import { FieldError } from './field-error';
 
-type CheckboxFieldProps<T extends FieldValues> = {
+export type CheckboxFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
@@ -29,11 +30,10 @@ export const CheckboxField = <T extends FieldValues>({
     .join(' ');
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <div className="flex items-start gap-10">
-        <input
+        <CheckboxInput
           id={id}
-          type="checkbox"
           name={field.name}
           ref={field.ref}
           checked={Boolean(field.value)}
@@ -41,12 +41,11 @@ export const CheckboxField = <T extends FieldValues>({
           onBlur={field.onBlur}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className="mt-2 size-18 shrink-0 accent-action-primary"
         />
         <div className="flex flex-col gap-4">
-          <label htmlFor={id} className="text-14 leading-[20px] font-bold text-text-primary">
+          <label htmlFor={id} className="text-15 leading-[22px] font-bold text-text-primary">
             {label}
-            {required && <span className="ml-4 text-12 font-normal text-text-link">(필수)</span>}
+            {required && <span className="ml-4 text-13 text-text-link">(필수)</span>}
           </label>
           {description && (
             <div id={`${id}-description`} className="text-13 leading-[18px] text-text-secondary">
