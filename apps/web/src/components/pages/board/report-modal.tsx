@@ -1,12 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FieldError, TextareaField } from '@repo/ui';
+import { FieldError, Modal, TextareaField } from '@repo/ui';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
-import { Modal } from '@/components/ui';
 import { BOARD_REPORT_REASON_MAX } from '@/lib/constants';
 import { boardReportRequestSchema, type BoardReportRequest } from '@/lib/schema/board';
 

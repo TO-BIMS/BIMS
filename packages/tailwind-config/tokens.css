@@ -56,6 +56,9 @@
   --color-badge-fe: var(--color-track-fe-soft);
   --color-badge-be: var(--color-track-be-soft);
   --color-badge-ai: var(--color-track-ai-soft);
+  --color-badge-fe-strong: var(--color-track-fe);
+  --color-badge-be-strong: var(--color-track-be);
+  --color-badge-ai-strong: var(--color-track-ai);
   --color-shadow-card: var(--color-alpha-6);
   --color-shadow-modal: var(--color-alpha-15);
   --color-status-error-fg: var(--color-red-500);
