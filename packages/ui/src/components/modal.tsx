@@ -4,7 +4,7 @@ import { getModalRoot } from '@repo/utils';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-type ModalProps = {
+export type ModalProps = {
   isOpen: boolean;
   onClose: () => void;
   title: string;
@@ -46,15 +46,15 @@ export const Modal = ({ isOpen, onClose, title, description, children, actions }
       onClick={(event) => {
         if (event.target === event.currentTarget && pressedOnBackdropRef.current) onClose();
       }}
-      className="m-auto w-[calc(100%-40px)] max-w-480 rounded-lg bg-bg-surface p-0 shadow-xl backdrop:bg-bg-scrim"
+      className="m-auto w-[calc(100%-40px)] max-w-480 rounded-xl bg-bg-surface p-0 shadow-xl backdrop:bg-bg-scrim"
     >
-      <div className="flex flex-col gap-16 p-24">
+      <div className="flex flex-col gap-20 p-32">
         <div>
-          <h2 id={titleId} className="text-18 leading-[26px] font-bold text-text-primary">
+          <h2 id={titleId} className="text-22 leading-[32px] font-bold text-text-primary">
             {title}
           </h2>
           {description && (
-            <p id={descriptionId} className="mt-4 text-14 leading-[20px] text-text-secondary">
+            <p id={descriptionId} className="mt-16 text-15 leading-[22px] text-text-body">
               {description}
             </p>
           )}

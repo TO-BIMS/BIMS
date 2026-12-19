@@ -709,6 +709,30 @@
           "com.figma.variableId": "VariableID:129:275",
           "com.figma.scopes": ["ALL_SCOPES"]
         }
+      },
+      "fe-strong": {
+        "$type": "color",
+        "$value": "{Primitives.track.fe}",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2036:23932",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "be-strong": {
+        "$type": "color",
+        "$value": "{Primitives.track.be}",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2036:23933",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "ai-strong": {
+        "$type": "color",
+        "$value": "{Primitives.track.ai}",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2036:23934",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
       }
     },
     "shadow": {
