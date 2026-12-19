@@ -72,7 +72,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 
 ### courses
 
-`code`(예: FE, unique), `name`, `slug`(관리자 입력, unique, `/^[a-z0-9-]+$/`, 수정 가능. 기수는 `courseId`로만 연결되므로 slug를 바꾸면 모든 기수 주소가 함께 바뀜. 이전 slug는 저장하지 않음), `templateKey`(Mongoose enum `'fe' | 'be' | 'ai'`, 여러 과정이 같은 템플릿을 써도 됨), `summary`, `order`, `isVisible`(비공개 처리). 기수가 있으면 삭제 불가.
+`code`(예: FE, unique), `name`, `slug`(관리자 입력, unique, `/^[a-z0-9-]+$/`, 수정 가능. 기수는 `courseId`로만 연결되므로 slug를 바꾸면 모든 기수 주소가 함께 바뀜. 이전 slug는 저장하지 않음), `templateKey`(Mongoose enum `'fe' | 'be' | 'ai'`, 여러 과정이 같은 템플릿을 써도 됨), `summary`, `thumbnailKey`(과정 썸네일, 필수. R2 `cms/courses/`, 메인 홈 과정 카드 이미지 (2026-12-20 PM 결정)), `order`, `isVisible`(비공개 처리). 기수가 있으면 삭제 불가.
 
 ### cohorts
 

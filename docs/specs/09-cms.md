@@ -49,7 +49,7 @@
 - 본문 글자 수(태그 제외)와 본문 이미지 수는 게시판과 같은 `@repo/utils`의 `getHtmlTextLength`·`countHtmlImages`로 센다(2026-12-13).
 - 카드 `excerpt`는 `@repo/utils`의 `getHtmlText`(태그를 빼고 `&amp;` 같은 문자를 되돌린 텍스트. `getHtmlTextLength`도 이 함수를 쓴다)로 만든다. 문단(`p`·`h2`·`h3`·`li`·`blockquote`·`br`) 사이는 공백 하나로 띄우고 이어진 공백은 하나로 줄인다. 100자는 글자 단위로 세고(이모지가 반으로 잘리지 않게), 넘으면 끝 공백을 지운 뒤 `…`를 붙인다(2026-12-16 PM 결정).
 - 이미지: 본문 이미지 **글당 5장**, 썸네일 1장. 모두 jpg·png·webp, **긴 변 1920px·짧은 변 1080px 이하, 10MB 이하**(12번 관리자 업로드). 에디터 툴바 이미지 버튼 옆에 첨부 수 "n/5"를 보이고, 6장째는 "이미지는 5장까지 첨부할 수 있습니다"(게시판과 같음).
-- 메인 홈: 뉴스·후기(인터뷰) 각각 **최신순 4개**(`limit=4`). 후기는 게시된 인터뷰 전체 중 최신 4개.
+- 메인 홈: 후기(인터뷰) **최신순 4개**(`limit=4`, `HOME_INTERVIEW_COUNT`), 뉴스 **최신순 6개**(`limit=6`, `HOME_NEWS_COUNT`) (2026-12-20 PM 결정). 후기는 게시된 인터뷰 전체 중 최신 4개.
 - 에디터: Tiptap(게시판과 공용 컴포넌트, `packages/ui`). CMS에서는 게시판 기능(굵게·기울임·목록·링크·이미지·글꼴·글자 크기·글자 색·배경색·정렬, 10번)에 제목(H2·H3)·인용을 더 연다. 에디터 서식이 모두 읽기 화면에 그대로 보여야 하는 규칙(10번 "게시판 규칙")도 같고, CMS sanitize는 `h2`·`h3`·`blockquote`도 허용한다. 이미지 삽입은 12번 관리자 업로드 사용.
 
 ## 카드 뱃지 (2026-12-15 PM 결정)
@@ -60,7 +60,7 @@
   - 인터뷰의 기수나 그 과정을 찾을 수 없으면 `cohortBadge`는 `null`이다(2026-12-16 PM 결정).
   - 기수 선택 목록은 04번 `GET /api/cohorts`(전체 관리자, 모든 기수)를 그대로 쓴다. 기수는 삭제하지 않으므로 연결이 끊기지 않는다.
 - **뉴스 → "NEW" 뱃지만.** 서버 시각 기준 `createdAt`부터 30일(`NEWS_NEW_BADGE_DAYS`)이 지나지 않았으면 `isNew: true`. 판단은 서버가 하고(00번 "시간"), 화면은 값을 그대로 그린다. 인터뷰는 항상 `false`.
-- 뱃지는 카드 타입 `CmsPostCard`에 있으므로 메인 최신 4개(WEB-01), 목록·상세(WEB-05·06), 기수 상세 템플릿의 인터뷰 3개(WEB-02, 04번)에 모두 같이 보인다. 관리자 목록(ADM-14)도 기수 뱃지를 보인다.
+- 뱃지는 카드 타입 `CmsPostCard`에 있으므로 메인 최신 글(WEB-01), 목록·상세(WEB-05·06), 기수 상세 템플릿의 인터뷰 3개(WEB-02, 04번)에 모두 같이 보인다. 관리자 목록(ADM-14)도 기수 뱃지를 보인다.
 
 ## API
 
@@ -136,7 +136,7 @@ type CmsPostDetail = CmsPostCard & {
 type CmsPostListQuery = {
   type: CmsPostType
   page?: number
-  limit?: number            // 1~8, 기본 8(CMS_PAGE_SIZE, 2026-12-15). 메인 홈은 limit=4(HOME_LATEST_COUNT)
+  limit?: number            // 1~8, 기본 8(CMS_PAGE_SIZE, 2026-12-15). 메인 홈은 후기 limit=4(HOME_INTERVIEW_COUNT)·뉴스 limit=6(HOME_NEWS_COUNT)
   q?: string                // 제목 부분 일치(00번 검색어 규칙, optionalQueryText). 게시 중인 글 안에서만 찾는다(2026-12-14)
 }
 ```

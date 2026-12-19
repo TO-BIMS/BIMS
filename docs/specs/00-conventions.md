@@ -177,7 +177,8 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `ADMIN_LOGIN_MAX_FAILS`·`ADMIN_LOGIN_BLOCK_MIN` | 3·15 | 관리자 로그인 실패 차단 | `@repo/db/constants` |
 | `MEMBER_SESSION_DAYS` | 7 | 회원 세션 | `packages/auth` (인증 인스턴스 설정) |
 | `ADMIN_SESSION_HOURS` | 12 | 관리자 세션 | admin (인증 인스턴스 설정) |
-| `HOME_LATEST_COUNT` | 4 | 메인 뉴스·후기 최신 개수 (09번) | web `src/lib/constants/` |
+| `HOME_INTERVIEW_COUNT` | 4 | 메인 후기 최신 개수 (09번) | web `src/lib/constants/` |
+| `HOME_NEWS_COUNT` | 6 | 메인 뉴스 최신 개수 (09번, 2026-12-20 PM 결정) | web `src/lib/constants/` |
 | `CMS_PAGE_SIZE` | 8 | 뉴스·후기 목록 페이지당 개수, `limit` 기본값이자 최댓값 (09번, 2026-12-15) | web `src/lib/constants/` |
 | `NEWS_NEW_BADGE_DAYS` | 30 | 뉴스 "NEW" 뱃지: `createdAt`부터 이 일수가 지나기 전 (09번, 2026-12-15) | web `src/lib/constants/` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |

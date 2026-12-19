@@ -30,6 +30,7 @@
   - `now < recruitStartAt` → 예정 (`UPCOMING`)
   - `recruitStartAt ≤ now ≤ recruitEndAt` → 모집 중 (`OPEN`)
   - 그 외 → 마감 (`CLOSED`)
+  - web 배지 문구: `UPCOMING` "모집 예정", `OPEN` "모집 중", `CLOSED` "모집 마감" (2026-12-20 PM 결정)
   - 순수 함수 `getRecruitState(cohort, now)`로 만들고 테스트.
 - 모집 옵션(`options.portfolio`, `options.essay`): 각각 OFF / OPTIONAL / REQUIRED.
 - 첫 신청이 들어오면 `optionsLockedAt` 설정. 이후 옵션 변경 API는 409 `OPTIONS_LOCKED` (아래 API 표, 화면에서 잠금 표시, 2026-12-17).
@@ -90,7 +91,7 @@
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| GET | `/api/courses` | 노출 과정 목록 + 각 과정의 대표 기수와 모집 표시 |
+| GET | `/api/courses` | 노출 과정 목록 + 각 과정의 썸네일, 대표 기수와 모집 표시. 메인 홈 과정 카드(WEB-01)는 이 응답만으로 그린다 (2026-12-20 PM 결정) |
 | GET | `/api/courses/[slug]` | 과정 정보 + 기수 목록(리다이렉트 대상 판단용) |
 | GET | `/api/courses/[slug]/cohorts/[cohortNo]` | 기수 상세 템플릿 데이터(바인딩 props) |
 
@@ -139,6 +140,8 @@ type CohortSummary = {
   recruitEndAt: IsoDateTime
   startDate: IsoDate
   endDate: IsoDate
+  classTime: ClassTime      // 기수 등록 때 입력한 수업 시간. 메인 카드 "수업 시간" (2026-12-20 PM 결정)
+  capacity: number          // 정원. 메인 카드 "정원" (2026-12-20 PM 결정)
 }
 
 type CourseCard = {
@@ -147,6 +150,7 @@ type CourseCard = {
   code: string
   name: string
   summary: string
+  thumbnailUrl: PublicUrl   // 과정 썸네일(thumbnailKey), 메인 카드 이미지 (2026-12-20 PM 결정)
   featuredCohort: CohortSummary | null  // 모집 중 > 모집 예정(모집 시작이 가장 이른) > 가장 최근 시작. 기수가 없으면 null. 야간반처럼 따로 모집하는 반은 별도 과정으로 만들므로 한 과정에 모집 중 기수가 둘인 경우는 생각하지 않는다(생기면 개강일이 늦은 기수, 2026-12-17 PM 결정)
 }
 
@@ -193,6 +197,7 @@ type AdminCourse = {
   slug: string
   templateKey: TemplateKey
   summary: string
+  thumbnailUrl: PublicUrl   // (2026-12-20 PM 결정)
   order: number
   isVisible: boolean
   cohortCount: number
@@ -204,6 +209,7 @@ type CreateCourseRequest = {
   slug: string              // /^[a-z0-9-]+$/, 2~50자
   templateKey: TemplateKey
   summary: string           // trim 0~200자
+  thumbnailKey: StorageKey  // 필수. /api/uploads/admin purpose COURSE_THUMBNAIL로 올린 temp/ 키, 저장하면 cms/courses/로 옮긴다. 비우면 400 fields.thumbnailKey "썸네일 이미지를 올려 주세요." PATCH에서 바꾸면 이전 파일 삭제 (2026-12-20 PM 결정)
   isVisible: boolean        // 공개 / 비공개. 등록 화면에서 고른 값 (2026-12-16 PM 결정)
 }                           // order는 맨 뒤
 type UpdateCourseRequest = Partial<CreateCourseRequest> & { order?: number }
