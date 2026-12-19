@@ -451,7 +451,8 @@ export const RichTextToolbar = ({
       role="toolbar"
       aria-label="서식 도구"
       // 모바일: 한 줄로 두고 옆으로 밀어 본다(여러 줄로 쌓이면 구분선이 줄 맨 앞에 남는다) / md 이상: 줄바꿈
-      className="flex flex-nowrap items-center gap-y-4 overflow-x-auto border-b-1 border-border-default px-6 py-4 md:flex-wrap md:overflow-x-visible"
+      // relative: 숨긴 파일 입력칸(absolute)이 스크롤 영역 밖으로 나가 화면을 넓히지 않게 한다
+      className="relative flex flex-nowrap items-center gap-y-4 overflow-x-auto border-b-1 border-border-default px-6 py-4 md:flex-wrap md:overflow-x-visible"
     >
       {hasDecorateGroup && (
         <ToolbarGroup label="글자 꾸미기">
