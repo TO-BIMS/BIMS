@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as getPost } from '@/app/api/cms-posts/[id]/route';
 import { GET as listPosts } from '@/app/api/cms-posts/route';
+import { HOME_INTERVIEW_COUNT, HOME_NEWS_COUNT } from '@/lib/constants';
 import { cmsPostCardSchema, cmsPostDetailSchema } from '@/lib/schema/cms';
 
 const BASE = 'https://cdn-dev.bims.kr';
@@ -87,6 +88,15 @@ describe('GET /api/cms-posts', () => {
     expect(chain.sort).toHaveBeenCalledWith({ publishedAt: -1, _id: -1 });
     expect(chain.skip).toHaveBeenCalledWith(8);
     expect(chain.limit).toHaveBeenCalledWith(8);
+  });
+
+  it.each([
+    ['NEWS', HOME_NEWS_COUNT],
+    ['INTERVIEW', HOME_INTERVIEW_COUNT],
+  ])('메인 홈 %s 최신 %i개는 limit으로 1쪽만', async (type, limit) => {
+    await list(`type=${type}&page=1&limit=${limit}`);
+    expect(chain.skip).toHaveBeenCalledWith(0);
+    expect(chain.limit).toHaveBeenCalledWith(limit);
   });
 
   it('글이 없으면 빈 목록', async () => {

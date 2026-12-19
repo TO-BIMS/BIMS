@@ -7,6 +7,7 @@ const course = {
   slug: 'frontend-bootcamp',
   templateKey: 'fe',
   summary: '',
+  thumbnailKey: 'temp/thumb.webp',
   isVisible: false,
 };
 
@@ -23,6 +24,17 @@ describe('04번 과정 요청', () => {
     expect(createCourseRequestSchema.safeParse({ ...course, isVisible: undefined }).success).toBe(
       false,
     );
+  });
+
+  it('CreateCourseRequest: 썸네일은 필수, 비우면 "썸네일 이미지를 올려 주세요."', () => {
+    for (const thumbnailKey of [undefined, '']) {
+      const result = createCourseRequestSchema.safeParse({ ...course, thumbnailKey });
+      expect(result.error?.issues[0]?.message).toBe('썸네일 이미지를 올려 주세요.');
+    }
+    expect(
+      createCourseRequestSchema.safeParse({ ...course, thumbnailKey: 'https://cdn/a.webp' })
+        .success,
+    ).toBe(false);
   });
 
   it('UpdateCourseRequest: 모두 선택, order 추가', () => {

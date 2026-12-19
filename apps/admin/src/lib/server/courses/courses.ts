@@ -4,6 +4,7 @@ import { ApiError, apiErrors } from '@repo/api';
 import { Cohort, connectDB, Course, type CourseDoc } from '@repo/db';
 
 import type { AdminCourse, CreateCourseRequest, UpdateCourseRequest } from '@/lib/schema/courses';
+import { commitUpload, publicUrl, removeObjects } from '@/lib/storage';
 
 type CourseRecord = CourseDoc & { _id: unknown; createdAt: Date };
 
@@ -14,6 +15,7 @@ const toAdminCourse = (course: CourseRecord, cohortCount: number): AdminCourse =
   slug: course.slug,
   templateKey: course.templateKey,
   summary: course.summary,
+  thumbnailUrl: publicUrl(course.thumbnailKey),
   order: course.order,
   isVisible: course.isVisible,
   cohortCount,
@@ -50,31 +52,53 @@ export const listAdminCourses = async () => {
   return courses.map((course) => toAdminCourse(course, counts.get(String(course._id)) ?? 0));
 };
 
+/** 새 썸네일은 temp/만 받아 cms/courses/로 옮긴다(12번, 강사 이미지와 같은 방식) */
+const commitThumbnail = async (key: string) => {
+  if (!key.startsWith('temp/')) {
+    throw new ApiError(400, 'INVALID_UPLOAD', '파일 업로드가 만료되었습니다. 다시 올려 주세요.');
+  }
+  return commitUpload(key, 'COURSE_THUMBNAIL');
+};
+
 /** order는 맨 뒤 */
 export const createCourse = async (body: CreateCourseRequest) => {
   await connectDB();
   const last = await Course.findOne().sort({ order: -1 }).lean<CourseRecord>();
+  const thumbnailKey = await commitThumbnail(body.thumbnailKey);
   try {
-    const created = await Course.create({ ...body, order: last ? last.order + 1 : 0 });
+    const created = await Course.create({
+      ...body,
+      thumbnailKey,
+      order: last ? last.order + 1 : 0,
+    });
     return toAdminCourse(created.toObject() as CourseRecord, 0);
   } catch (error) {
+    // 저장하지 못한 과정의 썸네일은 남기지 않는다
+    await removeObjects([thumbnailKey]);
     throw toTakenError(error);
   }
 };
 
+/** 썸네일을 바꾸면 저장한 뒤 이전 파일을 지운다(12번) */
 export const updateCourse = async (id: string, body: UpdateCourseRequest) => {
   await connectDB();
+  const current = await Course.findById(id).lean<CourseRecord>();
+  if (!current) throw apiErrors.notFound();
+  const changed = body.thumbnailKey !== undefined && body.thumbnailKey !== current.thumbnailKey;
+  const thumbnailKey = changed ? await commitThumbnail(body.thumbnailKey!) : current.thumbnailKey;
   let updated: CourseRecord | null;
   try {
     updated = await Course.findByIdAndUpdate(
       id,
-      { $set: body },
+      { $set: { ...body, thumbnailKey } },
       { new: true },
     ).lean<CourseRecord>();
   } catch (error) {
+    if (changed) await removeObjects([thumbnailKey]);
     throw toTakenError(error);
   }
   if (!updated) throw apiErrors.notFound();
+  if (changed) await removeObjects([current.thumbnailKey]);
   return toResponse(updated);
 };
 

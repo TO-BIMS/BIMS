@@ -1,3 +1,4 @@
 export { commentKeys, postKeys } from './board';
-export { cmsPostKeys } from './cms';
+export { bannerKeys, cmsPostKeys } from './cms';
+export { courseKeys } from './courses';
 export { meKeys } from './me';

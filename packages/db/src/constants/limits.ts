@@ -1,6 +1,6 @@
 // 여러 앱이 함께 쓰는 상수 (00번 "공용 상수").
 // MEMBER_SESSION_DAYS는 packages/auth, ADMIN_SESSION_HOURS는 admin에 둔다(인증 인스턴스 설정값).
-// 한 앱만 쓰는 상수는 그 앱의 src/lib/constants/에 둔다(예: HOME_LATEST_COUNT는 web, 출석률 환산 기준은 admin).
+// 한 앱만 쓰는 상수는 그 앱의 src/lib/constants/에 둔다(예: HOME_NEWS_COUNT는 web, 출석률 환산 기준은 admin).
 
 export const INVITE_CODE_EXPIRE_DAYS = 30;
 export const PORTFOLIO_MAX_BYTES = 10 * 1024 * 1024;

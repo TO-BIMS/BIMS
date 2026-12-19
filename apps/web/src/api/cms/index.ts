@@ -1,1 +1,2 @@
-export { getCmsPost, getCmsPosts } from './cms-posts';
+export { getBanners } from './banners';
+export { getCmsPost, getCmsPosts, getLatestCmsPosts } from './cms-posts';
