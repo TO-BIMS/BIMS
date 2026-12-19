@@ -188,8 +188,13 @@ const form = useForm<InquiryFormValues>({
 
 ### 3.7 목록·페이지네이션
 
-- 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). 공용 `Pagination`은 `@repo/ui`에 두기로 되어 있다. 공용 `Pagination`은 **안경찬(AhnKC)이 만든다(2026-12-17 PM 결정)**. 다른 사람은 화면용 페이지네이션을 새로 만들거나 복사하지 않고, `@repo/ui`에 올라오면 가져다 쓴다.
+- 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). `@repo/ui`의 `Pagination`을 쓰고, 화면용 페이지네이션을 새로 만들거나 복사하지 않는다.
 - 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
+- 여러 화면에 반복되는 요소는 `@repo/ui`에 있는 것을 쓰고 앱에 새로 만들지 않는다(2026-12-20 PM 결정, #222).
+  - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다.
+  - `FilterTabs`: 주소로 이동하는 알약 탭. `count`는 빨간 원 안 흰 숫자이고 0이면 숨긴다. Next 앱은 `linkComponent`에 `Link`를 넘긴다.
+  - `Notice`: 화면 안 안내 상자. `EmptyState`: 빈 목록 카드(목록이 비면 `document`, 검색 결과가 없으면 `search`).
+  - `Modal`: 확인·입력 창. `TrackMark`: 과정 코드 표시(FE·BE·AI가 아니면 회색).
 
 ### 3.8 분석 이벤트
 
