@@ -132,6 +132,17 @@ describe('fillDatabase (pnpm seed와 데모 초기화 공용)', () => {
     expect(store.admin_session).toEqual([{ userId: seedAdmin._id }]);
   });
 
+  it('updatedAt은 작성 시각과 같고, 작성 시각이 없는 문서는 둘 다 now다', async () => {
+    await fillDatabase(seed, now);
+
+    for (const doc of [...store.board_posts!, ...store.board_comments!]) {
+      expect(doc.createdAt).not.toEqual(now);
+      expect(doc.updatedAt).toEqual(doc.createdAt);
+    }
+    expect(seed.collections.banners[0]).not.toHaveProperty('createdAt');
+    expect(store.banners?.[0]).toMatchObject({ createdAt: now, updatedAt: now });
+  });
+
   it('메일 발송 수와 작업 잠금은 건드리지 않는다', async () => {
     await fillDatabase(seed, now);
     expect(store.email_daily_counts).toEqual([{ date: '2026-12-18', count: 3 }]);

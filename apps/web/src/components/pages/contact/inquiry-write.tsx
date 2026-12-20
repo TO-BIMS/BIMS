@@ -1,12 +1,19 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { PageHeading } from '@/components/ui';
 
+import { InquiryDone } from './inquiry-done';
 import { InquiryForm } from './inquiry-form';
 
 export const InquiryWrite = () => {
+  const [isDone, setIsDone] = useState(false);
+
+  // SPEC: 11 접수가 끝나면 제목 머리 없이 완료 카드만 보인다 (2026-12-21 PM 결정)
+  if (isDone) return <InquiryDone />;
+
   return (
     <section>
       <PageHeading
@@ -23,7 +30,7 @@ export const InquiryWrite = () => {
         }
         className="mb-18 md:mb-28"
       />
-      <InquiryForm />
+      <InquiryForm onSuccess={() => setIsDone(true)} />
     </section>
   );
 };

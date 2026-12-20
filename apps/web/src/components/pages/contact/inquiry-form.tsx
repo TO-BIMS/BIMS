@@ -26,8 +26,6 @@ import {
   type InquiryFormValues,
 } from '@/lib/schema/inquiries';
 
-import { InquiryDone } from './inquiry-done';
-
 const INQUIRY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'APPLY', label: '수강 신청' },
   { value: 'CURRICULUM', label: '커리큘럼' },
@@ -35,7 +33,7 @@ const INQUIRY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'ETC', label: '기타' },
 ];
 
-export const InquiryForm = () => {
+export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
   const form = useForm<InquiryFormInput, unknown, InquiryFormValues>({
     resolver: zodResolver(inquiryFormSchema),
     mode: 'onBlur',
@@ -71,12 +69,10 @@ export const InquiryForm = () => {
   };
 
   const onSubmit = (values: InquiryFormValues) =>
-    createInquiry.mutate(values, { onError: showServerError });
+    createInquiry.mutate(values, { onSuccess, onError: showServerError });
 
   const error = createInquiry.error instanceof ApiError ? createInquiry.error : null;
   const isRateLimited = error?.code === 'RATE_LIMITED';
-
-  if (createInquiry.isSuccess) return <InquiryDone />;
 
   return (
     <form

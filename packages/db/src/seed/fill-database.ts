@@ -43,9 +43,10 @@ export const fillDatabase = async (seed: SeedData, now: Date) => {
     const collection = name as keyof SeedData['collections'];
     await db.collection(collection).deleteMany({});
     if (docs.length > 0) {
-      await db
-        .collection(collection)
-        .insertMany(docs.map((doc) => ({ createdAt: now, ...doc, updatedAt: now })));
+      await db.collection(collection).insertMany(
+        // updatedAt을 now로 두면 시드 글·댓글에 모두 "(수정됨)"이 붙는다 (10번)
+        docs.map((doc) => ({ createdAt: now, updatedAt: doc.createdAt ?? now, ...doc })),
+      );
     }
     await MODEL_BY_COLLECTION[collection].syncIndexes();
     counts[collection] = docs.length;
