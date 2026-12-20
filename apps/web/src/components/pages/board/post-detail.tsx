@@ -1,6 +1,6 @@
 'use client';
 
-import { Icon } from '@repo/ui';
+import { Button, buttonVariants, FieldError, Icon } from '@repo/ui';
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -20,9 +20,6 @@ import { LoadingState } from './loading-state';
 import { LoginRequiredDialog } from './login-required-dialog';
 import { PostContent } from './post-content';
 import { ReportModal } from './report-modal';
-
-const manageButtonClass =
-  'inline-flex h-44 items-center rounded-[10px] border-1 border-border-default bg-white px-20 text-15 leading-[18px] font-bold text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 
 export const PostDetail = ({ postId }: { postId: string }) => {
   const router = useRouter();
@@ -98,33 +95,37 @@ export const PostDetail = ({ postId }: { postId: string }) => {
           </div>
           {canManage && (
             <div className="flex shrink-0 gap-8">
-              <Link href={`/board/${post.id}/edit`} className={manageButtonClass}>
+              <Link
+                href={`/board/${post.id}/edit`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
                 수정
               </Link>
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setIsDeleteOpen(true)}
                 disabled={deletePost.isPending}
-                className={manageButtonClass}
               >
                 삭제
-              </button>
+              </Button>
             </div>
           )}
           {canReport && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleReportClick}
-              className={`${manageButtonClass} shrink-0 self-start`}
+              className="shrink-0 self-start"
             >
               신고
-            </button>
+            </Button>
           )}
         </div>
         {deletePost.isError && (
-          <p role="alert" className="mt-8 text-14 leading-[20px] text-red-600">
-            게시글을 삭제하지 못했습니다.
-          </p>
+          <div className="mt-8">
+            <FieldError message="게시글을 삭제하지 못했습니다." />
+          </div>
         )}
 
         <hr className="mt-28 border-border-divider" />

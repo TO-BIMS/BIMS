@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FieldError, TextareaField } from '@repo/ui';
+import { Button, FieldError, TextareaField } from '@repo/ui';
 import { useForm } from 'react-hook-form';
 
 import { useCreateComment } from '@/hooks/board';
@@ -34,13 +34,9 @@ export const CommentForm = ({ postId }: { postId: string }) => {
         <FieldError message={createComment.isError ? '댓글을 등록하지 못했습니다.' : undefined} />
         {/* 오류 문구가 없어도 버튼은 오른쪽에 둔다 */}
         <div className="ml-auto flex shrink-0 items-center gap-12">
-          <button
-            type="submit"
-            disabled={createComment.isPending}
-            className="h-46 rounded-[10px] bg-action-primary px-24 text-15 leading-[18px] font-bold text-white hover:bg-action-primary-hover disabled:opacity-50"
-          >
+          <Button type="submit" disabled={createComment.isPending}>
             {createComment.isPending ? '등록 중…' : '댓글 등록'}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

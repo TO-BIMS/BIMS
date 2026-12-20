@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 
+import { CohortBadge } from '@/components/ui';
 import { usePrefetchCmsPost } from '@/hooks/cms';
 import type { CmsPostCard } from '@/lib/schema/cms';
 import { formatDate } from '@/lib/utils/date';
 
-import { CohortBadge } from './cohort-badge';
 import { InterviewThumbnail } from './interview-thumbnail';
 
 export const InterviewCard = ({ post }: { post: CmsPostCard }) => {

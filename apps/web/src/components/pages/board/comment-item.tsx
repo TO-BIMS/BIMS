@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@repo/ui';
 import { useState } from 'react';
 
 import { useEditComment } from '@/hooks/board';
@@ -66,13 +67,9 @@ export const CommentItem = ({
           </div>
           {canManage && !isEditing && (
             <div className="flex shrink-0 gap-12 font-bold">
-              <button
-                type="button"
-                onClick={() => setIsEditing(true)}
-                className="text-text-link hover:underline"
-              >
+              <Button variant="link" onClick={() => setIsEditing(true)}>
                 수정
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={onDelete}

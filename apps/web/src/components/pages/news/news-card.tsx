@@ -1,12 +1,12 @@
 'use client';
 
+import { Badge } from '@repo/ui';
 import Link from 'next/link';
 
 import { usePrefetchCmsPost } from '@/hooks/cms';
 import type { CmsPostCard } from '@/lib/schema/cms';
 import { formatDate } from '@/lib/utils/date';
 
-import { NewsNewBadge } from './news-new-badge';
 import { NewsThumbnail } from './news-thumbnail';
 
 export const NewsCard = ({ post }: { post: CmsPostCard }) => {
@@ -24,7 +24,7 @@ export const NewsCard = ({ post }: { post: CmsPostCard }) => {
         <div className="flex flex-1 flex-col p-16">
           {post.isNew && (
             <div className="mb-8">
-              <NewsNewBadge />
+              <Badge tone="brand">NEW</Badge>
             </div>
           )}
           <p className="line-clamp-2 text-16 leading-[24px] font-bold wrap-break-word text-text-primary">

@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldError } from '@repo/ui';
 import { useState } from 'react';
 
 import { ErrorState } from '@/components/ui';
@@ -88,9 +89,9 @@ export const CommentSection = ({ postId }: { postId: string }) => {
       {renderComments()}
 
       {deleteComment.isError && (
-        <p role="alert" className="mt-8 text-14 leading-[20px] text-red-600">
-          댓글을 삭제하지 못했습니다.
-        </p>
+        <div className="mt-8">
+          <FieldError message="댓글을 삭제하지 못했습니다." />
+        </div>
       )}
 
       {/* 활성: 목록 아래 입력창 / 밴: 입력창 숨김(상단 배너로 안내) / 비로그인: 입력창 자리에 로그인 안내(WEB-08) */}

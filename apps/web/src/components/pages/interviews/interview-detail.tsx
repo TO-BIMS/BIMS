@@ -4,11 +4,10 @@ import { cn, richTextContentClass } from '@repo/ui';
 import { notFound } from 'next/navigation';
 
 import { isNotFoundError } from '@/api/core';
-import { ErrorState } from '@/components/ui';
+import { CohortBadge, ErrorState } from '@/components/ui';
 import { useCmsPost } from '@/hooks/cms';
 import { formatDate } from '@/lib/utils/date';
 
-import { CohortBadge } from './cohort-badge';
 import { InterviewBackLink } from './interview-back-link';
 import { InterviewLoading } from './interview-loading';
 import { InterviewThumbnail } from './interview-thumbnail';

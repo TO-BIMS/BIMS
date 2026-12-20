@@ -58,7 +58,7 @@ const buttonIn = (parent: ParentNode, text: string) =>
 const deletePost = async () => {
   act(() => root.render(<PostDetail postId={myPost.id} />));
   act(() => buttonIn(container.querySelector('article')!, '삭제').click());
-  await act(async () => buttonIn(container.querySelector('dialog')!, '삭제').click());
+  await act(async () => buttonIn(document.querySelector('dialog')!, '삭제').click());
 };
 
 beforeAll(() => {
@@ -67,9 +67,6 @@ beforeAll(() => {
   // jsdom에 없는 <dialog> 모달 메서드만 흉내 낸다
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.open = true;
-  };
-  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-    this.open = false;
   };
 });
 beforeEach(() => {
@@ -96,7 +93,8 @@ describe('PostDetail 글 삭제', () => {
     mocks.deleteResult = () => Promise.reject(new Error('삭제 실패'));
     await deletePost();
     expect(mocks.push).not.toHaveBeenCalled();
-    expect(container.querySelector('dialog')!.open).toBe(false);
+    // Modal은 닫히면 dialog가 사라진다
+    expect(document.querySelector('dialog')).toBeNull();
   });
 });
 

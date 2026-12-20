@@ -1,8 +1,7 @@
 import { cn } from '@repo/ui';
 
+import { CohortBadge } from '@/components/ui';
 import type { BoardAuthor } from '@/lib/schema/board';
-
-import { AuthorBadge } from './author-badge';
 
 type AuthorLabelProps = {
   author: BoardAuthor;
@@ -34,7 +33,7 @@ export const AuthorLabel = ({ author, muted = false }: AuthorLabelProps) => {
           aria-label={`기수: ${author.badges.join(', ')}`}
         >
           {author.badges.map((badge) => (
-            <AuthorBadge key={badge} badge={badge} />
+            <CohortBadge key={badge} badge={badge} />
           ))}
         </span>
       )}
