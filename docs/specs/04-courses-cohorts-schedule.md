@@ -133,6 +133,7 @@ type ScheduleType = 'CLASS' | 'SPECIAL' | 'PROJECT' | 'HOLIDAY' | 'LEAVE'
 
 ```ts
 type CohortSummary = {
+  id: Id                    // 메인 카드 "지원하기"의 신청 폼 주소 /apply/[cohortId] (2026-12-20 PM 결정)
   number: number
   name: string              // cohorts.name, 예: "FE 16기"
   recruitState: RecruitState
