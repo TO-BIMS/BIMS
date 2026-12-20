@@ -39,7 +39,7 @@ const HomePage = async () => {
       <HydrationBoundary state={dehydrate(queryClient)}>
         <HomeHero />
         <div className="px-16 py-60 md:px-20 md:py-80">
-          <div className="mx-auto flex max-w-1200 flex-col gap-60 md:gap-72">
+          <div className="mx-auto flex max-w-568 flex-col gap-60 md:max-w-1200 md:gap-72">
             <HomeCourses />
             <HomeAbout />
             <HomeInterviews />

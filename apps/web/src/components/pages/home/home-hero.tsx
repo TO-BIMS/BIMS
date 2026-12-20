@@ -8,8 +8,8 @@ import type { Banner } from '@/lib/schema/cms';
 
 const BannerContent = ({ banner }: { banner: Banner }) => (
   <div className="flex flex-col gap-32 md:flex-row md:items-center md:justify-between">
-    <div className="min-w-0">
-      <p className="inline-flex h-30 items-center rounded-full bg-badge-fe px-13 text-13 font-bold text-text-primary">
+    <div className="min-w-0 wrap-break-word break-keep">
+      <p className="inline-block max-w-full rounded-full bg-badge-fe px-13 py-5 text-13 leading-[20px] font-bold text-text-primary">
         {banner.subtitle}
       </p>
       <h2 className="mt-16 text-30 leading-[36px] font-bold whitespace-pre-line text-text-inverse md:text-48 md:leading-[58px]">
@@ -22,7 +22,7 @@ const BannerContent = ({ banner }: { banner: Banner }) => (
     <img
       src={banner.imageUrl}
       alt={banner.alt}
-      className="mx-auto aspect-square w-full max-w-400 shrink-0 object-contain md:mx-0 md:size-400"
+      className="aspect-square w-full shrink-0 object-contain md:size-400"
     />
   </div>
 );
@@ -40,7 +40,7 @@ export const HomeHero = () => {
   return (
     <section aria-label="메인 배너" className="bg-bg-sidebar">
       <div className="px-16 py-30 md:px-20 md:py-72">
-        <div className="mx-auto max-w-1200">
+        <div className="mx-auto max-w-568 md:max-w-1200">
           {banner.linkUrl ? (
             <a href={banner.linkUrl} className="block">
               <BannerContent banner={banner} />

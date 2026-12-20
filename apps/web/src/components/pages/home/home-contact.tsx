@@ -8,7 +8,7 @@ const contactBoxClass =
 export const HomeContact = () => (
   <section className="bg-bg-sidebar">
     <div className="px-16 py-30 md:px-20 md:py-66">
-      <div className="mx-auto flex max-w-1200 flex-col gap-24 md:flex-row md:items-center md:justify-between">
+      <div className="mx-auto flex max-w-568 flex-col gap-24 md:max-w-1200 md:flex-row md:items-center md:justify-between">
         <div>
           <p className="text-14 leading-[20px] font-bold text-action-secondary">CONTACT</p>
           <h2 className="mt-8 text-22 leading-[32px] font-bold text-text-inverse md:text-30 md:leading-[44px]">

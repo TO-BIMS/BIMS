@@ -30,7 +30,7 @@ const RootLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
   return (
     <html lang="ko">
       <Gtm />
-      <body className="min-w-400">
+      <body className="min-w-380">
         <div className="flex min-h-screen flex-col">
           <DemoResetBanner />
           <Providers>
