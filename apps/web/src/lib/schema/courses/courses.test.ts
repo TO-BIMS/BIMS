@@ -4,6 +4,7 @@ import { courseDetailSchema } from './course-detail-schema';
 
 const ID = '6751a1b2c3d4e5f6a7b8c9d0';
 const cohort = {
+  id: ID,
   number: 16,
   name: 'FE 16기',
   recruitState: 'OPEN',

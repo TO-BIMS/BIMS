@@ -1,16 +1,56 @@
-import { Button } from '@repo/ui';
-import Link from 'next/link';
+import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
-const HomePage = () => (
-  <div className="mx-auto flex w-full max-w-1200 flex-col items-center justify-center gap-24">
-    <h1 className="text-32 font-bold">BIMS Web (T/O Camp)</h1>
-    {/* 세팅 확인용: 개발자 도구에서 100px × 100px인지 확인 (400px이면 Tailwind px 설정이 안 불러와진 것) */}
-    <div data-testid="px-check" className="h-100 w-100 bg-neutral-900" />
-    <Button>@repo/ui Button</Button>
-    <Link href="/board" className="text-16 underline">
-      커뮤니티 바로 가기
-    </Link>
-  </div>
-);
+import {
+  HomeAbout,
+  HomeContact,
+  HomeCourses,
+  HomeFaq,
+  HomeHero,
+  HomeInterviews,
+  HomeNews,
+} from '@/components/pages/home';
+import { HOME_INTERVIEW_COUNT, HOME_NEWS_COUNT } from '@/lib/constants';
+import { bannerKeys, cmsPostKeys, courseKeys } from '@/lib/query/query-key';
+import { listBanners, listCmsPosts } from '@/lib/server/cms';
+import { listCourseCards } from '@/lib/server/courses';
+
+const listLatest = async (type: 'INTERVIEW' | 'NEWS', limit: number) =>
+  (await listCmsPosts({ type, page: 1, limit })).data;
+
+const HomePage = async () => {
+  // 키는 각 구역 훅(useBanners·useCourses·useLatestCmsPosts)과 같아야 캐시를 이어받는다
+  const queryClient = new QueryClient();
+  await Promise.all([
+    queryClient.prefetchQuery({ queryKey: bannerKeys.list(), queryFn: listBanners }),
+    queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listCourseCards }),
+    queryClient.prefetchQuery({
+      queryKey: cmsPostKeys.latest('INTERVIEW', HOME_INTERVIEW_COUNT),
+      queryFn: () => listLatest('INTERVIEW', HOME_INTERVIEW_COUNT),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: cmsPostKeys.latest('NEWS', HOME_NEWS_COUNT),
+      queryFn: () => listLatest('NEWS', HOME_NEWS_COUNT),
+    }),
+  ]);
+
+  return (
+    // Hero·CONTACT는 화면 끝까지 칠하므로 layout main의 여백만큼 밖으로 뺀다
+    <div className="-mx-16 -my-60 md:-mx-20 md:-my-80">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <HomeHero />
+        <div className="px-16 py-60 md:px-20 md:py-80">
+          <div className="mx-auto flex max-w-1200 flex-col gap-60 md:gap-72">
+            <HomeCourses />
+            <HomeAbout />
+            <HomeInterviews />
+            <HomeNews />
+            <HomeFaq />
+          </div>
+        </div>
+        <HomeContact />
+      </HydrationBoundary>
+    </div>
+  );
+};
 
 export default HomePage;
