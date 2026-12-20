@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 
 const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <html lang="ko">
-    <body className="min-w-400">
+    <body className="min-w-1200">
       <DemoResetBanner />
       <Providers>
-        <main className="px-16 py-40 md:px-32">{children}</main>
+        <main className="px-32 py-40">{children}</main>
       </Providers>
     </body>
   </html>
