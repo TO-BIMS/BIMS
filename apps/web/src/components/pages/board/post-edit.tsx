@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
-import { ErrorState } from '@/components/ui';
+import { ErrorState, PageHeading } from '@/components/ui';
 import { useEditPost, usePost } from '@/hooks/board';
 import { getSubmitErrorMessage } from '@/lib/utils/board';
 
@@ -22,15 +22,16 @@ export const PostEdit = ({ postId }: { postId: string }) => {
 
   return (
     <section>
-      <p className="mb-4 text-14 leading-[20px] font-bold text-text-link">COMMUNITY</p>
-      <h1 className="text-24 leading-[32px] font-bold text-text-primary">게시글 수정</h1>
-      <p className="mt-8 mb-24 text-16 leading-[24px] text-text-body">
-        커뮤니티 이용 규칙을 지켜 주세요. 규칙을 어기면 이용이 제한될 수 있어요.
-      </p>
+      <PageHeading
+        label="COMMUNITY"
+        title="글 수정"
+        description="커뮤니티 이용 규칙을 지켜 주세요. 규칙을 어기면 이용이 제한될 수 있어요."
+        className="mb-18 md:mb-28"
+      />
       <PostForm
         defaultValues={{ title: post.title, contentHtml: post.contentHtml }}
         initialImageKeys={post.imageKeys}
-        submitLabel="수정"
+        submitLabel="수정하기"
         isSubmitting={editPost.isPending}
         errorMessage={
           editPost.isError

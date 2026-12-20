@@ -13,6 +13,8 @@ export type TextareaFieldProps<T extends FieldValues> = {
   required?: boolean;
   /** 글자 수 "n/최대"를 보여 주고 그 이상 입력하지 못하게 한다 */
   maxLength: number;
+  /** 처음 보이는 줄 수 */
+  rows?: number;
   placeholder?: string;
   autoFocus?: boolean;
 };
@@ -25,6 +27,7 @@ export const TextareaField = <T extends FieldValues>({
   hideLabel,
   required,
   maxLength,
+  rows = 3,
   ...textareaProps
 }: TextareaFieldProps<T>) => {
   const { field, fieldState } = useController({ control, name });
@@ -37,7 +40,7 @@ export const TextareaField = <T extends FieldValues>({
       <FieldLabel htmlFor={id} label={label} required={required} hidden={hideLabel} />
       <textarea
         id={id}
-        rows={3}
+        rows={rows}
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}

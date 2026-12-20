@@ -125,25 +125,26 @@ export const InquiryForm = () => {
         name="content"
         label="문의 내용"
         required
+        rows={5}
         maxLength={INQUIRY_CONTENT_MAX_LENGTH}
         placeholder="문의 내용을 입력하세요"
       />
-      <div className="overflow-hidden rounded-sm border-1 border-border-default">
-        <div className="bg-bg-subtle p-16">
-          <p className="text-14 leading-[20px] font-bold text-text-primary">
+      <div className="overflow-hidden rounded-md border-1 border-border-default">
+        <div className="bg-bg-subtle p-20">
+          <p className="text-15 leading-[22px] font-bold text-text-primary">
             개인정보 수집·이용 동의
           </p>
-          <ol className="mt-6 text-13 leading-[18px] text-text-secondary">
+          <ol className="mt-6 list-inside list-decimal text-14 leading-[24px] text-text-body">
             <li>이름, 이메일, 문의 내용을 답변 메일에 씁니다.</li>
             <li>24시간 주기 초기화 때 삭제합니다.</li>
             <li>동의하지 않으면 문의할 수 없습니다.</li>
           </ol>
-          <div className="mt-12 flex items-center gap-6 text-13 leading-[18px]">
+          <div className="mt-10 flex items-center gap-6 text-13 leading-[18px]">
             <Link
               href="/legal/inquiry"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-text-link underline"
+              className="font-bold text-text-link underline"
             >
               자세히 보기 ↗
             </Link>
@@ -151,7 +152,7 @@ export const InquiryForm = () => {
             <span className="text-text-secondary">v{LEGAL_VERSIONS.INQUIRY} · 2026.12.15 시행</span>
           </div>
         </div>
-        <div className="flex flex-col gap-12 p-16">
+        <div className="flex flex-col gap-12 px-20 py-16">
           <CheckboxField
             control={form.control}
             name="agreeInquiry"

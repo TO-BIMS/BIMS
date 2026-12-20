@@ -48,7 +48,7 @@ export const CmsPostDetail = ({ type, postId }: CmsPostDetailProps) => {
 
       <article className="mt-24 rounded-xl border-1 border-border-default bg-bg-surface px-28 py-24 md:px-56 md:py-48">
         <p className="mb-10 text-14 leading-[20px] font-bold text-text-link">{label}</p>
-        <h1 className="font-heading text-25 leading-[33px] font-bold wrap-break-word text-text-primary md:text-34 md:leading-[44px]">
+        <h1 className="font-ibm-plex text-25 leading-[33px] font-bold wrap-break-word break-keep text-text-primary md:text-34 md:leading-[44px]">
           {post.title}
         </h1>
         {/* SPEC: 09 "카드 뱃지" NEW는 목록·상세 모두 보인다(상세 시안에는 없지만 명세 우선) */}

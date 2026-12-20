@@ -5,7 +5,7 @@ import { buttonVariants, EmptyState, Pagination, SearchForm } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { ErrorState } from '@/components/ui';
+import { ErrorState, PageHeading } from '@/components/ui';
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
 import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { CMS_POST_PAGES } from '@/lib/constants';
@@ -94,13 +94,7 @@ export const CmsPostList = ({ type, rawPage, q }: CmsPostListProps) => {
   return (
     <section>
       <header className="mb-18 flex flex-col gap-16 md:mb-28 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="mb-8 text-14 leading-[20px] font-bold text-text-link md:mb-10">{label}</p>
-          <h1 className="font-heading text-25 leading-[33px] font-bold text-text-primary md:text-34 md:leading-[44px]">
-            {title}
-          </h1>
-          <p className="mt-6 text-16 leading-[24px] text-text-body">{description}</p>
-        </div>
+        <PageHeading label={label} title={title} description={description} />
         <div className="w-full shrink-0 md:w-340">
           <SearchForm
             key={q}

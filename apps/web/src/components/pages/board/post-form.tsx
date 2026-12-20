@@ -110,14 +110,14 @@ export const PostForm = ({
         }),
       )}
       noValidate
-      className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-white p-20 md:p-40"
+      className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-bg-surface p-20 md:p-40"
     >
       <TextField control={control} name="title" label="제목" required maxLength={POST_TITLE_MAX} />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-8">
         {/* 제목(TextField) 라벨과 같은 모양 */}
-        <span className="text-14 leading-[20px] font-bold text-text-primary">
-          본문<span className="ml-4 text-12 font-normal text-text-link">(필수)</span>
+        <span className="text-15 leading-[22px] font-bold text-text-primary">
+          본문<span className="ml-4 text-13 font-normal text-text-link">(필수)</span>
         </span>
         <Controller
           control={control}
@@ -150,7 +150,7 @@ export const PostForm = ({
             올릴 수 있어요
           </p>
           <span
-            className={`shrink-0 text-13 leading-[18px] tabular-nums ${isContentTooLong ? 'text-status-error-fg' : 'text-base-400'}`}
+            className={`shrink-0 text-13 leading-[18px] tabular-nums ${isContentTooLong ? 'text-status-error-fg' : 'text-text-muted'}`}
           >
             {contentLength.toLocaleString('ko-KR')} /{' '}
             {POST_CONTENT_TEXT_MAX.toLocaleString('ko-KR')}

@@ -216,7 +216,7 @@ export const RichTextEditor = ({
         ...(ariaDescribedBy ? { 'aria-describedby': ariaDescribedBy } : {}),
         'aria-multiline': 'true',
         role: 'textbox',
-        class: cn('min-h-280 px-12 py-10 focus:outline-none', richTextContentClass),
+        class: cn('min-h-240 px-12 py-10 focus:outline-none', richTextContentClass),
       },
     },
     onUpdate: ({ editor: current }) => {

@@ -26,17 +26,20 @@ describe('11번 CreateInquiryRequest', () => {
     const message = (patch: object) =>
       createInquiryRequestSchema.safeParse({ ...request, ...patch }).error?.issues[0]?.message;
     expect(message({ content: '   ' })).toBe('문의 내용을 입력해 주세요.');
-    expect(message({ content: 'a'.repeat(1001) })).toBe(
-      '문의 내용은 1,000자 이내로 입력해 주세요.',
+    expect(message({ content: 'a'.repeat(2001) })).toBe(
+      '문의 내용은 2,000자 이내로 입력해 주세요.',
     );
     expect(message({ name: '가' })).toBe('이름은 2~20자로 입력해 주세요.');
     expect(message({ type: undefined })).toBe('문의 유형을 선택해 주세요.');
     expect(message({ email: '' })).toBe('이메일을 입력해 주세요.');
   });
 
-  it('내용 trim 후 1~1000자, type은 4개 값', () => {
+  it('내용 trim 후 1~2000자, type은 4개 값', () => {
     expect(
-      createInquiryRequestSchema.safeParse({ ...request, content: 'a'.repeat(1001) }).success,
+      createInquiryRequestSchema.safeParse({ ...request, content: 'a'.repeat(2000) }).success,
+    ).toBe(true);
+    expect(
+      createInquiryRequestSchema.safeParse({ ...request, content: 'a'.repeat(2001) }).success,
     ).toBe(false);
     expect(createInquiryRequestSchema.safeParse({ ...request, content: '   ' }).success).toBe(
       false,

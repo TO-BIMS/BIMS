@@ -31,7 +31,7 @@ export const CmsPostCard = ({ post }: { post: CmsPostCardData }) => {
           </div>
         </div>
         <div className="flex flex-1 flex-col p-16">
-          <p className="line-clamp-3 text-15 leading-[22px] font-bold wrap-break-word text-text-primary md:line-clamp-2">
+          <p className="line-clamp-3 text-15 leading-[22px] font-bold wrap-break-word break-keep text-text-primary md:line-clamp-2">
             {post.title}
           </p>
           <time

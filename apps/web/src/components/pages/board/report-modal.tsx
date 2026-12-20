@@ -81,6 +81,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
           name="reason"
           label="신고 사유"
           required
+          rows={4}
           maxLength={BOARD_REPORT_REASON_MAX}
           placeholder="신고 사유를 입력해 주세요"
         />

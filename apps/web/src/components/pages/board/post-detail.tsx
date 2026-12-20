@@ -1,12 +1,12 @@
 'use client';
 
-import { Button, buttonVariants, FieldError, Icon } from '@repo/ui';
+import { Button, buttonVariants, FieldError } from '@repo/ui';
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { isNotFoundError } from '@/api/core';
-import { ErrorState } from '@/components/ui';
+import { BackLink, ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
 import { useDeletePost, usePost, useReportPost } from '@/hooks/board';
 import { isEdited } from '@/lib/utils/board';
@@ -64,18 +64,12 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   return (
     // SPEC: Figma 상세 디자인의 본문 폭 976px
     <div className="mx-auto w-full max-w-976">
-      <Link
-        href="/board"
-        className="inline-flex items-center gap-6 text-15 leading-[18px] font-bold text-text-link hover:underline"
-      >
-        <Icon type="chevron-left" className="size-16" />
-        목록으로
-      </Link>
+      <BackLink href="/board" />
 
-      <article className="mt-24 rounded-[20px] border-1 border-border-default bg-white p-20 md:px-48 md:py-40">
+      <article className="mt-24 rounded-[20px] border-1 border-border-default bg-bg-surface p-24 md:px-48 md:py-40">
         <div className="flex flex-col gap-16 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
-            <h1 className="font-ibm-plex text-24 leading-[34px] font-bold wrap-break-word text-text-primary md:text-30 md:leading-[44px]">
+            <h1 className="font-ibm-plex text-22 leading-[32px] font-bold wrap-break-word break-keep text-text-primary md:text-30 md:leading-[44px]">
               {post.title}
             </h1>
             <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-6 text-14 leading-[18px]">
@@ -87,7 +81,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
                 {formatDateTime(post.createdAt)}
               </time>
               {isEdited(post) && (
-                <span className="text-base-400">
+                <span className="text-text-muted">
                   <time dateTime={post.updatedAt}>{formatDateTime(post.updatedAt)}</time> 수정됨
                 </span>
               )}

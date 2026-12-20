@@ -63,31 +63,31 @@ export const CommentItem = ({
             <time dateTime={comment.createdAt} className="text-text-secondary">
               {formatDateTime(comment.createdAt)}
             </time>
-            {isEdited(comment) && <span className="text-12 text-base-400">(수정됨)</span>}
+            {isEdited(comment) && <span className="text-12 text-text-muted">(수정됨)</span>}
           </div>
           {canManage && !isEditing && (
-            <div className="flex shrink-0 gap-12 font-bold">
+            <div className="flex shrink-0 gap-12">
               <Button variant="link" onClick={() => setIsEditing(true)}>
                 수정
               </Button>
-              <button
-                type="button"
+              <Button
+                variant="link"
                 onClick={onDelete}
                 disabled={isDeleting}
-                className="text-text-secondary hover:underline disabled:opacity-50"
+                className="text-text-secondary"
               >
                 삭제
-              </button>
+              </Button>
             </div>
           )}
           {canReport && (
-            <button
-              type="button"
+            <Button
+              variant="link"
               onClick={onReport}
-              className="shrink-0 font-bold text-text-secondary hover:underline"
+              className="shrink-0 text-13 font-normal text-text-secondary"
             >
               신고
-            </button>
+            </Button>
           )}
         </div>
         {isEditing ? (
