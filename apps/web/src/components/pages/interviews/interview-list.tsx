@@ -1,6 +1,6 @@
 'use client';
 
-import { Pagination, SearchForm } from '@repo/ui';
+import { buttonVariants, EmptyState, Pagination, SearchForm } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -10,7 +10,6 @@ import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { InterviewCard } from './interview-card';
-import { InterviewEmpty } from './interview-empty';
 import { InterviewLoading } from './interview-loading';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
@@ -49,17 +48,25 @@ export const InterviewList = ({ rawPage, q }: InterviewListProps) => {
     if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
     if (data.data.length === 0 && q) {
       return (
-        <div className="flex flex-col items-center rounded-lg border-1 border-border-default bg-bg-surface px-20 py-80 text-center">
-          <p className="text-16 leading-[24px] font-bold text-text-primary">
-            검색 결과가 없습니다.
-          </p>
-          <Link href="/interviews" className="mt-8 text-14 leading-[20px] text-text-link underline">
-            전체 목록 보기
-          </Link>
-        </div>
+        <EmptyState
+          icon="search"
+          title="검색 결과가 없습니다."
+          action={
+            <Link href="/interviews" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              전체 목록 보기
+            </Link>
+          }
+        />
       );
     }
-    if (data.data.length === 0) return <InterviewEmpty />;
+    if (data.data.length === 0) {
+      return (
+        <EmptyState
+          title="아직 작성된 글이 없습니다."
+          description="새 글이 올라오면 이곳에서 볼 수 있어요."
+        />
+      );
+    }
     return (
       <>
         {/* 페이지당 8개(CMS_PAGE_SIZE)라 데스크톱은 4칸 × 2줄 */}

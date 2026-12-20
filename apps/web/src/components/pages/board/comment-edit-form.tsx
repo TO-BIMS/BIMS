@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FieldError, TextareaField } from '@repo/ui';
+import { Button, FieldError, TextareaField } from '@repo/ui';
 import { useForm } from 'react-hook-form';
 
 import { COMMENT_CONTENT_MAX } from '@/lib/constants';
@@ -49,21 +49,12 @@ export const CommentEditForm = ({
         <FieldError message={isError ? '댓글을 수정하지 못했습니다.' : undefined} />
         {/* 오류 문구가 없어도 버튼은 오른쪽에 둔다 */}
         <div className="ml-auto flex shrink-0 items-center gap-8">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSaving}
-            className="rounded-md border-1 border-neutral-300 px-12 py-6 text-14 leading-[20px] text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-          >
+          <Button variant="outline" size="xs" onClick={onCancel} disabled={isSaving}>
             취소
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="rounded-md bg-neutral-900 px-12 py-6 text-14 leading-[20px] font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
-          >
+          </Button>
+          <Button type="submit" size="xs" disabled={isSaving}>
             {isSaving ? '저장 중…' : '저장'}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

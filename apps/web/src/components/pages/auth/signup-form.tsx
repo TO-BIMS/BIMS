@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckboxField, TextField } from '@repo/ui';
+import { Button, CheckboxField, Notice, TextField } from '@repo/ui';
 import Link from 'next/link';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
@@ -148,21 +148,10 @@ export const SignupForm = ({ returnTo }: { returnTo: string }) => {
           ))}
         </div>
         <div className="flex flex-col gap-8">
-          {formErrorMessage && !isRateLimited && (
-            <p
-              role="alert"
-              className="rounded-[10px] border-1 border-red-200 bg-red-50 px-16 py-12 text-14 leading-[20px] font-bold text-red-600"
-            >
-              {formErrorMessage}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={!agreed.every(Boolean) || signUp.isPending}
-            className="h-48 rounded-[10px] bg-action-primary text-15 font-bold text-white hover:bg-action-primary-hover disabled:bg-bg-subtle disabled:text-text-secondary"
-          >
+          {formErrorMessage && !isRateLimited && <Notice tone="error" title={formErrorMessage} />}
+          <Button type="submit" size="xl" disabled={!agreed.every(Boolean) || signUp.isPending}>
             {signUp.isPending ? '가입하는 중…' : '가입하기'}
-          </button>
+          </Button>
           {/* FE 가이드 3.4.1: 회원은 제한이 최대 10초라 1줄만 보이고 버튼은 막지 않는다 */}
           <p role="status" className="text-center text-14 leading-[20px] text-red-600">
             {isRateLimited ? formErrorMessage : ''}

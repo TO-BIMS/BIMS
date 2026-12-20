@@ -1,6 +1,6 @@
 'use client';
 
-import { cn, Icon, richTextContentClass } from '@repo/ui';
+import { Badge, cn, Icon, richTextContentClass } from '@repo/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -10,7 +10,6 @@ import { useCmsPost } from '@/hooks/cms';
 import { formatDate } from '@/lib/utils/date';
 
 import { NewsLoading } from './news-loading';
-import { NewsNewBadge } from './news-new-badge';
 import { NewsThumbnail } from './news-thumbnail';
 
 const backLinkClass =
@@ -43,7 +42,7 @@ export const NewsDetail = ({ postId }: { postId: string }) => {
         </h1>
         {/* SPEC: 09 "카드 뱃지" NEW는 목록·상세 모두 보인다(상세 시안에는 없지만 명세 우선) */}
         <div className="mt-12 flex items-center gap-8">
-          {post.isNew && <NewsNewBadge />}
+          {post.isNew && <Badge tone="brand">NEW</Badge>}
           <time dateTime={post.publishedAt} className="text-14 leading-[18px] text-text-secondary">
             {formatDate(post.publishedAt)}
           </time>
