@@ -30,7 +30,7 @@
 | 앱 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- | --- |
 | web | POST | `/api/inquiries` | 없음 | 횟수 제한·honeypot, 저장 후 201 |
-| admin | GET | `/api/inquiries` | 전체 관리자 | `?type=&courseId=&status=&q=` |
+| admin | GET | `/api/inquiries` | 전체 관리자 | `?type=&courseId=&status=&q=` (`q`는 2차 화면용) |
 | admin | GET | `/api/inquiries/[id]` | 전체 관리자 | |
 | admin | PATCH | `/api/inquiries/[id]` | 전체 관리자 | `{ status: 'OPEN' | 'IN_PROGRESS' | 'ANSWERED' }`, `statusHistory` 추가 |
 | admin | POST | `/api/inquiries/[id]/reply` | 전체 관리자 | `{ body }` → `notify.inquiryReply` 발송 성공 시 `reply { body, sentBy, sentAt }` 저장, 상태 ANSWERED |
@@ -71,7 +71,7 @@ type InquiryListQuery = AdminPageQuery & {
   type?: InquiryType
   courseId?: Id
   status?: InquiryStatus
-  q?: string                // 이름·이메일·내용 부분 일치
+  q?: string                // 이름·이메일·내용 부분 일치. 화면 검색창은 2차라 ADM-18은 보내지 않는다. API는 이미 있어 그대로 둔다 (2026-12-20 PM 결정)
 }
 type AdminInquiryDetail = AdminInquiryListItem & {
   content: string

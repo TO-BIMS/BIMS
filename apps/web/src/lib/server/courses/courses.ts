@@ -17,6 +17,7 @@ type CohortRecord = CohortDoc & {
 };
 
 const toSummary = (cohort: CohortRecord, now: Date): CohortSummary => ({
+  id: cohort._id.toString(),
   number: cohort.number,
   name: cohort.name,
   recruitState: getRecruitState(cohort, now),

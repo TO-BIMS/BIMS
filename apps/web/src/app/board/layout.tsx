@@ -6,7 +6,7 @@ import { BanBanner } from '@/components/pages/board';
 // 현재 사용자 prefetch와 배경은 루트 layout이 맡는다(WEB-00, 2026-12-18 PM 결정)
 const BoardLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <>
-    <div className="mx-auto w-full max-w-1200">
+    <div className="mx-auto w-full max-w-568 md:max-w-1200">
       <BanBanner />
     </div>
     {children}

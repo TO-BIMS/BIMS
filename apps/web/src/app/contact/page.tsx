@@ -12,7 +12,7 @@ const ContactPage = async () => {
   });
 
   return (
-    <div className="mx-auto w-full max-w-1200">
+    <div className="mx-auto w-full max-w-568 md:max-w-1200">
       <HydrationBoundary state={dehydrate(queryClient)}>
         <InquiryWrite />
       </HydrationBoundary>

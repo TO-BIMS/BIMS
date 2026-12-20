@@ -49,10 +49,10 @@ export const CommentEditForm = ({
         <FieldError message={isError ? '댓글을 수정하지 못했습니다.' : undefined} />
         {/* 오류 문구가 없어도 버튼은 오른쪽에 둔다 */}
         <div className="ml-auto flex shrink-0 items-center gap-8">
-          <Button variant="outline" size="xs" onClick={onCancel} disabled={isSaving}>
+          <Button variant="outline" size="md" onClick={onCancel} disabled={isSaving}>
             취소
           </Button>
-          <Button type="submit" size="xs" disabled={isSaving}>
+          <Button type="submit" size="md" disabled={isSaving}>
             {isSaving ? '저장 중…' : '저장'}
           </Button>
         </div>

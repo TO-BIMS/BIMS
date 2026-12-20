@@ -8,6 +8,7 @@ export const ICON_TYPES = [
   'check',
   'chevron-down',
   'chevron-left',
+  'chevron-right',
   'close-small',
   'close',
   'document',
@@ -18,10 +19,19 @@ export const ICON_TYPES = [
   'link',
   'list-bullet',
   'list-ordered',
+  'lock',
+  'mail',
+  'megaphone',
   'menu',
+  'message-square',
+  'phone',
+  'plus',
+  'qr-code',
   'search',
+  'star',
   'unlink',
   'upload',
+  'zap',
 ] as const;
 
 export type IconType = (typeof ICON_TYPES)[number];

@@ -68,7 +68,11 @@ describe('GET /api/courses', () => {
       data: { featuredCohort: { number: number; recruitState: string } }[];
     };
     expect(Course.find).toHaveBeenCalledWith({ isVisible: true });
-    expect(open.data[0]?.featuredCohort).toMatchObject({ number: 16, recruitState: 'OPEN' });
+    expect(open.data[0]?.featuredCohort).toMatchObject({
+      id: '16'.padStart(24, 'a'),
+      number: 16,
+      recruitState: 'OPEN',
+    });
 
     vi.mocked(Cohort.find).mockReturnValue(
       sorted([cohort(18, 20, 30), cohort(17, 5, 10), cohort(16, -30, -20)]) as never,

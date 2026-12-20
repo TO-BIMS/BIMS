@@ -17,10 +17,10 @@ export const ConfirmDialog = ({ isOpen, message, onConfirm, onCancel }: ConfirmD
     title={message}
     actions={
       <>
-        <Button variant="outline" size="sm" onClick={onCancel}>
+        <Button variant="outline" onClick={onCancel}>
           취소
         </Button>
-        <Button variant="danger" size="sm" onClick={onConfirm}>
+        <Button variant="danger" onClick={onConfirm}>
           삭제
         </Button>
       </>
