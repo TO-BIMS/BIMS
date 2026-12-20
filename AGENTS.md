@@ -137,7 +137,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - import 순서: Node 내장 → 외부 패키지(`@repo/*` 포함) → `@/`(앱 src) → 상대 경로. 그룹 사이 빈 줄.
 - **TypeScript `enum`을 쓰지 않는다 (MUST, 2026-12-16 PM 결정)**: 값 목록은 일반 상수(`export const BOARD_REPORT_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const`)로 두고, 타입은 `(typeof BOARD_REPORT_STATUSES)[number]`, 검증은 `z.enum(BOARD_REPORT_STATUSES)`, Mongoose는 `enum: BOARD_REPORT_STATUSES` 옵션으로 쓴다. 이름표가 필요하면 `as const` 객체를 쓴다. 문서에서 "enum"이라고 부르는 것은 이런 상수 목록이다.
 - 매개변수·매개변수 프로퍼티 재할당 금지(예외 이름 `acc`, `el`, `form`, `element`), `===`만, `const` 우선.
-- **Tailwind 숫자 클래스는 px**: `h-100` = 100px(400px 아님), `p-16` = 16px, `text-14` = 14px. 크기 0~1920, 여백·spacing 0~300, text 0~300, border 0~50. 범위 안에서는 임의 값(`[100px]`) 금지. `text-N`은 font-size만 바꾸므로 줄 높이는 `leading-[Npx]`. 브레이크포인트는 sm 480 / md 800 / lg 1920. Tailwind는 **v4**이며 각 앱 `globals.css`는 `@import '@repo/tailwind-config';` 한 줄로 설정을 불러온다.
+- **Tailwind 숫자 클래스는 px**: `h-100` = 100px(400px 아님), `p-16` = 16px, `text-14` = 14px. 크기 0~1920, 여백·spacing 0~300, text 0~300, border 0~50. 범위 안에서는 임의 값(`[100px]`) 금지. `text-N`은 font-size만 바꾸므로 줄 높이는 `leading-[Npx]`. 브레이크포인트는 sm 480 / md 800 / lg 1920. **admin은 모바일을 지원하지 않으므로**(최소 너비 1200px 고정, 모바일은 2차) `apps/admin`에서는 브레이크포인트 클래스를 쓰지 않는다(2026-12-21 PM 결정, `docs/conventions/frontend-guide.md` 5장 "admin 화면"). Tailwind는 **v4**이며 각 앱 `globals.css`는 `@import '@repo/tailwind-config';` 한 줄로 설정을 불러온다.
 
 ## 기획 문서와 명세의 동기화
 
