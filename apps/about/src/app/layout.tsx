@@ -14,7 +14,7 @@ const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <html lang="ko">
     <Gtm />
     <body className="min-w-400">
-      <main>{children}</main>
+      <main className="px-16">{children}</main>
     </body>
   </html>
 );
