@@ -6,6 +6,9 @@ import type { CourseCard } from '@/lib/schema/courses';
 import { formatClassTime } from '@/lib/utils/courses';
 import { formatDate } from '@/lib/utils/date';
 
+// 두 버튼이 한 줄에 안 들어가면 줄을 바꿔 각각 카드 너비를 채운다 (2026-12-21 PM 결정)
+const BUTTON_FLEX = 'grow basis-151';
+
 const InfoRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:gap-x-28">
     <dt className="text-14 leading-[20px] text-text-secondary md:w-56">{label}</dt>
@@ -51,17 +54,22 @@ export const HomeCourseCard = ({ course }: { course: CourseCard }) => {
             <InfoRow label="수업 시간" value={formatClassTime(cohort.classTime)} />
             <InfoRow label="정원" value={`${cohort.capacity}명`} />
           </dl>
-          <div className="mt-auto grid grid-cols-2 gap-8 pt-24">
+          <div className="mt-auto flex flex-wrap gap-8 pt-24">
             {cohort.recruitState === 'OPEN' ? (
-              <Link href={`/apply/${cohort.id}`} className={buttonVariants({})}>
+              <Link
+                href={`/apply/${cohort.id}`}
+                className={buttonVariants({ className: BUTTON_FLEX })}
+              >
                 지원하기
               </Link>
             ) : (
-              <Button disabled>{RECRUIT_STATE_LABELS[cohort.recruitState]}</Button>
+              <Button disabled className={BUTTON_FLEX}>
+                {RECRUIT_STATE_LABELS[cohort.recruitState]}
+              </Button>
             )}
             <Link
               href={`/courses/${course.slug}/${cohort.number}`}
-              className={buttonVariants({ variant: 'secondary' })}
+              className={buttonVariants({ variant: 'secondary', className: BUTTON_FLEX })}
             >
               커리큘럼 보기
               <Icon type="chevron-right" className="size-16" />

@@ -22,7 +22,7 @@ const BannerContent = ({ banner }: { banner: Banner }) => (
     <img
       src={banner.imageUrl}
       alt={banner.alt}
-      className="aspect-[6/5] w-full shrink-0 object-contain md:w-360"
+      className="aspect-square w-full shrink-0 object-contain md:size-400"
     />
   </div>
 );
