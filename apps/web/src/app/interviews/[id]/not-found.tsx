@@ -1,4 +1,4 @@
-import { InterviewBackLink } from '@/components/pages/interviews';
+import { BackLink } from '@/components/ui';
 
 const InterviewNotFound = () => (
   <div className="mx-auto w-full max-w-568 md:max-w-1200">
@@ -6,7 +6,7 @@ const InterviewNotFound = () => (
       <p className="text-16 leading-[24px] font-bold text-text-primary">
         존재하지 않거나 볼 수 없는 글입니다.
       </p>
-      <InterviewBackLink />
+      <BackLink href="/interviews" />
     </div>
   </div>
 );
