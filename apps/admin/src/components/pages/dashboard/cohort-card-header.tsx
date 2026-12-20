@@ -32,8 +32,7 @@ export const CohortCardHeader = ({
       {courseCode}
     </span>
     <h3 className="font-heading text-16 font-bold text-text-primary">{name}</h3>
-    {/* 모바일은 뱃지·기간을 둘째 줄로 내린다(시안 모바일) */}
-    <div className="order-last flex w-full flex-wrap items-center gap-8 md:order-none md:w-auto">
+    <div className="flex flex-wrap items-center gap-8">
       <span className={cn('rounded-sm px-8 py-2 text-12 font-bold', statusClassName)}>
         {status}
       </span>

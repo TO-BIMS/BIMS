@@ -11,7 +11,7 @@ const STATS = [
 
 export const StudentsBlock = () => (
   <DashboardCard title="수강생 현황" action={<CardLinkButton label="수강생 목록 이동" />}>
-    <dl className="grid grid-cols-1 gap-12 md:grid-cols-2">
+    <dl className="grid grid-cols-2 gap-12">
       {STATS.map((stat) => (
         <div key={stat.label} className="rounded-md bg-bg-subtle p-16">
           <dt className="text-12 text-text-secondary">{stat.label}</dt>

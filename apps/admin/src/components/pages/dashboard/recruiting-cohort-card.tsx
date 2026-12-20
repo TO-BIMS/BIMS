@@ -21,8 +21,8 @@ export const RecruitingCohortCard = () => (
       period="2026.11.23 ~ 2026.12.18"
     />
 
-    <div className="flex flex-col divide-y divide-border-divider border-t border-border-divider md:grid md:grid-cols-3 md:divide-x md:divide-y-0 md:border-t-0">
-      <section className="flex flex-col py-16 md:py-0 md:pr-24">
+    <div className="grid grid-cols-3 divide-x divide-border-divider">
+      <section className="flex flex-col pr-24">
         <h4 className="mb-12 text-14 font-bold text-text-primary">신청 검토 대기</h4>
         <ul className="flex flex-col gap-10 text-14">
           {WAITING.map((item) => (
@@ -39,7 +39,7 @@ export const RecruitingCohortCard = () => (
         </p>
       </section>
 
-      <section className="py-16 md:px-24 md:py-0">
+      <section className="px-24">
         <h4 className="mb-12 text-14 font-bold text-text-primary">모집 파이프라인</h4>
         <ul className="flex flex-col gap-10">
           <MetricRow label="접수" value="36/30" bar={100} />
@@ -50,7 +50,7 @@ export const RecruitingCohortCard = () => (
         </ul>
       </section>
 
-      <section className="py-16 md:py-0 md:pl-24">
+      <section className="pl-24">
         <h4 className="mb-12 text-14 font-bold text-text-primary">인증 현황</h4>
         <p className="mb-8 text-14 text-text-secondary">
           <span className="mr-4 font-heading text-24 font-bold text-text-primary">9</span>/ 15명

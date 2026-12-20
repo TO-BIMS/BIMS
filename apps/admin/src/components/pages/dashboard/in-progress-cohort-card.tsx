@@ -51,14 +51,14 @@ export const InProgressCohortCard = ({
       courseCode={courseCode}
       name={name}
       status={status}
-      statusClassName="bg-status-sucess-bg text-status-sucess-fg"
+      statusClassName="bg-status-success-bg text-status-success-fg"
       dday={dday}
       isDdayUrgent={isDdayUrgent}
       period={period}
     />
 
-    <div className="flex flex-col divide-y divide-border-divider border-t border-border-divider md:grid md:grid-cols-3 md:divide-x md:divide-y-0 md:border-t-0">
-      <section className="py-16 md:py-0 md:pr-24">
+    <div className="grid grid-cols-3 divide-x divide-border-divider">
+      <section className="pr-24">
         <h4 className="mb-12 text-14 font-bold text-text-primary">위험 신호</h4>
         {risks.length === 0 ? (
           <p className="text-14 text-text-secondary">위험 신호 수강생이 없어요.</p>
@@ -78,7 +78,7 @@ export const InProgressCohortCard = ({
         )}
       </section>
 
-      <section className="py-16 md:px-24 md:py-0">
+      <section className="px-24">
         <h4 className="mb-12 text-14 font-bold text-text-primary">학습 진행</h4>
         <ul className="flex flex-col gap-10">
           {metrics.map((metric) => (
@@ -93,7 +93,7 @@ export const InProgressCohortCard = ({
         </ul>
       </section>
 
-      <section className="py-16 md:py-0 md:pl-24">
+      <section className="pl-24">
         <h4 className="mb-12 text-14 font-bold text-text-primary">수료 현황</h4>
         <p className="mb-8 text-14 text-text-secondary">
           <span className="mr-4 font-heading text-24 font-bold text-text-primary">{completed}</span>

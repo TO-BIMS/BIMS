@@ -41,14 +41,13 @@ export const WeekBlock = () => (
         >
           <span
             className={cn(
-              'shrink-0 md:w-72',
+              'w-72 shrink-0',
               item.isToday ? 'font-bold text-text-link' : 'text-text-body',
             )}
           >
             {item.date}
           </span>
-          {/* 모바일은 날짜 옆에 대상, 다음 줄에 분류·제목(시안 모바일) */}
-          <span className="order-last flex w-full min-w-0 flex-wrap items-center gap-6 md:order-none md:w-auto md:flex-1">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-6">
             <span className="rounded-sm border border-border-default px-6 py-2 text-12 text-text-body">
               {item.category}
             </span>
