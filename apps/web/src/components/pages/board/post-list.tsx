@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { ErrorState } from '@/components/ui';
+import { ErrorState, PageHeading } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
 import { usePosts } from '@/hooks/board';
 import { useInvalidPageRedirect } from '@/hooks/pagination';
@@ -23,16 +23,16 @@ type WriteButtonProps = {
 };
 
 /**
- * 게시글 작성 버튼
+ * 글쓰기 버튼
  * - 비로그인: 누르면 로그인 안내창을 띄운다(화면 이동 없음) / 밴: 보이지만 비활성 / 활성 회원: 글쓰기 화면
  */
 const WriteButton = ({ isLoggedIn, isBanned, onGuestClick }: WriteButtonProps) => {
-  if (isBanned) return <Button disabled>게시글 작성</Button>;
-  if (!isLoggedIn) return <Button onClick={onGuestClick}>게시글 작성</Button>;
+  if (isBanned) return <Button disabled>글쓰기</Button>;
+  if (!isLoggedIn) return <Button onClick={onGuestClick}>글쓰기</Button>;
 
   return (
     <Link href="/board/write" className={buttonVariants({ variant: 'primary' })}>
-      게시글 작성
+      글쓰기
     </Link>
   );
 };
@@ -95,17 +95,16 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
     return (
       <>
         <div className="overflow-hidden rounded-[16px] border-1 border-border-default bg-bg-surface">
-          {/* sm 이상에서만 보이는 열 제목. 열 너비는 post-list-item.tsx의 POST_ROW_COLUMNS와 같다 */}
+          {/* md 이상에서만 보이는 열 제목. 열 너비는 post-list-item.tsx의 POST_ROW_COLUMNS와 같다 */}
           <div
             aria-hidden
             className={cn(
-              'hidden border-b-1 border-border-default bg-bg-subtle px-20 py-12 text-13 leading-[18px] font-bold text-text-secondary sm:grid sm:gap-16',
+              'hidden h-48 items-center border-b-1 border-border-default bg-bg-subtle px-20 text-13 leading-[18px] font-bold text-text-secondary md:grid md:gap-16',
               POST_ROW_COLUMNS,
             )}
           >
             <span className="text-center">번호</span>
             <span>제목</span>
-            <span />
             <span>작성자</span>
             <span>작성일</span>
           </div>
@@ -133,16 +132,22 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
 
   return (
     <section>
-      <header className="mb-24 flex flex-col gap-16 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-4 text-14 leading-[20px] font-bold text-text-link">COMMUNITY</p>
-          <h1 className="text-24 leading-[32px] font-bold text-text-primary">커뮤니티</h1>
-          <p className="mt-8 text-14 leading-[20px] text-text-body">
-            공개 질문은 커뮤니티, 1:1 문의는 문의 폼을 이용해 주세요.
-          </p>
-        </div>
-        {/* 게시글 작성 버튼 위, 검색창 아래로 쌓는다 */}
-        <div className="flex w-full shrink-0 flex-col items-end gap-8 sm:w-300">
+      <header className="mb-16 flex flex-col gap-16 md:mb-20 md:flex-row md:items-end md:justify-between">
+        <PageHeading
+          label="COMMUNITY"
+          title="커뮤니티"
+          description={
+            <>
+              공개 질문은 커뮤니티, 1:1 문의는{' '}
+              <Link href="/contact" className="font-bold text-text-link hover:underline">
+                문의 폼
+              </Link>
+              을 이용해 주세요.
+            </>
+          }
+        />
+        {/* 글쓰기 버튼 위, 검색창 아래로 쌓는다 */}
+        <div className="flex w-full shrink-0 flex-col items-start gap-16 md:w-340 md:items-end md:gap-22">
           {/* 로그인 정보를 받기 전에는 버튼을 그리지 않는다(비로그인 버튼이 잠깐 보이지 않게). 높이는 비워 둔다 */}
           {isUserPending ? (
             <div aria-hidden className="h-46" />

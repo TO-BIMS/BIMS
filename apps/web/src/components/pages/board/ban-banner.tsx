@@ -20,7 +20,7 @@ export const BanBanner = () => {
       tone="error"
       title="커뮤니티 이용이 제한된 계정입니다."
       description={`글과 댓글을 작성할 수 없습니다. 문의는 이메일 또는 Discord로 해 주세요. ${periodMessage}`}
-      className="mb-24"
+      className="mb-40"
     />
   );
 };

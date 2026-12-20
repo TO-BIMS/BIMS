@@ -25,7 +25,7 @@ export const EMAIL_DAILY_LIMIT = 80;
 /** 수강신청·문의 이름 길이 */
 export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 20;
-export const INQUIRY_CONTENT_MAX_LENGTH = 1000;
+export const INQUIRY_CONTENT_MAX_LENGTH = 2000;
 /** 배너 대체 텍스트 최대 길이 (09번, 1~100자) */
 export const BANNER_ALT_MAX_LENGTH = 100;
 /** 배너 문구 최대 길이: 소제목·제목·설명 (09번) */

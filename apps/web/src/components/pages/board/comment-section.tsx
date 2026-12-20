@@ -76,7 +76,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   return (
     <section
       aria-labelledby="comments-heading"
-      className="mt-24 rounded-[20px] border-1 border-border-default bg-white p-20 md:px-48 md:pt-34 md:pb-32"
+      className="mt-16 rounded-[20px] border-1 border-border-default bg-bg-surface p-24 md:mt-24 md:px-48 md:pt-34 md:pb-32"
     >
       <h2
         id="comments-heading"

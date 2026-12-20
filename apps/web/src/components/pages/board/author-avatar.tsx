@@ -33,7 +33,7 @@ export const AuthorAvatar = ({ author }: { author: BoardAuthor }) => {
       aria-hidden
       className={cn(
         'inline-flex size-32 shrink-0 items-center justify-center rounded-full text-13 leading-[16px] font-bold text-text-primary',
-        isWithdrawn ? 'bg-base-150' : getAvatarClass(author.badges[0]),
+        isWithdrawn ? 'bg-bg-page' : getAvatarClass(author.badges[0]),
       )}
     >
       {initial}
