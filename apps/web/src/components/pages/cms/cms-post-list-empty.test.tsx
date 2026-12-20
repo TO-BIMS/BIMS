@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { InterviewList } from './interview-list';
+import { CmsPostList } from './cms-post-list';
 
 // 목록이 비었을 때 검색어 유무로 문구가 갈리는지 확인한다(09번 완료 기준). 데이터 훅은 빈 목록을 주는 가짜로 바꾼다
 vi.mock('@/hooks/cms', () => ({
@@ -36,20 +36,23 @@ afterEach(() => {
   container.remove();
 });
 
-describe('InterviewList 빈 목록', () => {
+describe.each([
+  { type: 'INTERVIEW', path: '/interviews' },
+  { type: 'NEWS', path: '/news' },
+] as const)('CmsPostList $type 빈 목록', ({ type, path }) => {
   it('검색어가 있으면 "검색 결과가 없습니다."와 전체 목록 링크를 보인다', () => {
-    act(() => root.render(<InterviewList rawPage={null} q="없는제목" />));
+    act(() => root.render(<CmsPostList type={type} rawPage={null} q="없는제목" />));
 
     expect(container.textContent).toContain('검색 결과가 없습니다.');
     expect(container.textContent).not.toContain('아직 작성된 글이 없습니다.');
     const allLink = [...container.querySelectorAll('a')].find(
       (link) => link.textContent === '전체 목록 보기',
     );
-    expect(allLink?.getAttribute('href')).toBe('/interviews');
+    expect(allLink?.getAttribute('href')).toBe(path);
   });
 
   it('검색어가 없으면 "아직 작성된 글이 없습니다."를 보인다', () => {
-    act(() => root.render(<InterviewList rawPage={null} q="" />));
+    act(() => root.render(<CmsPostList type={type} rawPage={null} q="" />));
 
     expect(container.textContent).toContain('아직 작성된 글이 없습니다.');
     expect(container.textContent).not.toContain('검색 결과가 없습니다.');

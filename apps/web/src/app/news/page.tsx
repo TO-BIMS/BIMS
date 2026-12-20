@@ -1,6 +1,6 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
-import { NewsList } from '@/components/pages/news';
+import { CmsPostList } from '@/components/pages/cms';
 import { CMS_PAGE_SIZE } from '@/lib/constants';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { listCmsPosts } from '@/lib/server/cms';
@@ -12,7 +12,7 @@ const NewsPage = async ({ searchParams }: PageProps<'/news'>) => {
   const rawPage = getRawPage(page);
   const query = normalizeSearchQuery(q);
 
-  // 키는 NewsList의 useCmsPosts와 같아야 캐시를 이어받는다
+  // 키는 CmsPostList의 useCmsPosts와 같아야 캐시를 이어받는다
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
   const queryClient = new QueryClient();
   await queryClient.prefetchQuery({
@@ -29,7 +29,7 @@ const NewsPage = async ({ searchParams }: PageProps<'/news'>) => {
   return (
     <div className="mx-auto w-full max-w-568 md:max-w-1200">
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <NewsList rawPage={rawPage} q={query} />
+        <CmsPostList type="NEWS" rawPage={rawPage} q={query} />
       </HydrationBoundary>
     </div>
   );

@@ -2,7 +2,7 @@ import { idParam } from '@repo/db/schemas';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 
-import { NewsDetail } from '@/components/pages/news';
+import { CmsPostDetail } from '@/components/pages/cms';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { getCmsPostDetail } from '@/lib/server/cms';
 import { nullOnApiError } from '@/lib/server/errors';
@@ -21,7 +21,7 @@ const NewsDetailPage = async ({ params }: PageProps<'/news/[id]'>) => {
   return (
     <div className="mx-auto w-full max-w-568 md:max-w-1200">
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <NewsDetail postId={id} />
+        <CmsPostDetail type="NEWS" postId={id} />
       </HydrationBoundary>
     </div>
   );

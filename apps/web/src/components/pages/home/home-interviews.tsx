@@ -1,6 +1,6 @@
 'use client';
 
-import { InterviewCard } from '@/components/pages/interviews';
+import { CmsPostCard } from '@/components/pages/cms';
 import { useLatestCmsPosts } from '@/hooks/cms';
 import { HOME_INTERVIEW_COUNT } from '@/lib/constants';
 
@@ -20,7 +20,7 @@ export const HomeInterviews = () => {
       />
       <ul className="mt-16 grid grid-cols-1 gap-28 md:grid-cols-4">
         {posts.map((post) => (
-          <InterviewCard key={post.id} post={post} />
+          <CmsPostCard key={post.id} post={post} />
         ))}
       </ul>
     </section>

@@ -33,7 +33,7 @@ export const SearchForm = ({ defaultValue, onSearch, placeholder }: SearchFormPr
         maxLength={QUERY_MAX_LENGTH}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-46 w-full rounded-sm border-1 border-border-default bg-bg-surface pr-84 pl-12 text-14 leading-[20px] text-text-primary placeholder:text-text-secondary [&::-webkit-search-cancel-button]:hidden"
+        className="h-46 w-full rounded-[10px] border-1 border-border-default bg-bg-surface pr-84 pl-16 text-15 leading-[20px] text-text-primary placeholder:text-text-secondary [&::-webkit-search-cancel-button]:hidden"
       />
       {/* 입력칸만 비우고 검색은 다시 하지 않는다(화면설계서) */}
       {value && (
@@ -50,7 +50,7 @@ export const SearchForm = ({ defaultValue, onSearch, placeholder }: SearchFormPr
       <button
         type="submit"
         aria-label="검색"
-        className="absolute top-4 right-4 flex size-38 items-center justify-center rounded-sm bg-action-dark text-text-inverse hover:opacity-90"
+        className="absolute top-4 right-4 flex size-38 items-center justify-center rounded-[8px] bg-action-dark text-text-inverse hover:opacity-90"
       >
         <Icon type="search" className="size-18" />
       </button>

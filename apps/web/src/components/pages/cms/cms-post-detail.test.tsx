@@ -1,3 +1,4 @@
+import type { CmsPostType } from '@repo/db/constants';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setupServer } from 'msw/node';
 import { act } from 'react';
@@ -6,9 +7,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { mockCmsPosts, resetCmsDb } from '@/mocks/data/cms';
 import { cmsHandlers } from '@/mocks/handlers/cms';
 
-import { NewsDetail } from './news-detail';
+import { CmsPostDetail } from './cms-post-detail';
 
-// 게시된 뉴스는 그리고, 없는 글(404)·뉴스가 아닌 글은 notFound()로 보내는지 확인한다. 데이터는 MSW 핸들러가 준다
+// 게시된 글은 그리고, 없는 글(404)·종류가 다른 글은 notFound()로 보내는지 확인한다. 데이터는 MSW 핸들러가 준다
 const notFound = vi.fn();
 
 vi.mock('next/navigation', () => ({ notFound: () => notFound() }));
@@ -20,12 +21,12 @@ let root: Root;
 const idOf = (type: string, status: string) =>
   mockCmsPosts.find((post) => post.type === type && post.status === status)!.id;
 
-const renderDetail = async (postId: string) => {
+const renderDetail = async (type: CmsPostType, postId: string) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
-        <NewsDetail postId={postId} />
+        <CmsPostDetail type={type} postId={postId} />
       </QueryClientProvider>,
     );
   });
@@ -49,10 +50,10 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-describe('NewsDetail', () => {
+describe('CmsPostDetail', () => {
   it('게시된 뉴스는 제목과 본문을 그린다', async () => {
     const post = mockCmsPosts.find((item) => item.type === 'NEWS' && item.status === 'PUBLISHED')!;
-    await renderDetail(post.id);
+    await renderDetail('NEWS', post.id);
     await vi.waitFor(() => expect(container.querySelector('h1')?.textContent).toBe(post.title));
     expect(container.querySelector('article h2')).not.toBeNull();
     expect(notFound).not.toHaveBeenCalled();
@@ -68,22 +69,37 @@ describe('NewsDetail', () => {
     const hasNewBadge = () =>
       [...container.querySelectorAll('article span')].some((el) => el.textContent === 'NEW');
 
-    await renderDetail(latest.id);
+    await renderDetail('NEWS', latest.id);
     await vi.waitFor(() => expect(container.querySelector('h1')?.textContent).toBe(latest.title));
     expect(hasNewBadge()).toBe(true);
 
-    await renderDetail(oldest.id);
+    await renderDetail('NEWS', oldest.id);
     await vi.waitFor(() => expect(container.querySelector('h1')?.textContent).toBe(oldest.title));
     expect(hasNewBadge()).toBe(false);
   });
 
   it('DRAFT 뉴스(404)는 notFound()', async () => {
-    await renderDetail(idOf('NEWS', 'DRAFT'));
+    await renderDetail('NEWS', idOf('NEWS', 'DRAFT'));
     await vi.waitFor(() => expect(notFound).toHaveBeenCalled());
   });
 
-  it('인터뷰 id로 들어오면 notFound()', async () => {
-    await renderDetail(idOf('INTERVIEW', 'PUBLISHED'));
+  it('게시된 후기는 제목과 기수 뱃지를 그린다', async () => {
+    const post = mockCmsPosts.find(
+      (item) => item.type === 'INTERVIEW' && item.status === 'PUBLISHED',
+    )!;
+    await renderDetail('INTERVIEW', post.id);
+    await vi.waitFor(() => expect(container.querySelector('h1')?.textContent).toBe(post.title));
+    expect(container.querySelector('article span')?.textContent).toMatch(/^(FE|BE|AI) \d+$/);
+    expect(notFound).not.toHaveBeenCalled();
+  });
+
+  it('뉴스 id를 후기 상세로 열면 notFound()', async () => {
+    await renderDetail('INTERVIEW', idOf('NEWS', 'PUBLISHED'));
+    await vi.waitFor(() => expect(notFound).toHaveBeenCalled());
+  });
+
+  it('후기 id를 뉴스 상세로 열면 notFound()', async () => {
+    await renderDetail('NEWS', idOf('INTERVIEW', 'PUBLISHED'));
     await vi.waitFor(() => expect(notFound).toHaveBeenCalled());
   });
 });
