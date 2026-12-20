@@ -4,12 +4,11 @@ import { cn, richTextContentClass } from '@repo/ui';
 import { notFound } from 'next/navigation';
 
 import { isNotFoundError } from '@/api/core';
+import { CohortBadge, ErrorState } from '@/components/ui';
 import { useCmsPost } from '@/hooks/cms';
 import { formatDate } from '@/lib/utils/date';
 
-import { CohortBadge } from './cohort-badge';
 import { InterviewBackLink } from './interview-back-link';
-import { InterviewError } from './interview-error';
 import { InterviewLoading } from './interview-loading';
 import { InterviewThumbnail } from './interview-thumbnail';
 
@@ -21,7 +20,7 @@ export const InterviewDetail = ({ postId }: { postId: string }) => {
   if (isError) {
     // 없거나 DRAFT·HIDDEN 글: app/interviews/[id]/not-found.tsx를 보여 준다
     if (isNotFoundError(error)) notFound();
-    return <InterviewError message={error.message} onRetry={() => refetch()} />;
+    return <ErrorState message={error.message} onRetry={() => refetch()} />;
   }
 
   return (

@@ -67,7 +67,7 @@ type HHmm = string          // 'HH:mm', KST
 type PublicUrl = string     // 공개 버킷 이미지의 전체 URL (R2_PUBLIC_URL + '/' + key). 응답 전용
 type StorageKey = string    // R2 키. 요청에서 새 업로드는 'temp/...', 기존 이미지는 정식 경로
 type Ok = { ok: true }      // 돌려줄 데이터가 없는 성공 (삭제, 상태 변경)
-type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(커뮤니티 10 고정). 예외: 09번 CmsPostListQuery는 limit 1~8, 기본 8(메인 최신 4개용, 2026-12-15)
+type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용자 목록은 limit을 받지 않는다(커뮤니티 10 고정). 예외: 09번 CmsPostListQuery는 limit 1~8, 기본 8(메인 최신 글용: 후기 4개·뉴스 6개, 2026-12-20)
 type AdminPageQuery = { page?: number; limit?: number } // 기본 20, 최대 100
 type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
 type AdminRef = { id: Id; name: string }   // 처리한 관리자 표시용
@@ -177,12 +177,15 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `ADMIN_LOGIN_MAX_FAILS`·`ADMIN_LOGIN_BLOCK_MIN` | 3·15 | 관리자 로그인 실패 차단 | `@repo/db/constants` |
 | `MEMBER_SESSION_DAYS` | 7 | 회원 세션 | `packages/auth` (인증 인스턴스 설정) |
 | `ADMIN_SESSION_HOURS` | 12 | 관리자 세션 | admin (인증 인스턴스 설정) |
-| `HOME_LATEST_COUNT` | 4 | 메인 뉴스·후기 최신 개수 (09번) | web `src/lib/constants/` |
+| `HOME_INTERVIEW_COUNT` | 4 | 메인 후기 최신 개수 (09번) | web `src/lib/constants/` |
+| `HOME_NEWS_COUNT` | 6 | 메인 뉴스 최신 개수 (09번, 2026-12-20 PM 결정) | web `src/lib/constants/` |
 | `CMS_PAGE_SIZE` | 8 | 뉴스·후기 목록 페이지당 개수, `limit` 기본값이자 최댓값 (09번, 2026-12-15) | web `src/lib/constants/` |
 | `NEWS_NEW_BADGE_DAYS` | 30 | 뉴스 "NEW" 뱃지: `createdAt`부터 이 일수가 지나기 전 (09번, 2026-12-15) | web `src/lib/constants/` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
 | `QR_SCAN_RATE_LIMIT` | `{ windowMs: 60000, max: 10 }` | QR 스캔 회원당 1분 10회(키 `QR_SCAN:<userId>`, 2026-12-14) | qr `src/lib/constants/` |
 | `BOARD_IMAGE_MAX` | 5 | 게시판 글당 이미지 장수 (10번) | web `src/lib/constants/board.ts` |
+| `POST_TITLE_MAX` | 100 | 게시판 글 제목 길이 (10번) | web `src/lib/constants/board.ts` |
+| `POST_CONTENT_TEXT_MAX` | 2000 | 게시판 글 본문 길이. HTML 태그를 뺀 글자 수, `getHtmlTextLength`로 셈 (10번) (2026-12-18 PM 결정, 1만 자에서 줄임) | web `src/lib/constants/board.ts` |
 | `MEMBER_IMAGE_MAX_MB`·`MEMBER_IMAGE_MAX_BYTES` | 5·`5 * 1024 * 1024` | 회원 이미지(BOARD·PROFILE) 용량 (12번) | `@repo/db/constants` (2026-12-13) |
 | `MEMBER_IMAGE_EXTENSIONS_BY_MIME` | jpeg → jpg·jpeg, png → png, webp → webp, gif → gif | 회원 이미지 허용 형식 (12번) | `@repo/db/constants` |
 | `MEMBER_IMAGE_TYPE_MESSAGE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" | 회원 이미지 형식 오류 문구 | `@repo/db/constants` |
@@ -207,7 +210,7 @@ BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 - **검색어 `q`**: trim 후 1~50자(넘으면 400). 정규식 특수문자를 escape하고 대소문자 무시 부분 일치(`$regex` + `i`). 빈 문자열은 없는 것으로 본다. 관리자 목록과 사용자 목록 검색(09번 후기·뉴스, 10번 커뮤니티, 2026-12-14)이 같은 규칙을 쓴다(공용 스키마 `optionalQueryText`가 trim·빈 값·50자 상한을 모두 맡는다. 51자 이상이면 400 `VALIDATION_ERROR`).
 - **추측 불가 문자열**: 초대 코드·QR 토큰은 `crypto`로 만든 base62 24자. 충돌하면 다시 만든다(unique 인덱스 오류 시 최대 3회).
 - **동시 요청**: 같은 대상에 대한 중복 요청(QR 두 번 탭, 승인 버튼 두 번)은 unique 인덱스와 상태 조건부 업데이트(`findOneAndUpdate({ _id, status: { $in: ['SUBMITTED', 'REVIEWING'] } }, ...)`)로 막는다. 조건이 맞지 않으면 명세의 409를 돌려준다.
-- **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 GitHub Actions만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 밴 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
+- **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 Vercel Cron만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 밴 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
 - **감사 로그**: 관리자 API의 쓰기가 성공하면 `recordAudit`로 기록을 하나 남긴다(20번, 2026-12-15 PM 결정).
 - **트랜잭션**: 여러 문서를 함께 바꾸는 처리(신청 승인, 계정 연동, 하차, 회원 탈퇴)는 Mongoose 세션 트랜잭션으로 묶는다. 메일 발송·R2 작업은 커밋 뒤에 실행한다.
 - **요청 출처 검사**: 회원·관리자 쿠키는 `SameSite=Lax`(Better Auth 기본)로 다른 사이트의 POST에 실리지 않는다. 1차에는 우리 Route Handler에 별도 Origin 검사를 두지 않는다.

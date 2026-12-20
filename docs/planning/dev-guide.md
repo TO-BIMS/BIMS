@@ -6,7 +6,7 @@
 
 <p class="subtitle">Git 협업 · 자동 검사 · 배포 · 구조 · 백엔드 규칙</p>
 
-<p class="meta">v3.8 · 2026-12-14 · 기술 스택 확정 반영(Tiptap·Recharts·exceljs·@react-pdf/renderer), 이미지 한도, 보고서 형식 PDF·Excel, 관리자 비밀번호는 super_admin만 변경, 닉네임 대소문자 무시, Resend 도메인 인증 완료 · 데모 초기화 GitHub Actions, GA4 이벤트 6개·속성 설정 확정, Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v1.0 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
+<p class="meta">v3.8 · 2026-12-14 · 기술 스택 확정 반영(Tiptap·Recharts·exceljs·@react-pdf/renderer), 이미지 한도, 보고서 형식 PDF·Excel, 관리자 비밀번호는 super_admin만 변경, 닉네임 대소문자 무시, Resend 도메인 인증 완료 · 데모 초기화 Vercel Cron(2026-12-18 변경), GA4 이벤트 6개·속성 설정 확정, Sentry IP·위치 미기록, pnpm minimumReleaseAge, 배포 기준 세부, dev 병합 방식 Merge commit, Sentry admin 포함·dataCollection, 배포 대상 앱 판단 기준, 화살표 함수 지향, 커스텀 훅 위치(hooks/<관심사>), 관심사 폴더·named export·barrel 규칙, FE 요청 함수 위치, 콘텐츠 기획서 v1.0 기준 · 도메인 bims.kr, 홍보 사이트 앱 about, 앱별 Secret·Variable 분리, R2 버킷 4개·이미지 주소 cdn.bims.kr·DNS 관리 Cloudflare, 회원 비밀번호·닉네임 규칙·관리자 세션 12시간, Better Auth 로컬 쿠키 규칙, 데모 계정 정책(관리자 계정은 공개 데모 3개뿐·데모 계정 보호)·`pnpm seed` 사용 규칙, Draft PR Preview 배포</p>
 
 <div class="cover-box" markdown="1">
 
@@ -794,7 +794,7 @@ import { formatDate } from './format-date';          // 4. 상대 경로
 
 - **`text-*`는 font-size만** 바꾸고 line-height는 바꾸지 않아요. 줄 높이는 따로 지정해요(예: `leading-[24px]`). `leading-*`, `rounded-*`, `tracking-*`는 확장되지 않아서 Tailwind 기본값(rem)이에요. 자주 쓰면 `lineHeight`, `borderRadius`도 px로 확장하는 걸 제안해요.
 - 범위를 넘는 값(예: `top-400`, `p-320`)은 클래스가 없어요. 그때만 임의 값 `top-[400px]`을 써요.
-- **브레이크포인트**는 기본값을 덮어써서 `sm` 480px, `md` 800px, `lg` 1920px 세 개뿐이에요(`xl`, `2xl` 없음). 모바일 우선이라 `md:`는 800px 이상에 적용돼요.
+- **브레이크포인트**는 기본값을 덮어써서 `sm` 480px, `md` 800px, `lg` 1920px 세 개뿐이에요(`xl`, `2xl` 없음). 모바일 우선이라 `md:`는 800px 이상에 적용돼요. 단, admin은 PC 화면만 만들어서 브레이크포인트 클래스를 쓰지 않아요(2026-12-21 PM 결정).
 
 <div class="wwh" markdown="1">
 
@@ -1233,24 +1233,24 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 
 <div class="wwh" markdown="1">
 
-<p class="wwh-title">GitHub Actions 예약 실행 (데모 초기화)</p>
+<p class="wwh-title">Vercel Cron 예약 실행 (데모 초기화)</p>
 
-**What** GitHub Actions의 `schedule`(CRON)로 정해 둔 시간마다 워크플로를 실행해요. 데모 초기화 스크립트를 이 워크플로가 돌려요.
+**What** Vercel Cron이 정해 둔 시간마다 관리자 앱의 API를 불러요. 데모 초기화는 `/api/cron/demo-reset`이 해요.
 
-**Why** 데모는 누구나 데이터를 만들고 지울 수 있어서, 주기적으로 처음 상태로 돌려야 다음 방문자도 같은 화면을 볼 수 있어요. 개발용 `pnpm seed`가 쓰는 시드 코드(`buildSeed`)를 그대로 재사용할 수 있고, DB와 R2 파일 정리를 한 스크립트에서 처리할 수 있어서 Atlas 예약 트리거 대신 이 방식을 택했어요.
+**Why** 데모는 누구나 데이터를 만들고 지울 수 있어서, 주기적으로 처음 상태로 돌려야 다음 방문자도 같은 화면을 볼 수 있어요. 개발용 `pnpm seed`가 쓰는 시드 코드(`buildSeed`)를 그대로 재사용할 수 있고, DB와 R2 파일 정리를 한 번에 처리할 수 있어요. GitHub Actions의 예약 실행은 저장소에 60일 동안 활동이 없으면 꺼져서 쓰지 않아요(2026-12-18).
 
 **How**
 
-1. `.github/workflows/demo-reset.yml`이 매일 새벽 4시(`0 19 * * *` UTC)와 수동 실행(`workflow_dispatch`)으로 돌아요. `production` Environment의 값을 써요.
-2. 스크립트가 `buildSeed(초기화 시각)`로 만든 데이터로 운영 DB의 데모 컬렉션을 다시 채워요. 날짜는 초기화 시각 기준 상대값이라 매일 "지금"에 맞춰져요.
+1. `apps/admin/vercel.json`의 `crons`가 매일 새벽 4시대(`0 19 * * *` UTC, 04:00~04:59)에 실행해요. 운영 배포에서만 돌고, Vercel에 등록한 `CRON_SECRET`이 맞아야 실행돼요. 자동 초기화는 납품할 때 이 값을 등록해서 켜요(17번 "실행 방식").
+2. API가 `buildSeed(초기화 시각)`로 만든 데이터로 운영 DB의 데모 컬렉션을 다시 채워요. 날짜는 초기화 시각 기준 상대값이라 매일 "지금"에 맞춰져요.
 3. 관리자 데모 계정(super_admin, admin, manager)은 지우지 않고 원래 상태(비밀번호·이메일·역할·활성 상태)로 덮어써요. 방문자가 만든 관리자 계정은 지워요. 데모 계정은 평소에도 비밀번호·이메일 변경·삭제를 막아요.
-4. 실패하면 배포 채널(Discord)로 알림이 가요.
+4. 실패하면 Sentry에 에러가 남아요. Vercel은 다시 실행해 주지 않으므로 Cron Jobs 화면에서 직접 한 번 실행해요.
 
 </div>
 
 <div class="callout warn" markdown="1">
 
-**R2 파일도 같은 스크립트에서 정리해요** · DB만 되돌리면 방문자가 데모에서 올린 게시글·프로필 이미지가 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오·과제 예시 PDF는 시드 코드가 만들어 비공개 버킷에 바로 올려요), 방문자가 올린 파일(`board/`, `profile/`, `cms/`, `applications/`)은 같은 초기화 스크립트가 지운 뒤 예시 PDF를 다시 올려요(17번). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
+**R2 파일도 함께 정리해요** · DB만 되돌리면 방문자가 데모에서 올린 게시글·프로필 이미지가 주인 없는 파일로 R2에 남아요. 시드 데이터용 이미지는 지우지 않는 공개 버킷 `seed/` 경로에 두고(포트폴리오·과제 예시 PDF는 시드 코드가 만들어 비공개 버킷에 바로 올려요), 방문자가 올린 파일(`board/`, `profile/`, `cms/`, `applications/`)은 같은 초기화 작업이 지운 뒤 예시 PDF를 다시 올려요(17번). 개발 DB는 초기화 대상이 아니에요. `pnpm seed`로 직접 채워요.
 
 </div>
 
@@ -1418,7 +1418,7 @@ pnpm만 써요. `pnpm install`로 다시 하고, 생긴 `package-lock.json`은 �
 | 회원 · 수강생 · 인증 수강생 | 가입한 계정 · 신청 승인으로 기수에 등록된 학생 · 초대 코드로 회원과 연결된 수강생 (11장). |
 | 모집 옵션 | 기수를 만들 때 신청서의 포트폴리오·자소서를 사용 안 함 / 선택 / 필수로 정하는 설정. |
 | DROP | 개강 전 취소 또는 하차. 데이터를 지우지 않고 `DROPPED` 상태와 사유를 기록해요. |
-| 예약 실행 | GitHub Actions의 `schedule`(CRON). 정해진 시간마다 데모 초기화 워크플로를 실행해요 (16장). |
+| 예약 실행 | Vercel Cron. 정해진 시간마다 데모 초기화 API를 불러요 (16장). |
 
 ## B. PM 설정 참고
 
@@ -1491,7 +1491,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - 앱마다 다른 값은 이름 뒤에 `_<APP>`(`WEB`, `ADMIN`, `QR`, `ABOUT`)을 붙여 등록하고, 배포 워크플로가 앱별로 골라 앱 공통 이름(`BETTER_AUTH_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_PROJECT`)으로 넣어요. 앱 코드와 `.env.example`은 공통 이름만 써요.
 - **Preview**는 주소·쿠키 값(`BETTER_AUTH_URL`, `APP_BASE_URL`, `QR_BASE_URL`, `AUTH_COOKIE_*`)을 넣지 않아요. Vercel이 만든 랜덤 URL을 그대로 쓰고(Better Auth가 요청 주소로 추론), 쿠키는 host-only예요. development Environment의 주소·쿠키 variable은 Staging만 써요.
 
-- 앱 Secrets는 GitHub Environments에 등록하고 배포 job에서 주입해요(빌드는 환경 변수로, 런타임은 `vercel deploy --prebuilt --env`). Vercel 프로젝트 환경 변수에는 등록하지 않아요.
+- 앱 Secrets는 GitHub Environments에 등록하고 배포 job에서 주입해요(빌드는 환경 변수로, 런타임은 `vercel deploy --prebuilt --env`). Vercel 프로젝트 환경 변수에는 등록하지 않아요. 예외는 `CRON_SECRET` 하나예요(admin 프로젝트의 Production, Vercel Cron이 요청에 붙이는 값, 17번).
 - production Environment는 main 브랜치만 배포 허용 + PM 승인
 - 인증: web·qr은 같은 `BETTER_AUTH_SECRET`, admin은 `BETTER_AUTH_SECRET_ADMIN`. `BETTER_AUTH_URL`은 앱별 variable(`BETTER_AUTH_URL_<APP>`)
 - 쿠키: web·qr만 `AUTH_COOKIE_DOMAIN`으로 서브도메인 공유. admin·about은 host-only로 독립(about은 인증 없음)
@@ -1501,7 +1501,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 - **MongoDB Atlas**: 무료 클러스터는 프로젝트당 1개 → dev, prod 프로젝트 2개 (저장 0.5GB, 초당 100회 읽기·쓰기). Network Access `0.0.0.0/0` + 강한 비밀번호
 - **인덱스**: 신청은 이메일 + 기수 유니크, `admin_login_failures`는 TTL, 기수 QR(`cohort_qr`)은 기수당 1개 unique(초대 코드는 "만료" 상태 표시를 위해 TTL로 지우지 않음)
 - **관리자 로그인 보호**: 관리자 Better Auth 인스턴스에 `rateLimit: { enabled: true, storage: "database" }`, 로그인 실패 차단은 hooks + `admin_login_failures`(3회, 15분)
-- **데모 초기화**: GitHub Actions 예약 워크플로 `demo-reset.yml`(매일 KST 04:00 + 수동 실행)이 `buildSeed`로 prod DB를 다시 채우고 R2 방문자 파일을 정리. 1차 기능, 프로젝트 후반에 적용
+- **데모 초기화**: Vercel Cron(매일 KST 04:00~04:59, admin `/api/cron/demo-reset`)이 `buildSeed`로 prod DB를 다시 채우고 R2 방문자 파일을 정리. 1차 기능, 프로젝트 후반에 적용
 - **Cloudflare R2**: dev, prod × 공개, 비공개 버킷 4개(`bims-{dev,prod}-{public,private}`, 위치 APAC). 공개 버킷은 `board/`, `profile/`, `cms/`, `seed/`, 커스텀 도메인 `cdn.bims.kr`(prod)·`cdn-dev.bims.kr`(dev). 비공개 버킷은 `applications/`만, 공개 주소 없음(GET presigned URL). DB에는 키(경로)만 저장하고 `R2_PUBLIC_URL`로 주소를 만들어요. 버킷 CORS에 앱·Preview 도메인 PUT 허용. 커스텀 도메인을 위해 `bims.kr` DNS(네임서버)는 Cloudflare에 두고, 배포는 Vercel 그대로
 - **R2 수명 주기 규칙**: `temp/`만 1일 후 삭제 (dev, prod 모두). 정식 경로에는 적용 금지
 - **Better Auth**: 회원용(web·qr, `cookiePrefix: "web"`, `crossSubDomainCookies` bims.kr)과 관리자용(`cookiePrefix: "admin"`, 서브도메인 공유 없음) 인스턴스 분리. DB 세션(쿠키 캐시는 1차에 끔), `useSecureCookies`는 배포(production 빌드: Preview·Staging·Production)에서만 켬(`NODE_ENV === 'production'`). 쿠키 이름은 배포 `__Secure-web.session_token`·`__Secure-admin.session_token`, 로컬 `web.session_token`·`admin.session_token`

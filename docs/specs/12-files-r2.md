@@ -28,7 +28,7 @@
 | `assignments/` | 비공개 | 과제 제출 파일(19번, 2026-12-15). 1차에는 시드 파일만, 업로드는 2차 수강생 제출과 함께 | 데모 초기화 때 |
 | `board/` | 공개 | 게시글 이미지 | 글 삭제, 수정으로 빠질 때, 작성자 탈퇴 |
 | `profile/` | 공개 | 프로필 이미지 | 이미지 변경, 회원 탈퇴 |
-| `cms/` | 공개 | 배너·뉴스·인터뷰 이미지, 강사 소개 이미지(`cms/instructors/`) | 배너·글 삭제, 수정으로 빠질 때, 강사 제거·이미지 교체 시 |
+| `cms/` | 공개 | 배너·뉴스·인터뷰 이미지, 강사 소개 이미지(`cms/instructors/`), 과정 썸네일(`cms/courses/`, 2026-12-20 PM 결정) | 배너·글 삭제, 수정으로 빠질 때, 강사 제거·이미지 교체, 과정 썸네일 교체 시 |
 | `seed/` | 공개 | 데모 시드 이미지 | 지우지 않음 |
 
 정기 삭제 규칙은 `temp/` 하나뿐. 정식 경로에는 수명 주기 규칙 금지.
@@ -47,7 +47,7 @@
 | --- | --- | --- | --- |
 | web | `POST /api/uploads/application` | **없음** (+ 공개 POST 보호) | pdf, docx, ≤ 10MB |
 | web | `POST /api/uploads/member` | 활성 회원 | 이미지 jpg·png·webp·gif, 장당 5MB 이하 — 게시판(글당 5장, 10번)·프로필 |
-| admin | `POST /api/uploads/admin` | admin+ | 이미지 — 배너·강사 소개(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하), 뉴스·인터뷰 본문 |
+| admin | `POST /api/uploads/admin` | admin+ | 이미지 — 배너·강사 소개·과정 썸네일(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하), 뉴스·인터뷰 본문 |
 
 - MUST: 확장자와 MIME을 함께 검사하고, 저장 단계에서 R2 객체의 실제 크기·Content-Type을 다시 확인.
 - 포트폴리오와 과제 제출 파일 다운로드는 관리자 API가 짧은 만료의 GET presigned URL을 발급(05·19번). 버킷 목록은 공개하지 않는다.
@@ -85,7 +85,7 @@ type UploadRequest = {
 type UploadPurpose =
   | 'PORTFOLIO'                              // /api/uploads/application
   | 'BOARD' | 'PROFILE'                      // /api/uploads/member
-  | 'BANNER' | 'INSTRUCTOR' | 'CMS_BODY' | 'CMS_THUMBNAIL'  // /api/uploads/admin
+  | 'BANNER' | 'INSTRUCTOR' | 'CMS_BODY' | 'CMS_THUMBNAIL' | 'COURSE_THUMBNAIL'  // /api/uploads/admin
 // 엔드포인트와 맞지 않는 purpose는 400 VALIDATION_ERROR, fields.purpose = "이 화면에서 올릴 수 없는 파일 종류입니다."
 
 type UploadResponse = {
@@ -99,7 +99,7 @@ type UploadResponse = {
 | --- | --- | --- | --- |
 | `PORTFOLIO` | pdf, docx | 10MB | 비공개 버킷 |
 | `BOARD`, `PROFILE` | jpg, png, webp, gif | 5MB | 값·문구는 `@repo/db/constants`의 `MEMBER_IMAGE_*` (2026-12-13) |
-| `BANNER`, `INSTRUCTOR`, `CMS_THUMBNAIL`, `CMS_BODY` | jpg, png, webp | 10MB | FHD 이하 = **긴 변 1920px 이하, 짧은 변 1080px 이하**(가로형 1920×1080, 세로형 1080×1920까지, 2026-12-13 확정). 브라우저가 업로드 전에 검사하고, 서버가 저장 단계에서 다시 확인(넘으면 400 `IMAGE_TOO_LARGE` "긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다") |
+| `BANNER`, `INSTRUCTOR`, `CMS_THUMBNAIL`, `CMS_BODY`, `COURSE_THUMBNAIL` | jpg, png, webp | 10MB | FHD 이하 = **긴 변 1920px 이하, 짧은 변 1080px 이하**(가로형 1920×1080, 세로형 1080×1920까지, 2026-12-13 확정). 브라우저가 업로드 전에 검사하고, 서버가 저장 단계에서 다시 확인(넘으면 400 `IMAGE_TOO_LARGE` "긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다") |
 
 | 상황 | HTTP · code | message |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ type UploadResponse = {
 | purpose | 형식 (`fields.mime`) | 크기 (`fields.size`) |
 | --- | --- | --- |
 | `BOARD`, `PROFILE` | "jpg, png, webp, gif 이미지만 올릴 수 있습니다" (`MEMBER_IMAGE_TYPE_MESSAGE`) | "5MB 이하 이미지만 올릴 수 있습니다" (`MEMBER_IMAGE_SIZE_MESSAGE`) |
-| `BANNER`, `INSTRUCTOR`, `CMS_BODY`, `CMS_THUMBNAIL` | "jpg, png, webp 이미지만 올릴 수 있습니다" | "10MB 이하 이미지만 올릴 수 있습니다" |
+| `BANNER`, `INSTRUCTOR`, `CMS_BODY`, `CMS_THUMBNAIL`, `COURSE_THUMBNAIL` | "jpg, png, webp 이미지만 올릴 수 있습니다" | "10MB 이하 이미지만 올릴 수 있습니다" |
 | `PORTFOLIO` | "pdf, docx 파일만 올릴 수 있습니다" | "10MB 이하 파일만 올릴 수 있습니다" |
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)

@@ -41,7 +41,7 @@ const linkClass = cn(
   boxClass,
   'border-border-default bg-bg-surface font-bold text-text-body hover:bg-bg-subtle',
 );
-const disabledClass = cn(boxClass, 'border-border-divider bg-bg-surface text-navy-300');
+const disabledClass = cn(boxClass, 'border-border-divider bg-bg-surface text-text-disabled');
 
 /** 사용자·관리자 목록의 쪽 번호 페이지네이션. 2쪽 미만이면 그리지 않는다(00번 명세) */
 export const Pagination = ({

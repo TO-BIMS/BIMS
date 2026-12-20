@@ -189,6 +189,8 @@ export const buildSeed = (
   const courses: SeedDoc[] = COURSES.map((course, i) => ({
     _id: seedId(`course:${course.code}`),
     ...course,
+    // 파일은 QA 때 올린다(17번). 강사 이미지와 같은 방식
+    thumbnailKey: `seed/courses/${i}.webp`,
     order: i,
     isVisible: true,
     createdAt: at(-365),

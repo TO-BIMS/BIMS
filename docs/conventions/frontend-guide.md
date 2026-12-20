@@ -95,17 +95,23 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 
 ### 3.3 폼
 
-- React Hook Form + Zod. 폼 스키마는 **요청 스키마에서 시작한다**: `createPostRequestSchema.extend(...)`, `.pick(...)`처럼 만들고, 같은 규칙(길이·형식)을 다시 쓰지 않는다.
+- **모든 폼은 React Hook Form으로 관리하고, 검증은 Zod 스키마(`zodResolver`)로 하며 입력칸을 벗어날 때(`onBlur`) 실행한다 (MUST, 2026-12-18 PM 결정)**. `useForm`에 `mode: 'onBlur'`를 준다. 제출할 때는 RHF가 모든 칸을 다시 검사한다. `register`를 쓰지 않는 입력(`Controller`·`useController`, 예: 본문 에디터)은 그 입력의 blur에서 `field.onBlur()`를 불러야 검증이 실행된다.
+- 폼 스키마는 **요청 스키마에서 시작한다**: `createPostRequestSchema.extend(...)`, `.pick(...)`처럼 만들고, 같은 규칙(길이·형식)을 다시 쓰지 않는다.
 - 폼에만 있는 필드(비밀번호 확인 `passwordConfirm`, 이메일 확인 `emailConfirm`)는 폼 스키마에만 두고 서버로 보내지 않는다(02·05번).
 - 서버가 400 `VALIDATION_ERROR` + `fields`를 돌려주면 `fields`의 키를 그대로 `setError(field, { message })`로 폼에 붙인다.
 - 공개 폼(수강신청·문의)에는 화면에 보이지 않는 honeypot 입력 `website`를 둔다(00번 "공개 POST 보호"). 사람에게는 보이지 않고 스크린리더·탭 이동에서도 빠지게 한다.
 
-#### 3.3.1 폼은 따로, 필드는 공용 (MUST, 2026-12-13)
+#### 3.3.1 폼은 따로, 필드는 공용 (MUST, 2026-12-13, 2026-12-19 PM 결정으로 위치 변경)
 
 - **폼 컴포넌트는 폼마다 하나**: `login-form.tsx`, `signup-form.tsx`, `inquiry-form.tsx`, `apply-form.tsx`, `comment-form.tsx`, `comment-edit-form.tsx`처럼 화면의 폼마다 따로 둔다. 여러 폼을 공용 폼 하나로 합치고 `variant`·`mode`·`type` prop으로 필드나 흐름을 바꾸지 않는다. 두 폼이 비슷해 보여도 합치지 않는다.
 - **입력 필드는 공용 필드 컴포넌트를 쓴다**: 라벨, 입력, 안내 문구, 에러 문구를 한 번에 그리는 필드를 만들어 모든 폼이 같이 쓴다.
-  - 위치: 처음에는 web의 `src/components/ui/form/`(+ barrel). admin·qr도 쓰게 되면 `@repo/ui`로 옮긴다(복사하지 않는다. `@repo/ui`에 react-hook-form 의존성을 넣는 일은 그때 ③).
-  - 종류: 실제로 쓰는 것만 만든다. 우선 `TextField`(text·email·password), `TextareaField`(글자 수 표시 포함), `CheckboxField`(동의·실제 이메일 확인). 파일 선택·셀렉트는 그 필드가 처음 필요한 화면 이슈에서 만든다.
+  - 위치: **모든 앱의 입력 필드와 `FieldError`는 `@repo/ui`(`packages/ui/src/components/`)에만 두고 거기서만 import한다**(2026-12-19 PM 결정). 앱(`apps/*`) 코드에서 `<input>`·`<select>`·`<textarea>`를 직접 쓰지 않는다(ESLint로 막음, 예외는 `packages/ui`). `@repo/ui`는 react-hook-form을 peer·dev 의존성으로 둔다.
+  - `@repo/ui`에는 **필드 단위만** 둔다. 문의·수강신청·로그인 같은 폼은 각 앱의 `components/pages/<관심사>/`에서 공용 필드를 조립해 만든다.
+  - 종류: web·admin Figma 시안에 나오는 입력 종류를 미리 모두 만든다(2026-12-19 PM 결정, 앱마다 따로 만들지 않게 하기 위해서다). 지금 있는 것(#223): RHF 필드 `TextField`(text·email·password·tel, `showCount`), `TextareaField`, `CheckboxField`, `CheckboxGroupField`, `RadioGroupField`, `SelectField`, `NumberField`, `DateField`, `TimeField`, `DateTimeField`, `DateRangeField`, `MultiSelectField`, `SegmentedField`, `DayToggleGroupField`, `FileField`, `ImageField`, `HoneypotField`, `FieldError` / 폼 밖 컨트롤 `Select`, `DateInput`, `SegmentedControl`. 새 필드를 만들기 전에 이 목록부터 본다. 아직 화면에서 쓰지 않는 필드도 stories와 테스트를 붙인다.
+  - 폼 밖 입력(목록 필터 등)을 위해 RHF 없는 기본 입력(`Select`·`DateInput`·`SegmentedControl`)도 `@repo/ui`에 두고, 필드는 그 위에 얹는다. ESLint 예외는 `packages/ui/src/components/**`다(2026-12-19 PM 결정, #220).
+  - 값 형식: 날짜·시간은 브라우저 기본 입력(`type="date"`·`"time"`)으로 받고 값은 00번 `IsoDate`('YYYY-MM-DD')·`HHmm`('HH:mm')이다. 날짜시각 한 칸(`DateTimeField`, `type="datetime-local"`)의 값은 `IsoDateTime`이고 KST↔UTC 변환은 `@repo/utils` 함수로 한다. 기간 한 칸(`DateRangeField`)은 `startName`·`endName` 두 값으로 연결한다. 날짜가 브라우저 형식으로 보여 시안과 조금 달라도 날짜 라이브러리를 들이지 않는다(2026-12-20 PM 결정, #223). 날짜 `min`·`max`는 화면 안내용이고 판단은 서버가 한다. 파일·이미지 필드 값은 `File`이고, 업로드는 저장할 때 폼·훅이 3.6의 업로드 흐름대로 한다. 여러 명 고르기(담당자)는 칩 목록 `MultiSelectField`(2026-12-20, #223), `TextareaField`의 `maxLength`는 필수다(#220).
+  - 크기는 md 50 / sm 46 / xs 42(admin 필터) 세 가지다(2026-12-20 PM 결정, #223).
+  - 모양은 **PM의 Figma Draft(사본)**만 참고한다. 디자인은 코드가 기준이라 Draft는 고치지 않는다(2026-12-20 PM 결정, AGENTS.md "디자인은 코드가 기준"). 디자이너 담당의 원본 파일은 읽지도 고치지도 않는다. Draft는 나중에 디자이너 담당이 복제해 원본으로 넘겨받는다(2026-12-20 PM 결정). 색은 5장 "색" 규칙을 따른다.
   - 모양: `<T extends FieldValues>`를 받고 props는 `control: Control<T>`, `name: FieldPath<T>`, `label`, 선택 `description`과 그 입력에 필요한 HTML 속성(`type`, `placeholder`, `maxLength`, `autoComplete`)만 둔다. 안에서는 `useController`로 값과 `fieldState.error`를 읽어 에러 문구를 입력 아래에 보여 준다.
   - 접근성: `label`과 입력을 `htmlFor`·`id`로 잇고, 에러가 있으면 `aria-invalid`와 `aria-describedby`(에러 문구 id)를 단다.
   - 공용 필드 안에서 폼마다 다른 규칙(이메일 확인 비교, 글자 수 한도 같은 검증)을 처리하지 않는다. 검증은 폼 스키마(Zod)가 하고, 필드는 받은 에러를 보여 주기만 한다.
@@ -113,7 +119,10 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 
 ```tsx
 // 사용 예 (문의 폼)
-const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchema) });
+const form = useForm<InquiryFormValues>({
+  resolver: zodResolver(inquiryFormSchema),
+  mode: 'onBlur',
+});
 
 <TextField control={form.control} name="email" label="답변받을 이메일" type="email" />
 <TextareaField control={form.control} name="content" label="문의 내용" maxLength={1000} />
@@ -136,6 +145,12 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 | `RATE_LIMITED` | 폼 안의 **제출 버튼 바로 아래**에 요청 제한 안내를 보여 주고 버튼을 막는다(3.4.1) |
 | `INTERNAL`, `NETWORK_ERROR` | 일시 오류 안내, 다시 시도 |
 
+- **에러 화면은 앱에 하나만 둔다 (MUST, 2026-12-18 PM 결정, web은 #203)**
+  - page·layout 렌더 오류는 `src/app/error.tsx` 하나로 처리한다. 페이지·구간마다 `error.tsx`를 만들지 않는다. 서버 렌더 오류는 Next.js가 원래 문구를 가리므로 00번 `INTERNAL` 문구("일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.")를 쓴다.
+  - API 조회 실패는 `src/components/ui/`의 `ErrorState`에 서버 `message`와 다시 시도 함수를 넘긴다. 화면마다 에러 컴포넌트를 새로 만들지 않는다.
+  - 없는 글은 에러 화면이 아니라 `notFound()`로 404 화면을 보여 준다.
+  - admin·qr은 공통 레이아웃이나 첫 화면을 만들 때 같은 방식으로 `error.tsx`를 둔다.
+
 ### 3.4.1 요청 제한 안내 (MUST, 2026-12-13)
 
 횟수 제한(429 `RATE_LIMITED`)에 걸리면 **얼마 동안 막혔는지**를 폼 안에서 바로 알 수 있게 한다.
@@ -145,6 +160,7 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 | WEB-03 수강신청 폼 | IP당 10분에 5회 초과(00번) | "신청하기" 버튼 바로 아래 |
 | WEB-10 문의 폼 | IP당 10분에 5회 초과(00번) | 제출 버튼 바로 아래 |
 | ADM-01 관리자 로그인 | 3회 연속 실패 후 15분(02번) | "로그인" 버튼 바로 아래 |
+| WEB-11·12 회원 로그인·회원가입 | Better Auth 기본(10초에 3회) | 제출 버튼 바로 아래. **1줄만 보이고 버튼은 막지 않는다**(최대 10초라 "약 1분"이 틀린 안내가 됨, 2026-12-18 PM 결정, #133) |
 
 - **위치**: 폼 안, 제출 버튼 바로 아래 한 곳에만 보여 준다. 토스트·모달·폼 맨 위 배너·필드 에러 자리에 쓰지 않는다(버튼을 누른 자리에서 바로 보이게).
 - **내용**:
@@ -172,8 +188,13 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 
 ### 3.7 목록·페이지네이션
 
-- 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). 공용 `Pagination`은 `@repo/ui`에 두기로 되어 있다. 공용 `Pagination`은 **안경찬(AhnKC)이 만든다(2026-12-17 PM 결정)**. 다른 사람은 화면용 페이지네이션을 새로 만들거나 복사하지 않고, `@repo/ui`에 올라오면 가져다 쓴다.
+- 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). `@repo/ui`의 `Pagination`을 쓰고, 화면용 페이지네이션을 새로 만들거나 복사하지 않는다.
 - 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
+- 여러 화면에 반복되는 요소는 `@repo/ui`에 있는 것을 쓰고 앱에 새로 만들지 않는다(2026-12-20 PM 결정, #222).
+  - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다.
+  - `FilterTabs`: 주소로 이동하는 알약 탭. `count`는 빨간 원 안 흰 숫자이고 0이면 숨긴다. Next 앱은 `linkComponent`에 `Link`를 넘긴다.
+  - `Notice`: 화면 안 안내 상자. `EmptyState`: 빈 목록 카드(목록이 비면 `document`, 검색 결과가 없으면 `search`).
+  - `Modal`: 확인·입력 창. `TrackMark`: 과정 코드 표시(FE·BE·AI가 아니면 회색).
 
 ### 3.8 분석 이벤트
 
@@ -205,6 +226,10 @@ const form = useForm<InquiryFormValues>({ resolver: zodResolver(inquiryFormSchem
 | 뱃지 | 서버가 준 `badges`만 그린다. 비어 있으면 뱃지 UI 자체를 그리지 않는다. 다른 태그를 만들지 않는다 | 10번 |
 | 데모 | `isDemo`면 탈퇴 진입을 숨긴다(회원 비밀번호·이메일 변경 화면은 1차에 없음. 서버도 막는다) | 02·10번 |
 | 스타일 | Tailwind 숫자 클래스는 px(`p-16` = 16px), 범위 안 임의 값 금지 | code-style.md |
+| 본문 여백 | `<main>`은 앱마다 최상위 `app/layout.tsx`에 하나만 둔다(page·하위 layout·컴포넌트에서 쓰지 않는다). 상하·좌우 여백은 이 `main`이 정한다: web·qr 상하 60·좌우 16(md부터 80·20), admin 상하 40·좌우 32, about 좌우 16(상하는 구역마다 정한다). 최소 너비는 web·qr·about 380px, admin 1200px이고(2026-12-21 PM 결정), 앱마다 최상위 `app/layout.tsx`의 `<body>`에 `min-w-380`(admin은 `min-w-1200`)을 한 번만 준다(page·하위 layout·컴포넌트에는 쓰지 않는다). 더 좁은 화면은 가로로 스크롤한다. web·qr·about의 본문 너비는 각 `page.tsx`의 가장 바깥 `div`에서 `mx-auto w-full max-w-568 md:max-w-1200`으로 정한다. md(800px) 미만에서는 좌우 여백 16을 더해 최대 600px로 가운데에 모으고, 600px보다 좁아지면 380px까지 화면을 따라 줄어든다(2026-12-21 PM 결정). 343 같은 고정 너비는 쓰지 않는다. 화면을 꽉 채우는 구역(메인 배너·CONTACT)은 음수 여백으로 `main` 여백을 없애 배경을 화면 끝까지 칠하고, 안쪽 내용만 같은 너비로 모은다. 공통 헤더·푸터는 md 미만에서 내용도 화면 너비를 그대로 쓴다. | 2026-12-20·21 PM 결정 |
+| admin 화면 | **admin은 모바일을 지원하지 않는다(MUST).** 최소 너비는 1200px 고정이고(최상위 `app/layout.tsx`의 `<body>`에 `min-w-1200`), 모바일 배치는 2차 기능이라 1차에서 만들지 않는다. `apps/admin`에서는 `sm:`·`md:`·`lg:`(`max-md:` 포함) 브레이크포인트 클래스를 쓰지 않고 PC 값만 쓴다(`grid-cols-1 md:grid-cols-3` → `grid-cols-3`). `md:`는 부모 너비가 아니라 브라우저 화면 너비를 보므로, `min-w-1200`이 있어도 좁은 화면에서는 모바일 배치가 나온다. 시안의 admin Mobile 화면은 쓰지 않는다. web과 함께 쓰는 `@repo/ui` 컴포넌트 안의 `md:`는 그대로 둔다 | 2026-12-21 PM 결정 |
+| 색 | 화면·컴포넌트는 의미 토큰(Semantic, 예: `status-error-fg`·`text-secondary`·`bg-subtle`)만 쓴다. `red-500` 같은 원시색(Primitives)은 의미 토큰 정의 안에서만 쓰고, hex를 직접 쓰지 않는다. 필요한 의미 토큰이 없으면 같은 이름 규칙으로 `@repo/tailwind-config`의 `tokens/figma-tokens.json`에 추가하고 `tokens.css`를 다시 만든다(Draft Variables는 고치지 않는다). 오류 빨강은 `status-error-fg`(글자·아이콘·위험 버튼·진한 테두리), `status-error-bg`(옅은 배경), `status-error-border`(옅은 테두리) 세 개뿐이다 | 2026-12-20 PM 결정 |
+| 버튼 | `@repo/ui`의 `Button`·`buttonVariants`만 쓴다. 크기는 4개: `xl` 높이 52·글자 16·좌우 여백 24, `lg`(기본) 46·15·20, `md` 40·14·16, `sm` 34·13·12. 모양은 `primary`·`secondary`·`outline`·`danger`·`dangerOutline`과 글자만 있는 `link`·`linkDanger`이고, 비활성은 모양이 아니라 `disabled` 상태다. 이 밖의 높이·여백을 화면에서 만들지 않는다 | 2026-12-20 PM 결정 |
 | 함수 | 화살표 함수, named export, 폴더별 barrel | code-style.md |
 | 로그 | `console.log` 금지 | `AGENTS.md` |
 | 목업 | BE가 있으면 BE 코드(Route Handler·스키마)에 맞춰 만들고 MSW를 새로 만들지 않는다. BE가 없을 때만 MSW. 외부 목업 서버 금지 | 00번 "FE 구현 기준" |

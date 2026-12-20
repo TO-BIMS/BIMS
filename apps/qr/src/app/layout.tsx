@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { DemoResetBanner } from '@/components/ui';
 import { Gtm } from '@/lib/analytics/gtm';
 import { Providers } from '@/providers/providers';
 
@@ -13,8 +14,11 @@ export const metadata: Metadata = {
 const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <html lang="ko">
     <Gtm />
-    <body>
-      <Providers>{children}</Providers>
+    <body className="min-w-380">
+      <DemoResetBanner />
+      <Providers>
+        <main className="px-16 py-60 md:px-20 md:py-80">{children}</main>
+      </Providers>
     </body>
   </html>
 );

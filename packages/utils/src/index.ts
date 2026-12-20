@@ -7,3 +7,4 @@ export * from './rate-limit';
 export * from './request';
 export * from './validation';
 export * from './text';
+export * from './time';

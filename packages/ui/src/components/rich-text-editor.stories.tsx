@@ -16,7 +16,7 @@ const ControlledEditor = (args: RichTextEditorProps) => {
   return (
     <div className="flex w-640 flex-col gap-12">
       <RichTextEditor {...args} value={value} onChange={setValue} />
-      <pre className="text-12 whitespace-pre-wrap text-neutral-500">{value}</pre>
+      <pre className="text-12 whitespace-pre-wrap text-text-secondary">{value}</pre>
     </div>
   );
 };
@@ -42,6 +42,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Board: Story = {
   args: {
+    maxLength: 2000,
     maxImages: 5,
     onPickImage: readAsDataUrl,
     isImageSrcAllowed: (src) => src.startsWith('data:image/'),
@@ -67,4 +68,27 @@ export const TextOnly: Story = {
 
 export const Invalid: Story = {
   args: { ariaInvalid: true, value: '' },
+};
+
+const BlurValidatedEditor = (args: RichTextEditorProps) => {
+  const [value, setValue] = useState(args.value);
+  const [blurredEmpty, setBlurredEmpty] = useState(false);
+  return (
+    <div className="flex w-640 flex-col gap-12">
+      <RichTextEditor
+        {...args}
+        value={value}
+        onChange={setValue}
+        onBlur={() => setBlurredEmpty(value === '')}
+        ariaInvalid={blurredEmpty}
+      />
+      {blurredEmpty && <p className="text-14 text-status-error-fg">본문을 입력해 주세요.</p>}
+    </div>
+  );
+};
+
+/** 폼 onBlur 검증: 비운 채 에디터 밖을 누르면 오류가 보인다. 툴바를 누를 때는 불리지 않는다 */
+export const ValidateOnBlur: Story = {
+  args: { value: '' },
+  render: (args) => <BlurValidatedEditor {...args} />,
 };

@@ -7,6 +7,7 @@ import { DELETE, PATCH } from '@/app/api/courses/[id]/route';
 import { GET, POST } from '@/app/api/courses/route';
 import { requireAdmin } from '@/lib/auth';
 import { recordAudit } from '@/lib/server/audit';
+import { commitUpload, removeObjects } from '@/lib/storage';
 
 const ID = '0123456789abcdef01234567';
 const AT = new Date('2026-12-17T00:00:00.000Z');
@@ -14,12 +15,18 @@ const AT = new Date('2026-12-17T00:00:00.000Z');
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
+vi.mock('@/lib/storage', () => ({
+  commitUpload: vi.fn(async (key: string) => key.replace('temp/', 'cms/courses/')),
+  publicUrl: (key: string) => `https://cdn/${key}`,
+  removeObjects: vi.fn(),
+}));
 vi.mock('@repo/db', () => ({
   connectDB: vi.fn(),
   Cohort: { aggregate: vi.fn(), exists: vi.fn() },
   Course: {
     find: vi.fn(),
     findOne: vi.fn(),
+    findById: vi.fn(),
     create: vi.fn(),
     findByIdAndUpdate: vi.fn(),
     exists: vi.fn(),
@@ -35,6 +42,7 @@ const course = (overrides: Record<string, unknown> = {}) => ({
   slug: 'frontend',
   templateKey: 'fe',
   summary: '',
+  thumbnailKey: 'cms/courses/old.webp',
   order: 0,
   isVisible: false,
   createdAt: AT,
@@ -46,6 +54,7 @@ const body = {
   slug: 'frontend',
   templateKey: 'fe',
   summary: '',
+  thumbnailKey: 'temp/thumb.webp',
   isVisible: false,
 };
 const ctx = { params: Promise.resolve({ id: ID }) };
@@ -90,7 +99,12 @@ describe('/api/courses', () => {
     const response = await POST(send('POST', body), noParams);
 
     expect(response.status).toBe(201);
-    expect(Course.create).toHaveBeenCalledWith({ ...body, order: 5 });
+    expect(commitUpload).toHaveBeenCalledWith('temp/thumb.webp', 'COURSE_THUMBNAIL');
+    expect(Course.create).toHaveBeenCalledWith({
+      ...body,
+      thumbnailKey: 'cms/courses/thumb.webp',
+      order: 5,
+    });
     expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
       action: 'COURSE',
       targetId: ID,
@@ -106,6 +120,7 @@ describe('/api/courses', () => {
     vi.mocked(Course.create).mockRejectedValue(duplicate(field));
     const response = await POST(send('POST', body), noParams);
     expect(response.status).toBe(409);
+    expect(removeObjects).toHaveBeenCalledWith(['cms/courses/thumb.webp']);
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe(code);
   });
 
@@ -114,6 +129,7 @@ describe('/api/courses', () => {
       { slug: 'Front End' },
       { templateKey: 'java' },
       { isVisible: undefined },
+      { thumbnailKey: undefined },
     ]) {
       expect((await POST(send('POST', { ...body, ...wrong }), noParams)).status).toBe(400);
     }
@@ -122,6 +138,33 @@ describe('/api/courses', () => {
 });
 
 describe('/api/courses/[id]', () => {
+  beforeEach(() => {
+    vi.mocked(Course.findById).mockReturnValue(lean(course()) as never);
+  });
+
+  it('썸네일을 바꾸면 새 파일을 옮기고 이전 파일을 지운다', async () => {
+    vi.mocked(Course.findByIdAndUpdate).mockReturnValue(
+      lean(course({ thumbnailKey: 'cms/courses/new.webp' })) as never,
+    );
+    const response = await PATCH(send('PATCH', { thumbnailKey: 'temp/new.webp' }), ctx);
+    expect(response.status).toBe(200);
+    expect(commitUpload).toHaveBeenCalledWith('temp/new.webp', 'COURSE_THUMBNAIL');
+    expect(removeObjects).toHaveBeenCalledWith(['cms/courses/old.webp']);
+  });
+
+  it('썸네일을 그대로 두면 파일을 건드리지 않는다', async () => {
+    vi.mocked(Course.findByIdAndUpdate).mockReturnValue(lean(course()) as never);
+    await PATCH(send('PATCH', { name: '새 이름', thumbnailKey: 'cms/courses/old.webp' }), ctx);
+    expect(commitUpload).not.toHaveBeenCalled();
+    expect(removeObjects).not.toHaveBeenCalled();
+  });
+
+  it('새 썸네일이 temp/가 아니면 400 INVALID_UPLOAD', async () => {
+    const response = await PATCH(send('PATCH', { thumbnailKey: 'cms/other.webp' }), ctx);
+    expect(response.status).toBe(400);
+    expect(Course.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+
   it('slug를 바꾸고 같은 slug면 409 SLUG_TAKEN', async () => {
     vi.mocked(Course.findByIdAndUpdate).mockReturnValue({
       lean: vi.fn().mockRejectedValue(duplicate('slug')),
@@ -131,7 +174,7 @@ describe('/api/courses/[id]', () => {
   });
 
   it('없는 과정 수정은 404', async () => {
-    vi.mocked(Course.findByIdAndUpdate).mockReturnValue(lean(null) as never);
+    vi.mocked(Course.findById).mockReturnValue(lean(null) as never);
     expect((await PATCH(send('PATCH', { isVisible: true }), ctx)).status).toBe(404);
   });
 

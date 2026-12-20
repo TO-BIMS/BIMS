@@ -1,4 +1,4 @@
-import { cn } from '@repo/ui';
+import { cn, Icon } from '@repo/ui';
 
 type InterviewThumbnailProps = {
   url: string | null;
@@ -16,10 +16,7 @@ export const InterviewThumbnail = ({ url, className }: InterviewThumbnailProps) 
           className,
         )}
       >
-        <svg viewBox="0 0 24 24" className="size-32" fill="none" stroke="currentColor">
-          <rect x="3" y="5" width="18" height="14" rx="2" strokeWidth={1.5} />
-          <path d="m3 16 5-5 4 4 3-3 6 6" strokeWidth={1.5} strokeLinejoin="round" />
-        </svg>
+        <Icon type="image-placeholder-simple" className="size-32" />
       </div>
     );
   }

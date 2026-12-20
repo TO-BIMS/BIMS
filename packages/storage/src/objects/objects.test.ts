@@ -114,6 +114,11 @@ describe('commitUpload', () => {
     await expect(commitUpload(TEMP_KEY, 'INSTRUCTOR')).resolves.toBe(
       'cms/instructors/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.png',
     );
+
+    mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1920, 1080));
+    await expect(commitUpload(TEMP_KEY, 'COURSE_THUMBNAIL')).resolves.toBe(
+      'cms/courses/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.png',
+    );
   });
 
   it('세로형 관리자 이미지: 1080×1920 통과, 1081×1921 거부', async () => {

@@ -17,6 +17,17 @@ export const getCmsPosts = async (
   return response.data;
 };
 
+/** GET /api/cms-posts?type=&limit= (09번). 메인 홈 최신 n개, 1쪽만 쓴다 */
+export const getLatestCmsPosts = async (
+  type: CmsPostType,
+  limit: number,
+): Promise<CmsPostCard[]> => {
+  const response = await axiosInstance.get<{ data: CmsPostCard[] }>('/cms-posts', {
+    params: { type, page: 1, limit },
+  });
+  return response.data.data;
+};
+
 /** GET /api/cms-posts/[id] (09번). DRAFT·HIDDEN이면 404 */
 export const getCmsPost = async (postId: string): Promise<CmsPostDetail> => {
   const response = await axiosInstance.get<{ data: CmsPostDetail }>(`/cms-posts/${postId}`);

@@ -23,12 +23,14 @@
 - **slug 변경**: 기수 문서에는 slug를 복사해 두지 않는다(URL은 요청 시 `course.slug + cohort.number`로 조합). 그래서 slug PATCH 한 번으로 모든 기수 주소가 바뀌고, 이전 slug를 정리할 DB 기록도 없다. 리다이렉트는 만들지 않는다(예전 주소는 404). admin은 변경 저장 전 경고 확인창을 띄운다.
 - 기수 폼 수업 시간: `classTime.days`(1개 이상) + `start`~`end`('HH:mm'). Zod `.refine(v => v.end > v.start)`, 메시지 "종료 시간은 시작 시간보다 늦어야 합니다".
 - 과정 삭제: 기수가 있으면 409 "기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다". 대신 `isVisible=false`(비공개).
-- **담당자 (2026-12-15 PM 결정)**: 기수마다 담당 클래스 매니저(`classManagerIds`, manager 계정)와 담당 관리자(`adminIds`, admin 계정)를 각각 0명 이상 고른다. 이름은 저장하지 않고 조회할 때 계정에서 가져온다. 선택 목록은 `GET /api/admin-users/options`. 저장할 때 활성 계정과 역할을 확인하되, 이미 저장돼 있던 담당자는 나중에 비활성화되거나 역할이 바뀌었어도 통과시킨다(기수 수정이 막히지 않게). 담당자로 지정되어도 권한은 달라지지 않는다. 사용자 화면에는 내보내지 않는다.
+  - 화면(2026-12-20 PM 결정): `AdminCourse.cohortCount > 0`이면 [삭제] 대신 [비공개 처리] 버튼(`isVisible=false`면 [공개로 전환] 버튼, 둘 다 `PATCH isVisible`), `cohortCount === 0`이면 [삭제] 버튼. 안내 문구 "기수가 있는 과정은 삭제할 수 없어요. 비공개로 바꿔 주세요."(시안 문구). 409는 다른 관리자가 그사이 기수를 만든 경우의 대비로 남긴다.
+- **담당자 (2026-12-15 PM 결정)**: 기수마다 담당 클래스 매니저(`classManagerIds`, manager 계정)와 담당 관리자(`adminIds`, admin 계정)를 각각 0~10명 고른다(아래 `CohortRequest`, 2026-12-20 PM 확인). 이름은 저장하지 않고 조회할 때 계정에서 가져온다. 선택 목록은 `GET /api/admin-users/options`. 저장할 때 활성 계정과 역할을 확인하되, 이미 저장돼 있던 담당자는 나중에 비활성화되거나 역할이 바뀌었어도 통과시킨다(기수 수정이 막히지 않게). 담당자로 지정되어도 권한은 달라지지 않는다. 사용자 화면에는 내보내지 않는다.
 - 강사진: 기수 생성·수정에서 이름 + 이미지(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하, 12번), 여러 명, 순서 변경. 강사를 빼거나 이미지를 바꾸면 이전 R2 파일 삭제.
 - 모집 표시 계산(서버 시각 `now`):
   - `now < recruitStartAt` → 예정 (`UPCOMING`)
   - `recruitStartAt ≤ now ≤ recruitEndAt` → 모집 중 (`OPEN`)
   - 그 외 → 마감 (`CLOSED`)
+  - web 배지 문구: `UPCOMING` "모집 예정", `OPEN` "모집 중", `CLOSED` "모집 마감" (2026-12-20 PM 결정)
   - 순수 함수 `getRecruitState(cohort, now)`로 만들고 테스트.
 - 모집 옵션(`options.portfolio`, `options.essay`): 각각 OFF / OPTIONAL / REQUIRED.
 - 첫 신청이 들어오면 `optionsLockedAt` 설정. 이후 옵션 변경 API는 409 `OPTIONS_LOCKED` (아래 API 표, 화면에서 잠금 표시, 2026-12-17).
@@ -89,7 +91,7 @@
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| GET | `/api/courses` | 노출 과정 목록 + 각 과정의 대표 기수와 모집 표시 |
+| GET | `/api/courses` | 노출 과정 목록 + 각 과정의 썸네일, 대표 기수와 모집 표시. 메인 홈 과정 카드(WEB-01)는 이 응답만으로 그린다 (2026-12-20 PM 결정) |
 | GET | `/api/courses/[slug]` | 과정 정보 + 기수 목록(리다이렉트 대상 판단용) |
 | GET | `/api/courses/[slug]/cohorts/[cohortNo]` | 기수 상세 템플릿 데이터(바인딩 props) |
 
@@ -131,6 +133,7 @@ type ScheduleType = 'CLASS' | 'SPECIAL' | 'PROJECT' | 'HOLIDAY' | 'LEAVE'
 
 ```ts
 type CohortSummary = {
+  id: Id                    // 메인 카드 "지원하기"의 신청 폼 주소 /apply/[cohortId] (2026-12-20 PM 결정)
   number: number
   name: string              // cohorts.name, 예: "FE 16기"
   recruitState: RecruitState
@@ -138,6 +141,8 @@ type CohortSummary = {
   recruitEndAt: IsoDateTime
   startDate: IsoDate
   endDate: IsoDate
+  classTime: ClassTime      // 기수 등록 때 입력한 수업 시간. 메인 카드 "수업 시간" (2026-12-20 PM 결정)
+  capacity: number          // 정원. 메인 카드 "정원" (2026-12-20 PM 결정)
 }
 
 type CourseCard = {
@@ -146,6 +151,7 @@ type CourseCard = {
   code: string
   name: string
   summary: string
+  thumbnailUrl: PublicUrl   // 과정 썸네일(thumbnailKey), 메인 카드 이미지 (2026-12-20 PM 결정)
   featuredCohort: CohortSummary | null  // 모집 중 > 모집 예정(모집 시작이 가장 이른) > 가장 최근 시작. 기수가 없으면 null. 야간반처럼 따로 모집하는 반은 별도 과정으로 만들므로 한 과정에 모집 중 기수가 둘인 경우는 생각하지 않는다(생기면 개강일이 늦은 기수, 2026-12-17 PM 결정)
 }
 
@@ -192,6 +198,7 @@ type AdminCourse = {
   slug: string
   templateKey: TemplateKey
   summary: string
+  thumbnailUrl: PublicUrl   // (2026-12-20 PM 결정)
   order: number
   isVisible: boolean
   cohortCount: number
@@ -203,6 +210,7 @@ type CreateCourseRequest = {
   slug: string              // /^[a-z0-9-]+$/, 2~50자
   templateKey: TemplateKey
   summary: string           // trim 0~200자
+  thumbnailKey: StorageKey  // 필수. /api/uploads/admin purpose COURSE_THUMBNAIL로 올린 temp/ 키, 저장하면 cms/courses/로 옮긴다. 비우면 400 fields.thumbnailKey "썸네일 이미지를 올려 주세요." PATCH에서 바꾸면 이전 파일 삭제 (2026-12-20 PM 결정)
   isVisible: boolean        // 공개 / 비공개. 등록 화면에서 고른 값 (2026-12-16 PM 결정)
 }                           // order는 맨 뒤
 type UpdateCourseRequest = Partial<CreateCourseRequest> & { order?: number }
@@ -237,8 +245,8 @@ type CohortRequest = {
   number: number            // 1 이상 정수, 과정 안에서 unique
   name: string              // trim 1~30자
   capacity: number          // 1~999 정수
-  recruitStartAt: IsoDateTime   // 관리자 입력(KST → UTC)
-  recruitEndAt: IsoDateTime     // > recruitStartAt
+  recruitStartAt: IsoDateTime   // 관리자 입력(KST → UTC). 화면(ADM-05)은 날짜만 받고 시작일 00:00:00 KST로 보낸다 (2026-12-20 PM 결정)
+  recruitEndAt: IsoDateTime     // > recruitStartAt. 화면은 날짜만 받고 마감일 23:59:59 KST로 보낸다 (마감일 당일 밤까지 신청, 2026-12-20 PM 결정)
   startDate: IsoDate
   endDate: IsoDate          // >= startDate
   status: CohortStatus

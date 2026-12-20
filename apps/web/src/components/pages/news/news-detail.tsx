@@ -1,16 +1,15 @@
 'use client';
 
-import { cn, richTextContentClass } from '@repo/ui';
+import { Badge, cn, Icon, richTextContentClass } from '@repo/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { isNotFoundError } from '@/api/core';
+import { ErrorState } from '@/components/ui';
 import { useCmsPost } from '@/hooks/cms';
 import { formatDate } from '@/lib/utils/date';
 
-import { NewsError } from './news-error';
 import { NewsLoading } from './news-loading';
-import { NewsNewBadge } from './news-new-badge';
 import { NewsThumbnail } from './news-thumbnail';
 
 const backLinkClass =
@@ -24,7 +23,7 @@ export const NewsDetail = ({ postId }: { postId: string }) => {
   if (isError) {
     // 없거나 DRAFT·HIDDEN 글: app/news/[id]/not-found.tsx를 보여 준다
     if (isNotFoundError(error)) notFound();
-    return <NewsError message={error.message} onRetry={() => refetch()} />;
+    return <ErrorState message={error.message} onRetry={() => refetch()} />;
   }
   // 상세 API는 type을 거르지 않으므로 인터뷰 id로 들어오면 없는 글로 본다
   if (post.type !== 'NEWS') notFound();
@@ -32,9 +31,7 @@ export const NewsDetail = ({ postId }: { postId: string }) => {
   return (
     <div className="mx-auto w-full max-w-976">
       <Link href="/news" className={backLinkClass}>
-        <svg aria-hidden viewBox="0 0 16 16" fill="none" className="size-16" stroke="currentColor">
-          <path strokeWidth={1.33} strokeLinecap="round" strokeLinejoin="round" d="M10 4 6 8l4 4" />
-        </svg>
+        <Icon type="chevron-left" className="size-16" />
         목록으로
       </Link>
 
@@ -45,7 +42,7 @@ export const NewsDetail = ({ postId }: { postId: string }) => {
         </h1>
         {/* SPEC: 09 "카드 뱃지" NEW는 목록·상세 모두 보인다(상세 시안에는 없지만 명세 우선) */}
         <div className="mt-12 flex items-center gap-8">
-          {post.isNew && <NewsNewBadge />}
+          {post.isNew && <Badge tone="brand">NEW</Badge>}
           <time dateTime={post.publishedAt} className="text-14 leading-[18px] text-text-secondary">
             {formatDate(post.publishedAt)}
           </time>

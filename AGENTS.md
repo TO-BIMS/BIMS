@@ -121,7 +121,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **새 추상화는 두 곳 이상에서 실제로 쓸 때만** 만든다(래퍼, 팩토리, 고차 함수, 공용 헬퍼, 공용 컴포넌트). 한 곳에서만 쓰면 그 자리에 바로 쓴다.
 - **새 타입 기교를 만들지 않는다**: 새 제네릭 타입 매개변수, 조건부 타입, 매핑된 타입, `infer`를 새로 만들지 않는다. 라이브러리나 이미 있는 공용 코드의 제네릭을 쓰는 것은 된다. 타입은 스키마의 `z.infer`와 평범한 `type`으로 충분하다. 예외는 공용 폼 필드의 React Hook Form 제네릭 하나뿐이다(아래 "폼").
 - **읽히는 흐름**: 함수 하나는 한 화면(약 40줄) 안에 들어오게, 중첩은 3단계까지, 조건은 early return으로 쓴다. 중첩 삼항, 길게 이어 붙인 체이닝, `reduce`로 객체 만들기 같은 영리한 코드보다 풀어 쓴 `if`·`for...of`를 쓴다.
-- **폼 (2026-12-13)**: 폼 컴포넌트는 **폼마다 따로** 만든다(로그인, 회원가입, 문의, 수강신청, 댓글 작성, 댓글 수정…). 폼마다 필드와 흐름이 달라서, 공용 폼 하나에 `variant`·`mode` prop으로 분기하면 오히려 읽기 어렵다. 대신 **입력 필드는 공용 필드 컴포넌트로 재사용**한다. 공용 필드만 RHF 타입을 제네릭(`<T extends FieldValues>`, `control: Control<T>`, `name: FieldPath<T>`)으로 받는다. 자세한 모양은 `docs/conventions/frontend-guide.md` 3.3.1.
+- **폼 (2026-12-13)**: 모든 폼은 React Hook Form + Zod 스키마로 검증하고, 검증 시점은 `mode: 'onBlur'`다(2026-12-18 PM 결정, FE 가이드 3.3). 폼 컴포넌트는 **폼마다 따로** 만든다(로그인, 회원가입, 문의, 수강신청, 댓글 작성, 댓글 수정…). 폼마다 필드와 흐름이 달라서, 공용 폼 하나에 `variant`·`mode` prop으로 분기하면 오히려 읽기 어렵다. 대신 **입력 필드는 `@repo/ui`의 공용 필드 컴포넌트만 쓰고**, 앱 코드에서 `<input>`·`<select>`·`<textarea>`를 직접 쓰지 않는다(ESLint로 막음, 2026-12-19 PM 결정). `@repo/ui`에는 필드 단위만 두고 폼은 각 앱에서 조립한다. 공용 필드만 RHF 타입을 제네릭(`<T extends FieldValues>`, `control: Control<T>`, `name: FieldPath<T>`)으로 받는다. 자세한 모양은 `docs/conventions/frontend-guide.md` 3.3.1.
 - **라이브러리가 하는 일을 다시 만들지 않는다**: TanStack Query, React Hook Form, Zod, Better Auth, Next.js가 이미 하는 캐시·폼 상태·검증·세션·라우팅을 직접 구현하지 않는다.
 - **주석은 "왜"만** 한국어 한 줄로 쓴다. 코드가 하는 일을 다시 설명하거나 모든 함수에 JSDoc을 붙이지 않는다. `// SPEC:` 주석은 그대로 둔다.
 - **줄이지 않는 것**: 명세의 MUST(입력 검증, 권한 확인, 에러 코드·문구, sanitize, 트랜잭션, 응답에서 개인정보 빼기)와 완료 기준 테스트는 단순화 대상이 아니다.
@@ -137,7 +137,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - import 순서: Node 내장 → 외부 패키지(`@repo/*` 포함) → `@/`(앱 src) → 상대 경로. 그룹 사이 빈 줄.
 - **TypeScript `enum`을 쓰지 않는다 (MUST, 2026-12-16 PM 결정)**: 값 목록은 일반 상수(`export const BOARD_REPORT_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const`)로 두고, 타입은 `(typeof BOARD_REPORT_STATUSES)[number]`, 검증은 `z.enum(BOARD_REPORT_STATUSES)`, Mongoose는 `enum: BOARD_REPORT_STATUSES` 옵션으로 쓴다. 이름표가 필요하면 `as const` 객체를 쓴다. 문서에서 "enum"이라고 부르는 것은 이런 상수 목록이다.
 - 매개변수·매개변수 프로퍼티 재할당 금지(예외 이름 `acc`, `el`, `form`, `element`), `===`만, `const` 우선.
-- **Tailwind 숫자 클래스는 px**: `h-100` = 100px(400px 아님), `p-16` = 16px, `text-14` = 14px. 크기 0~1920, 여백·spacing 0~300, text 0~300, border 0~50. 범위 안에서는 임의 값(`[100px]`) 금지. `text-N`은 font-size만 바꾸므로 줄 높이는 `leading-[Npx]`. 브레이크포인트는 sm 480 / md 800 / lg 1920. Tailwind는 **v4**이며 각 앱 `globals.css`는 `@import '@repo/tailwind-config';` 한 줄로 설정을 불러온다.
+- **Tailwind 숫자 클래스는 px**: `h-100` = 100px(400px 아님), `p-16` = 16px, `text-14` = 14px. 크기 0~1920, 여백·spacing 0~300, text 0~300, border 0~50. 범위 안에서는 임의 값(`[100px]`) 금지. `text-N`은 font-size만 바꾸므로 줄 높이는 `leading-[Npx]`. 브레이크포인트는 sm 480 / md 800 / lg 1920. **admin은 모바일을 지원하지 않으므로**(최소 너비 1200px 고정, 모바일은 2차) `apps/admin`에서는 브레이크포인트 클래스를 쓰지 않는다(2026-12-21 PM 결정, `docs/conventions/frontend-guide.md` 5장 "admin 화면"). Tailwind는 **v4**이며 각 앱 `globals.css`는 `@import '@repo/tailwind-config';` 한 줄로 설정을 불러온다.
 
 ## 기획 문서와 명세의 동기화
 
@@ -173,6 +173,15 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - 예전 이름 `src/components/common/`은 쓰지 않는다(`src/components/ui/`로 바꿨다).
 - 폼 입력 필드의 위치는 `docs/conventions/frontend-guide.md` 3.3.1을 따른다.
+- **시안 공통 요소 미리 만들기 (2026-12-19 PM 결정, #220)**: web·admin Figma 시안에 여러 화면에서 반복되는 요소(입력 필드, 에러 문구, 버튼 등)는 화면 이슈를 기다리지 않고 `@repo/ui`에 미리 만든다. 시안은 Figma MCP로 직접 읽는다.
+- **디자인은 코드가 기준 (2026-12-20 PM 결정)**: PM의 Figma Draft는 처음 모양을 잡을 때 보는 참고다. 디자인(색·크기·여백·글자·문구·배치)을 고칠 때는 코드만 고치고 Draft에 되돌려 반영하지 않는다. 시안과 코드·문서가 다르면 코드와 문서(명세·가이드)를 따르고, 공통 요소는 `@repo/ui`와 `docs/conventions/frontend-guide.md` 5장(버튼 크기·모양, 색 토큰 등)을 따른다.
+- **공용 정적 파일 (2026-12-18 PM 확정, #215)**: 여러 앱이 쓰는 이미지는 `packages/ui/src/assets/images/`, 아이콘은 `packages/ui/src/assets/icons/`에 두고 `@repo/ui` 컴포넌트 안에서만 import한다. 별도 `@repo/assets` 패키지는 만들지 않는다.
+  - import 타입은 `packages/ui/src/types/assets.d.ts`에 있다. Next.js는 `{ src }` 객체를, Storybook(Vite)·Vitest는 문자열을 주므로 컴포넌트에서 둘 다 주소로 맞춘다(예: `Logo`). 지금은 `*.png`·`*.svg`가 선언되어 있고, 다른 형식은 처음 쓸 때 선언을 추가한다.
+- **아이콘 (MUST, 2026-12-18 PM 결정, #218)**: 아이콘은 `packages/ui/src/assets/icons/<type>.svg`(파일 이름 = type, kebab-case, `viewBox` 필수, 색은 `currentColor`, 안쪽 요소에 `id` 금지: Figma가 내보내는 `clipPath` 등의 id가 스프라이트 안에서 겹치기 때문)에 두고, 화면에서는 `@repo/ui`의 `<Icon type="..." className="..." />`만 쓴다. `Icon` 밖에서 `<svg>`·`<path>`를 직접 쓰지 않는다(ESLint로 막음).
+  - 스크립트 `packages/ui/scripts/build-icons.mjs`(라이브러리 없음)가 스프라이트 `packages/ui/src/assets/sprite.svg`와 type 목록 `packages/ui/src/lib/icon-types.ts`(`ICON_TYPES`·`IconType`)를 만든다. 원본 SVG와 생성 파일을 모두 커밋한다. 파일 이름이 kebab-case가 아니거나 `viewBox`가 없거나 `id`가 있으면 오류로 멈추고, `width`·`height`·`id`·`class`는 스크립트가 지운다.
+  - 자동 생성: web·admin·qr·about·storybook의 `predev`·`prebuild`에서 돈다. 루트 `pnpm dev`·`pnpm build`도 같은 hook을 거친다. 아이콘을 추가할 때 따로 명령을 실행하지 않는다(직접 만들 때는 `pnpm --filter @repo/ui icons`). CI는 `icons:check`로 커밋된 생성 파일이 원본과 다르면 실패한다.
+  - ESLint(`@repo/eslint-config` base `no-restricted-syntax`)가 `.tsx`의 `<svg>`·`<path>`를 막는다. 예외는 `packages/ui/src/components/icon.tsx` 하나다.
+  - `Icon` props는 `type`·`className`만 두고 항상 `aria-hidden`이다. 버튼 이름은 감싸는 버튼의 `aria-label`로 붙인다.
 
 ### API 코드 위치 (MUST, 모든 앱 공통)
 

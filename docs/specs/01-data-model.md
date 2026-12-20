@@ -59,11 +59,20 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `windowStart` | Date | 창 시작 시각(UTC) |
 | `expiresAt` | Date | TTL 인덱스. 창이 끝나면 자동 삭제 |
 
+### job_locks
+
+예약 작업이 겹쳐 실행되지 않게 하는 잠금(17번 데모 초기화, 2026-12-18). 초기화·시드 대상이 아니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | string | unique. 작업 이름(`'demo-reset'`) |
+| `expiresAt` | Date | 이 시각이 지나면 다른 실행이 잠금을 가져갈 수 있다(시작 + 6분) |
+
 ## 과정·기수·일정
 
 ### courses
 
-`code`(예: FE, unique), `name`, `slug`(관리자 입력, unique, `/^[a-z0-9-]+$/`, 수정 가능. 기수는 `courseId`로만 연결되므로 slug를 바꾸면 모든 기수 주소가 함께 바뀜. 이전 slug는 저장하지 않음), `templateKey`(Mongoose enum `'fe' | 'be' | 'ai'`, 여러 과정이 같은 템플릿을 써도 됨), `summary`, `order`, `isVisible`(비공개 처리). 기수가 있으면 삭제 불가.
+`code`(예: FE, unique), `name`, `slug`(관리자 입력, unique, `/^[a-z0-9-]+$/`, 수정 가능. 기수는 `courseId`로만 연결되므로 slug를 바꾸면 모든 기수 주소가 함께 바뀜. 이전 slug는 저장하지 않음), `templateKey`(Mongoose enum `'fe' | 'be' | 'ai'`, 여러 과정이 같은 템플릿을 써도 됨), `summary`, `thumbnailKey`(과정 썸네일, 필수. R2 `cms/courses/`, 메인 홈 과정 카드 이미지 (2026-12-20 PM 결정)), `order`, `isVisible`(비공개 처리). 기수가 있으면 삭제 불가.
 
 ### cohorts
 
@@ -216,7 +225,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### banners
 
-`imageKey`(정식 `cms/` 키, 공개 버킷. 배경 이미지), `alt`, `subtitle`·`title`·`description`(배너 문구, 모두 필수, 2026-12-16), `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
+`imageKey`(정식 `cms/` 키, 공개 버킷. 메인 배너 오른쪽 그림, 2026-12-21), `alt`, `subtitle`·`title`·`description`(배너 문구, 모두 필수, 2026-12-16), `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
 
 ### cms_posts
 
@@ -305,7 +314,8 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 - `admin_login_failures (ip)` unique, `purgeAt` TTL
 - `public_form_rate_limits (key)` unique, `expiresAt` TTL
 - `email_daily_counts (date)` unique, `expiresAt` TTL
-- `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
+- `job_locks (name)` unique
+- `user (name)` unique, collation `{ locale: 'en', strength: 2 }`(대소문자 구분 없음). Better Auth 컬렉션이라 Mongoose `syncIndexes`가 만들지 않는다. development는 `pnpm seed`가 만들고, production은 PM이 Atlas에서 한 번 직접 만든다(2026-12-13 확정). 데모 초기화(17번)도 없으면 만든다(#205). 직접 만들 때는 이름을 기본값 `name_1`로 두고 unique·collation을 위와 똑같이 맞춘다. 다르면 초기화가 같은 인덱스를 만들다 실패한다. 만들기 전에 대소문자만 다른 닉네임 중복이 없는지 확인한다.
 - `schedules (cohortId, startAt)`
 - `assignments (cohortId, round)` unique, `assignment_submissions (assignmentId, studentId)` unique
 - `team_projects (cohortId, round)` unique

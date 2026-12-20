@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./demo-guard": "./src/lib/demo-guard.ts"
+    "./demo-guard": "./src/lib/demo-guard.ts",
+    "./session-cookie": "./src/lib/has-member-session-cookie.ts",
+    "./client": "./src/lib/client.ts"
   },
   "scripts": {
     "lint": "eslint .",

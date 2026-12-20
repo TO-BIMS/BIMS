@@ -26,6 +26,7 @@ vi.mock('@/hooks/board', () => ({
   useComments: () => ({ data: [myComment], isPending: false, isError: false, refetch: vi.fn() }),
   useCreateComment: () => ({ mutate: vi.fn(), isPending: false }),
   useEditComment: () => ({ mutate: vi.fn(), isPending: false }),
+  useReportComment: () => ({ mutateAsync: vi.fn() }),
   useDeleteComment: () => ({
     mutate: vi.fn(),
     mutateAsync: () =>
@@ -40,7 +41,8 @@ vi.mock('@/hooks/board', () => ({
 let container: HTMLDivElement;
 let root: Root;
 
-const dialog = () => container.querySelector('dialog')!;
+// Modal은 body에 포털로 뜨고, 닫히면 dialog가 사라진다
+const dialog = () => document.querySelector('dialog');
 const buttonIn = (parent: ParentNode, text: string) =>
   [...parent.querySelectorAll('button')].find((button) => button.textContent === text)!;
 
@@ -50,9 +52,6 @@ beforeAll(() => {
   // jsdom에 없는 <dialog> 모달 메서드만 흉내 낸다
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.open = true;
-  };
-  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-    this.open = false;
   };
 });
 beforeEach(() => {
@@ -71,11 +70,11 @@ describe('CommentSection 댓글 삭제', () => {
     const list = container.querySelector('ul')!;
 
     act(() => buttonIn(list, '삭제').click());
-    expect(dialog().open).toBe(true);
-    await act(async () => buttonIn(dialog(), '삭제').click());
-    expect(dialog().open).toBe(true);
+    expect(dialog()?.open).toBe(true);
+    await act(async () => buttonIn(dialog()!, '삭제').click());
+    expect(dialog()?.open).toBe(true);
 
     await act(async () => mocks.respond());
-    expect(dialog().open).toBe(false);
+    expect(dialog()).toBeNull();
   });
 });

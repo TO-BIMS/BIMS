@@ -1,18 +1,16 @@
 'use client';
 
-import { Pagination } from '@repo/ui';
+import { buttonVariants, EmptyState, Pagination, SearchForm } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { ErrorState } from '@/components/ui';
 import { useCmsPosts, usePrefetchCmsPosts } from '@/hooks/cms';
 import { useInvalidPageRedirect } from '@/hooks/pagination';
 import { getListHref, resolvePage } from '@/lib/utils/pagination';
 
 import { NewsCard } from './news-card';
-import { NewsEmpty } from './news-empty';
-import { NewsError } from './news-error';
 import { NewsLoading } from './news-loading';
-import { NewsSearchForm } from './news-search-form';
 
 /** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
 type NewsListProps = {
@@ -47,21 +45,29 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
 
   const renderPosts = () => {
     if (isPending || isInvalidPage) return <NewsLoading />;
-    if (isError) return <NewsError message={error.message} onRetry={() => refetch()} />;
+    if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
     if (data.data.length === 0 && q) {
       return (
-        <div className="py-40 text-center text-text-secondary">
-          <p>검색 결과가 없습니다.</p>
-          <Link
-            href="/news"
-            className="mt-8 inline-block text-14 leading-[20px] text-text-link underline"
-          >
-            전체 목록 보기
-          </Link>
-        </div>
+        <EmptyState
+          icon="search"
+          title="검색 결과가 없습니다."
+          action={
+            <Link href="/news" className={buttonVariants({ variant: 'outline' })}>
+              전체 목록 보기
+            </Link>
+          }
+        />
       );
     }
-    if (data.data.length === 0) return <NewsEmpty />;
+    if (data.data.length === 0) {
+      // SPEC: 09 완료 기준 문구(시안의 "없어요."보다 명세 우선)
+      return (
+        <EmptyState
+          title="아직 작성된 글이 없습니다."
+          description="새 글이 올라오면 이곳에서 볼 수 있어요."
+        />
+      );
+    }
     return (
       <>
         {/* 페이지당 8개(CMS_PAGE_SIZE)라 데스크톱은 4칸 × 2줄 */}
@@ -92,8 +98,9 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
           </p>
         </div>
         <div className="w-full shrink-0 sm:w-300">
-          <NewsSearchForm
+          <SearchForm
             key={q}
+            placeholder="제목으로 검색"
             defaultValue={q}
             onSearch={(next) => router.push(getListHref('/news', next))}
           />

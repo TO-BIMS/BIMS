@@ -1,7 +1,14 @@
+import { Footer } from '@repo/ui';
+import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 
+import { DemoResetBanner, SiteHeader } from '@/components/ui';
 import { Gtm } from '@/lib/analytics/gtm';
+import { getMemberSession } from '@/lib/auth';
+import { meKeys } from '@/lib/query/query-key';
+import { findMemberUser, toMe } from '@/lib/server/me';
 import { Providers } from '@/providers/providers';
 
 import './globals.css';
@@ -10,13 +17,33 @@ export const metadata: Metadata = {
   title: 'BIMS Web (T/O Camp)',
 };
 
-const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <html lang="ko">
-    <Gtm />
-    <body>
-      <Providers>{children}</Providers>
-    </body>
-  </html>
-);
+const RootLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
+  // SPEC: WEB-00 현재 사용자는 헤더와 모든 page가 쓰므로 루트에서 한 번만 채운다(2026-12-18 PM 결정, #213)
+  const session = await getMemberSession(await headers());
+  const queryClient = new QueryClient();
+  await queryClient.prefetchQuery({
+    queryKey: meKeys.all,
+    // 비로그인은 클라이언트 meQueryOptions처럼 null
+    queryFn: async () => (session ? toMe(await findMemberUser(session.user.id)) : null),
+  });
+
+  return (
+    <html lang="ko">
+      <Gtm />
+      <body className="min-w-380">
+        <div className="flex min-h-screen flex-col">
+          <DemoResetBanner />
+          <Providers>
+            <HydrationBoundary state={dehydrate(queryClient)}>
+              <SiteHeader />
+              <main className="flex-1 bg-bg-page px-16 py-60 md:px-20 md:py-80">{children}</main>
+            </HydrationBoundary>
+          </Providers>
+          <Footer />
+        </div>
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;

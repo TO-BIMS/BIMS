@@ -11,7 +11,7 @@ import { nullOnApiError } from '@/lib/server/errors';
 
 const BoardEditPage = async ({ params }: PageProps<'/board/[id]/edit'>) => {
   const { id } = await params;
-  // 비로그인·밴·잘못된 id·없는(숨긴) 글·남의 글은 화면을 그리기 전에 목록으로 보낸다
+  // 비로그인은 proxy.ts가 로그인으로 보낸다. 만료된 세션·밴·잘못된 id·없는(숨긴) 글·남의 글은 화면을 그리기 전에 목록으로 보낸다
   if (!idParam.safeParse(id).success) redirect('/board');
   const session = await requireActiveMember(await headers()).catch(nullOnApiError);
   if (!session) redirect('/board');
@@ -22,9 +22,11 @@ const BoardEditPage = async ({ params }: PageProps<'/board/[id]/edit'>) => {
   await queryClient.prefetchQuery({ queryKey: postKeys.detail(id), queryFn: () => post });
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <PostEdit postId={id} />
-    </HydrationBoundary>
+    <div className="mx-auto w-full max-w-568 md:max-w-1200">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <PostEdit postId={id} />
+      </HydrationBoundary>
+    </div>
   );
 };
 

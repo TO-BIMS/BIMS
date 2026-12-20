@@ -4,7 +4,7 @@
 
 ## 범위
 
-- 1차: 게시글·댓글 CRUD(읽기 공개, 쓰기 회원), 기수 뱃지, 관리자 숨김·삭제, 밴·해제, 마이페이지(프로필 이미지, 닉네임, 뱃지), 회원 탈퇴, **글·댓글 신고와 관리자 처리**(2차에서 1차로 옮김, 2026-12-16 PM 결정)
+- 1차: 게시글·댓글 CRUD(읽기 공개, 쓰기 회원), 기수 뱃지, 관리자 숨김·삭제, 밴·해제, 마이페이지(프로필 이미지, 닉네임, 뱃지, 로그아웃. 로그아웃 버튼은 헤더가 아니라 마이페이지에만 둔다 (2026-12-20 PM 결정)), 회원 탈퇴, **글·댓글 신고와 관리자 처리**(2차에서 1차로 옮김, 2026-12-16 PM 결정)
 - 제외: 밴 해제 요청 창구(이메일·Discord 안내만)
 
 ## 기수 뱃지
@@ -40,7 +40,7 @@
 ## 게시판 규칙 (확정 2026-12-10)
 
 - 카테고리 없음. 목록은 최신순(`createdAt` desc). 조회수·좋아요 없음.
-- 길이: 제목 1~100자(앞뒤 공백 제거 후), 본문은 텍스트 기준 1~10,000자(HTML 태그 제외), 댓글 1~500자. 화면과 서버가 같은 Zod 스키마(`apps/web/src/lib/schema/board/`의 `post-schemas.ts`·`comment-schemas.ts`·`post-form-schemas.ts`, 00번 "API 스키마")를 쓴다. 본문 글자 수(태그 제외)는 `@repo/utils`의 `getHtmlTextLength` 하나로 센다(web·admin 공용, 2026-12-13).
+- 길이: 제목 1~100자(앞뒤 공백 제거 후), 본문은 텍스트 기준 1~2,000자(HTML 태그 제외, 2026-12-18 PM 결정, 1만 자에서 줄임), 댓글 1~500자. 화면과 서버가 같은 Zod 스키마(`apps/web/src/lib/schema/board/`의 `post-schemas.ts`·`comment-schemas.ts`·`post-form-schemas.ts`, 00번 "API 스키마")를 쓴다. 본문 글자 수(태그 제외)는 `@repo/utils`의 `getHtmlTextLength` 하나로 센다(web·admin 공용, 2026-12-13).
 - 대댓글 없음. 댓글은 작성순(`createdAt` asc).
 - **댓글 수** (2026-12-11 확정): 목록의 각 글 제목 옆과 상세의 댓글 영역 제목에 댓글 수를 보여 준다(예: 목록 `글 제목 [3]`, 상세 `댓글 3`). 0개면 목록에는 표시하지 않고, 상세에는 `댓글 0`으로 보여 준다.
   - 사용자 화면의 댓글 수는 **숨김·삭제된 댓글을 뺀** 수다. 상세에 보이는 댓글 개수와 항상 같아야 한다.
@@ -179,7 +179,7 @@ type BoardComment = {
 ```ts
 type CreatePostRequest = {
   title: string             // trim 후 1~100자
-  contentHtml: string       // HTML 태그를 뺀 텍스트 1~10,000자, <img> 5개 이하. 서버가 sanitize + toStorageHtml
+  contentHtml: string       // HTML 태그를 뺀 텍스트 1~2,000자, <img> 5개 이하. 서버가 sanitize + toStorageHtml
   imageKeys: StorageKey[]   // 0~5개. 새 이미지 'temp/...', 기존 이미지 'board/...'. 본문 <img>와 같은 목록.
                             // 다르면 둘 다에 있는 키만 저장하고 본문에만 있는 <img>는 지운다. 이 글의 것이 아닌 board/·seed/ 키는 400 INVALID_UPLOAD.
                             // 이 검사는 temp/ 이동 전에 한다(2026-12-13 PM 결정, #74)

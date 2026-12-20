@@ -3,33 +3,50 @@ import type { ButtonHTMLAttributes } from 'react';
 
 import { cn } from '../lib/cn';
 
-// 예시 컴포넌트. 실제 색·크기는 Figma Variables가 나온 뒤 PM이 채운다.
-// 숫자 클래스는 px 단위 (h-40 = 40px, px-16 = 16px, text-14 = 14px)
-export const buttonVariants = cva(
-  'inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
+const solidDisabled = 'disabled:bg-bg-disabled disabled:text-text-secondary';
+const outlineDisabled =
+  'disabled:border-border-default disabled:bg-bg-subtle disabled:text-text-disabled';
+const linkBase = 'h-auto p-0 text-14 leading-[18px] hover:underline disabled:text-text-disabled';
+
+const buttonStyles = cva(
+  'inline-flex items-center justify-center gap-6 rounded-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-brand disabled:pointer-events-none',
   {
     variants: {
-      variant: {
-        primary: 'bg-neutral-900 text-white hover:bg-neutral-700',
-        secondary: 'border-1 border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100',
-        ghost: 'bg-transparent text-neutral-900 hover:bg-neutral-100',
-      },
+      // link 모양이 높이·여백을 지울 수 있게 size를 variant보다 먼저 둔다
       size: {
-        sm: 'h-32 px-12 text-14',
-        md: 'h-40 px-16 text-16',
-        lg: 'h-48 px-24 text-18',
+        xl: 'h-52 px-24 text-16',
+        lg: 'h-46 px-20 text-15',
+        md: 'h-40 px-16 text-14',
+        sm: 'h-34 px-12 text-13',
+      },
+      variant: {
+        primary: `bg-action-primary text-text-inverse hover:bg-action-primary-hover ${solidDisabled}`,
+        outline: `border-1 border-border-default bg-bg-surface text-text-primary hover:bg-bg-subtle ${outlineDisabled}`,
+        secondary: `border-1 border-action-secondary bg-bg-surface text-text-link hover:bg-bg-brand-subtle ${outlineDisabled}`,
+        danger: `bg-status-error-fg text-text-inverse hover:opacity-90 ${solidDisabled}`,
+        dangerOutline: `border-1 border-border-default bg-bg-surface text-status-error-fg hover:bg-bg-subtle ${outlineDisabled}`,
+        link: `text-text-link ${linkBase}`,
+        linkDanger: `text-status-error-fg ${linkBase}`,
       },
     },
     defaultVariants: {
       variant: 'primary',
-      size: 'md',
+      size: 'lg',
     },
   },
 );
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
-  VariantProps<typeof buttonVariants>;
+type ButtonStyleProps = VariantProps<typeof buttonStyles>;
 
+/** 버튼 모양 클래스. 링크는 `<Link className={buttonVariants({ variant: 'outline' })}>`로 쓴다 */
+export const buttonVariants = ({
+  className,
+  ...styles
+}: ButtonStyleProps & { className?: string }) => cn(buttonStyles(styles), className);
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & ButtonStyleProps;
+
+/** 비활성 모양은 variant가 아니라 `disabled` 속성으로 나온다 */
 export const Button = ({ className, variant, size, type = 'button', ...props }: ButtonProps) => (
-  <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+  <button type={type} className={buttonVariants({ variant, size, className })} {...props} />
 );

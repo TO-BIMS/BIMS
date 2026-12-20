@@ -4,6 +4,7 @@ import { courseDetailSchema } from './course-detail-schema';
 
 const ID = '6751a1b2c3d4e5f6a7b8c9d0';
 const cohort = {
+  id: ID,
   number: 16,
   name: 'FE 16기',
   recruitState: 'OPEN',
@@ -11,11 +12,20 @@ const cohort = {
   recruitEndAt: '2027-03-09T00:00:00.000Z',
   startDate: '2027-03-19',
   endDate: '2027-07-19',
+  classTime: { days: ['MON'], start: '09:00', end: '18:00' },
+  capacity: 30,
 };
 
 describe('04번 web 응답', () => {
   it('CourseCard: featuredCohort는 null 가능', () => {
-    const card = { id: ID, slug: 'fe', code: 'FE', name: '프론트엔드', summary: '요약' };
+    const card = {
+      id: ID,
+      slug: 'fe',
+      code: 'FE',
+      name: '프론트엔드',
+      summary: '요약',
+      thumbnailUrl: 'https://cdn.example.com/cms/courses/a.webp',
+    };
     expect(courseCardSchema.safeParse({ ...card, featuredCohort: cohort }).success).toBe(true);
     expect(courseCardSchema.safeParse({ ...card, featuredCohort: null }).success).toBe(true);
     expect(courseCardSchema.safeParse(card).success).toBe(false);

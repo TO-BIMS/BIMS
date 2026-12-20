@@ -28,6 +28,7 @@ const course = {
   name: '프론트엔드',
   summary: '',
   templateKey: 'fe',
+  thumbnailKey: 'cms/courses/fe.webp',
 };
 
 /** 지금 기준 모집 기간(일 단위 상대값) */
@@ -67,7 +68,11 @@ describe('GET /api/courses', () => {
       data: { featuredCohort: { number: number; recruitState: string } }[];
     };
     expect(Course.find).toHaveBeenCalledWith({ isVisible: true });
-    expect(open.data[0]?.featuredCohort).toMatchObject({ number: 16, recruitState: 'OPEN' });
+    expect(open.data[0]?.featuredCohort).toMatchObject({
+      id: '16'.padStart(24, 'a'),
+      number: 16,
+      recruitState: 'OPEN',
+    });
 
     vi.mocked(Cohort.find).mockReturnValue(
       sorted([cohort(18, 20, 30), cohort(17, 5, 10), cohort(16, -30, -20)]) as never,
@@ -76,6 +81,34 @@ describe('GET /api/courses', () => {
       data: { featuredCohort: { number: number } }[];
     };
     expect(upcoming.data[0]?.featuredCohort.number).toBe(17);
+  });
+
+  it('카드 정보: 썸네일 주소, 대표 기수 수업 시간·정원. 모집 중 16기 + 모집 예정 17기 → 16기', async () => {
+    vi.mocked(Course.find).mockReturnValue(sorted([course]) as never);
+    vi.mocked(Cohort.find).mockReturnValue(sorted([cohort(17, 5, 10), cohort(16, -1, 1)]) as never);
+    const body = (await (await listCourses(get('/api/courses'), noParams)).json()) as {
+      data: Record<string, unknown>[];
+    };
+    expect(body.data[0]).toMatchObject({
+      thumbnailUrl: 'https://cdn/cms/courses/fe.webp',
+      featuredCohort: {
+        number: 16,
+        recruitState: 'OPEN',
+        classTime: { days: ['MON'], start: '09:00', end: '18:00' },
+        capacity: 30,
+      },
+    });
+  });
+
+  it('모집이 모두 끝났으면 가장 최근 시작 기수를 CLOSED로', async () => {
+    vi.mocked(Course.find).mockReturnValue(sorted([course]) as never);
+    vi.mocked(Cohort.find).mockReturnValue(
+      sorted([cohort(17, -60, -50), cohort(16, -200, -190)]) as never,
+    );
+    const body = (await (await listCourses(get('/api/courses'), noParams)).json()) as {
+      data: { featuredCohort: { number: number; recruitState: string } }[];
+    };
+    expect(body.data[0]?.featuredCohort).toMatchObject({ number: 17, recruitState: 'CLOSED' });
   });
 });
 

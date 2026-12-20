@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@repo/ui';
 import { useState } from 'react';
 
 import { useEditComment } from '@/hooks/board';
@@ -16,6 +17,9 @@ type CommentItemProps = {
   comment: BoardComment;
   /** 내 댓글이고 활성 회원일 때 (밴은 수정·삭제 불가, docs/specs/10) */
   canManage: boolean;
+  /** 남의 댓글이고 밴이 아닐 때 신고 버튼을 보인다 (10번 "신고") */
+  canReport: boolean;
+  onReport: () => void;
   isDeleting: boolean;
   onDelete: () => void;
 };
@@ -25,6 +29,8 @@ export const CommentItem = ({
   postId,
   comment,
   canManage,
+  canReport,
+  onReport,
   isDeleting,
   onDelete,
 }: CommentItemProps) => {
@@ -61,13 +67,9 @@ export const CommentItem = ({
           </div>
           {canManage && !isEditing && (
             <div className="flex shrink-0 gap-12 font-bold">
-              <button
-                type="button"
-                onClick={() => setIsEditing(true)}
-                className="text-text-link hover:underline"
-              >
+              <Button variant="link" onClick={() => setIsEditing(true)}>
                 수정
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={onDelete}
@@ -78,10 +80,18 @@ export const CommentItem = ({
               </button>
             </div>
           )}
+          {canReport && (
+            <button
+              type="button"
+              onClick={onReport}
+              className="shrink-0 font-bold text-text-secondary hover:underline"
+            >
+              신고
+            </button>
+          )}
         </div>
         {isEditing ? (
           <CommentEditForm
-            commentId={comment.id}
             defaultContent={comment.content}
             isSaving={editComment.isPending}
             isError={editComment.isError}

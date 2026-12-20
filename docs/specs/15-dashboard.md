@@ -1,6 +1,6 @@
 # 15. 대시보드
 
-> 출처: 콘텐츠 기획서 6.7 (2026-12-15 PM 결정으로 전면 개편). 화면: ADM-03. 시안: [Figma ADM-03](https://www.figma.com/design/GykaP1K8FepgC2wif6eM6N/Bootcamp-Final-Project---T-O?node-id=224-9296).
+> 출처: 콘텐츠 기획서 6.7 (2026-12-15 PM 결정으로 전면 개편). 화면: ADM-03. 시안: [Figma ADM-03](https://www.figma.com/design/gpEHnFBnyxeBhapj5HPdxy/Bootcamp-Final-Project---T-O--Copy-?node-id=352-69484).
 > 시안과 이 문서가 다르면 이 문서가 기준이다(시안의 숫자·문구는 예시).
 
 ## 원칙

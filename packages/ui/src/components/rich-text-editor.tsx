@@ -9,7 +9,8 @@ import {
   FontSize,
   TextStyle,
 } from '@tiptap/extension-text-style';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { CharacterCount } from '@tiptap/extensions';
+import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useRef } from 'react';
 
@@ -38,6 +39,8 @@ export type RichTextEditorProps = {
   /** HTML 문자열. 비어 있으면 '' */
   value: string;
   onChange: (html: string) => void;
+  /** 포커스가 에디터(툴바 포함) 밖으로 나갈 때 호출된다(폼 onBlur 검증용) */
+  onBlur?: () => void;
   /**
    * 켤 기능. 기본은 굵게·기울임·목록·링크·이미지만 켜져 있고,
    * style로 저장되는 글자 모양·정렬은 필요한 화면에서 켠다 (docs/specs/10, 09)
@@ -61,6 +64,15 @@ export type RichTextEditorProps = {
   isImageSrcAllowed?: (src: string) => boolean;
   /** 붙여넣은 이미지를 isImageSrcAllowed로 뺐을 때 호출된다(안내 문구 표시용) */
   onImageRejected?: () => void;
+  /**
+   * 글자 수 한도. 넘게 입력하지 못하고, 붙여넣기는 한도에서 잘린다. 없으면 제한하지 않는다.
+   * 이미지·줄바꿈도 1자로 세므로 서버의 getHtmlTextLength보다 몇 자 엄격하다(넘는 쪽으로는 어긋나지 않음).
+   */
+  maxLength?: number;
+  /** maxLength가 있을 때, 본문이 가득 찬 상태에서 이미지 버튼을 누르면 호출된다(안내 문구 표시용) */
+  onTextLimit?: () => void;
+  /** maxLength가 있을 때 에디터가 센 글자 수를 알린다. 입력이 막히는 지점과 같은 기준이다 */
+  onCharacterCount?: (count: number) => void;
   id?: string;
   ariaLabel?: string;
   ariaInvalid?: boolean;
@@ -73,11 +85,11 @@ export type RichTextEditorProps = {
 // 줄 높이는 px가 아닌 비율(1.625 = 16px일 때 26px)로 둔다. px로 고정하면 글자 크기를 키운
 // 줄이 그 높이를 넘쳐 위 줄·툴바를 덮는다. 비율은 글자마다 자기 크기 기준으로 다시 계산된다.
 export const richTextContentClass = cn(
-  'text-16 leading-[1.625] break-words text-neutral-800',
+  'text-16 leading-[1.625] break-words text-text-body',
   '[&_p]:my-4 [&_p]:min-h-[1em]',
   '[&_strong]:font-bold [&_em]:italic',
   '[&_ul]:my-8 [&_ul]:list-disc [&_ul]:pl-24 [&_ol]:my-8 [&_ol]:list-decimal [&_ol]:pl-24',
-  '[&_a]:text-blue-600 [&_a]:underline',
+  '[&_a]:text-text-link [&_a]:underline',
   '[&_img]:my-8 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md',
   // CMS 에디터의 제목(H2·H3)·인용 (09번 "서식 그대로 표시")
   '[&_h2]:mt-24 [&_h2]:mb-8 [&_h2]:text-24 [&_h2]:font-bold',
@@ -106,6 +118,7 @@ const DEFAULT_FEATURES: Required<RichTextEditorFeatures> = {
 export const RichTextEditor = ({
   value,
   onChange,
+  onBlur,
   features,
   onPickImage,
   maxImages,
@@ -113,6 +126,9 @@ export const RichTextEditor = ({
   imageAccept = 'image/*',
   isImageSrcAllowed,
   onImageRejected,
+  maxLength,
+  onTextLimit,
+  onCharacterCount,
   id,
   ariaLabel,
   ariaInvalid,
@@ -142,6 +158,10 @@ export const RichTextEditor = ({
     rejected.forEach((img) => img.remove());
     onRejected?.();
     return doc.body.innerHTML;
+  };
+
+  const reportCount = (current: Editor) => {
+    if (maxLength) onCharacterCount?.(current.storage.characterCount.characters());
   };
 
   const editor = useEditor({
@@ -182,6 +202,8 @@ export const RichTextEditor = ({
         ? [TextAlign.configure({ types: ['paragraph'], alignments: [...RICH_TEXT_ALIGNMENTS] })]
         : []),
       ...(enabled.image ? [Image.configure({ allowBase64: true })] : []),
+      // autoTrim은 끈다: 켜면 한도를 넘는 기존 글을 수정하려고 열 때 앞부분을 지워 버린다
+      ...(maxLength ? [CharacterCount.configure({ limit: maxLength, autoTrim: false })] : []),
     ],
     content: value,
     editorProps: {
@@ -200,6 +222,9 @@ export const RichTextEditor = ({
     onUpdate: ({ editor: current }) => {
       onChange(current.isEmpty ? '' : current.getHTML());
     },
+    // 바깥 값으로 setContent할 때는 onUpdate가 없으므로 글자 수는 모든 변경에서 알린다
+    onCreate: ({ editor: current }) => reportCount(current),
+    onTransaction: ({ editor: current }) => reportCount(current),
   });
 
   // 폼 reset 등으로 바깥 값이 바뀌면 에디터 내용을 맞춘다
@@ -216,11 +241,16 @@ export const RichTextEditor = ({
   return (
     <div
       className={cn(
-        'rounded-md border-1 border-neutral-300 bg-white focus-within:border-neutral-900',
-        ariaInvalid && 'border-red-500',
+        'rounded-md border-1 border-border-default bg-bg-surface focus-within:border-border-brand',
+        ariaInvalid && 'border-status-error-fg',
         disabled && 'opacity-60',
         className,
       )}
+      // Tiptap onBlur는 본문에서만 오므로, 툴바 선택 상자에서 밖으로 나갈 때도 잡으려고 감싼 div에서 받는다
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        onBlur?.();
+      }}
     >
       <RichTextToolbar
         editor={editor}
@@ -230,6 +260,8 @@ export const RichTextEditor = ({
         maxImages={maxImages}
         onImageLimit={onImageLimit}
         imageAccept={imageAccept}
+        maxLength={maxLength}
+        onTextLimit={onTextLimit}
       />
       <EditorContent editor={editor} />
     </div>

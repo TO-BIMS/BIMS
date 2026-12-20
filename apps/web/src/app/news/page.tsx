@@ -27,9 +27,11 @@ const NewsPage = async ({ searchParams }: PageProps<'/news'>) => {
   });
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <NewsList rawPage={rawPage} q={query} />
-    </HydrationBoundary>
+    <div className="mx-auto w-full max-w-568 md:max-w-1200">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <NewsList rawPage={rawPage} q={query} />
+      </HydrationBoundary>
+    </div>
   );
 };
 

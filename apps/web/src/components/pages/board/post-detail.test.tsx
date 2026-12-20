@@ -10,6 +10,9 @@ import { PostDetail } from './post-detail';
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   deleteResult: (): Promise<void> => Promise.resolve(),
+  // 신고 버튼 테스트는 글 주인·밴 여부를 바꿔 본다
+  isMine: true,
+  user: { canWrite: true, isLoggedIn: true, isBanned: false },
 }));
 
 const myPost: PostDetailData = {
@@ -29,10 +32,11 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
 }));
 
-vi.mock('@/hooks/auth', () => ({ useCurrentUser: () => ({ canWrite: true }) }));
+vi.mock('@/hooks/auth', () => ({ useCurrentUser: () => mocks.user }));
 
 vi.mock('@/hooks/board', () => ({
-  usePost: () => ({ data: myPost, isPending: false, isError: false }),
+  usePost: () => ({ data: { ...myPost, isMine: mocks.isMine }, isPending: false, isError: false }),
+  useReportPost: () => ({ mutateAsync: vi.fn() }),
   useDeletePost: () => ({
     mutate: vi.fn(),
     mutateAsync: () => mocks.deleteResult(),
@@ -54,7 +58,7 @@ const buttonIn = (parent: ParentNode, text: string) =>
 const deletePost = async () => {
   act(() => root.render(<PostDetail postId={myPost.id} />));
   act(() => buttonIn(container.querySelector('article')!, '삭제').click());
-  await act(async () => buttonIn(container.querySelector('dialog')!, '삭제').click());
+  await act(async () => buttonIn(document.querySelector('dialog')!, '삭제').click());
 };
 
 beforeAll(() => {
@@ -64,12 +68,11 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.open = true;
   };
-  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-    this.open = false;
-  };
 });
 beforeEach(() => {
   mocks.push.mockClear();
+  mocks.isMine = true;
+  mocks.user = { canWrite: true, isLoggedIn: true, isBanned: false };
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -90,6 +93,30 @@ describe('PostDetail 글 삭제', () => {
     mocks.deleteResult = () => Promise.reject(new Error('삭제 실패'));
     await deletePost();
     expect(mocks.push).not.toHaveBeenCalled();
-    expect(container.querySelector('dialog')!.open).toBe(false);
+    // Modal은 닫히면 dialog가 사라진다
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+});
+
+// SPEC: 10 신고는 남의 글만, 밴 회원은 신고할 수 없다
+describe('PostDetail 신고 버튼', () => {
+  const hasReportButton = () => {
+    act(() => root.render(<PostDetail postId={myPost.id} />));
+    return Boolean(buttonIn(container.querySelector('article')!, '신고'));
+  };
+
+  it('내 글에는 신고 버튼이 없다', () => {
+    expect(hasReportButton()).toBe(false);
+  });
+
+  it('남의 글에는 신고 버튼이 있다', () => {
+    mocks.isMine = false;
+    expect(hasReportButton()).toBe(true);
+  });
+
+  it('밴 회원에게는 남의 글이어도 신고 버튼이 없다', () => {
+    mocks.isMine = false;
+    mocks.user = { canWrite: false, isLoggedIn: true, isBanned: true };
+    expect(hasReportButton()).toBe(false);
   });
 });

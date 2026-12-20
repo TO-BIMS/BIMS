@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { RichTextEditor } from '@repo/ui';
+import { Button, FieldError, RichTextEditor, TextField } from '@repo/ui';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
@@ -12,7 +12,9 @@ import {
   BOARD_IMAGE_COUNT_MESSAGE,
   BOARD_IMAGE_EXTERNAL_MESSAGE,
   BOARD_IMAGE_MAX,
+  BOARD_IMAGE_TEXT_FULL_MESSAGE,
   MEMBER_IMAGE_MAX_MB,
+  POST_CONTENT_TEXT_MAX,
   POST_TITLE_MAX,
 } from '@/lib/constants';
 import { postFormSchema, type CreatePostRequest, type PostFormValues } from '@/lib/schema/board';
@@ -54,12 +56,12 @@ export const PostForm = ({
   onCancel,
 }: PostFormProps) => {
   const {
-    register,
     control,
     handleSubmit,
     formState: { errors, isDirty },
   } = useForm<PostFormValues>({
     resolver: zodResolver(postFormSchema),
+    mode: 'onBlur',
     defaultValues,
   });
   // 바꾼 내용이 있으면 링크 이동·새로고침·취소 전에 확인한다
@@ -88,6 +90,9 @@ export const PostForm = ({
   };
 
   const contentError = imageError ?? errors.contentHtml?.message;
+  // 에디터가 센 글자 수(이미지·줄바꿈도 1자). 입력이 막히는 지점과 같게 보이도록 에디터 값을 쓴다
+  const [contentLength, setContentLength] = useState(0);
+  const isContentTooLong = contentLength > POST_CONTENT_TEXT_MAX;
 
   let submitText = submitLabel;
   if (isSubmitting) submitText = '저장 중…';
@@ -107,29 +112,12 @@ export const PostForm = ({
       noValidate
       className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-white p-20 md:p-40"
     >
-      <div className="flex flex-col gap-6">
-        <label htmlFor="post-title" className="text-14 leading-[20px] font-medium">
-          제목 <span className="font-normal text-neutral-500">(필수)</span>
-        </label>
-        <input
-          id="post-title"
-          type="text"
-          maxLength={POST_TITLE_MAX}
-          aria-invalid={errors.title ? true : undefined}
-          aria-describedby={errors.title ? 'post-title-error' : undefined}
-          className="rounded-md border-1 border-neutral-300 px-12 py-10 text-16 focus:border-neutral-900 focus:outline-none"
-          {...register('title')}
-        />
-        {errors.title && (
-          <p id="post-title-error" className="text-14 leading-[20px] text-red-600">
-            {errors.title.message}
-          </p>
-        )}
-      </div>
+      <TextField control={control} name="title" label="제목" required maxLength={POST_TITLE_MAX} />
 
       <div className="flex flex-col gap-6">
-        <span className="text-14 leading-[20px] font-medium">
-          본문 <span className="font-normal text-neutral-500">(필수)</span>
+        {/* 제목(TextField) 라벨과 같은 모양 */}
+        <span className="text-14 leading-[20px] font-bold text-text-primary">
+          본문<span className="ml-4 text-12 font-normal text-text-link">(필수)</span>
         </span>
         <Controller
           control={control}
@@ -138,10 +126,14 @@ export const PostForm = ({
             <RichTextEditor
               value={field.value}
               onChange={field.onChange}
+              onBlur={field.onBlur}
               features={BOARD_EDITOR_FEATURES}
               ariaLabel="본문"
               ariaInvalid={Boolean(contentError)}
               ariaDescribedBy={contentError ? 'post-content-error' : undefined}
+              maxLength={POST_CONTENT_TEXT_MAX}
+              onCharacterCount={setContentLength}
+              onTextLimit={() => setImageError(BOARD_IMAGE_TEXT_FULL_MESSAGE)}
               maxImages={BOARD_IMAGE_MAX}
               imageAccept={BOARD_IMAGE_ACCEPT}
               onPickImage={handlePickImage}
@@ -151,41 +143,36 @@ export const PostForm = ({
             />
           )}
         />
-        {/* WEB-09: 에디터 아래에 항상 보이고, 이미지 오류는 이 문구 아래에 뜬다 */}
-        <p className="text-13 leading-[18px] text-text-secondary">
-          이미지는 jpg·png·webp·gif, 장당 {MEMBER_IMAGE_MAX_MB}MB, 글당 {BOARD_IMAGE_MAX}장까지 올릴
-          수 있어요
-        </p>
-        {contentError && (
-          <p id="post-content-error" role="alert" className="text-14 leading-[20px] text-red-600">
-            {contentError}
+        {/* WEB-09: 에디터 아래에 항상 보이고, 이미지 오류는 이 문구 아래에 뜬다. 글자 수는 Figma 오류 화면 */}
+        <div className="flex items-start justify-between gap-12">
+          <p className="text-13 leading-[18px] text-text-secondary">
+            이미지는 jpg·png·webp·gif, 장당 {MEMBER_IMAGE_MAX_MB}MB, 글당 {BOARD_IMAGE_MAX}장까지
+            올릴 수 있어요
           </p>
-        )}
+          <span
+            className={`shrink-0 text-13 leading-[18px] tabular-nums ${isContentTooLong ? 'text-status-error-fg' : 'text-base-400'}`}
+          >
+            {contentLength.toLocaleString('ko-KR')} /{' '}
+            {POST_CONTENT_TEXT_MAX.toLocaleString('ko-KR')}
+          </span>
+        </div>
+        <FieldError id="post-content-error" message={contentError} />
       </div>
 
-      {errorMessage && (
-        <p role="alert" className="text-14 leading-[20px] text-red-600">
-          {errorMessage}
-        </p>
-      )}
+      <FieldError message={errorMessage} />
 
       <div className="flex justify-end gap-8 border-t-1 border-border-divider pt-20">
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={() => {
             if (confirmLeave()) onCancel();
           }}
-          className="min-h-44 rounded-[10px] border-1 border-border-default bg-white px-20 py-10 text-15 leading-[22px] font-bold text-text-primary hover:bg-bg-subtle"
         >
           취소
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting || uploadImage.isPending}
-          className="min-h-44 rounded-[10px] bg-action-primary px-20 py-10 text-15 leading-[22px] font-bold text-white hover:bg-action-primary-hover disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" disabled={isSubmitting || uploadImage.isPending}>
           {submitText}
-        </button>
+        </Button>
       </div>
     </form>
   );

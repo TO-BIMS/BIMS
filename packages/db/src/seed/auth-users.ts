@@ -80,6 +80,13 @@ export const resetAdminUsers = async (
   return { kept: users.length, removed: otherIds.length };
 };
 
+/** 회원을 모두 지운다(세션·계정 포함). 데모 초기화 전용 */
+export const deleteAllMembers = async (db: Db): Promise<void> => {
+  await db.collection(MEMBER_COLLECTIONS.session).deleteMany({});
+  await db.collection(MEMBER_COLLECTIONS.account).deleteMany({});
+  await db.collection(MEMBER_COLLECTIONS.user).deleteMany({});
+};
+
 /** 시드 회원은 지우고 다시 넣는다(세션 포함). 시드가 아닌 회원은 건드리지 않는다 */
 export const replaceMemberUsers = async (
   db: Db,

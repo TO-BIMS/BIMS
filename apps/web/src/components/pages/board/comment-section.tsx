@@ -1,22 +1,35 @@
 'use client';
 
+import { FieldError } from '@repo/ui';
 import { useState } from 'react';
 
+import { ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
-import { useComments, useDeleteComment } from '@/hooks/board';
+import { useComments, useDeleteComment, useReportComment } from '@/hooks/board';
 
 import { CommentForm } from './comment-form';
 import { CommentItem } from './comment-item';
 import { ConfirmDialog } from './confirm-dialog';
+import { LoadingState } from './loading-state';
 import { LoginPrompt } from './login-prompt';
-import { ErrorState, LoadingState } from './status-message';
+import { LoginRequiredDialog } from './login-required-dialog';
+import { ReportModal } from './report-modal';
 
 export const CommentSection = ({ postId }: { postId: string }) => {
-  const { canWrite, isLoggedIn, isPending: isUserPending } = useCurrentUser();
-  const { data: comments, isPending, isError, refetch } = useComments(postId);
+  const { canWrite, isLoggedIn, isBanned, isPending: isUserPending } = useCurrentUser();
+  const { data: comments, isPending, isError, error, refetch } = useComments(postId);
   const deleteComment = useDeleteComment(postId);
   // 확인창에서 삭제를 누를 댓글(null이면 창이 닫힌 상태)
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const reportComment = useReportComment();
+  // 신고 모달을 연 댓글(null이면 닫힌 상태)
+  const [reportTargetId, setReportTargetId] = useState<string | null>(null);
+  const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
+
+  const handleReport = (commentId: string) => {
+    if (isLoggedIn) setReportTargetId(commentId);
+    else setIsLoginNoticeOpen(true);
+  };
 
   // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deleteComment.isError가 보여 준다
   const handleDelete = async () => {
@@ -33,7 +46,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   const renderComments = () => {
     if (isPending) return <LoadingState message="댓글을 불러오는 중입니다…" />;
     if (isError) {
-      return <ErrorState message="댓글을 불러오지 못했습니다." onRetry={() => refetch()} />;
+      return <ErrorState message={error.message} onRetry={() => refetch()} />;
     }
     if (comments.length === 0) {
       return (
@@ -50,6 +63,8 @@ export const CommentSection = ({ postId }: { postId: string }) => {
             postId={postId}
             comment={comment}
             canManage={canWrite && comment.isMine}
+            canReport={!comment.isMine && !isBanned}
+            onReport={() => handleReport(comment.id)}
             isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
             onDelete={() => setDeleteTargetId(comment.id)}
           />
@@ -74,9 +89,9 @@ export const CommentSection = ({ postId }: { postId: string }) => {
       {renderComments()}
 
       {deleteComment.isError && (
-        <p role="alert" className="mt-8 text-14 leading-[20px] text-red-600">
-          댓글을 삭제하지 못했습니다.
-        </p>
+        <div className="mt-8">
+          <FieldError message="댓글을 삭제하지 못했습니다." />
+        </div>
       )}
 
       {/* 활성: 목록 아래 입력창 / 밴: 입력창 숨김(상단 배너로 안내) / 비로그인: 입력창 자리에 로그인 안내(WEB-08) */}
@@ -90,7 +105,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         <div className="mt-20">
           <LoginPrompt
             message="로그인 후 댓글을 작성할 수 있습니다"
-            redirectTo={`/board/${postId}`}
+            returnTo={`/board/${postId}`}
           />
         </div>
       )}
@@ -100,6 +115,19 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         message="댓글을 삭제할까요?"
         onConfirm={handleDelete}
         onCancel={() => setDeleteTargetId(null)}
+      />
+
+      {reportTargetId && (
+        <ReportModal
+          onClose={() => setReportTargetId(null)}
+          onSubmit={(request) => reportComment.mutateAsync({ commentId: reportTargetId, request })}
+        />
+      )}
+      <LoginRequiredDialog
+        isOpen={isLoginNoticeOpen}
+        onClose={() => setIsLoginNoticeOpen(false)}
+        message="로그인 후 신고할 수 있습니다"
+        returnTo={`/board/${postId}`}
       />
     </section>
   );

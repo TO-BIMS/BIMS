@@ -17,6 +17,7 @@ type CohortRecord = CohortDoc & {
 };
 
 const toSummary = (cohort: CohortRecord, now: Date): CohortSummary => ({
+  id: cohort._id.toString(),
   number: cohort.number,
   name: cohort.name,
   recruitState: getRecruitState(cohort, now),
@@ -24,6 +25,12 @@ const toSummary = (cohort: CohortRecord, now: Date): CohortSummary => ({
   recruitEndAt: cohort.recruitEndAt.toISOString(),
   startDate: utcToKstDate(cohort.startDate),
   endDate: utcToKstDate(cohort.endDate),
+  classTime: {
+    days: cohort.classTime.days,
+    start: cohort.classTime.start,
+    end: cohort.classTime.end,
+  },
+  capacity: cohort.capacity,
 });
 
 /** 대표 기수: 모집 중 > 모집 예정(모집 시작이 가장 이른) > 가장 최근 시작. summaries는 개강일 내림차순 */
@@ -57,6 +64,7 @@ export const listCourseCards = async (): Promise<CourseCard[]> => {
       code: course.code,
       name: course.name,
       summary: course.summary,
+      thumbnailUrl: publicUrl(course.thumbnailKey),
       featuredCohort: pickFeatured(own.map((cohort) => toSummary(cohort, now))),
     };
   });
@@ -103,12 +111,6 @@ export const getCohortPage = async (slug: string, cohortNo: number): Promise<Coh
     cohortId: String(cohort._id),
     cohortName: cohort.name,
     ...toSummary(cohort, new Date()),
-    classTime: {
-      days: cohort.classTime.days,
-      start: cohort.classTime.start,
-      end: cohort.classTime.end,
-    },
-    capacity: cohort.capacity,
     instructors: instructors.map(({ name, imageKey }) => ({ name, imageUrl: publicUrl(imageKey) })),
     applyHref: `/apply/${String(cohort._id)}`,
     interviews: interviews.data,

@@ -225,7 +225,7 @@ export const GET = createRouteHandler({
 
 ### 4.4 시간이 지나면 바뀌는 값
 
-예약 작업(cron)이 없다(00번). 모집 상태, 밴 만료, 출결 미확인(`computeFinalStatus`), 초대 코드 만료는 저장된 상태값을 믿지 말고 **조회할 때 서버 시각으로 계산**한다. 날짜 필드(`IsoDate`)의 저장·변환은 00번 "시간"의 `kstDateToUtc`·`utcToKstDate`만 쓴다.
+예약 작업(cron)은 데모 초기화(17번) 하나뿐이다(00번). 모집 상태, 밴 만료, 출결 미확인(`computeFinalStatus`), 초대 코드 만료는 저장된 상태값을 믿지 말고 **조회할 때 서버 시각으로 계산**한다. 날짜 필드(`IsoDate`)의 저장·변환은 00번 "시간"의 `kstDateToUtc`·`utcToKstDate`만 쓴다.
 
 ### 4.5 N+1 피하기
 
