@@ -52,11 +52,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
         isOpen
         onClose={onClose}
         title="신고가 접수되었습니다."
-        actions={
-          <Button size="sm" onClick={onClose}>
-            확인
-          </Button>
-        }
+        actions={<Button onClick={onClose}>확인</Button>}
       />
     );
   }
@@ -69,11 +65,11 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
       description="운영진이 확인한 뒤 처리해요."
       actions={
         <>
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
           </Button>
           {/* 버튼 줄은 모달 틀에 있어 form 속성으로 아래 폼을 제출한다 */}
-          <Button type="submit" size="sm" form={FORM_ID} disabled={isSubmitting}>
+          <Button type="submit" form={FORM_ID} disabled={isSubmitting}>
             {isSubmitting ? '신고 중…' : '신고'}
           </Button>
         </>

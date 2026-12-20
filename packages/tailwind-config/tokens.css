@@ -90,6 +90,7 @@
   --color-text-inverse-muted: var(--color-navy-300);
   --color-bg-page: var(--color-base-150);
   --color-bg-surface: var(--color-base-white);
+  --color-bg-disabled: var(--color-base-300);
   --color-bg-subtle: var(--color-base-50);
   --color-bg-brand: var(--color-brand-lavender-100);
   --color-bg-brand-subtle: var(--color-brand-lavender-50);

@@ -3,10 +3,10 @@ import type { ButtonHTMLAttributes } from 'react';
 
 import { cn } from '../lib/cn';
 
-const solidDisabled = 'disabled:bg-bg-page disabled:text-text-secondary';
+const solidDisabled = 'disabled:bg-bg-disabled disabled:text-text-secondary';
 const outlineDisabled =
   'disabled:border-border-default disabled:bg-bg-subtle disabled:text-text-disabled';
-const linkBase = 'h-auto p-0 text-14 hover:underline disabled:text-text-disabled';
+const linkBase = 'h-auto p-0 text-14 leading-[18px] hover:underline disabled:text-text-disabled';
 
 const buttonStyles = cva(
   'inline-flex items-center justify-center gap-6 rounded-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-brand disabled:pointer-events-none',
@@ -14,17 +14,15 @@ const buttonStyles = cva(
     variants: {
       // link 모양이 높이·여백을 지울 수 있게 size를 variant보다 먼저 둔다
       size: {
-        xl: 'h-52 px-20 text-16',
-        lg: 'h-50 px-20 text-15',
-        md: 'h-46 px-20 text-15',
-        sm: 'h-44 px-20 text-15',
-        xs: 'h-40 px-16 text-14',
+        xl: 'h-52 px-24 text-16',
+        lg: 'h-46 px-20 text-15',
+        md: 'h-40 px-16 text-14',
+        sm: 'h-34 px-12 text-13',
       },
       variant: {
         primary: `bg-action-primary text-text-inverse hover:bg-action-primary-hover ${solidDisabled}`,
         outline: `border-1 border-border-default bg-bg-surface text-text-primary hover:bg-bg-subtle ${outlineDisabled}`,
-        outlinePrimary: `border-1 border-action-secondary bg-bg-surface text-text-link hover:bg-bg-brand-subtle ${outlineDisabled}`,
-        dark: `bg-action-dark text-text-inverse hover:opacity-90 ${solidDisabled}`,
+        secondary: `border-1 border-action-secondary bg-bg-surface text-text-link hover:bg-bg-brand-subtle ${outlineDisabled}`,
         danger: `bg-status-error-fg text-text-inverse hover:opacity-90 ${solidDisabled}`,
         dangerOutline: `border-1 border-border-default bg-bg-surface text-status-error-fg hover:bg-bg-subtle ${outlineDisabled}`,
         link: `text-text-link ${linkBase}`,
@@ -33,7 +31,7 @@ const buttonStyles = cva(
     },
     defaultVariants: {
       variant: 'primary',
-      size: 'md',
+      size: 'lg',
     },
   },
 );

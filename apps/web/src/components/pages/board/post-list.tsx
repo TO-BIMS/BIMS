@@ -82,7 +82,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
           icon="search"
           title="검색 결과가 없습니다."
           action={
-            <Link href="/board" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Link href="/board" className={buttonVariants({ variant: 'outline' })}>
               전체 목록 보기
             </Link>
           }

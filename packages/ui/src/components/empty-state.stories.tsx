@@ -27,10 +27,6 @@ export const NoSearchResult: Story = {
     icon: 'search',
     title: '검색 결과가 없어요.',
     description: '다른 검색어로 찾아보세요.',
-    action: (
-      <Button variant="outline" size="sm">
-        전체 목록 보기
-      </Button>
-    ),
+    action: <Button variant="outline">전체 목록 보기</Button>,
   },
 };

@@ -2,6 +2,7 @@ import { useId, useRef, useState, type DragEvent } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
 import { cn } from '../lib/cn';
+import { buttonVariants } from './button';
 import { FieldError } from './field-error';
 import { FieldLabel } from './field-label';
 import { Icon } from './icon';
@@ -133,7 +134,7 @@ export const FileField = <T extends FieldValues>({
             onClick={() => inputRef.current?.click()}
             disabled={field.disabled}
             aria-describedby={describedBy || undefined}
-            className="h-44 shrink-0 rounded-[10px] border-1 border-action-secondary bg-bg-surface px-16 text-15 font-bold text-text-link disabled:border-border-default disabled:text-text-muted"
+            className={buttonVariants({ variant: 'secondary', className: 'shrink-0' })}
           >
             파일 선택
           </button>
