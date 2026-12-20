@@ -166,7 +166,7 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 | `PORTFOLIO_MIME` | pdf, docx MIME | | `@repo/db/constants` |
 | `ESSAY_MAX_LENGTH` | 1000 | 자기소개서 | `@repo/db/constants` |
 | `NAME_MIN_LENGTH`·`NAME_MAX_LENGTH` | 2·20 | 수강신청·문의 이름 | `@repo/db/constants` |
-| `INQUIRY_CONTENT_MAX_LENGTH` | 1000 | 문의 내용 | `@repo/db/constants` |
+| `INQUIRY_CONTENT_MAX_LENGTH` | 2000 | 문의 내용(2026-12-21 PM 결정, 이전 1000) | `@repo/db/constants` |
 | `BOARD_REPORT_TARGET_TYPES`·`BOARD_REPORT_STATUSES` | `POST`·`COMMENT` / `PENDING`·`APPROVED`·`REJECTED` | 게시판 신고 대상·상태 (01·10번, #164) | `@repo/db/constants` |
 | `BANNER_MAX` | 8 | 배너 전체 개수(활성 여부와 무관, 01·09번) | `@repo/db/constants` |
 | `STUDENT_INFO_FIELDS` | `['name','email','phone','gender']` | 수강생 `infoHistory.field` 값 (01·07번) | `@repo/db/constants` |
