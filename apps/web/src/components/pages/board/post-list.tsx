@@ -1,6 +1,6 @@
 'use client';
 
-import { cn, Pagination, SearchForm } from '@repo/ui';
+import { Button, buttonVariants, cn, EmptyState, Pagination, SearchForm } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -15,10 +15,6 @@ import { LoadingState } from './loading-state';
 import { LoginRequiredDialog } from './login-required-dialog';
 import { POST_ROW_COLUMNS, PostListItem } from './post-list-item';
 
-/** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
-const writeButtonClass =
-  'inline-flex h-36 shrink-0 items-center rounded-md px-16 text-14 leading-[20px] font-medium';
-
 type WriteButtonProps = {
   isLoggedIn: boolean;
   isBanned: boolean;
@@ -31,38 +27,17 @@ type WriteButtonProps = {
  * - 비로그인: 누르면 로그인 안내창을 띄운다(화면 이동 없음) / 밴: 보이지만 비활성 / 활성 회원: 글쓰기 화면
  */
 const WriteButton = ({ isLoggedIn, isBanned, onGuestClick }: WriteButtonProps) => {
-  if (isBanned) {
-    return (
-      <button
-        type="button"
-        disabled
-        className={cn(writeButtonClass, 'cursor-not-allowed bg-base-100 text-base-400')}
-      >
-        게시글 작성
-      </button>
-    );
-  }
-
-  const activeClass = cn(
-    writeButtonClass,
-    'bg-action-primary text-white hover:bg-action-primary-hover',
-  );
-
-  if (!isLoggedIn) {
-    return (
-      <button type="button" onClick={onGuestClick} className={activeClass}>
-        게시글 작성
-      </button>
-    );
-  }
+  if (isBanned) return <Button disabled>게시글 작성</Button>;
+  if (!isLoggedIn) return <Button onClick={onGuestClick}>게시글 작성</Button>;
 
   return (
-    <Link href="/board/write" className={activeClass}>
+    <Link href="/board/write" className={buttonVariants({ variant: 'primary' })}>
       게시글 작성
     </Link>
   );
 };
 
+/** 검색어가 있으면 쪽 이동에도 남긴다 (화면설계서 "사용자 목록 검색") */
 type PostListProps = {
   /** 주소의 page 값 그대로(없으면 null). 페이지(서버)가 searchParams에서 읽어 넘긴다 */
   rawPage: string | null;
@@ -103,19 +78,19 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
     }
     if ((!posts || posts.length === 0) && q) {
       return (
-        <div className="py-40 text-center text-text-secondary">
-          <p>검색 결과가 없습니다.</p>
-          <Link
-            href="/board"
-            className="mt-8 inline-block text-14 leading-[20px] text-text-link underline"
-          >
-            전체 목록 보기
-          </Link>
-        </div>
+        <EmptyState
+          icon="search"
+          title="검색 결과가 없습니다."
+          action={
+            <Link href="/board" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              전체 목록 보기
+            </Link>
+          }
+        />
       );
     }
     if (!posts || posts.length === 0) {
-      return <p className="py-40 text-center text-text-secondary">아직 작성된 글이 없습니다.</p>;
+      return <EmptyState title="아직 작성된 글이 없습니다." />;
     }
     return (
       <>
@@ -170,7 +145,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
         <div className="flex w-full shrink-0 flex-col items-end gap-8 sm:w-300">
           {/* 로그인 정보를 받기 전에는 버튼을 그리지 않는다(비로그인 버튼이 잠깐 보이지 않게). 높이는 비워 둔다 */}
           {isUserPending ? (
-            <div aria-hidden className="h-36" />
+            <div aria-hidden className="h-46" />
           ) : (
             <WriteButton
               isLoggedIn={isLoggedIn}

@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FieldError, Modal, TextareaField } from '@repo/ui';
+import { Button, FieldError, Modal, TextareaField } from '@repo/ui';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -10,8 +10,6 @@ import { BOARD_REPORT_REASON_MAX } from '@/lib/constants';
 import { boardReportRequestSchema, type BoardReportRequest } from '@/lib/schema/board';
 
 const FORM_ID = 'report-form';
-const buttonClass = 'h-40 rounded-[10px] px-16 text-14 leading-[20px] font-bold';
-const primaryButtonClass = `${buttonClass} bg-action-primary text-text-inverse hover:bg-action-primary-hover disabled:opacity-50`;
 
 type ReportModalProps = {
   onClose: () => void;
@@ -55,9 +53,9 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
         onClose={onClose}
         title="신고가 접수되었습니다."
         actions={
-          <button type="button" onClick={onClose} className={primaryButtonClass}>
+          <Button size="sm" onClick={onClose}>
             확인
-          </button>
+          </Button>
         }
       />
     );
@@ -71,22 +69,13 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
       description="운영진이 확인한 뒤 처리해요."
       actions={
         <>
-          <button
-            type="button"
-            onClick={onClose}
-            className={`${buttonClass} border-1 border-border-default text-text-body hover:bg-bg-subtle`}
-          >
+          <Button variant="outline" size="sm" onClick={onClose}>
             취소
-          </button>
+          </Button>
           {/* 버튼 줄은 모달 틀에 있어 form 속성으로 아래 폼을 제출한다 */}
-          <button
-            type="submit"
-            form={FORM_ID}
-            disabled={isSubmitting}
-            className={primaryButtonClass}
-          >
+          <Button type="submit" size="sm" form={FORM_ID} disabled={isSubmitting}>
             {isSubmitting ? '신고 중…' : '신고'}
-          </button>
+          </Button>
         </>
       }
     >

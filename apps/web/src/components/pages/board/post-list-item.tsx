@@ -1,11 +1,11 @@
 import { cn } from '@repo/ui';
 import Link from 'next/link';
 
+import { CohortBadge } from '@/components/ui';
 import type { PostListItem as PostListItemData } from '@/lib/schema/board';
 import { isEdited } from '@/lib/utils/board';
 import { formatDate } from '@/lib/utils/date';
 
-import { AuthorBadge } from './author-badge';
 import { AuthorLabel } from './author-label';
 
 /** sm 이상 열: 번호 | 제목 | 기수 뱃지 | 작성자 | 작성일 (post-list.tsx 열 제목과 같이 쓴다) */
@@ -59,7 +59,7 @@ export const PostListItem = ({ post, number }: { post: PostListItemData; number:
 
         {/* 10번 "기수 뱃지": 뱃지가 없으면(탈퇴·밴·비수강생) 빈 칸 안내 없이 비워 둔다 */}
         <span className="hidden flex-wrap justify-end gap-4 sm:flex">
-          {!isWithdrawn && author.badges.map((badge) => <AuthorBadge key={badge} badge={badge} />)}
+          {!isWithdrawn && author.badges.map((badge) => <CohortBadge key={badge} badge={badge} />)}
         </span>
 
         <span

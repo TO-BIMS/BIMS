@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckboxField, TextField } from '@repo/ui';
+import { Button, CheckboxField, Notice, TextField } from '@repo/ui';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 
@@ -34,14 +34,7 @@ export const LoginForm = ({ returnTo }: { returnTo: string }) => {
   return (
     <AuthCard title="로그인" description="커뮤니티에 글을 쓰고 기수를 연동하려면 로그인해 주세요.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-20">
-        {errorMessage && !isRateLimited && (
-          <p
-            role="alert"
-            className="rounded-[10px] border-1 border-red-200 bg-red-50 px-16 py-12 text-14 leading-[20px] font-bold text-red-600"
-          >
-            {errorMessage}
-          </p>
-        )}
+        {errorMessage && !isRateLimited && <Notice tone="error" title={errorMessage} />}
         <TextField
           control={control}
           name="email"
@@ -62,13 +55,9 @@ export const LoginForm = ({ returnTo }: { returnTo: string }) => {
         />
         <CheckboxField control={control} name="rememberMe" label="로그인 유지" />
         <div className="flex flex-col gap-8">
-          <button
-            type="submit"
-            disabled={signIn.isPending}
-            className="h-48 rounded-[10px] bg-action-primary text-15 font-bold text-white hover:bg-action-primary-hover disabled:opacity-50"
-          >
+          <Button type="submit" size="xl" disabled={signIn.isPending}>
             {signIn.isPending ? '로그인 중…' : '로그인'}
-          </button>
+          </Button>
           {/* FE 가이드 3.4.1: 회원은 제한이 최대 10초라 1줄만 보이고 버튼은 막지 않는다 */}
           <p role="status" className="text-center text-14 leading-[20px] text-red-600">
             {isRateLimited ? errorMessage : ''}

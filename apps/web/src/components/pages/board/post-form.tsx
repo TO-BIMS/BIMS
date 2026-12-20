@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FieldError, RichTextEditor, TextField } from '@repo/ui';
+import { Button, FieldError, RichTextEditor, TextField } from '@repo/ui';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
@@ -162,22 +162,17 @@ export const PostForm = ({
       <FieldError message={errorMessage} />
 
       <div className="flex justify-end gap-8 border-t-1 border-border-divider pt-20">
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={() => {
             if (confirmLeave()) onCancel();
           }}
-          className="min-h-44 rounded-[10px] border-1 border-border-default bg-white px-20 py-10 text-15 leading-[22px] font-bold text-text-primary hover:bg-bg-subtle"
         >
           취소
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting || uploadImage.isPending}
-          className="min-h-44 rounded-[10px] bg-action-primary px-20 py-10 text-15 leading-[22px] font-bold text-white hover:bg-action-primary-hover disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" disabled={isSubmitting || uploadImage.isPending}>
           {submitText}
-        </button>
+        </Button>
       </div>
     </form>
   );
