@@ -225,7 +225,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### banners
 
-`imageKey`(정식 `cms/` 키, 공개 버킷. 배경 이미지), `alt`, `subtitle`·`title`·`description`(배너 문구, 모두 필수, 2026-12-16), `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
+`imageKey`(정식 `cms/` 키, 공개 버킷. 메인 배너 오른쪽 그림, 2026-12-21), `alt`, `subtitle`·`title`·`description`(배너 문구, 모두 필수, 2026-12-16), `linkUrl?`, `order`(0부터), `isActive`. 최대 8개(활성 여부와 무관하게 전체 8개).
 
 ### cms_posts
 
