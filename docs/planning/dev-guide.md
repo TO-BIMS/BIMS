@@ -794,7 +794,7 @@ import { formatDate } from './format-date';          // 4. 상대 경로
 
 - **`text-*`는 font-size만** 바꾸고 line-height는 바꾸지 않아요. 줄 높이는 따로 지정해요(예: `leading-[24px]`). `leading-*`, `rounded-*`, `tracking-*`는 확장되지 않아서 Tailwind 기본값(rem)이에요. 자주 쓰면 `lineHeight`, `borderRadius`도 px로 확장하는 걸 제안해요.
 - 범위를 넘는 값(예: `top-400`, `p-320`)은 클래스가 없어요. 그때만 임의 값 `top-[400px]`을 써요.
-- **브레이크포인트**는 기본값을 덮어써서 `sm` 480px, `md` 800px, `lg` 1920px 세 개뿐이에요(`xl`, `2xl` 없음). 모바일 우선이라 `md:`는 800px 이상에 적용돼요.
+- **브레이크포인트**는 기본값을 덮어써서 `sm` 480px, `md` 800px, `lg` 1920px 세 개뿐이에요(`xl`, `2xl` 없음). 모바일 우선이라 `md:`는 800px 이상에 적용돼요. 단, admin은 PC 화면만 만들어서 브레이크포인트 클래스를 쓰지 않아요(2026-12-21 PM 결정).
 
 <div class="wwh" markdown="1">
 
