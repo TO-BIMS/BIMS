@@ -15,13 +15,13 @@ export const InquiryDone = () => {
       <span className="inline-flex size-72 items-center justify-center rounded-full bg-bg-brand text-action-primary">
         <Icon type="mail" className="size-30" />
       </span>
-      <h2
+      <h1
         ref={titleRef}
         tabIndex={-1}
         className="mt-24 font-ibm-plex text-24 leading-[34px] font-bold text-text-primary md:text-28 md:leading-[40px]"
       >
         문의가 접수되었습니다
-      </h2>
+      </h1>
       <p className="mt-12 text-16 leading-[24px] text-text-body">
         답변은 입력하신 이메일로 보내 드립니다
       </p>

@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { ApiError } from '@/api/core';
 import { createInquiry } from '@/api/inquiries';
 
-import { InquiryForm } from './inquiry-form';
+import { InquiryWrite } from './inquiry-write';
 
 vi.mock('@/api/inquiries', () => ({ createInquiry: vi.fn() }));
 vi.mock('@/hooks/courses', () => ({ useCourses: () => ({ data: [] }) }));
@@ -24,7 +24,7 @@ beforeEach(async () => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <InquiryForm />
+        <InquiryWrite />
       </QueryClientProvider>,
     ),
   );
@@ -60,14 +60,16 @@ const fillAndSubmit = async () => {
 };
 
 describe('InquiryForm', () => {
-  it('접수되면 완료 화면을 보여 주고 제목으로 포커스를 옮긴다', async () => {
+  it('접수되면 완료 카드만 보여 주고 제목으로 포커스를 옮긴다', async () => {
+    expect(container.querySelector('h1')?.textContent).toBe('문의하기');
     vi.mocked(createInquiry).mockResolvedValue({ ok: true });
     await fillAndSubmit();
 
     await vi.waitFor(() => {
-      expect(container.querySelector('h2')?.textContent).toBe('문의가 접수되었습니다');
+      expect(container.querySelector('h1')?.textContent).toBe('문의가 접수되었습니다');
     });
-    expect(document.activeElement).toBe(container.querySelector('h2'));
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+    expect(container.textContent).not.toContain('문의하기');
   });
 
   it('일반 오류는 서버 문구를 안내 상자로 보여 준다', async () => {
