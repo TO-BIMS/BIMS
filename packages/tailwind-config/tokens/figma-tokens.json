@@ -997,6 +997,14 @@
           "com.figma.scopes": ["ALL_SCOPES"]
         }
       },
+      "disabled": {
+        "$type": "color",
+        "$value": "{Primitives.base.300}",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2115:23863",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
       "subtle": {
         "$type": "color",
         "$value": "{Primitives.base.50}",

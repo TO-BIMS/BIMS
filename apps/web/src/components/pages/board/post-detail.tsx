@@ -97,13 +97,12 @@ export const PostDetail = ({ postId }: { postId: string }) => {
             <div className="flex shrink-0 gap-8">
               <Link
                 href={`/board/${post.id}/edit`}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                className={buttonVariants({ variant: 'outline' })}
               >
                 수정
               </Link>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => setIsDeleteOpen(true)}
                 disabled={deletePost.isPending}
               >
@@ -112,12 +111,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
             </div>
           )}
           {canReport && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleReportClick}
-              className="shrink-0 self-start"
-            >
+            <Button variant="outline" onClick={handleReportClick} className="shrink-0 self-start">
               신고
             </Button>
           )}

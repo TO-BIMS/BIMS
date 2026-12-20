@@ -52,7 +52,7 @@ export const NewsList = ({ rawPage, q }: NewsListProps) => {
           icon="search"
           title="검색 결과가 없습니다."
           action={
-            <Link href="/news" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Link href="/news" className={buttonVariants({ variant: 'outline' })}>
               전체 목록 보기
             </Link>
           }

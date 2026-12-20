@@ -5,15 +5,14 @@ import { Icon } from './icon';
 
 const VARIANTS = [
   'primary',
+  'secondary',
   'outline',
-  'outlinePrimary',
-  'dark',
   'danger',
   'dangerOutline',
   'link',
   'linkDanger',
 ] as const;
-const SIZES = ['xl', 'lg', 'md', 'sm', 'xs'] as const;
+const SIZES = ['xl', 'lg', 'md', 'sm'] as const;
 
 const meta = {
   title: 'Components/Button',
@@ -21,7 +20,7 @@ const meta = {
   args: {
     children: '버튼',
     variant: 'primary',
-    size: 'md',
+    size: 'lg',
     disabled: false,
   },
   argTypes: {
@@ -36,7 +35,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Basic: Story = {};
 
-/** 모양 8개 × 크기 5개. link 모양은 크기와 상관없이 14px 글자만 나온다 */
+/** 모양 7개 × 크기 4개. link 모양은 크기와 상관없이 14px 글자만 나온다 */
 export const VariantsAndSizes: Story = {
   render: () => (
     <div className="flex flex-col gap-16">
@@ -80,7 +79,7 @@ export const FullWidth: Story = { args: { className: 'w-full' } };
 export const AsLink: Story = {
   render: () => (
     <div className="flex items-center gap-12">
-      <a href="#apply" className={buttonVariants({ variant: 'outlinePrimary' })}>
+      <a href="#apply" className={buttonVariants({ variant: 'secondary' })}>
         신청하기
       </a>
       <a href="#detail" className={buttonVariants({ variant: 'link' })}>

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
 import { cn } from '../lib/cn';
+import { buttonVariants } from './button';
 import { FieldError } from './field-error';
 import { FieldLabel } from './field-label';
 import { Icon } from './icon';
@@ -105,7 +106,7 @@ export const ImageField = <T extends FieldValues>({
             onClick={() => inputRef.current?.click()}
             disabled={field.disabled}
             aria-describedby={describedBy || undefined}
-            className="h-40 rounded-[10px] border-1 border-border-brand px-16 text-14 font-bold text-text-link disabled:border-border-default disabled:text-text-muted"
+            className={buttonVariants({ variant: 'secondary' })}
           >
             {shownUrl ? '이미지 변경' : '이미지 선택'}
           </button>
@@ -115,7 +116,7 @@ export const ImageField = <T extends FieldValues>({
               onClick={clear}
               disabled={field.disabled}
               aria-label="선택한 이미지 삭제"
-              className="h-40 rounded-[10px] border-1 border-border-default px-16 text-14 font-bold text-status-error-fg"
+              className={buttonVariants({ variant: 'dangerOutline' })}
             >
               삭제
             </button>
