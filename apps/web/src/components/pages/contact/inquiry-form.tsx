@@ -1,18 +1,32 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { INQUIRY_CONTENT_MAX_LENGTH, LEGAL_VERSIONS } from '@repo/db/constants';
 import {
+  Button,
   CheckboxField,
   HoneypotField,
+  Notice,
   SelectField,
   TextareaField,
   TextField,
   type SelectOption,
 } from '@repo/ui';
+import { getRemainingMinutes } from '@repo/utils';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
-import type { CreateInquiryRequest } from '@/lib/schema/inquiries';
+import { ApiError } from '@/api/core';
+import { useCourses } from '@/hooks/courses';
+import { useRetryAfter } from '@/hooks/form';
+import { useCreateInquiry } from '@/hooks/inquiries';
+import {
+  inquiryFormSchema,
+  type InquiryFormInput,
+  type InquiryFormValues,
+} from '@/lib/schema/inquiries';
+
+import { InquiryDone } from './inquiry-done';
 
 const INQUIRY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'APPLY', label: '수강 신청' },
@@ -22,11 +36,52 @@ const INQUIRY_TYPE_OPTIONS: SelectOption[] = [
 ];
 
 export const InquiryForm = () => {
-  const form = useForm<CreateInquiryRequest>();
+  const form = useForm<InquiryFormInput, unknown, InquiryFormValues>({
+    resolver: zodResolver(inquiryFormSchema),
+    mode: 'onBlur',
+    // 16번: 동의는 미리 체크하지 않는다
+    defaultValues: {
+      name: '',
+      email: '',
+      courseId: null,
+      content: '',
+      agreeInquiry: false,
+      realEmailConfirmed: false,
+      website: '',
+    },
+  });
+
+  const createInquiry = useCreateInquiry();
+
+  const { data: courses = [] } = useCourses();
+
+  const { remainingSec, startRetryAfter } = useRetryAfter();
+
+  const [agreeInquiry, realEmailConfirmed] = useWatch({
+    control: form.control,
+    name: ['agreeInquiry', 'realEmailConfirmed'],
+  });
+
+  const showServerError = (error: Error) => {
+    if (!(error instanceof ApiError)) return;
+    if (error.code === 'RATE_LIMITED') startRetryAfter(error.retryAfterSec ?? 0);
+    for (const [field, message] of Object.entries(error.fields ?? {})) {
+      form.setError(field as FieldPath<InquiryFormInput>, { message });
+    }
+  };
+
+  const onSubmit = (values: InquiryFormValues) =>
+    createInquiry.mutate(values, { onError: showServerError });
+
+  const error = createInquiry.error instanceof ApiError ? createInquiry.error : null;
+  const isRateLimited = error?.code === 'RATE_LIMITED';
+
+  if (createInquiry.isSuccess) return <InquiryDone />;
 
   return (
     <form
       noValidate
+      onSubmit={form.handleSubmit(onSubmit)}
       className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-bg-surface p-20 md:p-40"
     >
       <TextField
@@ -57,13 +112,12 @@ export const InquiryForm = () => {
           description="문의 유형: 수강 신청 · 커리큘럼 · 비용·지원금 · 기타"
         />
 
-        {/* 과정 목록은 과정 API(04번) 연결 때 채운다 */}
         <SelectField
           control={form.control}
           name="courseId"
           label="관련 과정"
           placeholder="선택 안 함"
-          options={[]}
+          options={courses.map((course) => ({ value: course.id, label: course.name }))}
         />
       </div>
       <TextareaField
@@ -114,13 +168,28 @@ export const InquiryForm = () => {
         </div>
       </div>
       <HoneypotField control={form.control} name="website" />
-      <button
+      {error && !error.fields && !isRateLimited && <Notice tone="error" title={error.message} />}
+      <Button
         type="submit"
-        className="min-h-44 self-start rounded-[10px] bg-action-primary px-28 py-10 text-15 leading-[22px] font-bold text-text-inverse hover:bg-action-primary-hover disabled:bg-base-100 disabled:text-text-secondary"
+        disabled={
+          !agreeInquiry || !realEmailConfirmed || createInquiry.isPending || remainingSec > 0
+        }
       >
-        문의 보내기
-      </button>
-      {/* 요청 제한 안내 자리 (제출 버튼 바로 아래) */}
+        문의 접수하기
+      </Button>
+      <div role="status">
+        {isRateLimited && (remainingSec > 0 || !error?.retryAfterSec) && (
+          <Notice
+            tone="warning"
+            title={error?.message ?? ''}
+            description={
+              remainingSec > 0
+                ? `약 ${getRemainingMinutes(remainingSec)}분 후 다시 시도할 수 있어요`
+                : undefined
+            }
+          />
+        )}
+      </div>
     </form>
   );
 };
