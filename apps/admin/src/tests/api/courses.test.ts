@@ -77,10 +77,17 @@ beforeEach(() => {
 });
 
 describe('/api/courses', () => {
-  it('manager는 403 (admin+)', async () => {
+  it('목록은 역할 제한 없이 전체 관리자가 조회한다', async () => {
+    vi.mocked(Course.find).mockReturnValue({ sort: () => lean([course()]) } as never);
+    expect((await GET(send('GET'), noParams)).status).toBe(200);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers));
+  });
+
+  it('생성은 manager면 403 (admin+)', async () => {
     vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
-    expect((await GET(send('GET'), noParams)).status).toBe(403);
+    expect((await POST(send('POST', body), noParams)).status).toBe(403);
     expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin', 'admin']);
+    expect(Course.create).not.toHaveBeenCalled();
   });
 
   it('목록은 order 순, 기수 수를 붙인다', async () => {
