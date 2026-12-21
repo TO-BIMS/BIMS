@@ -100,12 +100,13 @@ type ReplyInquiryRequest = { body: string }  // trim 1~5,000자. 실패 문구: 
 
 - 앱: web(`POST /api/inquiries`), admin(`/api/inquiries/...`).
 - **이 명세 API 표의 BE(web·admin)는 모두 dev에 있다(#181, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
+- **ADM-18 관련 과정 필터의 과정 목록은 04번 admin `GET /api/courses`(전체 관리자)를 쓴다** (2026-12-21 PM 결정). 비공개 과정도 그대로 보인다. dev의 이 GET은 아직 manager에게 403이라 ADM-18 PR(#39)에서 함께 연다. 과정 등록·수정·삭제는 admin+ 그대로다.
 
 ## 완료 기준
 
 - [ ] 비로그인 문의 접수 가능, 필수 동의 없으면 400.
 - [ ] 10분 안에 6번째 제출하면 429와 `retryAfterSec`가 오고, 화면은 제출 버튼 바로 아래에 남은 분을 보여 주며 그동안 버튼이 비활성이다.
-- [ ] 관리자 목록에서 유형·과정·상태 필터가 동작한다.
+- [ ] 관리자 목록에서 유형·과정·상태 필터가 동작한다(manager 포함).
 - [ ] 대시보드 "미처리 문의"는 `status = OPEN` 개수.
 - [ ] 문의 접수가 성공하면 `trackEvent('inquiry_submit')`를 보낸다(문의 유형만 값으로 허용, 개인정보 값 없음).
 
