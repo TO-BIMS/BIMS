@@ -12,7 +12,19 @@
 - 템플릿 컴포넌트: `apps/web/src/components/pages/course-templates/{fe,be,ai}-template.tsx`. 레지스트리 `templates: Record<TemplateKey, Component>`로 `course.templateKey`에 맞는 템플릿을 고른다. 템플릿은 web에만 둔다. admin(ADM-05)의 "상세 페이지 미리보기"는 **저장된 기수의 web 상세 페이지를 새 탭으로 여는 링크**다(`APP_BASE_URL` + `/courses/<slug>/<cohortNo>`). 저장 전 입력값 미리보기는 없다(2026-12-14 PM 결정).
 - 템플릿 props(바인딩 데이터): `{ cohortName, recruitState, recruitStartAt, recruitEndAt, startDate, endDate, classTime, capacity, instructors[], applyHref, interviews[] }`.
 - 고정 콘텐츠(과정 소개, 커리큘럼, FAQ)는 템플릿 안에 둔다. 문구는 `docs/planning/course-template-texts.md` 원문을 바꾸지 않고 각 템플릿 파일 안 상수로 옮긴다(2026-12-14). 테마 색상은 템플릿별 토큰(값은 디자이너가 Figma에서 정함, 2026-12-14 PM 결정).
-- 섹션 순서: Hero → 과정 소개 → 커리큘럼 → **강사진** → 교육 정보 요약 → 수강생 후기 → FAQ → 하단 신청 안내. 상단 고정 신청 버튼(모집 기간 밖이면 비활성).
+- 섹션 순서: Hero → 과정 소개 → 커리큘럼 → **강사진** → 교육 정보 요약 → 수강생 후기 → FAQ → 하단 신청 안내.
+- **화면 위 고정 영역 (2026-12-21 PM 결정)**: 아래 표대로 `sticky`로 고정한다. 데모 안내 배너와 헤더의 고정은 공통 레이아웃(`apps/web/src/app/layout.tsx`)에서 하므로 web의 모든 화면에 적용된다.
+
+  | 영역 | md(800px) 이상 | md 미만 |
+  | --- | --- | --- |
+  | 데모 안내 배너 | 고정 | 고정 |
+  | 헤더 | 고정 | 고정 |
+  | 기수 선택 줄(이 페이지에만 있음) | 고정 | 숨김(`hidden md:block`) |
+  | 고정 "신청하기" 버튼(모집 기간 밖이면 비활성) | 있음 | 없음. Hero와 하단 신청 안내의 버튼만 |
+
+  - 기수 선택 줄의 목록은 `GET /api/courses/[slug]`의 `cohorts`(개강일 내림차순)이고, 고르면 `/courses/<slug>/<number>`로 이동한다.
+  - 고정 영역이 가리지 않도록 메인의 `/#courses` 이동 위치에 고정 높이만큼 `scroll-margin-top`을 준다. 모바일 메뉴를 펼쳤을 때 화면보다 길면 메뉴 안에서 스크롤한다.
+- **Hero 배경 이미지 (2026-12-21 PM 결정)**: `apps/web/public/assets/template/`에 `template-bg-fe.webp`, `template-bg-be.webp`, `template-bg-ai.webp`를 둔다. 템플릿 고정 이미지라 R2와 DB를 쓰지 않는다. 코드 주소는 `/assets/template/template-bg-fe.webp`처럼 쓴다.
 - 강사 이미지: `alt="강사 {name} 소개"`, PC 2~3열·모바일 1열, 클릭 시 확대.
 - 주소: `/courses/[slug]/[cohortNo]`. `/courses/[slug]`는 모집 중 기수(없으면 최근 기수)로 리다이렉트. `isVisible=false` 과정은 목록·상세 모두 404.
 
