@@ -2,6 +2,7 @@ export { adminInquiryDetailSchema, type AdminInquiryDetail } from './admin-inqui
 export {
   adminInquiryListItemSchema,
   type AdminInquiryListItem,
+  type AdminInquiryPage,
 } from './admin-inquiry-list-item-schema';
 export { inquiryListQuerySchema, type InquiryListQuery } from './inquiry-list-query-schema';
 export {
