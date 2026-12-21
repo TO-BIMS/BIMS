@@ -2,7 +2,7 @@
 
 import type { AttendanceFinalStatus } from '@repo/db/constants';
 import type { IsoDate, IsoDateTime } from '@repo/db/schemas';
-import { Button, Modal, SegmentedField, TextareaField } from '@repo/ui';
+import { Button, ModalTemplate, SegmentedField, TextareaField } from '@repo/ui';
 import { useForm } from 'react-hook-form';
 
 import { formatDotDateWithWeekday, formatKstTime } from '@/lib/utils/date';
@@ -25,7 +25,7 @@ type AttendanceEditModalProps = {
   onClose: () => void;
 };
 
-/** 출결 수정 모달. ADM-11·12와 수강생 상세(ADM-10)가 함께 쓴다 (08번). 저장은 JavaScript 단계에서 연결한다 */
+/** 출결 수정 모달. useModal의 내용으로 쓴다. ADM-11·12와 수강생 상세(ADM-10)가 함께 쓴다 (08번). 저장은 JavaScript 단계에서 연결한다 */
 export const AttendanceEditModal = ({
   studentName,
   date,
@@ -49,9 +49,7 @@ export const AttendanceEditModal = ({
     .join(' · ');
 
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
+    <ModalTemplate
       title="출결 수정"
       actions={
         <>
@@ -85,6 +83,6 @@ export const AttendanceEditModal = ({
       <p className="text-13 leading-[18px] text-text-secondary">
         출처는 “관리자 수정”으로, 수정자 · 수정 시각과 함께 남아요.
       </p>
-    </Modal>
+    </ModalTemplate>
   );
 };

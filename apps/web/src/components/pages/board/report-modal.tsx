@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, FieldError, Modal, TextareaField } from '@repo/ui';
+import { Button, FieldError, ModalTemplate, TextareaField } from '@repo/ui';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -19,7 +19,7 @@ type ReportModalProps = {
 
 /**
  * 신고 모달 (Figma "03 WEB- 커뮤니티 상세 · 신고"). 모달 틀에 신고 문구·입력칸·버튼을 넣는다.
- * 부르는 곳이 열려 있을 때만 그린다. 닫히면 입력·성공·오류 상태가 함께 사라져, 응답이 늦게 와도 다음 신고에 남지 않는다.
+ * useModal의 내용으로 쓴다. 닫히면 입력·성공·오류 상태가 함께 사라져, 응답이 늦게 와도 다음 신고에 남지 않는다.
  */
 export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
   const [isDone, setIsDone] = useState(false);
@@ -48,9 +48,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
 
   if (isDone) {
     return (
-      <Modal
-        isOpen
-        onClose={onClose}
+      <ModalTemplate
         title="신고가 접수되었습니다."
         actions={<Button onClick={onClose}>확인</Button>}
       />
@@ -58,9 +56,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
   }
 
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
+    <ModalTemplate
       title="신고하기"
       description="운영진이 확인한 뒤 처리해요."
       actions={
@@ -88,6 +84,6 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
         {/* 신고 실패(서버 오류)는 입력 오류가 아니라서 필드 밖에 둔다 */}
         <FieldError message={errors.root?.message} />
       </form>
-    </Modal>
+    </ModalTemplate>
   );
 };

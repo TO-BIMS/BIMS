@@ -373,6 +373,8 @@ describe('뉴스·인터뷰', () => {
       ctx,
     );
     expect(response.status).toBe(200);
+    // 상태·publishedAt·hiddenAt은 건드리지 않는다
+    expect(vi.mocked(CmsPost.updateOne).mock.calls[0]?.[1]).toEqual({ $set: expect.anything() });
     expect(updated()).toEqual({
       type: 'NEWS',
       title: '소식',
@@ -395,6 +397,27 @@ describe('뉴스·인터뷰', () => {
     await publish(req('POST'), ctx);
     expect(updated()).toEqual({ status: 'PUBLISHED', publishedAt: at });
     expect(auditEntry()?.summary).toBe('뉴스 1건 게시');
+  });
+
+  it('비공개로 바꾸면 hiddenAt에 지금 시각을 넣고, 다시 게시하면 지운다', async () => {
+    await hide(req('POST'), ctx);
+    expect(updated()).toEqual({ status: 'HIDDEN', hiddenAt: expect.any(Date) });
+    await publish(req('POST'), ctx);
+    expect(vi.mocked(CmsPost.updateOne).mock.calls[1]?.[1]).toMatchObject({
+      $unset: { hiddenAt: 1 },
+    });
+  });
+
+  it('상세의 hiddenAt은 ISO 문자열, 없으면 null', async () => {
+    const hiddenAtOf = async () => {
+      const response = await getPost(req('GET'), ctx);
+      return dataResponse(adminCmsPostDetailSchema).parse(await response.json()).data.hiddenAt;
+    };
+    expect(await hiddenAtOf()).toBeNull();
+    vi.mocked(CmsPost.findById).mockReturnValue(
+      query({ ...postDoc, status: 'HIDDEN', hiddenAt: at }),
+    );
+    expect(await hiddenAtOf()).toBe(at.toISOString());
   });
 
   it('비공개는 PUBLISHED에서만, 게시는 DRAFT·HIDDEN에서만', async () => {

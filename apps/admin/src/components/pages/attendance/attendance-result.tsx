@@ -1,5 +1,5 @@
 import type { IsoDate } from '@repo/db/schemas';
-import { Notice } from '@repo/ui';
+import { Notice, useModal } from '@repo/ui';
 import { useState } from 'react';
 
 import { AttendanceEditModal } from '@/components/ui';
@@ -19,6 +19,25 @@ type AttendanceResultProps = {
 export const AttendanceResult = ({ date, isToday }: AttendanceResultProps) => {
   const [editing, setEditing] = useState<AttendanceRow | null>(null);
   const rows = SAMPLE_ROWS;
+
+  const editModal = useModal(
+    (close) =>
+      editing && (
+        <AttendanceEditModal
+          studentName={editing.studentName}
+          date={date}
+          finalStatus={editing.finalStatus}
+          checkInAt={editing.checkInAt}
+          checkOutAt={editing.checkOutAt}
+          onClose={close}
+        />
+      ),
+  );
+
+  const handleEdit = (row: AttendanceRow) => {
+    setEditing(row);
+    editModal.open();
+  };
 
   return (
     <>
@@ -58,19 +77,10 @@ export const AttendanceResult = ({ date, isToday }: AttendanceResultProps) => {
       <AttendanceTable
         rows={rows}
         newStudentId={isToday ? SAMPLE_NEW_STUDENT_ID : null}
-        onEdit={setEditing}
+        onEdit={handleEdit}
       />
 
-      {editing !== null && (
-        <AttendanceEditModal
-          studentName={editing.studentName}
-          date={date}
-          finalStatus={editing.finalStatus}
-          checkInAt={editing.checkInAt}
-          checkOutAt={editing.checkOutAt}
-          onClose={() => setEditing(null)}
-        />
-      )}
+      {editModal.modal}
     </>
   );
 };

@@ -194,7 +194,26 @@ const form = useForm<InquiryFormValues>({
   - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다.
   - `FilterTabs`: 주소로 이동하는 알약 탭. `count`는 빨간 원 안 흰 숫자이고 0이면 숨긴다. Next 앱은 `linkComponent`에 `Link`를 넘긴다.
   - `Notice`: 화면 안 안내 상자. `EmptyState`: 빈 목록 카드(목록이 비면 `document`, 검색 결과가 없으면 `search`).
-  - `Modal`: 확인·입력 창. `TrackMark`: 과정 코드 표시(FE·BE·AI가 아니면 회색).
+  - `useModal` + `ModalTemplate`: 확인·입력 창(2026-12-21 PM 결정, #282). `useModal`은 열기·닫기만 맡고, 크기와 모양은 내용인 `ModalTemplate`이 정한다. 기본 너비는 480이고 `className="w-624"`처럼 바꾼다. `title`에 뱃지를 함께 넣을 수 있다. 닫으면 내용이 사라져 다시 열 때 입력값이 비어 있다.
+
+    ```tsx
+    const { open, modal } = useModal((close) => (
+      <ModalTemplate
+        title={<>일정 등록 <Badge tone="fe">FE 16기</Badge></>}
+        className="w-624"
+        actions={<Button onClick={close}>닫기</Button>}
+      />
+    ));
+
+    return (
+      <>
+        <Button onClick={open}>일정 등록</Button>
+        {modal}
+      </>
+    );
+    ```
+
+  - `TrackMark`: 과정 코드 표시(FE·BE·AI가 아니면 회색).
 
 ### 3.8 분석 이벤트
 
