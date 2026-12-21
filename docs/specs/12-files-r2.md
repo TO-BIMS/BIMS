@@ -101,6 +101,8 @@ type UploadResponse = {
 | `BOARD`, `PROFILE` | jpg, png, webp, gif | 5MB | 값·문구는 `@repo/db/constants`의 `MEMBER_IMAGE_*` (2026-12-13) |
 | `BANNER`, `INSTRUCTOR`, `CMS_THUMBNAIL`, `CMS_BODY`, `COURSE_THUMBNAIL` | jpg, png, webp | 10MB | FHD 이하 = **긴 변 1920px 이하, 짧은 변 1080px 이하**(가로형 1920×1080, 세로형 1080×1920까지, 2026-12-13 확정). 브라우저가 업로드 전에 검사하고, 서버가 저장 단계에서 다시 확인(넘으면 400 `IMAGE_TOO_LARGE` "긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다") |
 
+**강사 이미지 비율 (2026-12-21 PM 결정)**: `INSTRUCTOR`는 위 규칙에 더해 강사 수에 맞는 비율이어야 한다. 1명 16:9, 2명 이상 3:4. 픽셀 반올림을 생각해 1% 오차까지 통과시킨다. 발급 API는 강사 수를 모르므로 검사하지 않고, 브라우저가 업로드 전에, 서버가 기수 저장 단계에서 확인한다. 이미 저장된 이미지를 그대로 두고 강사 수만 1명 ↔ 2명 이상으로 바꾸면 같은 오류를 준다. 오류는 400 `IMAGE_RATIO_MISMATCH` "강사가 1명이면 16:9, 2명 이상이면 3:4 비율 이미지만 올릴 수 있습니다".
+
 | 상황 | HTTP · code | message |
 | --- | --- | --- |
 | 형식 | 400 `VALIDATION_ERROR` (`fields.mime`) | 아래 purpose별 문구 |
