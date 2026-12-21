@@ -1,4 +1,4 @@
-import { idSchema, storageKeySchema } from '@repo/db/schemas';
+import { idSchema, isoDateTimeSchema, storageKeySchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { adminCmsPostListItemSchema } from './admin-cms-post-list-item-schema';
@@ -11,6 +11,8 @@ export const adminCmsPostDetailSchema = adminCmsPostListItemSchema.extend({
   thumbnailKey: storageKeySchema.nullable(),
   /** 편집 폼의 기수 선택값. NEWS는 null */
   cohortId: idSchema.nullable(),
+  /** 비공개로 바꾼 시각. HIDDEN이 아니거나 기록이 없으면 null */
+  hiddenAt: isoDateTimeSchema.nullable(),
 });
 
 export type AdminCmsPostDetail = z.infer<typeof adminCmsPostDetailSchema>;

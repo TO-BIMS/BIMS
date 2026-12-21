@@ -17,6 +17,8 @@ const cmsPostSchema = new Schema(
     status: { type: String, enum: CMS_POST_STATUSES, default: 'DRAFT' },
     /** 처음 게시한 시각 (정렬 기준) */
     publishedAt: { type: Date },
+    /** 비공개로 바꾼 시각. HIDDEN일 때만 있다 */
+    hiddenAt: { type: Date },
     /** 관리자(admin_user._id) */
     authorId: { type: Schema.Types.ObjectId, required: true },
   },

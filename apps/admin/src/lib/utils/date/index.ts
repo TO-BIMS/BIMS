@@ -2,6 +2,7 @@ export { diffIsoDates } from './diff-iso-dates';
 export {
   formatDotDate,
   formatDotDateWithWeekday,
+  formatKstDateTime,
   formatKstMonthDayTime,
   formatKstTime,
   formatMonthDayWithWeekday,

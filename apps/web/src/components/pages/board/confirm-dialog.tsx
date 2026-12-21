@@ -1,19 +1,16 @@
 'use client';
 
-import { Button, Modal } from '@repo/ui';
+import { Button, ModalTemplate } from '@repo/ui';
 
 type ConfirmDialogProps = {
-  isOpen: boolean;
   message: string;
   onConfirm: () => void;
   onCancel: () => void;
 };
 
-/** 삭제 확인창 (글·댓글 삭제) */
-export const ConfirmDialog = ({ isOpen, message, onConfirm, onCancel }: ConfirmDialogProps) => (
-  <Modal
-    isOpen={isOpen}
-    onClose={onCancel}
+/** 삭제 확인창 (글·댓글 삭제). useModal의 내용으로 쓴다 */
+export const ConfirmDialog = ({ message, onConfirm, onCancel }: ConfirmDialogProps) => (
+  <ModalTemplate
     title={message}
     actions={
       <>
