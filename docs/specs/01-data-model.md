@@ -102,7 +102,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `cohortId` | ObjectId? | 기수 일정. 전체 일정이면 null. CLASS는 필수 |
 | `type` | `'CLASS' \| 'SPECIAL' \| 'PROJECT' \| 'HOLIDAY' \| 'LEAVE'` | 수업 / 행사 / 프로젝트 / 휴무 / 관리자 연차·병가(2026-12-15). QR은 CLASS만 |
 | `adminUserId` | ObjectId? | LEAVE의 대상 관리자. LEAVE만 필수 (2026-12-15) |
-| `title` | string | |
+| `title` | string? | LEAVE는 저장하지 않는다. 다른 유형은 필수 (2026-12-21) |
 | `startAt`, `endAt` | Date | 시작·종료 (UTC). CLASS는 같은 날, 그 밖은 여러 날 가능 |
 | `recurrenceId` | ObjectId? | 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) |
 | `canceledAt` | Date? | 휴강 처리. 공휴일의 자동 수업 일정은 만들 때부터 값이 있다(04번 "공휴일", 2026-12-16) |
