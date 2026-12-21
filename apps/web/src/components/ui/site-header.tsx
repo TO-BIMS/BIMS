@@ -70,7 +70,8 @@ export const SiteHeader = () => {
       {isMenuOpen && (
         <nav
           id="mobile-menu"
-          className="-mx-16 border-t-1 border-border-divider px-2 py-8 md:hidden"
+          // 113 = 고정된 데모 배너 52 + 헤더 61. 화면보다 길면 메뉴 안에서 스크롤한다
+          className="-mx-16 max-h-[calc(100dvh-113px)] overflow-y-auto border-t-1 border-border-divider px-2 py-8 md:hidden"
         >
           <ul>
             {NAV_LINKS.map((link) => (

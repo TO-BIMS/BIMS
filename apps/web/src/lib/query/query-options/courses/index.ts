@@ -1,1 +1,5 @@
-export { courseListQueryOptions } from './course-query-options';
+export {
+  cohortPageQueryOptions,
+  courseDetailQueryOptions,
+  courseListQueryOptions,
+} from './course-query-options';
