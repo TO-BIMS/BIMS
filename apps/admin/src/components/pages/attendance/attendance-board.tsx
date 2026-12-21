@@ -1,3 +1,5 @@
+'use client';
+
 import type { IsoDate } from '@repo/db/schemas';
 import { useModal } from '@repo/ui';
 import { useState } from 'react';
@@ -61,7 +63,7 @@ export const AttendanceBoard = ({ scheduleId, date, isToday }: AttendanceBoardPr
     .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
 
   return (
-    <section aria-label="출결 결과" className="flex flex-col gap-24">
+    <div className="flex flex-col gap-24">
       <div className="grid grid-cols-4 gap-14">
         <AttendanceStat
           label="출석"
@@ -100,6 +102,6 @@ export const AttendanceBoard = ({ scheduleId, date, isToday }: AttendanceBoardPr
       />
 
       {editModal.modal}
-    </section>
+    </div>
   );
 };

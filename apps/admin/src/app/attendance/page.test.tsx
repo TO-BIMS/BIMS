@@ -125,6 +125,8 @@ const changeDate = async (value: string) => {
   await flush();
 };
 
+const resultSection = () => container.querySelector('section[aria-label="출결 결과"]')!;
+
 /** 마지막으로 이동한 주소의 조건 */
 const pushedQuery = () =>
   Object.fromEntries(new URL(push.mock.lastCall![0], 'http://localhost').searchParams);
@@ -284,7 +286,7 @@ describe('출결 현황 페이지 (08번, ADM-11)', () => {
     queryClient.setDefaultOptions({ queries: { retry: false } });
     await renderPage();
     await flush();
-    expect(container.querySelector('[role="alert"]')!.textContent).toBe(
+    expect(resultSection().querySelector('[role="alert"]')!.textContent).toBe(
       '일시적인 오류가 발생했습니다.다시 시도',
     );
   });
@@ -292,7 +294,7 @@ describe('출결 현황 페이지 (08번, ADM-11)', () => {
   it('수업이 없으면 표 대신 안내를 보여 준다', async () => {
     vi.mocked(getAttendanceOptions).mockResolvedValue({ schedules: [] });
     await renderPage();
-    expect(container.textContent).toContain('이 날짜에는 수업이 없습니다.');
+    expect(resultSection().textContent).toContain('이 날짜에는 수업이 없습니다.');
     expect(getScheduleAttendance).not.toHaveBeenCalled();
   });
 
@@ -301,7 +303,7 @@ describe('출결 현황 페이지 (08번, ADM-11)', () => {
       schedules: [{ ...schedule, canceledAt: '2026-12-09T00:00:00.000Z' }],
     });
     await renderPage();
-    expect(container.textContent).toContain('휴강한 수업입니다.');
+    expect(resultSection().textContent).toContain('휴강한 수업입니다.');
     expect(getScheduleAttendance).not.toHaveBeenCalled();
   });
 
