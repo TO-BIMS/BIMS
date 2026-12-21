@@ -11,10 +11,29 @@ import {
 import { getCohorts } from '@/api/cohorts';
 import type { AttendanceOptions, AttendanceRow } from '@/lib/schema/attendance';
 
-import { AttendancePage } from './attendance-page';
+import AttendancePage from './page';
 
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/headers', () => ({ headers: vi.fn() }));
+vi.mock('@/lib/auth', () => ({
+  getAdminSession: () => ({ user: { role: 'manager' } }),
+  hasAdminRole: () => true,
+}));
 vi.mock('@/api/cohorts');
 vi.mock('@/api/attendance');
+// 서버 함수와 요청 함수는 응답이 같아서 가짜 함수 하나를 함께 쓴다
+vi.mock('@/lib/server/cohorts', async () => ({
+  listAdminCohorts: (await import('@/api/cohorts')).getCohorts,
+}));
+vi.mock('@/lib/server/attendance', async () => {
+  const api = await import('@/api/attendance');
+  return {
+    getAttendanceOptions: api.getAttendanceOptions,
+    getScheduleAttendance: api.getScheduleAttendance,
+    listUnconfirmed: api.getUnconfirmed,
+  };
+});
 
 const TODAY = '2026-12-11';
 
@@ -78,16 +97,13 @@ let queryClient: QueryClient;
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
-const renderPage = async () => {
-  act(() =>
-    root.render(
-      <QueryClientProvider client={queryClient}>
-        <AttendancePage today={TODAY} />
-      </QueryClientProvider>,
-    ),
-  );
-  // 기수 → 수업 → 출결 순서로 요청이 이어진다
-  for (let step = 0; step < 4; step += 1) await flush();
+const renderPage = async (searchParams = {}) => {
+  const page = await AttendancePage({
+    params: Promise.resolve({}),
+    searchParams: Promise.resolve(searchParams),
+  });
+  act(() => root.render(<QueryClientProvider client={queryClient}>{page}</QueryClientProvider>));
+  await flush();
 };
 
 const changeSelect = async (index: number, value: string) => {
@@ -106,8 +122,12 @@ const changeDate = async (value: string) => {
     setValue.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  for (let step = 0; step < 3; step += 1) await flush();
+  await flush();
 };
+
+/** 마지막으로 이동한 주소의 조건 */
+const pushedQuery = () =>
+  Object.fromEntries(new URL(push.mock.lastCall![0], 'http://localhost').searchParams);
 
 beforeEach(() => {
   // jsdom에는 showModal이 없다
@@ -115,6 +135,7 @@ beforeEach(() => {
     this.setAttribute('open', '');
   };
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T01:12:30.000Z') });
   vi.mocked(getCohorts).mockResolvedValue([
     createCohort('BE 9기', 'BE', 'ENDED'),
     createCohort('FE 16기', 'FE', 'IN_PROGRESS'),
@@ -130,17 +151,19 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
-  queryClient = new QueryClient();
+  // 앱의 QueryProvider와 같은 값. 서버가 채운 데이터를 바로 다시 부르지 않는다
+  queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60 * 1000 } } });
 });
 
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   vi.resetAllMocks();
 });
 
-describe('AttendancePage', () => {
+describe('출결 현황 페이지 (08번, ADM-11)', () => {
   it('처음에는 진행 중 기수의 오늘 출결을 보여 준다', async () => {
     await renderPage();
     expect(getAttendanceOptions).toHaveBeenCalledWith('FE 16기', TODAY);
@@ -206,6 +229,9 @@ describe('AttendancePage', () => {
     await renderPage();
     expect(getScheduleAttendance).toHaveBeenLastCalledWith('s1');
     await changeSelect(2, 's2');
+    expect(pushedQuery()).toMatchObject({ cohortId: 'FE 16기', scheduleId: 's2' });
+
+    await renderPage({ scheduleId: 's2' });
     expect(getScheduleAttendance).toHaveBeenLastCalledWith('s2');
   });
 
@@ -230,30 +256,51 @@ describe('AttendancePage', () => {
   it('과정을 바꾸면 그 과정의 기수만 보이고 기수를 다시 골라야 한다', async () => {
     await renderPage();
     await changeSelect(0, 'BE');
+    expect(pushedQuery()).toEqual({ courseId: 'BE', cohortId: '', date: TODAY, scheduleId: '' });
+
+    await renderPage(pushedQuery());
     expect(container.querySelectorAll('select')[1]!.textContent).toBe('기수 선택BE 9기 (종료)');
     expect(container.textContent).toContain('과정과 기수를 선택해 주세요.');
   });
 
   it('지난 날짜는 자동 갱신하지 않고, 지우거나 미래를 넣으면 오늘로 돌아간다', async () => {
-    await renderPage();
-    await changeDate('2026-12-10');
+    await renderPage({ date: '2026-12-10' });
     expect(getAttendanceOptions).toHaveBeenLastCalledWith('FE 16기', '2026-12-10');
     expect(container.textContent).toContain('지난 날짜 · 자동 갱신 안 함');
 
     await changeDate('2026-12-12');
-    expect(container.textContent).toContain('자동 갱신 · 방금 갱신');
-    expect(getAttendanceOptions).not.toHaveBeenCalledWith('FE 16기', '2026-12-12');
+    expect(pushedQuery().date).toBe(TODAY);
+    await changeDate('');
+    expect(pushedQuery().date).toBe(TODAY);
   });
 
-  it('수업이 없거나 휴강이면 표 대신 안내를 보여 준다', async () => {
-    vi.mocked(getAttendanceOptions).mockResolvedValueOnce({ schedules: [] });
+  it.each(['2026-12-12', '2026-99-99'])('주소의 날짜가 %s이면 오늘을 보여 준다', async (date) => {
+    await renderPage({ date });
+    expect(getAttendanceOptions).toHaveBeenLastCalledWith('FE 16기', TODAY);
+  });
+
+  it('첫 조회가 실패하면 서버 문구와 다시 시도 버튼을 보여 준다', async () => {
+    vi.mocked(getCohorts).mockRejectedValue(new Error('일시적인 오류가 발생했습니다.'));
+    queryClient.setDefaultOptions({ queries: { retry: false } });
+    await renderPage();
+    await flush();
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe(
+      '일시적인 오류가 발생했습니다.다시 시도',
+    );
+  });
+
+  it('수업이 없으면 표 대신 안내를 보여 준다', async () => {
+    vi.mocked(getAttendanceOptions).mockResolvedValue({ schedules: [] });
     await renderPage();
     expect(container.textContent).toContain('이 날짜에는 수업이 없습니다.');
+    expect(getScheduleAttendance).not.toHaveBeenCalled();
+  });
 
-    vi.mocked(getAttendanceOptions).mockResolvedValueOnce({
+  it('휴강이면 표 대신 안내를 보여 준다', async () => {
+    vi.mocked(getAttendanceOptions).mockResolvedValue({
       schedules: [{ ...schedule, canceledAt: '2026-12-09T00:00:00.000Z' }],
     });
-    await changeDate('2026-12-09');
+    await renderPage();
     expect(container.textContent).toContain('휴강한 수업입니다.');
     expect(getScheduleAttendance).not.toHaveBeenCalled();
   });

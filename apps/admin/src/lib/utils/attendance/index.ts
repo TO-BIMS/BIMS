@@ -4,3 +4,4 @@ export { computeFinalStatus } from './compute-final-status';
 export { countConsecutiveAbsences } from './count-consecutive-absences';
 export { getRiskReasons } from './get-risk-reasons';
 export { summarizeAttendance } from './summarize-attendance';
+export { pickSchedule } from './pick-schedule';

@@ -5,6 +5,9 @@ export {
   CheckboxGroupField,
   type CheckboxGroupFieldProps,
 } from './components/checkbox-group-field';
+export { CmsPostArticle, type CmsPostArticleProps } from './components/cms-post-article';
+export { CmsPostThumbnail, type CmsPostThumbnailProps } from './components/cms-post-thumbnail';
+export { CohortBadge } from './components/cohort-badge';
 export { DateField, type DateFieldProps } from './components/date-field';
 export { DateInput, type DateInputProps } from './components/date-input';
 export { DateRangeField, type DateRangeFieldProps } from './components/date-range-field';

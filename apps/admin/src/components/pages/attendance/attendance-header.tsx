@@ -1,3 +1,5 @@
+'use client';
+
 import { buttonVariants, Icon } from '@repo/ui';
 import Link from 'next/link';
 

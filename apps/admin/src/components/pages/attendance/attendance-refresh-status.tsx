@@ -4,7 +4,7 @@ import { useScheduleAttendance } from '@/hooks/attendance';
 
 /** 오늘 수업의 "N초 전 갱신" 표시 */
 export const AttendanceRefreshStatus = ({ scheduleId }: { scheduleId: string }) => {
-  // 갱신 시각만 읽는다. 5초마다 다시 불러오는 일은 AttendanceResult가 한다
+  // 갱신 시각만 읽는다. 5초마다 다시 불러오는 일은 AttendanceBoard가 한다
   const { dataUpdatedAt } = useScheduleAttendance(scheduleId, false);
   const [now, setNow] = useState(0);
 
