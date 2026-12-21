@@ -32,10 +32,13 @@ const RootLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
       <Gtm />
       <body className="min-w-380">
         <div className="flex min-h-screen flex-col">
-          <DemoResetBanner />
           <Providers>
             <HydrationBoundary state={dehydrate(queryClient)}>
-              <SiteHeader />
+              {/* 배너와 헤더는 스크롤해도 화면 위에 고정한다 (04번, 2026-12-21 PM 결정) */}
+              <div className="sticky top-0 z-20">
+                <DemoResetBanner />
+                <SiteHeader />
+              </div>
               <main className="flex-1 bg-bg-page px-16 py-60 md:px-20 md:py-80">{children}</main>
             </HydrationBoundary>
           </Providers>

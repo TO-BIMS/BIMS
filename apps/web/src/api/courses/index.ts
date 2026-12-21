@@ -1,1 +1,1 @@
-export { getCourses } from './courses';
+export { getCohortPage, getCourse, getCourses } from './courses';
