@@ -1,5 +1,5 @@
 import type { AdminInquiryDetail } from '@/lib/schema/inquiries';
-import { formatDateTime } from '@/lib/utils/date';
+import { formatKstDateTime } from '@/lib/utils/date';
 
 type SentReplyCardProps = {
   email: string;
@@ -12,7 +12,7 @@ export const SentReplyCard = ({ email, reply }: SentReplyCardProps) => (
 
     <dl className="mt-16 grid grid-cols-[110px_1fr] gap-x-16 gap-y-12 text-15 leading-[24px] text-text-primary">
       <dt className="font-bold text-text-secondary">발송 일시</dt>
-      <dd>{formatDateTime(reply.sentAt)}</dd>
+      <dd>{formatKstDateTime(reply.sentAt)}</dd>
       <dt className="font-bold text-text-secondary">수신 주소</dt>
       <dd className="break-all">{email}</dd>
       <dt className="font-bold text-text-secondary">처리자</dt>

@@ -3,8 +3,9 @@ import { headers } from 'next/headers';
 
 import { InquiriesView, InquiryFilters } from '@/components/pages/inquiries';
 import { getAdminSession } from '@/lib/auth';
-import { inquiryKeys } from '@/lib/query/query-key';
-import { inquiryListQuerySchema } from '@/lib/schema/inquiries';
+import { courseKeys, inquiryKeys } from '@/lib/query/query-key';
+import { inquiryListQuerySchema, type AdminInquiryPage } from '@/lib/schema/inquiries';
+import { listAdminCourses } from '@/lib/server/courses';
 import { findInquiry, listInquiries, toDetail } from '@/lib/server/inquiries';
 
 const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
@@ -12,15 +13,19 @@ const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
   const parsed = inquiryListQuerySchema.safeParse(await searchParams);
   const query = parsed.data ?? inquiryListQuerySchema.parse({});
 
-  // 키는 InquiriesView의 useInquiries와 같아야 캐시를 이어받는다
+  // 키는 useInquiries·useCourses와 같아야 캐시를 이어받는다
   const queryClient = new QueryClient();
   const session = await getAdminSession(await headers());
   if (session) {
-    const list = await queryClient.fetchQuery({
-      queryKey: inquiryKeys.list(query),
-      queryFn: () => listInquiries(query),
-    });
-    const firstId = list.data[0]?.id;
+    await Promise.all([
+      queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
+      queryClient.prefetchQuery({
+        queryKey: inquiryKeys.list(query),
+        queryFn: () => listInquiries(query),
+      }),
+    ]);
+    const list = queryClient.getQueryData<AdminInquiryPage>(inquiryKeys.list(query));
+    const firstId = list?.data[0]?.id;
     if (firstId) {
       await queryClient.prefetchQuery({
         queryKey: inquiryKeys.detail(firstId),
@@ -37,8 +42,8 @@ const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
           답변을 보내면 문의자 이메일로 발송돼요.
         </p>
       </div>
-      <InquiryFilters />
       <HydrationBoundary state={dehydrate(queryClient)}>
+        <InquiryFilters />
         <InquiriesView key={JSON.stringify(query)} query={query} />
       </HydrationBoundary>
     </div>

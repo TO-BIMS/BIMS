@@ -61,7 +61,11 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
           description={`${email}로 답변 메일이 발송돼요.`}
           actions={
             <>
-              <Button variant="outline" onClick={() => setIsConfirmOpen(false)}>
+              <Button
+                variant="outline"
+                onClick={() => setIsConfirmOpen(false)}
+                disabled={isPending}
+              >
                 취소
               </Button>
               <Button onClick={handleSend} disabled={isPending}>

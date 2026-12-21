@@ -1,8 +1,8 @@
 export { diffIsoDates } from './diff-iso-dates';
-export { formatDateTime } from './format-date-time';
 export {
   formatDotDate,
   formatDotDateWithWeekday,
+  formatKstDateTime,
   formatKstMonthDayTime,
   formatKstTime,
   formatMonthDayWithWeekday,

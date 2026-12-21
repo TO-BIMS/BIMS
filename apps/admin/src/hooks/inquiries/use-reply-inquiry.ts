@@ -9,10 +9,12 @@ export const useReplyInquiry = (inquiryId: string) => {
 
   return useMutation({
     mutationFn: (request: ReplyInquiryRequest) => replyInquiry(inquiryId, request),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: inquiryKeys.detail(inquiryId) }),
-        queryClient.invalidateQueries({ queryKey: inquiryKeys.lists() }),
-      ]),
+    onSuccess: ({ inquiry }) => {
+      // 다시 조회하다 실패하면 보낸 뒤에도 작성 폼이 남으므로 응답을 바로 넣는다
+      queryClient.setQueryData(inquiryKeys.detail(inquiryId), inquiry);
+      return queryClient.invalidateQueries({ queryKey: inquiryKeys.lists() });
+    },
+    // 다른 관리자가 먼저 답변했으면(409) 그 답변을 보여 준다
+    onError: () => queryClient.invalidateQueries({ queryKey: inquiryKeys.all }),
   });
 };

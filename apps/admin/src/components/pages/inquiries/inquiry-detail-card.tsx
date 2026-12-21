@@ -6,7 +6,7 @@ import { Notice, SegmentedControl } from '@repo/ui';
 import { useUpdateInquiryStatus } from '@/hooks/inquiries';
 import { INQUIRY_STATUS_LABELS, INQUIRY_TYPE_LABELS } from '@/lib/constants';
 import type { AdminInquiryDetail } from '@/lib/schema/inquiries';
-import { formatDateTime } from '@/lib/utils/date';
+import { formatKstDateTime } from '@/lib/utils/date';
 
 const STATUS_OPTIONS = INQUIRY_STATUSES.map((status) => ({
   value: status,
@@ -15,6 +15,8 @@ const STATUS_OPTIONS = INQUIRY_STATUSES.map((status) => ({
 
 export const InquiryDetailCard = ({ inquiry }: { inquiry: AdminInquiryDetail }) => {
   const { mutate, isPending, error } = useUpdateInquiryStatus(inquiry.id);
+  // 답변은 한 번뿐이라 보낸 뒤에는 상태를 잠근다. 이미 되돌려진 문의는 답변 완료로 바꿀 수 있게 둔다
+  const isClosed = inquiry.status === 'ANSWERED' && inquiry.reply !== null;
 
   return (
     <section className="rounded-lg border-1 border-border-default bg-bg-surface p-24">
@@ -28,7 +30,7 @@ export const InquiryDetailCard = ({ inquiry }: { inquiry: AdminInquiryDetail }) 
           options={STATUS_OPTIONS}
           value={inquiry.status}
           onChange={(status) => mutate({ status: status as InquiryStatus })}
-          disabled={isPending}
+          disabled={isPending || isClosed}
         />
       </div>
       {error && <Notice tone="error" title={error.message} className="mt-12" />}
@@ -41,7 +43,7 @@ export const InquiryDetailCard = ({ inquiry }: { inquiry: AdminInquiryDetail }) 
         <dt className="font-bold text-text-secondary">관련 과정</dt>
         <dd>{inquiry.course?.name ?? '-'}</dd>
         <dt className="font-bold text-text-secondary">접수일</dt>
-        <dd>{formatDateTime(inquiry.createdAt)}</dd>
+        <dd>{formatKstDateTime(inquiry.createdAt)}</dd>
       </dl>
 
       <p className="mt-16 rounded-md bg-bg-subtle px-18 py-16 text-15 leading-[26px] wrap-break-word whitespace-pre-wrap text-text-body">

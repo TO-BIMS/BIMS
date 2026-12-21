@@ -9,7 +9,8 @@ export const useUpdateInquiryStatus = (inquiryId: string) => {
 
   return useMutation({
     mutationFn: (request: UpdateInquiryStatusRequest) => updateInquiryStatus(inquiryId, request),
-    onSuccess: () =>
+    // 다른 관리자가 먼저 바꿔 409가 나도 최신 상태를 보여 준다
+    onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: inquiryKeys.detail(inquiryId) }),
         queryClient.invalidateQueries({ queryKey: inquiryKeys.lists() }),

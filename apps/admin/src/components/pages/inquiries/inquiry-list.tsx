@@ -2,7 +2,7 @@ import { Badge } from '@repo/ui';
 
 import { INQUIRY_STATUS_LABELS, INQUIRY_TYPE_LABELS } from '@/lib/constants';
 import type { AdminInquiryListItem } from '@/lib/schema/inquiries';
-import { toKstDate } from '@/lib/utils/date';
+import { formatDotDate, toKstDate } from '@/lib/utils/date';
 
 const STATUS_TONES = { OPEN: 'error', IN_PROGRESS: 'warning', ANSWERED: 'success' } as const;
 
@@ -28,7 +28,7 @@ export const InquiryList = ({ inquiries, selectedId, onSelect }: InquiryListProp
             </span>
             <span className="block text-13 leading-[20px] text-text-secondary">
               {INQUIRY_TYPE_LABELS[inquiry.type]} · {inquiry.course?.name ?? '-'} ·{' '}
-              {toKstDate(inquiry.createdAt).replaceAll('-', '.')}
+              {formatDotDate(toKstDate(inquiry.createdAt))}
             </span>
           </span>
           <Badge tone={STATUS_TONES[inquiry.status]} size="md">
