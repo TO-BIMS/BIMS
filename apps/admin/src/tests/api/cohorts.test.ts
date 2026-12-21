@@ -6,7 +6,7 @@ import { GET as getOne, PATCH } from '@/app/api/cohorts/[id]/route';
 import { GET as list, POST } from '@/app/api/cohorts/route';
 import { requireAdmin } from '@/lib/auth';
 import { recordAudit } from '@/lib/server/audit';
-import { commitUpload, removeObjects } from '@/lib/storage';
+import { checkUpload, moveUpload, removeObjects } from '@/lib/storage';
 
 const COHORT_ID = '0123456789abcdef01234567';
 const COURSE_ID = 'cccccccccccccccccccccccc';
@@ -21,7 +21,8 @@ vi.mock('@/lib/server/admin-users', () => ({
   findAdminNames: vi.fn(async () => new Map([['dddddddddddddddddddddddd', '데모 매니저']])),
 }));
 vi.mock('@/lib/storage', () => ({
-  commitUpload: vi.fn(async (key: string) => key.replace('temp/', 'cms/instructors/')),
+  checkUpload: vi.fn(),
+  moveUpload: vi.fn(async (key: string) => key.replace('temp/', 'cms/instructors/')),
   removeObjects: vi.fn(),
   publicUrl: (key: string) => `https://cdn/${key}`,
 }));
@@ -49,6 +50,16 @@ vi.mock('@repo/db', () => ({
   Course: { find: vi.fn(), findById: vi.fn(), exists: vi.fn() },
   Schedule: { findOne: vi.fn(), deleteMany: vi.fn(), insertMany: vi.fn() },
 }));
+
+const WIDE = { width: 1920, height: 1080 }; // 16:9
+const TALL = { width: 810, height: 1080 }; // 3:4
+const mockImages = (sizes: Record<string, { width: number; height: number }>) =>
+  vi.mocked(checkUpload).mockImplementation(async (key) => ({
+    contentType: 'image/webp',
+    dimensions: sizes[key] ?? null,
+  }));
+const teach = (...imageKeys: string[]) =>
+  imageKeys.map((imageKey, i) => ({ name: `강사${i}`, imageKey }));
 
 const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
 const KST = (date: string, time = '00:00') => new Date(`${date}T${time}:00+09:00`);
@@ -106,6 +117,7 @@ const asRole = (role: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   asRole('admin');
+  mockImages({ 'temp/a.webp': WIDE });
   vi.mocked(getMongoDb).mockReturnValue({ collection: () => ({ countDocuments }) } as never);
   vi.mocked(Course.find).mockReturnValue(lean([{ _id: COURSE_ID, name: '프론트엔드' }]) as never);
   vi.mocked(Course.findById).mockReturnValue(lean({ slug: 'fe' }) as never);
@@ -177,7 +189,7 @@ describe('POST /api/cohorts', () => {
     const response = await create({ courseId: COURSE_ID, ...fields });
 
     expect(response.status).toBe(201);
-    expect(commitUpload).toHaveBeenCalledWith('temp/a.webp', 'INSTRUCTOR');
+    expect(moveUpload).toHaveBeenCalledWith('temp/a.webp', 'INSTRUCTOR', 'image/webp');
     expect(CohortQr.create).toHaveBeenCalledWith(
       [{ cohortId: expect.anything(), token: expect.stringMatching(/^[\w-]{32}$/) }],
       { session: 'session' },
@@ -195,6 +207,74 @@ describe('POST /api/cohorts', () => {
       targetId: COHORT_ID,
       summary: 'FE 16기 기수 생성',
     });
+  });
+});
+
+describe('강사 이미지 비율 (12번)', () => {
+  const create = (instructors: unknown) =>
+    POST(send('POST', '/api/cohorts', { courseId: COURSE_ID, ...fields, instructors }), noParams);
+  const update = (instructors: unknown) =>
+    PATCH(send('PATCH', `/api/cohorts/${COHORT_ID}`, { ...fields, instructors }), ctx);
+  const savedWith = (...imageKeys: string[]) =>
+    vi
+      .mocked(Cohort.findById)
+      .mockReturnValue(lean(cohortDoc({ instructors: teach(...imageKeys) })) as never);
+  const expectMismatch = async (response: Response) => {
+    expect(response.status).toBe(400);
+    expect((await read(response)).error).toMatchObject({
+      code: 'IMAGE_RATIO_MISMATCH',
+      message: '강사가 1명이면 16:9, 2명 이상이면 3:4 비율 이미지만 올릴 수 있습니다',
+    });
+    expect(moveUpload).not.toHaveBeenCalled();
+    expect(removeObjects).not.toHaveBeenCalled();
+  };
+
+  it('1명은 16:9만, 2명 이상은 3:4만 통과한다', async () => {
+    mockImages({ 'temp/a.webp': TALL, 'temp/b.webp': TALL });
+    expect((await create(teach('temp/a.webp', 'temp/b.webp'))).status).toBe(201);
+    expect(moveUpload).toHaveBeenCalledTimes(2);
+
+    vi.mocked(moveUpload).mockClear();
+    await expectMismatch(await create(teach('temp/a.webp')));
+    mockImages({ 'temp/a.webp': WIDE, 'temp/b.webp': WIDE });
+    await expectMismatch(await create(teach('temp/a.webp', 'temp/b.webp')));
+  });
+
+  it('뒤쪽 한 장이 실패하면 앞 이미지도 옮기지 않는다', async () => {
+    mockImages({ 'temp/a.webp': TALL, 'temp/b.webp': WIDE });
+    await expectMismatch(await create(teach('temp/a.webp', 'temp/b.webp')));
+    expect(checkUpload).toHaveBeenCalledTimes(2);
+    expect(Cohort.create).not.toHaveBeenCalled();
+  });
+
+  it('저장된 이미지를 남긴 채 1명 ↔ 2명 이상으로 바꾸면 거부한다', async () => {
+    mockImages({ 'temp/b.webp': TALL });
+    savedWith('cms/instructors/a.webp');
+    await expectMismatch(await update(teach('cms/instructors/a.webp', 'temp/b.webp')));
+    savedWith('cms/instructors/a.webp', 'cms/instructors/b.webp');
+    await expectMismatch(await update(teach('cms/instructors/a.webp')));
+    expect(Cohort.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('강사 수 구분이 같으면(2명 → 3명) 저장된 이미지는 그대로 통과한다', async () => {
+    mockImages({ 'temp/c.webp': TALL });
+    const saved = ['cms/instructors/a.webp', 'cms/instructors/b.webp'];
+    savedWith(...saved);
+    expect((await update(teach(...saved, 'temp/c.webp'))).status).toBe(200);
+    expect(checkUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it('구분이 바뀌어도 이미지를 모두 새로 올리면 통과한다', async () => {
+    mockImages({ 'temp/b.webp': TALL, 'temp/c.webp': TALL });
+    savedWith('cms/instructors/a.webp');
+    expect((await update(teach('temp/b.webp', 'temp/c.webp'))).status).toBe(200);
+    expect(removeObjects).toHaveBeenCalledWith(['cms/instructors/a.webp']);
+  });
+
+  it('두 강사가 같은 새 이미지를 쓰면 한 번만 옮긴다', async () => {
+    mockImages({ 'temp/a.webp': TALL });
+    expect((await create(teach('temp/a.webp', 'temp/a.webp'))).status).toBe(201);
+    expect(moveUpload).toHaveBeenCalledTimes(1);
   });
 });
 

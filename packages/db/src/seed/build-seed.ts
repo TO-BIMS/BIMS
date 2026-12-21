@@ -202,7 +202,8 @@ export const buildSeed = (
   const instructors = (offset: number, count: number) =>
     Array.from({ length: count }, (_, i) => ({
       name: pick(INSTRUCTORS, offset + i),
-      imageKey: `seed/instructors/${(offset + i) % INSTRUCTORS.length}.webp`,
+      // 1명은 16:9, 2명은 3:4라 파일이 다르다(17번)
+      imageKey: `seed/instructors/${count === 1 ? 'single-' : ''}${(offset + i) % INSTRUCTORS.length}.webp`,
       order: i,
     }));
   const cohort = (label: string, fields: Record<string, unknown>): SeedDoc => ({
