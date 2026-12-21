@@ -1,8 +1,8 @@
+import { CohortChip } from '@/components/ui';
 import type { TodayCohort } from '@/lib/schema/dashboard';
 import { getTodayStateLabel } from '@/lib/utils/dashboard';
 import { formatKstTime } from '@/lib/utils/date';
 
-import { CohortChip } from './cohort-chip';
 import { ProgressBar } from './progress-bar';
 
 export const TodayCohortTable = ({ cohorts }: { cohorts: TodayCohort[] }) => (
