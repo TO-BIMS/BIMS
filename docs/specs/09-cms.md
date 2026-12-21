@@ -34,13 +34,18 @@
 | --- | --- | --- |
 | (없음) | 임시저장 | DRAFT |
 | (없음) / DRAFT | 게시 | PUBLISHED (`publishedAt` 처음 1회 설정) |
-| PUBLISHED | 비공개 | HIDDEN |
-| HIDDEN | 다시 게시 | PUBLISHED (`publishedAt` 유지) |
-| 모든 상태 | 수정 | 상태 유지 |
+| PUBLISHED | 비공개 | HIDDEN (`hiddenAt`에 지금 시각) |
+| HIDDEN | 다시 게시 | PUBLISHED (`publishedAt` 유지, `hiddenAt` 지움) |
+| 모든 상태 | 수정 | 상태 유지 (`publishedAt`·`hiddenAt`도 그대로) |
 | 모든 상태 | 삭제 | 문서 삭제 + 본문·썸네일 이미지 R2 삭제 |
 
+- 편집 화면(ADM-15) 동작 (2026-12-21 PM 결정)
+  - 비공개 글은 `hiddenAt`으로 "비공개 처리 2026.12.12"처럼 비공개로 바꾼 날짜를 보인다. 값이 없으면(이 필드가 생기기 전에 비공개한 글) 날짜를 그리지 않는다.
+  - 새 글(`/cms/posts/new`)은 저장하면 그 글의 수정 화면(`/cms/posts/[id]`)으로 바꿔 이동하고, 수정은 그 화면에 그대로 있는다.
+  - 삭제 확인창: "글을 삭제하시겠습니까? 삭제한 글은 되돌릴 수 없습니다." 목록(ADM-14)의 삭제도 같다.
+  - 저장된 썸네일은 다른 이미지로 바꾸기만 한다. 썸네일만 지우는 버튼은 1차에 두지 않는다(API는 `thumbnailKey: null`을 받는다).
 - 미리보기: 저장 전 내용도 미리보기 가능. "미리보기"를 누르면 **브라우저 새 탭**이 열리고, 관리자 메뉴 없이 **창 전체 너비**로 사용자 화면(WEB-05·06 상세)과 같은 모양을 보여 준다 (2026-12-16 PM 결정).
-  - 경로는 admin 앱의 `/cms/preview`(admin+). 관리자 공통 레이아웃(사이드바·상단) 밖에 둔다. **사용자 화면과 같은 렌더링 컴포넌트**(`packages/ui`)를 쓴다. 맨 위에 "미리보기 · 아직 게시된 화면이 아닙니다." 줄만 더하고 사이트 헤더·푸터는 넣지 않는다.
+  - 경로는 admin 앱의 `/cms/preview`(admin+). 관리자 공통 레이아웃(사이드바·상단) 밖에 둔다. **사용자 화면과 같은 렌더링 컴포넌트**(`packages/ui`)를 쓴다. web 상세에서 글 카드(제목·뱃지·날짜·썸네일·본문)만 `@repo/ui`로 옮기고, 데이터 조회·목록 링크·404 처리는 web에 둔다 (2026-12-21 PM 결정). 맨 위에 "미리보기 · 아직 게시된 화면이 아닙니다." 줄만 더하고 사이트 헤더·푸터는 넣지 않는다.
   - 서버에 저장하지 않는다(새 API 없음). 지금 편집 중인 제목·본문·기수 뱃지·대표 이미지 주소를 브라우저 안에서 새 탭으로 넘긴다. 예: 같은 출처의 `sessionStorage`에 넣고 `window.open`(새 탭이 열릴 때 복사됨). 에디터 HTML은 게시 화면과 같은 sanitize를 거쳐 그린다.
   - 편집 화면은 그대로 남아 입력한 내용이 사라지지 않는다. 주소로 직접 들어와 보여 줄 내용이 없으면 "미리볼 내용이 없습니다. 편집 화면에서 미리보기를 눌러 주세요."
 - MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장. admin도 web과 같은 `isomorphic-dompurify`를 쓰고(그 안의 `jsdom`은 루트 pnpm overrides로 `26.1.0`에 고정한다. 31은 Vercel에서 불러와지지 않아 게시판이 500이었다. 올리지 않는다, 2026-12-17 PM 결정, #188), `style` 허용 값 검사 `filterPostStyle`은 두 앱이 같이 쓰도록 `@repo/ui`에 둔다(2026-12-16). 직접 올린 이미지(`temp/`·`cms/`·`seed/` 키)가 아닌 `<img>`는 지운다.
@@ -50,7 +55,7 @@
 - 카드 `excerpt`는 `@repo/utils`의 `getHtmlText`(태그를 빼고 `&amp;` 같은 문자를 되돌린 텍스트. `getHtmlTextLength`도 이 함수를 쓴다)로 만든다. 문단(`p`·`h2`·`h3`·`li`·`blockquote`·`br`) 사이는 공백 하나로 띄우고 이어진 공백은 하나로 줄인다. 100자는 글자 단위로 세고(이모지가 반으로 잘리지 않게), 넘으면 끝 공백을 지운 뒤 `…`를 붙인다(2026-12-16 PM 결정).
 - 이미지: 본문 이미지 **글당 5장**, 썸네일 1장. 모두 jpg·png·webp, **긴 변 1920px·짧은 변 1080px 이하, 10MB 이하**(12번 관리자 업로드). 에디터 툴바 이미지 버튼 옆에 첨부 수 "n/5"를 보이고, 6장째는 "이미지는 5장까지 첨부할 수 있습니다"(게시판과 같음).
 - 메인 홈: 후기(인터뷰) **최신순 4개**(`limit=4`, `HOME_INTERVIEW_COUNT`), 뉴스 **최신순 6개**(`limit=6`, `HOME_NEWS_COUNT`) (2026-12-20 PM 결정). 후기는 게시된 인터뷰 전체 중 최신 4개.
-- 에디터: Tiptap(게시판과 공용 컴포넌트, `packages/ui`). CMS에서는 게시판 기능(굵게·기울임·목록·링크·이미지·글꼴·글자 크기·글자 색·배경색·정렬, 10번)에 제목(H2·H3)·인용을 더 연다. 에디터 서식이 모두 읽기 화면에 그대로 보여야 하는 규칙(10번 "게시판 규칙")도 같고, CMS sanitize는 `h2`·`h3`·`blockquote`도 허용한다. 이미지 삽입은 12번 관리자 업로드 사용.
+- 에디터: Tiptap(게시판과 공용 컴포넌트, `packages/ui`). CMS에서는 게시판 기능(굵게·기울임·목록·링크·이미지·글꼴·글자 크기·글자 색·배경색·정렬, 10번)에 제목(H2·H3)·인용을 더 연다. 에디터 서식이 모두 읽기 화면에 그대로 보여야 하는 규칙(10번 "게시판 규칙")도 같고, CMS sanitize는 `h2`·`h3`·`blockquote`도 허용한다. 이미지 삽입은 12번 관리자 업로드 사용. 제목·인용은 `RichTextEditor`의 `features`에 더하고 기본값은 꺼서 게시판에는 보이지 않게 한다. 저장할 때 본문에 남은 이미지 키를 고르는 `collectImageKeys`는 web에서 `@repo/utils`로 옮겨 같이 쓴다. 게시판의 이미지 주소 검사 `isBoardImageSrc`는 `cms/` 주소를 막으므로 CMS에 그대로 쓰지 않는다 (2026-12-21 PM 결정).
 
 ## 카드 뱃지 (2026-12-15 PM 결정)
 
@@ -198,6 +203,7 @@ type AdminCmsPostDetail = AdminCmsPostListItem & {
   imageKeys: StorageKey[]
   thumbnailKey: StorageKey | null
   cohortId: Id | null       // 편집 폼의 기수 선택값. NEWS는 null (2026-12-15)
+  hiddenAt: IsoDateTime | null  // 비공개로 바꾼 시각. HIDDEN이 아니거나 기록이 없으면 null (2026-12-21 PM 결정)
 }
 type CmsPostRequest = {
   type: CmsPostType
@@ -251,6 +257,7 @@ type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체(유형 변경 포�
 - [ ] 검색 결과가 없으면 "검색 결과가 없습니다." + "전체 목록 보기"(검색어를 지운 목록).
 - [ ] `<script>`, `onerror=` 등이 포함된 HTML은 저장 시 제거된다.
 - [ ] 다시 게시해도 `publishedAt`이 바뀌지 않는다.
+- [ ] 비공개로 바꾸면 `hiddenAt`이 생기고, 비공개 글을 수정해도 그대로이며, 다시 게시하면 null이다.
 
 ## TBD
 
