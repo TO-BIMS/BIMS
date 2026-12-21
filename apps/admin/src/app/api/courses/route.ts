@@ -7,11 +7,11 @@ import { adminCourseSchema, createCourseRequestSchema } from '@/lib/schema/cours
 import { recordAudit } from '@/lib/server/audit';
 import { createCourse, listAdminCourses } from '@/lib/server/courses';
 
-// GET /api/courses (04번 admin): admin+. order 순
+// GET /api/courses (04번 admin): 전체 관리자. order 순
 export const GET = createRouteHandler({
   response: dataResponse(z.array(adminCourseSchema)),
   handler: async ({ request }) => {
-    await requireAdmin(request.headers, ['super_admin', 'admin']);
+    await requireAdmin(request.headers);
     return { data: await listAdminCourses() };
   },
 });
