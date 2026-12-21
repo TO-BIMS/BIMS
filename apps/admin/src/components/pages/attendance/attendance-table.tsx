@@ -4,11 +4,13 @@ import { AttendanceRowItem } from './attendance-row-item';
 
 type AttendanceTableProps = {
   rows: AttendanceRow[];
-  newStudentId: string | null;
+  newStudentIds: string[];
+  /** 아직 시작하지 않은 수업은 고칠 수 없다 */
+  canEdit: boolean;
   onEdit: (row: AttendanceRow) => void;
 };
 
-export const AttendanceTable = ({ rows, newStudentId, onEdit }: AttendanceTableProps) => (
+export const AttendanceTable = ({ rows, newStudentIds, canEdit, onEdit }: AttendanceTableProps) => (
   <div className="overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
     <table className="w-full table-fixed">
       <thead>
@@ -30,7 +32,8 @@ export const AttendanceTable = ({ rows, newStudentId, onEdit }: AttendanceTableP
           <AttendanceRowItem
             key={row.studentId}
             row={row}
-            isNew={row.studentId === newStudentId}
+            isNew={newStudentIds.includes(row.studentId)}
+            canEdit={canEdit}
             onEdit={() => onEdit(row)}
           />
         ))}

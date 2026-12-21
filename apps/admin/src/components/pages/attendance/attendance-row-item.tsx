@@ -9,10 +9,11 @@ type AttendanceRowItemProps = {
   row: AttendanceRow;
   /** 방금 들어온 기록이면 강조한다 */
   isNew: boolean;
+  canEdit: boolean;
   onEdit: () => void;
 };
 
-export const AttendanceRowItem = ({ row, isNew, onEdit }: AttendanceRowItemProps) => (
+export const AttendanceRowItem = ({ row, isNew, canEdit, onEdit }: AttendanceRowItemProps) => (
   <tr
     className={cn(
       'h-52 border-t-1 border-border-divider text-14 text-text-primary',
@@ -57,7 +58,12 @@ export const AttendanceRowItem = ({ row, isNew, onEdit }: AttendanceRowItemProps
       )}
     </td>
     <td className="pr-20 text-right">
-      <Button variant="link" aria-label={`${row.studentName} 출결 수정`} onClick={onEdit}>
+      <Button
+        variant="link"
+        aria-label={`${row.studentName} 출결 수정`}
+        disabled={!canEdit}
+        onClick={onEdit}
+      >
         수정
       </Button>
     </td>
