@@ -906,6 +906,7 @@ export const buildSeed = (
       authorId: superAdminId,
       createdAt: publishedAt ?? at(-1, 16),
       ...(publishedAt ? { publishedAt } : {}),
+      ...(status === 'HIDDEN' ? { hiddenAt: at(-1, 9) } : {}),
     };
   });
 
