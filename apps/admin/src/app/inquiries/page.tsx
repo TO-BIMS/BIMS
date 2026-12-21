@@ -1,0 +1,48 @@
+import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import { headers } from 'next/headers';
+
+import { InquiriesView, InquiryFilters } from '@/components/pages/inquiries';
+import { getAdminSession } from '@/lib/auth';
+import { inquiryKeys } from '@/lib/query/query-key';
+import { inquiryListQuerySchema } from '@/lib/schema/inquiries';
+import { findInquiry, listInquiries, toDetail } from '@/lib/server/inquiries';
+
+const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
+  // 주소의 조건이 잘못됐으면 전체 목록을 보여 준다
+  const parsed = inquiryListQuerySchema.safeParse(await searchParams);
+  const query = parsed.data ?? inquiryListQuerySchema.parse({});
+
+  // 키는 InquiriesView의 useInquiries와 같아야 캐시를 이어받는다
+  const queryClient = new QueryClient();
+  const session = await getAdminSession(await headers());
+  if (session) {
+    const list = await queryClient.fetchQuery({
+      queryKey: inquiryKeys.list(query),
+      queryFn: () => listInquiries(query),
+    });
+    const firstId = list.data[0]?.id;
+    if (firstId) {
+      await queryClient.prefetchQuery({
+        queryKey: inquiryKeys.detail(firstId),
+        queryFn: async () => toDetail(await findInquiry(firstId)),
+      });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-24">
+      <div>
+        <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">문의</h1>
+        <p className="mt-4 text-14 leading-[20px] text-text-secondary">
+          답변을 보내면 문의자 이메일로 발송돼요.
+        </p>
+      </div>
+      <InquiryFilters />
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <InquiriesView key={JSON.stringify(query)} query={query} />
+      </HydrationBoundary>
+    </div>
+  );
+};
+
+export default Page;

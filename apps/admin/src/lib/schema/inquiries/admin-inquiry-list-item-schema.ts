@@ -1,5 +1,5 @@
 import { INQUIRY_STATUSES, INQUIRY_TYPES } from '@repo/db/constants';
-import { idSchema, isoDateTimeSchema } from '@repo/db/schemas';
+import { idSchema, isoDateTimeSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
 /** 11번 `AdminInquiryListItem` (GET /api/inquiries → Page, 접수일 내림차순) */
@@ -17,3 +17,7 @@ export const adminInquiryListItemSchema = z.object({
 });
 
 export type AdminInquiryListItem = z.infer<typeof adminInquiryListItemSchema>;
+
+export const adminInquiryPageSchema = pageResponse(adminInquiryListItemSchema);
+
+export type AdminInquiryPage = z.infer<typeof adminInquiryPageSchema>;
