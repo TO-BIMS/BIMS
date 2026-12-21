@@ -1,3 +1,4 @@
+import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
 import {
@@ -9,7 +10,6 @@ import {
   HomeInterviews,
   HomeNews,
 } from '@/components/pages/home';
-import { PageContainer } from '@/components/ui';
 import { HOME_INTERVIEW_COUNT, HOME_NEWS_COUNT } from '@/lib/constants';
 import { bannerKeys, cmsPostKeys, courseKeys } from '@/lib/query/query-key';
 import { listBanners, listCmsPosts } from '@/lib/server/cms';

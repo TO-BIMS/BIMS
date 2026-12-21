@@ -1,7 +1,7 @@
+import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
 import { CmsPostList } from '@/components/pages/cms';
-import { PageContainer } from '@/components/ui';
 import { CMS_PAGE_SIZE } from '@/lib/constants';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { listCmsPosts } from '@/lib/server/cms';

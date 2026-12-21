@@ -1,9 +1,9 @@
 import { idParam } from '@repo/db/schemas';
+import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 
 import { CmsPostDetail } from '@/components/pages/cms';
-import { PageContainer } from '@/components/ui';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { getCmsPostDetail } from '@/lib/server/cms';
 import { nullOnApiError } from '@/lib/server/errors';
