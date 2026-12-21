@@ -15,7 +15,7 @@ const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
     <body className="min-w-1200">
       <DemoResetBanner />
       <Providers>
-        <main className="px-32 py-40">{children}</main>
+        <main>{children}</main>
       </Providers>
     </body>
   </html>

@@ -3,6 +3,7 @@ import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query
 import { notFound } from 'next/navigation';
 
 import { CmsPostDetail } from '@/components/pages/cms';
+import { PageContainer } from '@/components/ui';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { getCmsPostDetail } from '@/lib/server/cms';
 import { nullOnApiError } from '@/lib/server/errors';
@@ -19,11 +20,11 @@ const InterviewDetailPage = async ({ params }: PageProps<'/interviews/[id]'>) =>
   await queryClient.prefetchQuery({ queryKey: cmsPostKeys.detail(id), queryFn: () => post });
 
   return (
-    <div className="mx-auto w-full max-w-568 md:max-w-1200">
+    <PageContainer>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <CmsPostDetail type="INTERVIEW" postId={id} />
       </HydrationBoundary>
-    </div>
+    </PageContainer>
   );
 };
 

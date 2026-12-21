@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query
 import { headers } from 'next/headers';
 
 import { InquiriesView, InquiryFilters } from '@/components/pages/inquiries';
+import { PageContainer } from '@/components/ui';
 import { getAdminSession } from '@/lib/auth';
 import { courseKeys, inquiryKeys } from '@/lib/query/query-key';
 import { inquiryListQuerySchema, type AdminInquiryPage } from '@/lib/schema/inquiries';
@@ -35,7 +36,7 @@ const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
   }
 
   return (
-    <div className="flex flex-col gap-24">
+    <PageContainer className="flex flex-col gap-24">
       <div>
         <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">문의</h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
@@ -46,7 +47,7 @@ const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
         <InquiryFilters />
         <InquiriesView key={JSON.stringify(query)} query={query} />
       </HydrationBoundary>
-    </div>
+    </PageContainer>
   );
 };
 

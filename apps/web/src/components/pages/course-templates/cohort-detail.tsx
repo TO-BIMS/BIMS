@@ -25,10 +25,9 @@ export const CohortDetail = ({ slug, cohortNo }: CohortDetailProps) => {
   const Template = templates[cohort.course.templateKey];
 
   return (
-    // 구역마다 화면 끝까지 칠하므로 layout main의 여백만큼 밖으로 뺀다
-    <div className="-mx-16 -my-60 md:-mx-20 md:-my-80">
+    <>
       <CohortBar cohort={cohort} cohorts={course?.cohorts ?? []} />
       <Template {...cohort} />
-    </div>
+    </>
   );
 };

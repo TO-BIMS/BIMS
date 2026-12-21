@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { SignupForm } from '@/components/pages/auth';
+import { PageContainer } from '@/components/ui';
 import { getMemberSession, isSafeReturnTo } from '@/lib/auth';
 
 type SignupPageProps = { searchParams: Promise<{ returnTo?: string | string[] }> };
@@ -14,9 +15,9 @@ const SignupPage = async ({ searchParams }: SignupPageProps) => {
   if (await getMemberSession(await headers())) redirect(target);
 
   return (
-    <div className="mx-auto w-full max-w-568 md:max-w-1200">
+    <PageContainer>
       <SignupForm returnTo={target} />
-    </div>
+    </PageContainer>
   );
 };
 

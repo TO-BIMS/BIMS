@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 
 import { CmsPostFilters, CmsPostsView } from '@/components/pages/cms';
+import { PageContainer } from '@/components/ui';
 import { getAdminSession } from '@/lib/auth';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { adminCmsPostListQuerySchema } from '@/lib/schema/cms';
@@ -27,7 +28,7 @@ const Page = async ({ searchParams }: PageProps<'/cms/posts'>) => {
   }
 
   return (
-    <div className="flex flex-col gap-24">
+    <PageContainer className="flex flex-col gap-24">
       <div className="flex items-center justify-between">
         <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
           뉴스 · 인터뷰
@@ -43,7 +44,7 @@ const Page = async ({ searchParams }: PageProps<'/cms/posts'>) => {
         <CmsPostFilters />
         <CmsPostsView key={JSON.stringify(query)} query={query} />
       </HydrationBoundary>
-    </div>
+    </PageContainer>
   );
 };
 
