@@ -27,7 +27,9 @@ export type RichTextEditorFeatures = {
   fontSize?: boolean;
   color?: boolean;
   backgroundColor?: boolean;
-  /** 문단 */
+  /** 문단. heading은 H2·H3. 제목·인용은 CMS에서만 켠다 (09번) */
+  heading?: boolean;
+  blockquote?: boolean;
   align?: boolean;
   list?: boolean;
   /** 삽입 */
@@ -104,6 +106,8 @@ const DEFAULT_FEATURES: Required<RichTextEditorFeatures> = {
   fontSize: false,
   color: false,
   backgroundColor: false,
+  heading: false,
+  blockquote: false,
   align: false,
   list: true,
   link: true,
@@ -170,8 +174,8 @@ export const RichTextEditor = ({
     editable: !disabled,
     extensions: [
       StarterKit.configure({
-        heading: false,
-        blockquote: false,
+        heading: enabled.heading ? { levels: [2, 3] } : false,
+        blockquote: enabled.blockquote ? {} : false,
         code: false,
         codeBlock: false,
         horizontalRule: false,
@@ -199,7 +203,12 @@ export const RichTextEditor = ({
       ...(enabled.color ? [Color] : []),
       ...(enabled.backgroundColor ? [BackgroundColor] : []),
       ...(enabled.align
-        ? [TextAlign.configure({ types: ['paragraph'], alignments: [...RICH_TEXT_ALIGNMENTS] })]
+        ? [
+            TextAlign.configure({
+              types: enabled.heading ? ['paragraph', 'heading'] : ['paragraph'],
+              alignments: [...RICH_TEXT_ALIGNMENTS],
+            }),
+          ]
         : []),
       ...(enabled.image ? [Image.configure({ allowBase64: true })] : []),
       // autoTrim은 끈다: 켜면 한도를 넘는 기존 글을 수정하려고 열 때 앞부분을 지워 버린다
