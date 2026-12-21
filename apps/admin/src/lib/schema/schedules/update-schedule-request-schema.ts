@@ -9,6 +9,7 @@ export const updateScheduleRequestSchema = z.object({
   type: scheduleTypeSchema.optional(),
   /** LEAVE만 */
   adminUserId: idSchema.optional(),
+  /** LEAVE는 보내도 저장하지 않는다 */
   title: z.string().trim().min(1).max(50).optional(),
   /** scope=following이면 시각(HH:mm)만 각 일정에 적용 */
   startAt: isoDateTimeSchema.optional(),

@@ -365,7 +365,7 @@ export const buildSeed = (
   // 초기화 요일과 관계없이 이번 주(월~일) 주요 일정이 3개 이상 보이게 한다
   const monday = -((kstWeekday(resetAt, 0) + 6) % 7);
   const thisWeekSchedules: SeedDoc[] = [
-    { type: 'LEAVE', title: '연차', cohortId: null, adminUserId: adminId, day: 2, from: 9, to: 18 },
+    { type: 'LEAVE', cohortId: null, adminUserId: adminId, day: 2, from: 9, to: 18 },
     { type: 'SPECIAL', title: '채용 연계 기업 설명회', cohortId: null, day: 3, from: 14, to: 16 },
     { type: 'PROJECT', title: '팀 프로젝트 멘토링', cohortId: c3._id, day: 4, from: 15, to: 17 },
   ].map(({ day, from, to, ...fields }, i) => ({
