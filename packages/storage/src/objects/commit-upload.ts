@@ -26,17 +26,16 @@ const isNotFound = (error: unknown) => {
 
 const readImageSize = (bytes: Uint8Array) => {
   try {
-    return imageSize(bytes);
+    const { width, height, orientation = 1 } = imageSize(bytes);
+    // EXIF 회전값 5~8은 90도 돌려 보이므로, 브라우저가 보여 주는 방향으로 맞춘다
+    return orientation >= 5 ? { width: height, height: width } : { width, height };
   } catch {
     return null;
   }
 };
 
-/**
- * 저장 단계 (12번 "업로드 흐름" 5단계): temp 객체를 확인하고 같은 버킷의 정식 경로로 옮긴다.
- * 정식 키를 돌려주며, DB에는 이 키만 저장한다. 메일·트랜잭션과 섞지 말고 저장 API 안에서 부른다.
- */
-export const commitUpload = async (key: string, purpose: UploadPurpose): Promise<string> => {
+/** temp 객체의 크기·형식·해상도를 확인만 한다. dimensions는 해상도 상한이 있는 purpose만 채운다 */
+export const checkUpload = async (key: string, purpose: UploadPurpose) => {
   if (!TEMP_KEY_PATTERN.test(key)) {
     throw invalidUpload();
   }
@@ -61,10 +60,11 @@ export const commitUpload = async (key: string, purpose: UploadPurpose): Promise
     throw invalidUpload();
   }
 
+  let dimensions: ReturnType<typeof readImageSize> = null;
   if (rule.maxDimensions) {
     const object = await client.send(new GetObjectCommand({ Bucket, Key: key }));
     const bytes = await object.Body?.transformToByteArray();
-    const dimensions = bytes ? readImageSize(bytes) : null;
+    dimensions = bytes ? readImageSize(bytes) : null;
     if (!dimensions) {
       throw invalidUpload();
     }
@@ -72,7 +72,18 @@ export const commitUpload = async (key: string, purpose: UploadPurpose): Promise
       throw imageTooLarge();
     }
   }
+  return { contentType, dimensions };
+};
 
+/** checkUpload를 통과한 temp 객체를 같은 버킷의 정식 경로로 옮기고 정식 키를 돌려준다 */
+export const moveUpload = async (
+  key: string,
+  purpose: UploadPurpose,
+  contentType: string,
+): Promise<string> => {
+  const rule = UPLOAD_RULES[purpose];
+  const client = getR2Client();
+  const Bucket = getBucketName(rule.bucket);
   const permanentKey = toPermanentKey(key, rule.destPrefix);
   await client.send(
     new CopyObjectCommand({
@@ -86,4 +97,13 @@ export const commitUpload = async (key: string, purpose: UploadPurpose): Promise
   // temp 원본 삭제. 실패해도 수명 주기 규칙(1일)이 지우므로 저장은 계속한다.
   await client.send(new DeleteObjectCommand({ Bucket, Key: key })).catch(() => undefined);
   return permanentKey;
+};
+
+/**
+ * 저장 단계 (12번 "업로드 흐름" 5단계): temp 객체를 확인하고 같은 버킷의 정식 경로로 옮긴다.
+ * 정식 키를 돌려주며, DB에는 이 키만 저장한다. 메일·트랜잭션과 섞지 말고 저장 API 안에서 부른다.
+ */
+export const commitUpload = async (key: string, purpose: UploadPurpose): Promise<string> => {
+  const { contentType } = await checkUpload(key, purpose);
+  return moveUpload(key, purpose, contentType);
 };
