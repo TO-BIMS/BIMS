@@ -32,8 +32,10 @@
   | BE | `template-bg-be.webp` | `template-bg-mo-be.webp` | `bg-badge-be-strong` |
   | AI | `template-bg-ai.webp` | `template-bg-mo-ai.webp` | `bg-badge-ai-strong` |
 
-  - 원본은 2배 크기다(PC 2880×1120 → 1440×560, 모바일 750×1200 → 375×600). 이미지 바탕색은 위 토큰 색과 같으므로, 화면이 이미지보다 넓으면 이미지를 늘리거나 자르지 않고 Hero에 바탕색을 칠해 잇는다.
+  - 원본은 PC 2880×1120, 모바일 750×1200이다. PC는 1440×560으로 가운데에 두고 Hero 최소 높이는 560이다. 모바일은 312.5×500으로 화면 오른쪽 끝에서 50px, 위로 8px 올려 두고 Hero 최소 높이는 500이다(2026-12-21 PM 결정, #296). 이미지 바탕색은 위 토큰 색과 같으므로, 화면이 이미지보다 넓으면 이미지를 늘리거나 자르지 않고 Hero에 바탕색을 칠해 잇는다.
   - 이미지에 큰 "FE"·"BE"·"AI" 글자와 그림이 들어 있다. 같은 글자를 코드로 또 넣지 않는다. 장식이라 스크린리더가 읽지 않게 한다.
+- **Hero 배치 (2026-12-21 PM 결정, #296)**: 뱃지·제목·설명은 위쪽, 날짜 3개(모집 기간·교육 기간·정원)와 버튼은 아래쪽에 붙인다(PC·모바일 같음). 날짜는 왼쪽부터 한 줄로 놓고 간격은 PC 32, 모바일 20이다. 모바일에서만 기간의 "~" 뒤에서 줄을 바꾼다.
+- **모집 상태 뱃지 색 (2026-12-21 PM 결정)**: "모집 예정"은 시안대로 기수 상세에서 보라색(`brand`), 메인 카드에서 회색(`neutral`)이다. "모집 중"은 두 화면 모두 보라색 계열, "모집 마감"은 회색이다.
 - **강사 이미지 (2026-12-21 PM 결정)**: 강사의 사진·이름·경력이 모두 들어 있는 통이미지 한 장이다. 이름과 경력을 화면에 글자로 또 쓰지 않는다. `alt="{name} 강사님의 프로필 이미지"`. 눌러서 크게 보는 기능은 만들지 않는다. 크게 보려면 브라우저의 화면 확대를 쓰므로 viewport에 `maximumScale`·`userScalable: false`를 넣지 않는다(2026-12-21 PM 결정). 강사가 없으면 강사진 구역을 그리지 않는다.
 
   | 강사 수 | 이미지 비율 | 배치 |
@@ -43,12 +45,12 @@
 
 - 팀 프로젝트 예시 이미지 4장은 세 템플릿이 함께 쓰는 고정 이미지다: `apps/web/public/assets/template/template-project-1.webp` ~ `template-project-4.webp`(2026-12-21).
 - 수강생 후기: `interviews[]`의 제목, 소개 글(`excerpt`), 기수 뱃지를 시안의 말풍선 카드로 보이고, 누르면 `/interviews/<id>`로 간다. 시안의 작성자 이름·이력 줄은 API에 값이 없어 그리지 않는다. "전체 보기"는 `/interviews`(2026-12-21).
-- 주소: `/courses/[slug]/[cohortNo]`. `/courses/[slug]`는 모집 중 기수(없으면 최근 기수)로 리다이렉트. `isVisible=false` 과정은 목록·상세 모두 404.
+- 주소: `/courses/[slug]/[cohortNo]`. `/courses/[slug]`는 대표 기수(모집 중 > 모집 예정 > 최근 기수)로 리다이렉트. `isVisible=false` 과정은 목록·상세 모두 404.
 
 ## 규칙
 
 - 정규반·야간반처럼 일정이 다른 반은 **별도 기수**.
-- **과정 주소 (MUST)**: `slug`는 관리자가 과정 생성 때 입력한다(Zod `z.string().regex(/^[a-z0-9-]+$/)`, 중복 409, PATCH로 변경 가능). `templateKey`는 admin 폼의 고정 선택 상자(FE / BE / AI, 폼 컴포넌트 안의 상수)로 고르고, 서버는 스키마 enum으로만 검증한다(별도 템플릿 목록 API 없음). web은 `app/courses/[slug]/[cohortNo]/page.tsx` 하나의 동적 라우트에서 slug로 과정을 찾아 `templates[course.templateKey]`를 렌더링한다. 없는 slug는 404.
+- **과정 주소 (MUST)**: `slug`는 관리자가 과정 생성 때 입력한다(Zod `z.string().regex(/^[a-z0-9-]+$/)`, 중복 409, PATCH로 변경 가능). `templateKey`는 admin 폼의 고정 선택 상자(FE / BE / AI, 폼 컴포넌트 안의 상수)로 고르고, 서버는 스키마 enum으로만 검증한다(별도 템플릿 목록 API 없음). web은 `app/courses/[slug]/[cohort-no]/page.tsx`(폴더 이름은 kebab-case, 2026-12-21) 하나의 동적 라우트에서 slug로 과정을 찾아 `templates[course.templateKey]`를 렌더링한다. 없는 slug는 404.
 - **slug 변경**: 기수 문서에는 slug를 복사해 두지 않는다(URL은 요청 시 `course.slug + cohort.number`로 조합). 그래서 slug PATCH 한 번으로 모든 기수 주소가 바뀌고, 이전 slug를 정리할 DB 기록도 없다. 리다이렉트는 만들지 않는다(예전 주소는 404). admin은 변경 저장 전 경고 확인창을 띄운다.
 - 기수 폼 수업 시간: `classTime.days`(1개 이상) + `start`~`end`('HH:mm'). Zod `.refine(v => v.end > v.start)`, 메시지 "종료 시간은 시작 시간보다 늦어야 합니다".
 - 과정 삭제: 기수가 있으면 409 "기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다". 대신 `isVisible=false`(비공개).
