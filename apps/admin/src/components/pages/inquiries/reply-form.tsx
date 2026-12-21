@@ -1,8 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Modal, Notice, TextareaField } from '@repo/ui';
-import { useState } from 'react';
+import { Button, ModalTemplate, Notice, TextareaField, useModal } from '@repo/ui';
 import { useForm } from 'react-hook-form';
 
 import { useReplyInquiry } from '@/hooks/inquiries';
@@ -11,7 +10,6 @@ import { replyInquiryRequestSchema, type ReplyInquiryRequest } from '@/lib/schem
 type ReplyFormProps = { inquiryId: string; email: string };
 
 export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const { mutate, isPending, error } = useReplyInquiry(inquiryId);
   const { control, handleSubmit } = useForm<ReplyInquiryRequest>({
     resolver: zodResolver(replyInquiryRequestSchema),
@@ -19,9 +17,25 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
     defaultValues: { body: '' },
   });
 
-  const handleSend = handleSubmit((values) =>
-    mutate(values, { onSettled: () => setIsConfirmOpen(false) }),
-  );
+  const confirmModal = useModal((close) => (
+    <ModalTemplate
+      title="답변 보내기"
+      description={`${email}로 답변 메일이 발송돼요.`}
+      actions={
+        <>
+          <Button variant="outline" onClick={close} disabled={isPending}>
+            취소
+          </Button>
+          <Button
+            onClick={handleSubmit((values) => mutate(values, { onSettled: close }))}
+            disabled={isPending}
+          >
+            보내기
+          </Button>
+        </>
+      }
+    />
+  ));
 
   return (
     <>
@@ -33,7 +47,7 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
 
         <form
           noValidate
-          onSubmit={handleSubmit(() => setIsConfirmOpen(true))}
+          onSubmit={handleSubmit(confirmModal.open)}
           className="mt-16 flex flex-col gap-16"
         >
           <TextareaField
@@ -54,26 +68,7 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
           </div>
         </form>
 
-        <Modal
-          isOpen={isConfirmOpen}
-          onClose={() => setIsConfirmOpen(false)}
-          title="답변 보내기"
-          description={`${email}로 답변 메일이 발송돼요.`}
-          actions={
-            <>
-              <Button
-                variant="outline"
-                onClick={() => setIsConfirmOpen(false)}
-                disabled={isPending}
-              >
-                취소
-              </Button>
-              <Button onClick={handleSend} disabled={isPending}>
-                보내기
-              </Button>
-            </>
-          }
-        />
+        {confirmModal.modal}
       </section>
     </>
   );
