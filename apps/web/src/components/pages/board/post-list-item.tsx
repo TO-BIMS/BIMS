@@ -1,7 +1,6 @@
-import { cn } from '@repo/ui';
+import { cn, CohortBadge } from '@repo/ui';
 import Link from 'next/link';
 
-import { CohortBadge } from '@/components/ui';
 import type { PostListItem as PostListItemData } from '@/lib/schema/board';
 import { isEdited } from '@/lib/utils/board';
 import { formatDate } from '@/lib/utils/date';
