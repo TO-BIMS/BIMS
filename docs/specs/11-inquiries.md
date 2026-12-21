@@ -100,7 +100,7 @@ type ReplyInquiryRequest = { body: string }  // trim 1~5,000자. 실패 문구: 
 
 - 앱: web(`POST /api/inquiries`), admin(`/api/inquiries/...`).
 - **이 명세 API 표의 BE(web·admin)는 모두 dev에 있다(#181, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
-- **ADM-18 관련 과정 필터의 과정 목록은 04번 admin `GET /api/courses`(전체 관리자)를 쓴다** (2026-12-21 PM 결정). 비공개 과정도 그대로 보인다. dev의 이 GET은 아직 manager에게 403이며 #267에서 연다. 과정 등록·수정·삭제는 admin+ 그대로다.
+- **ADM-18 관련 과정 필터의 과정 목록은 04번 admin `GET /api/courses`(전체 관리자)를 쓴다** (2026-12-21 PM 결정). 비공개 과정도 그대로 보인다. 과정 등록·수정·삭제는 admin+ 그대로다.
 
 ## 완료 기준
 
