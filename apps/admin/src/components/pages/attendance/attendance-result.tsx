@@ -1,86 +1,24 @@
+'use client';
+
 import type { IsoDate } from '@repo/db/schemas';
-import { Notice, useModal } from '@repo/ui';
-import { useState } from 'react';
+import { EmptyState } from '@repo/ui';
 
-import { AttendanceEditModal } from '@/components/ui';
-import type { AttendanceRow } from '@/lib/schema/attendance';
+import { AttendanceBoard } from './attendance-board';
+import { SAMPLE_CANCELED_DATE, SAMPLE_NO_CLASS_DATE } from './attendance-samples';
 
-import { SAMPLE_NEW_STUDENT_ID, SAMPLE_ROWS } from './attendance-samples';
-import { AttendanceStat } from './attendance-stat';
-import { AttendanceTable } from './attendance-table';
+type AttendanceResultProps = { cohortId: string; date: IsoDate; today: IsoDate };
 
-type AttendanceResultProps = {
-  date: IsoDate;
-  /** 새 기록 강조는 오늘만 한다 */
-  isToday: boolean;
-};
-
-/** 수업이 있는 날의 인원 카드·새 기록 안내·표 */
-export const AttendanceResult = ({ date, isToday }: AttendanceResultProps) => {
-  const [editing, setEditing] = useState<AttendanceRow | null>(null);
-  const rows = SAMPLE_ROWS;
-
-  const editModal = useModal(
-    (close) =>
-      editing && (
-        <AttendanceEditModal
-          studentName={editing.studentName}
-          date={date}
-          finalStatus={editing.finalStatus}
-          checkInAt={editing.checkInAt}
-          checkOutAt={editing.checkOutAt}
-          onClose={close}
-        />
-      ),
-  );
-
-  const handleEdit = (row: AttendanceRow) => {
-    setEditing(row);
-    editModal.open();
-  };
-
-  return (
-    <>
-      <div className="grid grid-cols-4 gap-14">
-        <AttendanceStat
-          label="출석"
-          tone="success"
-          count={rows.filter((row) => row.entryResult === 'PRESENT').length}
-        />
-        <AttendanceStat
-          label="지각"
-          tone="warning"
-          count={rows.filter((row) => row.entryResult === 'LATE').length}
-        />
-        <AttendanceStat
-          label="조퇴"
-          tone="error"
-          count={rows.filter((row) => row.exitResult === 'EARLY_LEAVE').length}
-        />
-        <AttendanceStat
-          label="기록 없음"
-          tone="error"
-          count={rows.filter((row) => row.entryResult === null).length}
-        />
-      </div>
-
-      {isToday && (
-        <div role="status">
-          <Notice
-            tone="info"
-            title="방금 새 스캔이 들어왔어요."
-            description="최민준 · 입실 10:12 · 지각 (서버 시각 기준)"
-          />
-        </div>
-      )}
-
-      <AttendanceTable
-        rows={rows}
-        newStudentId={isToday ? SAMPLE_NEW_STUDENT_ID : null}
-        onEdit={handleEdit}
+/** 고른 조건의 결과. 수업이 없으면 표 대신 안내를 보여 준다 */
+export const AttendanceResult = ({ cohortId, date, today }: AttendanceResultProps) => {
+  if (cohortId === '') return <EmptyState title="과정과 기수를 선택해 주세요." />;
+  if (date === SAMPLE_CANCELED_DATE) return <EmptyState title="휴강한 수업입니다." />;
+  if (date === SAMPLE_NO_CLASS_DATE) {
+    return (
+      <EmptyState
+        title="이 날짜에는 수업이 없습니다."
+        description="수업이 있는 날짜를 고르면 출결 현황을 볼 수 있어요."
       />
-
-      {editModal.modal}
-    </>
-  );
+    );
+  }
+  return <AttendanceBoard date={date} isToday={date === today} />;
 };
