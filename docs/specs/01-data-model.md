@@ -239,6 +239,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `imageKeys` | string[] | 본문 이미지 키 (`cms/`, 글당 5개 이하). 글 삭제·수정으로 빠진 이미지를 R2에서 지울 때 쓴다 |
 | `status` | `'DRAFT' \| 'PUBLISHED' \| 'HIDDEN'` | |
 | `publishedAt` | Date? | 처음 게시한 시각 (정렬 기준) |
+| `hiddenAt` | Date? | 비공개로 바꾼 시각. HIDDEN일 때만 있고 다시 게시하면 지운다 (2026-12-21 PM 결정) |
 | `authorId` | ObjectId | 관리자 |
 
 ## 커뮤니티

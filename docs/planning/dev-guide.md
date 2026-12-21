@@ -1475,7 +1475,7 @@ NEXT_PUBLIC_SENTRY_DSN_<APP>, SENTRY_AUTH_TOKEN   # production에만 등록
 APP_BASE_URL, QR_BASE_URL, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX
 BETTER_AUTH_URL_WEB, BETTER_AUTH_URL_QR, BETTER_AUTH_URL_ADMIN
 R2_BUCKET_PUBLIC, R2_BUCKET_PRIVATE, R2_PUBLIC_URL
-# NEXT_PUBLIC_R2_PUBLIC_URL(web)은 따로 등록하지 않음: 배포 워크플로가 vars.R2_PUBLIC_URL 값을 이 이름으로 넣는다
+# NEXT_PUBLIC_R2_PUBLIC_URL(web·admin)은 따로 등록하지 않음: 배포 워크플로가 vars.R2_PUBLIC_URL 값을 이 이름으로 넣는다
 EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production에만 등록 (EMAIL_FROM은 로컬 키를 넣는 사람의 .env.local에도)
 # 메일 값은 Vercel이 아니라 GitHub production Environment에서 고친다: RESEND_API_KEY = secret, EMAIL_FROM = variable "T/O Camp <no-reply@mail.bims.kr>" (deploy-production.yml이 Vercel로 넘김)
 ```

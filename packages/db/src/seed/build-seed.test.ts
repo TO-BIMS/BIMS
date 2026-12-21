@@ -107,6 +107,13 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect([of('INTERVIEW', 'PUBLISHED'), of('INTERVIEW', 'DRAFT')]).toEqual([10, 1]);
   });
 
+  it('CMS: 숨김 글만 hiddenAt이 있고, 게시 뒤 초기화 전 시각이다 (17번)', () => {
+    const hidden = c.cms_posts.filter((p) => p.hiddenAt);
+    expect(hidden.map((p) => p.status)).toEqual(['HIDDEN']);
+    expect((hidden[0]?.hiddenAt as Date) > (hidden[0]?.publishedAt as Date)).toBe(true);
+    expect((hidden[0]?.hiddenAt as Date) < resetAt).toBe(true);
+  });
+
   it('CMS: 인터뷰는 주인공이 수료한 뒤(FE 15기 종료 후)에 게시된다 (17번)', () => {
     const interviews = c.cms_posts.filter(
       (p) => p.type === 'INTERVIEW' && p.status === 'PUBLISHED',
