@@ -97,10 +97,10 @@ describe('CohortDetail 모집 상태', () => {
     expect(container.textContent).toContain('모집이 시작되면 신청할 수 있어요.');
   });
 
-  it('모집 마감이면 버튼 3개가 모두 비활성이고 Hero 문구만 다르다', async () => {
+  it('모집 마감이면 버튼 3개가 모두 비활성이다', async () => {
     await renderDetail({ recruitState: 'CLOSED' });
     expect(applyLinks()).toHaveLength(0);
-    expect(disabledLabels()).toEqual(['모집 마감', '모집이 마감되었어요', '모집 마감']);
+    expect(disabledLabels()).toEqual(['모집 마감', '모집 마감', '모집 마감']);
     expect(container.textContent).toContain('FE 16기 모집이 마감되었어요');
     expect(container.textContent).toContain(
       '다음 기수 모집이 열리면 이 페이지에서 바로 신청할 수 있어요.',

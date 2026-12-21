@@ -1,5 +1,6 @@
 import type { CourseTemplateKey } from '@repo/db/constants';
 import { Badge, buttonVariants, Icon } from '@repo/ui';
+import type { ReactNode } from 'react';
 
 import { RECRUIT_STATE_LABELS } from '@/lib/constants';
 import type { CohortPage } from '@/lib/schema/courses';
@@ -18,7 +19,15 @@ const HERO_BG: Record<CourseTemplateKey, string> = {
   ai: 'bg-badge-ai-strong',
 };
 
-const HeroInfo = ({ label, value }: { label: string; value: string }) => (
+// 모바일에서는 '~' 뒤에서 줄을 바꿔 항목 사이 간격을 일정하게 둔다 (2026-12-21 PM 결정)
+const Period = ({ start, end }: { start: string; end: string }) => (
+  <>
+    {formatDate(start)} ~ <br className="md:hidden" />
+    {formatDate(end)}
+  </>
+);
+
+const HeroInfo = ({ label, value }: { label: string; value: ReactNode }) => (
   <div>
     <dt className="text-13 leading-[20px] text-text-primary/60">{label}</dt>
     <dd className="mt-2 text-16 leading-[24px] font-bold text-text-primary">{value}</dd>
@@ -30,9 +39,9 @@ export const TemplateHero = ({ cohort, content }: TemplateHeroProps) => {
 
   return (
     <section
-      className={`relative flex min-h-600 overflow-hidden px-16 py-32 md:min-h-560 md:items-center md:px-20 md:py-60 ${HERO_BG[templateKey]}`}
+      className={`relative flex min-h-500 overflow-hidden px-16 py-32 md:min-h-560 md:px-20 md:py-60 ${HERO_BG[templateKey]}`}
     >
-      {/* 장식 이미지. 늘리지 않고 가운데에 둔다(2026-12-21 PM 결정) */}
+      {/* 장식 이미지. PC는 늘리지 않고 가운데에, 모바일은 높이 500에 맞춰 줄여 오른쪽에서 50px 띄운다(2026-12-21 PM 결정) */}
       <picture>
         <source
           media="(min-width: 800px)"
@@ -41,7 +50,7 @@ export const TemplateHero = ({ cohort, content }: TemplateHeroProps) => {
         <img
           src={`/assets/template/template-bg-mo-${templateKey}.webp`}
           alt=""
-          className="absolute top-0 left-1/2 h-600 w-375 max-w-none -translate-x-1/2 md:h-560 md:w-1440"
+          className="absolute -top-8 right-50 h-500 w-auto max-w-none md:top-0 md:right-auto md:left-1/2 md:h-560 md:w-1440 md:-translate-x-1/2"
         />
       </picture>
       <div className="relative mx-auto flex w-full max-w-568 flex-col md:max-w-1200">
@@ -67,19 +76,19 @@ export const TemplateHero = ({ cohort, content }: TemplateHeroProps) => {
         <p className="mt-10 text-17 leading-[26px] break-keep text-text-primary/75">
           {content.description}
         </p>
-        <dl className="mt-auto grid grid-cols-[1fr_1fr_auto] gap-16 pt-24 md:mt-0 md:flex md:gap-32">
+        <dl className="mt-auto flex gap-20 pt-24 md:gap-32">
           <HeroInfo
             label="모집 기간"
-            value={`${formatDate(cohort.recruitStartAt)} ~ ${formatDate(cohort.recruitEndAt)}`}
+            value={<Period start={cohort.recruitStartAt} end={cohort.recruitEndAt} />}
           />
           <HeroInfo
             label="교육 기간"
-            value={`${formatDate(cohort.startDate)} ~ ${formatDate(cohort.endDate)}`}
+            value={<Period start={cohort.startDate} end={cohort.endDate} />}
           />
           <HeroInfo label="정원" value={`${cohort.capacity}명`} />
         </dl>
         <div className="mt-24 flex flex-wrap gap-12 md:mt-32">
-          <ApplyButton cohort={cohort} size="xl" closedLabel="모집이 마감되었어요" />
+          <ApplyButton cohort={cohort} size="xl" />
           <a href="#curriculum" className={buttonVariants({ variant: 'secondary', size: 'xl' })}>
             커리큘럼 보기
             <Icon type="chevron-right" className="size-16" />

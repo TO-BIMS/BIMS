@@ -7,22 +7,15 @@ import type { CohortPage } from '@/lib/schema/courses';
 type ApplyButtonProps = {
   cohort: Pick<CohortPage, 'recruitState' | 'applyHref'>;
   size?: 'lg' | 'xl';
-  /** 모집 마감일 때 문구. Hero만 다르다 */
-  closedLabel?: string;
   hasArrow?: boolean;
 };
 
 /** 모집 중이면 신청 폼으로 가고, 아니면 비활성 버튼. 상태는 서버 값 그대로 쓴다 */
-export const ApplyButton = ({
-  cohort,
-  size,
-  closedLabel = RECRUIT_STATE_LABELS.CLOSED,
-  hasArrow,
-}: ApplyButtonProps) => {
+export const ApplyButton = ({ cohort, size, hasArrow }: ApplyButtonProps) => {
   if (cohort.recruitState !== 'OPEN') {
     return (
       <Button disabled size={size}>
-        {cohort.recruitState === 'CLOSED' ? closedLabel : RECRUIT_STATE_LABELS.UPCOMING}
+        {RECRUIT_STATE_LABELS[cohort.recruitState]}
       </Button>
     );
   }
