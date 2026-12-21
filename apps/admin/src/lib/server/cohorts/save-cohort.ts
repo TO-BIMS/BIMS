@@ -4,10 +4,15 @@ import { randomBytes } from 'node:crypto';
 
 import { ApiError, apiErrors } from '@repo/api';
 import { Cohort, CohortQr, connectDB, Course, getMongoDb, Schedule, toObjectId } from '@repo/db';
-import { kstDateToUtc, utcToKstDate } from '@repo/utils';
+import {
+  IMAGE_RATIO_MISMATCH_MESSAGE,
+  IMAGE_RATIO_TOLERANCE_PERCENT,
+  INSTRUCTOR_IMAGE_RATIOS,
+} from '@repo/db/constants';
+import { isWithinRatio, kstDateToUtc, utcToKstDate } from '@repo/utils';
 
 import type { CohortRequest, UpdateCohortRequest } from '@/lib/schema/cohorts';
-import { commitUpload, removeObjects } from '@/lib/storage';
+import { checkUpload, moveUpload, removeObjects } from '@/lib/storage';
 import { buildClassSchedules } from '@/lib/utils/schedules';
 
 import { findCohort, type CohortRecord } from './cohorts';
@@ -51,17 +56,33 @@ const checkStaff = async (body: CohortFields, existing?: CohortRecord) => {
   }
 };
 
+const ratioMismatch = () => new ApiError(400, 'IMAGE_RATIO_MISMATCH', IMAGE_RATIO_MISMATCH_MESSAGE);
+
 /** 강사 이미지: 새 이미지는 temp/만 받아 정식 경로로 옮긴다(12번). 옮기기 전에 모두 검사한다 */
 const saveInstructors = async (body: CohortFields, existingKeys: string[] = []) => {
-  const newKeys = body.instructors
-    .map((instructor) => instructor.imageKey)
-    .filter((key) => !existingKeys.includes(key));
+  // 같은 이미지를 두 강사가 써도 한 번만 옮긴다
+  const keys = [...new Set(body.instructors.map((instructor) => instructor.imageKey))];
+  const newKeys = keys.filter((key) => !existingKeys.includes(key));
   if (newKeys.some((key) => !key.startsWith('temp/'))) {
     throw new ApiError(400, 'INVALID_UPLOAD', '파일 업로드가 만료되었습니다. 다시 올려 주세요.');
   }
-  const keyMap: Record<string, string> = {};
+  // SPEC: 12 저장된 이미지의 비율은 DB에 없으므로, 남긴 채 1명 ↔ 2명 이상으로 바뀌면 거부한다 (2026-12-21 PM 결정)
+  const isSingle = body.instructors.length === 1;
+  const keepsImage = newKeys.length < keys.length;
+  if (keepsImage && isSingle !== (existingKeys.length === 1)) throw ratioMismatch();
+
+  const ratio = isSingle ? INSTRUCTOR_IMAGE_RATIOS.single : INSTRUCTOR_IMAGE_RATIOS.multiple;
+  const contentTypes: Record<string, string> = {};
   for (const key of newKeys) {
-    keyMap[key] = await commitUpload(key, 'INSTRUCTOR');
+    const { contentType, dimensions } = await checkUpload(key, 'INSTRUCTOR');
+    if (!dimensions || !isWithinRatio(dimensions, ratio, IMAGE_RATIO_TOLERANCE_PERCENT)) {
+      throw ratioMismatch();
+    }
+    contentTypes[key] = contentType;
+  }
+  const keyMap: Record<string, string> = {};
+  for (const [key, contentType] of Object.entries(contentTypes)) {
+    keyMap[key] = await moveUpload(key, 'INSTRUCTOR', contentType);
   }
   return body.instructors.map((instructor, order) => ({
     name: instructor.name,

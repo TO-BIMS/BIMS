@@ -1,7 +1,7 @@
 import { IMAGE_TOO_LARGE_MESSAGE } from '@repo/db/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { commitUpload } from './commit-upload';
+import { checkUpload, commitUpload } from './commit-upload';
 import { deleteObjects } from './delete-objects';
 import { getObjectInfo } from './get-object-info';
 
@@ -24,6 +24,23 @@ const pngBytes = (width: number, height: number) => {
   view.setUint32(16, width);
   view.setUint32(20, height);
   return bytes;
+};
+
+/** EXIF 회전값이 든 최소 JPG: APP1(Exif) + SOF0 */
+const jpgBytes = (width: number, height: number, orientation: number) => {
+  const word = (value: number) => [value >> 8, value & 0xff];
+  const tiff = [
+    ...[0x4d, 0x4d, 0x00, 0x2a, 0, 0, 0, 8],
+    ...[0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, ...word(orientation), 0, 0],
+    ...[0, 0, 0, 0],
+  ];
+  const exif = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff];
+  const sof = [8, ...word(height), ...word(width), 3, 1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1];
+  return new Uint8Array([
+    ...[0xff, 0xd8, 0xff, 0xe1, ...word(exif.length + 2), ...exif],
+    ...[0xff, 0xc0, ...word(sof.length + 2), ...sof],
+    ...[0xff, 0xd9],
+  ]);
 };
 
 type Command = { constructor: { name: string }; input: Record<string, unknown> };
@@ -152,6 +169,30 @@ describe('commitUpload', () => {
       return {};
     });
     await expect(commitUpload(TEMP_KEY, 'PROFILE')).resolves.toMatch(/^profile\//);
+  });
+});
+
+describe('checkUpload', () => {
+  it('확인만 하고 옮기지 않으며, 형식과 가로·세로를 돌려준다', async () => {
+    mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1920, 1080));
+    await expect(checkUpload(TEMP_KEY, 'INSTRUCTOR')).resolves.toEqual({
+      contentType: 'image/png',
+      dimensions: { width: 1920, height: 1080 },
+    });
+    expect(commandNames()).toEqual(['HeadObjectCommand', 'GetObjectCommand']);
+  });
+
+  it('EXIF로 90도 돌아간 JPG는 보이는 방향의 가로·세로를 돌려준다', async () => {
+    mockObject({ ContentLength: 60, ContentType: 'image/jpeg' }, jpgBytes(1080, 810, 6));
+    expect((await checkUpload(TEMP_KEY, 'INSTRUCTOR')).dimensions).toEqual({
+      width: 810,
+      height: 1080,
+    });
+    mockObject({ ContentLength: 60, ContentType: 'image/jpeg' }, jpgBytes(1080, 810, 1));
+    expect((await checkUpload(TEMP_KEY, 'INSTRUCTOR')).dimensions).toEqual({
+      width: 1080,
+      height: 810,
+    });
   });
 });
 

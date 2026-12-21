@@ -49,6 +49,18 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(count(c.inquiries, 'status', 'ANSWERED')).toBe(2);
   });
 
+  it('강사 이미지: 1명인 기수는 single-(16:9), 2명인 기수는 3:4 키 (17번)', () => {
+    const keys = c.cohorts.map((cohort) =>
+      (cohort.instructors as { imageKey: string }[]).map((instructor) => instructor.imageKey),
+    );
+    expect(keys[0]).toEqual(['seed/instructors/0.webp', 'seed/instructors/1.webp']);
+    expect(keys[1]).toEqual(['seed/instructors/single-2.webp']);
+    for (const cohortKeys of keys) {
+      const isSingle = cohortKeys.length === 1;
+      expect(cohortKeys.every((key) => key.includes('/single-') === isSingle)).toBe(true);
+    }
+  });
+
   it('① 신청: SUBMITTED 5, REVIEWING 3, ACCEPTED 2, REJECTED 2', () => {
     const apps = c.applications.filter((a) => a.cohortId === c1._id);
     expect(count(apps, 'status', 'SUBMITTED')).toBe(5);
@@ -461,7 +473,7 @@ describe('schedules source (04번 수업 일정 자동 생성)', () => {
         return s.type !== 'CLASS' && start >= monday && start < monday + 7 * 86_400_000;
       });
       expect(major.length).toBeGreaterThanOrEqual(3);
-      expect(major.some((s) => s.type === 'LEAVE' && s.adminUserId)).toBe(true);
+      expect(major.some((s) => s.type === 'LEAVE' && s.adminUserId && !('title' in s))).toBe(true);
     }
   });
 
