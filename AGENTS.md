@@ -183,6 +183,14 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
   - ESLint(`@repo/eslint-config` base `no-restricted-syntax`)가 `.tsx`의 `<svg>`·`<path>`를 막는다. 예외는 `packages/ui/src/components/icon.tsx` 하나다.
   - `Icon` props는 `type`·`className`만 두고 항상 `aria-hidden`이다. 버튼 이름은 감싸는 버튼의 `aria-label`로 붙인다.
 
+### 페이지 본문 감싸기 (MUST, 모든 앱 공통, 2026-12-22 PM 결정)
+
+- 모든 앱의 화면 파일(`page.tsx`·`not-found.tsx`·`error.tsx`)은 본문을 `@repo/ui`의 `PageContainer`로 감싼다. 화면 파일에 여백·너비 클래스(`px-*`·`py-*`·`mx-auto max-w-*`)를 직접 쓰지 않고, 앱마다 컨테이너를 따로 만들지 않는다.
+- `variant`는 `common`(기본, web·qr·about)과 `admin` 두 개다. admin 앱은 항상 `variant="admin"`을 쓴다.
+- 감싸는 곳은 `page.tsx`가 기본이다. 예외는 두 가지다: ① 같은 여백을 쓰는 화면 묶음은 하위 `layout.tsx`에서 한 번만 감싼다(예: web 게시판). ② `page.tsx`가 `HydrationBoundary` 안에 화면 전체를 그리는 페이지 컴포넌트 하나만 렌더링하면 그 컴포넌트 안에서 감싼다(예: web 기수 상세, admin 대시보드).
+- 배경 그림·고정 높이 줄처럼 여백이 본문과 다른 구역(Hero, CONTACT, 신청 구역, 기수 선택 줄)은 `PageContainer` 밖에 두고 구역이 직접 여백을 준다. 음수 여백으로 컨테이너 여백을 지우지 않는다.
+- 값과 prop(`width`·`className`·`bgClassName`)은 `docs/conventions/frontend-guide.md` "본문 여백"을 따른다.
+
 ### API 코드 위치 (MUST, 모든 앱 공통)
 
 - FE 요청 함수: `apps/<앱>/src/api/<관심사>/<리소스 또는 함수>.ts`(예: `apps/web/src/api/board/posts.ts`. 같은 리소스의 요청 함수는 한 파일에 묶는다, 위 "폴더는 관심사 묶음"), 관심사 폴더의 `index.ts`에서 다시 export해 `import { getPosts } from '@/api/board'`로 쓴다. `src/api/core/`의 axios 인스턴스만 사용하고, 컴포넌트·훅에서 axios나 fetch를 직접 호출하지 않는다.
