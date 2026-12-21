@@ -5,8 +5,10 @@ import Link from 'next/link';
 export const AttendanceHeader = () => (
   <header className="flex items-end justify-between">
     <div>
-      <h1 className="font-heading text-28 font-bold text-text-primary">출결 현황</h1>
-      <p className="mt-6 text-15 leading-[22px] text-text-secondary">
+      <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
+        출결 현황
+      </h1>
+      <p className="mt-4 text-14 leading-[20px] text-text-secondary">
         QR로 스캔하면 몇 초 안에 이 표에 반영돼요.
       </p>
     </div>

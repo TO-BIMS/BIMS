@@ -1,3 +1,5 @@
+'use client';
+
 import type { IsoDate } from '@repo/db/schemas';
 import { Notice, useModal } from '@repo/ui';
 import { useState } from 'react';
@@ -40,7 +42,7 @@ export const AttendanceBoard = ({ date, isToday }: AttendanceBoardProps) => {
   };
 
   return (
-    <section aria-label="출결 결과" className="flex flex-col gap-24">
+    <div className="flex flex-col gap-24">
       <div className="grid grid-cols-4 gap-14">
         <AttendanceStat
           label="출석"
@@ -81,6 +83,6 @@ export const AttendanceBoard = ({ date, isToday }: AttendanceBoardProps) => {
       />
 
       {editModal.modal}
-    </section>
+    </div>
   );
 };

@@ -65,9 +65,11 @@ describe('출결 현황 페이지 (08번, ADM-11)', () => {
     expect(row?.textContent).toContain('관리자 수정');
   });
 
-  it('수업이 없거나 휴강이면 표 대신 안내를 보여 준다', async () => {
+  it('수업이 없거나 휴강이면 결과 섹션에 표 대신 안내를 보여 준다', async () => {
     await renderPage({ date: '2026-12-06' });
-    expect(container.textContent).toContain('이 날짜에는 수업이 없습니다.');
+    expect(container.querySelector('section[aria-label="출결 결과"]')?.textContent).toContain(
+      '이 날짜에는 수업이 없습니다.',
+    );
     expect(container.querySelector('table')).toBeNull();
 
     await renderPage({ date: '2026-12-09' });
