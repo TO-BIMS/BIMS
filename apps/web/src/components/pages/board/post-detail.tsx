@@ -1,9 +1,8 @@
 'use client';
 
-import { Button, buttonVariants, FieldError } from '@repo/ui';
+import { Button, buttonVariants, FieldError, useModal } from '@repo/ui';
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
-import { useState } from 'react';
 
 import { isNotFoundError } from '@/api/core';
 import { BackLink, ErrorState } from '@/components/ui';
@@ -26,10 +25,38 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   const { canWrite, isLoggedIn, isBanned } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const deletePost = useDeletePost(postId);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const reportPost = useReportPost(postId);
-  const [isReportOpen, setIsReportOpen] = useState(false);
-  const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
+
+  // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deletePost.isError가 보여 준다
+  const handleDelete = async (close: () => void) => {
+    if (deletePost.isPending) return;
+    try {
+      await deletePost.mutateAsync();
+      router.push('/board');
+    } catch {
+      // 실패하면 상세에 남아 삭제 버튼 아래 문구로 알린다
+    } finally {
+      close();
+    }
+  };
+
+  const deleteModal = useModal((close) => (
+    <ConfirmDialog
+      message="게시글을 삭제할까요?"
+      onConfirm={() => handleDelete(close)}
+      onCancel={close}
+    />
+  ));
+  const reportModal = useModal((close) => (
+    <ReportModal onClose={close} onSubmit={(request) => reportPost.mutateAsync(request)} />
+  ));
+  const loginModal = useModal((close) => (
+    <LoginRequiredDialog
+      onClose={close}
+      message="로그인 후 신고할 수 있습니다"
+      returnTo={`/board/${postId}`}
+    />
+  ));
 
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
   if (isError) {
@@ -44,21 +71,8 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   const canReport = !post.isMine && !isBanned;
 
   const handleReportClick = () => {
-    if (isLoggedIn) setIsReportOpen(true);
-    else setIsLoginNoticeOpen(true);
-  };
-
-  // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deletePost.isError가 보여 준다
-  const handleDelete = async () => {
-    if (deletePost.isPending) return;
-    try {
-      await deletePost.mutateAsync();
-      router.push('/board');
-    } catch {
-      // 실패하면 상세에 남아 삭제 버튼 아래 문구로 알린다
-    } finally {
-      setIsDeleteOpen(false);
-    }
+    if (isLoggedIn) reportModal.open();
+    else loginModal.open();
   };
 
   return (
@@ -95,11 +109,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
               >
                 수정
               </Link>
-              <Button
-                variant="outline"
-                onClick={() => setIsDeleteOpen(true)}
-                disabled={deletePost.isPending}
-              >
+              <Button variant="outline" onClick={deleteModal.open} disabled={deletePost.isPending}>
                 삭제
               </Button>
             </div>
@@ -125,25 +135,9 @@ export const PostDetail = ({ postId }: { postId: string }) => {
 
       <CommentSection postId={post.id} />
 
-      <ConfirmDialog
-        isOpen={isDeleteOpen}
-        message="게시글을 삭제할까요?"
-        onConfirm={handleDelete}
-        onCancel={() => setIsDeleteOpen(false)}
-      />
-
-      {isReportOpen && (
-        <ReportModal
-          onClose={() => setIsReportOpen(false)}
-          onSubmit={(request) => reportPost.mutateAsync(request)}
-        />
-      )}
-      <LoginRequiredDialog
-        isOpen={isLoginNoticeOpen}
-        onClose={() => setIsLoginNoticeOpen(false)}
-        message="로그인 후 신고할 수 있습니다"
-        returnTo={`/board/${post.id}`}
-      />
+      {deleteModal.modal}
+      {reportModal.modal}
+      {loginModal.modal}
     </div>
   );
 };

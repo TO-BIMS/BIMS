@@ -1,9 +1,8 @@
 'use client';
 
-import { Button, buttonVariants, cn, EmptyState, Pagination, SearchForm } from '@repo/ui';
+import { Button, buttonVariants, cn, EmptyState, Pagination, SearchForm, useModal } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 
 import { ErrorState, PageHeading } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
@@ -51,7 +50,13 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
   // 숫자가 아님·0·음수·소수는 1쪽으로 요청한다(마지막 쪽 초과는 응답의 totalPages로 아래에서 거른다)
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
   const { data, isPending, isError, error, refetch } = usePosts(requestedPage, q || undefined);
-  const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
+  const loginModal = useModal((close) => (
+    <LoginRequiredDialog
+      onClose={close}
+      message="로그인 후 글을 작성할 수 있습니다"
+      returnTo="/board/write"
+    />
+  ));
 
   const posts = data?.data;
   const totalPages = data?.page.totalPages ?? 0;
@@ -155,7 +160,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
             <WriteButton
               isLoggedIn={isLoggedIn}
               isBanned={isBanned}
-              onGuestClick={() => setIsLoginNoticeOpen(true)}
+              onGuestClick={loginModal.open}
             />
           )}
           <div className="w-full">
@@ -169,12 +174,7 @@ export const PostList = ({ rawPage, q }: PostListProps) => {
         </div>
       </header>
 
-      <LoginRequiredDialog
-        isOpen={!isLoggedIn && isLoginNoticeOpen}
-        onClose={() => setIsLoginNoticeOpen(false)}
-        message="로그인 후 글을 작성할 수 있습니다"
-        returnTo="/board/write"
-      />
+      {!isLoggedIn && loginModal.modal}
 
       {renderPosts()}
     </section>
