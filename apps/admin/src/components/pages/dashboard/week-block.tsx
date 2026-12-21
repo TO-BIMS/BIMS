@@ -1,67 +1,49 @@
-import { cn } from '@repo/ui';
+'use client';
 
+import type { IsoDate } from '@repo/db/schemas';
+
+import { ErrorState } from '@/components/ui';
+import { useWeekBlock } from '@/hooks/dashboard';
+import { formatMonthDayWithWeekday } from '@/lib/utils/date';
+
+import { BlockLoading } from './block-loading';
 import { CardLinkButton } from './card-link-button';
-import { CohortChip } from './cohort-chip';
 import { DashboardCard } from './dashboard-card';
+import { WeekItemRow } from './week-item-row';
 
-// 시안(ADM-03) 예시 값. JavaScript 단계에서 GET /api/dashboard/week 응답으로 바꾼다.
-const SCHEDULES = [
-  { date: '12.15 (화)', category: '행사', title: '오프라인 설명회', target: null, isToday: false },
-  {
-    date: '12.16 (수)',
-    category: '연차·평가',
-    title: '데모 관리자 연차',
-    target: null,
-    isToday: true,
-  },
-  {
-    date: '12.17 (목)',
-    category: '팀 프로젝트',
-    title: '2차 팀 프로젝트 시작',
-    target: { courseCode: 'FE', label: 'FE 16기' },
-    isToday: false,
-  },
-  {
-    date: '12.18 (금)',
-    category: '모집',
-    title: '모집 마감',
-    target: { courseCode: 'FE', label: 'FE 17기' },
-    isToday: false,
-  },
-];
+export const WeekBlock = ({ today }: { today: IsoDate }) => {
+  const { data, isPending, isError, error, refetch } = useWeekBlock();
 
-export const WeekBlock = () => (
-  <DashboardCard title="주요 일정" action={<CardLinkButton label="캘린더 이동" />}>
-    <p className="-mt-12 mb-12 text-12 text-text-secondary">이번 주 · 12.14 (월) ~ 12.20 (일)</p>
-    <ul className="flex flex-col gap-12">
-      {SCHEDULES.map((item) => (
-        <li
-          key={item.date + item.title}
-          className="flex flex-wrap items-center gap-x-12 gap-y-6 text-14"
-        >
-          <span
-            className={cn(
-              'w-72 shrink-0',
-              item.isToday ? 'font-bold text-text-link' : 'text-text-body',
-            )}
-          >
-            {item.date}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-6">
-            <span className="rounded-sm border border-border-default px-6 py-2 text-12 text-text-body">
-              {item.category}
-            </span>
-            <span className="text-text-primary">{item.title}</span>
-          </span>
-          {item.target ? (
-            <CohortChip courseCode={item.target.courseCode} label={item.target.label} />
-          ) : (
-            <span className="rounded-sm bg-bg-subtle px-8 py-2 text-12 font-bold text-text-primary">
-              전체
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  </DashboardCard>
-);
+  const renderContent = () => {
+    if (isPending) return <BlockLoading />;
+    if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
+
+    return (
+      <>
+        <p className="-mt-12 mb-12 text-12 text-text-secondary">
+          이번 주 · {formatMonthDayWithWeekday(data.from)} ~ {formatMonthDayWithWeekday(data.to)}
+        </p>
+        {data.items.length === 0 ? (
+          <p className="text-14 text-text-secondary">이번 주 주요 일정이 없습니다.</p>
+        ) : (
+          <ul className="flex flex-col gap-12">
+            {data.items.map((item, index) => (
+              <WeekItemRow
+                // 같은 날 같은 제목의 일정(연차 등)이 둘일 수 있어 순서를 붙인다
+                key={`${index}-${item.date}-${item.title}`}
+                item={item}
+                isToday={item.date === today}
+              />
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  };
+
+  return (
+    <DashboardCard title="주요 일정" action={<CardLinkButton label="캘린더 이동" />}>
+      {renderContent()}
+    </DashboardCard>
+  );
+};

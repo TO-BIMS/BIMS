@@ -1,102 +1,49 @@
-import { CohortChip } from './cohort-chip';
+'use client';
+
+import { ErrorState } from '@/components/ui';
+import { useTodayBlock } from '@/hooks/dashboard';
+import { formatDotDateWithWeekday } from '@/lib/utils/date';
+
+import { BlockLoading } from './block-loading';
 import { DashboardCard } from './dashboard-card';
-import { ProgressBar } from './progress-bar';
+import { TodayCohortTable } from './today-cohort-table';
+import { TodaySummaryTotal } from './today-summary-total';
 
-// 시안(ADM-03) 예시 값. JavaScript 단계에서 GET /api/dashboard/today 응답으로 바꾼다.
-const ROWS = [
-  {
-    courseCode: 'BE',
-    name: 'BE 8기',
-    state: '팀 프로젝트',
-    present: '20/22',
-    late: 1,
-    unconfirmed: 1,
-    rate: 91,
-  },
-  {
-    courseCode: 'AI',
-    name: 'AI 2기',
-    state: '수업 중',
-    present: '18/20',
-    late: 1,
-    unconfirmed: 1,
-    rate: 90,
-  },
-  {
-    courseCode: 'FE',
-    name: 'FE 16기',
-    state: '수업 중',
-    present: '24/28',
-    late: 2,
-    unconfirmed: 2,
-    rate: 86,
-  },
-];
+export const TodaySummaryBlock = ({ className }: { className?: string }) => {
+  const { data, isPending, isError, error, refetch } = useTodayBlock();
 
-export const TodaySummaryBlock = ({ className }: { className?: string }) => (
-  <DashboardCard
-    className={className}
-    title="금일 출결 요약 · 진행 중 기수"
-    action={<span className="text-12 text-text-secondary">2026.12.16 (수)</span>}
-  >
-    <div className="mb-16 flex items-end justify-between gap-12 rounded-md bg-bg-subtle px-20 py-16">
-      <div>
-        <p className="text-12 text-text-secondary">전체 출석률 · 진행 중 기수 3개</p>
-        <p className="font-heading text-32 font-bold text-text-primary">89%</p>
-      </div>
-      <dl className="flex gap-24 text-center">
-        <div>
-          <dt className="text-12 text-text-secondary">출석</dt>
-          <dd className="text-20 font-bold text-text-primary">
-            62<span className="text-14 font-normal text-text-secondary">/70</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-12 text-text-secondary">지각</dt>
-          <dd className="text-20 font-bold text-status-caution-fg">4</dd>
-        </div>
-        <div>
-          <dt className="text-12 text-text-secondary">미확인</dt>
-          <dd className="text-20 font-bold text-status-error-fg">4</dd>
-        </div>
-      </dl>
-    </div>
+  const renderContent = () => {
+    if (isPending) return <BlockLoading />;
+    if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
+    if (data.cohorts.length === 0) {
+      return <p className="text-14 text-text-secondary">진행 중인 기수가 없습니다.</p>;
+    }
 
-    <table className="w-full text-14">
-      <thead>
-        <tr className="border-b border-border-divider text-left text-12 text-text-secondary">
-          <th className="py-8 font-normal">기수</th>
-          <th className="py-8 font-normal">상태</th>
-          <th className="py-8 font-normal">출석</th>
-          <th className="py-8 font-normal">지각</th>
-          <th className="py-8 font-normal">미확인</th>
-          <th className="py-8 font-normal">출석률</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ROWS.map((row) => (
-          <tr key={row.name} className="border-b border-border-divider">
-            <td className="py-10">
-              <CohortChip courseCode={row.courseCode} label={row.name} />
-            </td>
-            <td className="py-10">
-              <span className="font-bold text-text-primary">{row.state}</span>
-              <span className="ml-6 text-12 text-text-secondary">09:00 ~ 18:00</span>
-            </td>
-            <td className="py-10 text-text-primary">{row.present}</td>
-            <td className="py-10 text-status-caution-fg">{row.late}</td>
-            <td className="py-10 text-status-error-fg">{row.unconfirmed}</td>
-            <td className="py-10">
-              <div className="flex items-center gap-8">
-                <div className="w-80">
-                  <ProgressBar value={row.rate} />
-                </div>
-                <span className="font-bold text-text-primary">{row.rate}%</span>
-              </div>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </DashboardCard>
-);
+    return (
+      <>
+        {data.summary === null ? (
+          <p className="mb-16 rounded-md bg-bg-subtle px-20 py-16 text-14 text-text-secondary">
+            오늘 시작한 수업이 없습니다.
+          </p>
+        ) : (
+          <TodaySummaryTotal summary={data.summary} cohortCount={data.cohorts.length} />
+        )}
+        <TodayCohortTable cohorts={data.cohorts} />
+      </>
+    );
+  };
+
+  return (
+    <DashboardCard
+      className={className}
+      title="금일 출결 요약 · 진행 중 기수"
+      action={
+        data && (
+          <span className="text-12 text-text-secondary">{formatDotDateWithWeekday(data.date)}</span>
+        )
+      }
+    >
+      {renderContent()}
+    </DashboardCard>
+  );
+};
