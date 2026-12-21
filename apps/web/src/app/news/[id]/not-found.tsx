@@ -1,4 +1,6 @@
-import { BackLink, PageContainer } from '@/components/ui';
+import { PageContainer } from '@repo/ui';
+
+import { BackLink } from '@/components/ui';
 
 const NewsNotFound = () => (
   <PageContainer>

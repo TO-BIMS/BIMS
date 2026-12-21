@@ -1,8 +1,8 @@
+import { PageContainer } from '@repo/ui';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { SignupForm } from '@/components/pages/auth';
-import { PageContainer } from '@/components/ui';
 import { getMemberSession, isSafeReturnTo } from '@/lib/auth';
 
 type SignupPageProps = { searchParams: Promise<{ returnTo?: string | string[] }> };

@@ -1,4 +1,5 @@
 import { isoDateSchema } from '@repo/db/schemas';
+import { PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { headers } from 'next/headers';
@@ -8,7 +9,6 @@ import {
   AttendanceHeader,
   AttendanceResult,
 } from '@/components/pages/attendance';
-import { PageContainer } from '@/components/ui';
 import { getAdminSession, hasAdminRole } from '@/lib/auth';
 import { attendanceKeys, cohortKeys } from '@/lib/query/query-key';
 import type { AttendanceOptions } from '@/lib/schema/attendance';
@@ -77,7 +77,11 @@ const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
   };
 
   return (
-    <PageContainer className="flex min-h-screen flex-col gap-24 bg-bg-page">
+    <PageContainer
+      variant="admin"
+      bgClassName="min-h-screen bg-bg-page"
+      className="flex flex-col gap-24"
+    >
       <HydrationBoundary state={dehydrate(queryClient)}>
         <AttendanceHeader />
         <AttendanceFilters {...query} today={today} />

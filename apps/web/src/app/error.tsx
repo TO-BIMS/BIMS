@@ -1,9 +1,10 @@
 'use client';
 
+import { PageContainer } from '@repo/ui';
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 
-import { ErrorState, PageContainer } from '@/components/ui';
+import { ErrorState } from '@/components/ui';
 
 type ErrorPageProps = {
   error: Error & { digest?: string };

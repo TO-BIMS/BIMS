@@ -1,4 +1,5 @@
-import { PageContainer } from '@/components/ui';
+import { PageContainer } from '@repo/ui';
+
 import type { CohortPage } from '@/lib/schema/courses';
 
 import { TemplateApply } from './template-apply';

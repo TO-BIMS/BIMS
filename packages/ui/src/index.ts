@@ -25,6 +25,7 @@ export { ImageField, type ImageFieldProps } from './components/image-field';
 export { ModalTemplate, useModal, type ModalTemplateProps } from './components/modal';
 export { MultiSelectField, type MultiSelectFieldProps } from './components/multi-select-field';
 export { Notice, type NoticeProps } from './components/notice';
+export { PageContainer, type PageContainerProps } from './components/page-container';
 export { NumberField, type NumberFieldProps } from './components/number-field';
 export { RadioGroupField, type RadioGroupFieldProps } from './components/radio-group-field';
 export { SegmentedControl, type SegmentedControlProps } from './components/segmented-control';
