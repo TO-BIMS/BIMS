@@ -92,7 +92,7 @@ type ReplyInquiryRequest = { body: string }  // trim 1~5,000자. 실패 문구: 
 | `PATCH /api/inquiries/[id]` | `UpdateInquiryStatusRequest` | `AdminInquiryDetail` | 404, 409 `SAME_STATUS` "이미 같은 상태입니다." |
 | `POST /api/inquiries/[id]/reply` | `ReplyInquiryRequest` | `{ inquiry: AdminInquiryDetail; email: EmailResult }` | 404, 409 `ALREADY_REPLIED` "이미 답변한 문의입니다.", 429 `EMAIL_DAILY_LIMIT` "오늘 발송 한도를 넘었습니다. 내일 다시 시도해 주세요.", 502 `EMAIL_FAILED` "메일 발송에 실패했습니다. 잠시 후 다시 시도해 주세요." |
 
-- 답변은 한 번만 보낸다. 보내기 전에 `reply`가 없는지 확인하고, 저장할 때도 `reply`가 없을 때만 저장한다(늦게 저장한 쪽은 409 `ALREADY_REPLIED`). 두 관리자가 동시에 보내면 메일이 2통 나갈 수 있지만 잠금 필드는 두지 않는다 (2026-12-17 PM 결정). 발송이 실패하면(`EMAIL_FAILED`, `EMAIL_DAILY_LIMIT`) `reply`를 저장하지 않고 상태도 바꾸지 않는다. 키가 없는 환경(Preview·Staging)은 `email: 'SKIPPED_NO_KEY'`로 저장·ANSWERED 처리한다.
+- 답변은 한 번만 보낸다. 보내기 전에 `reply`가 없는지 확인하고, 저장할 때도 `reply`가 없을 때만 저장한다(늦게 저장한 쪽은 409 `ALREADY_REPLIED`). 두 관리자가 동시에 보내면 메일이 2통 나갈 수 있지만 잠금 필드는 두지 않는다 (2026-12-17 PM 결정). 발송이 실패하면(`EMAIL_FAILED`, `EMAIL_DAILY_LIMIT`) `reply`를 저장하지 않고 상태도 바꾸지 않는다. 키가 없는 환경(Preview·Staging)은 `email: 'SKIPPED_NO_KEY'`로 저장·ANSWERED 처리하고, 화면에는 안내 문구 없이 정상 발송과 같게 보여 준다(2026-12-21 PM 결정). 운영에서 키가 없으면 `EMAIL_FAILED`다(13번).
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 
@@ -100,7 +100,7 @@ type ReplyInquiryRequest = { body: string }  // trim 1~5,000자. 실패 문구: 
 
 - 앱: web(`POST /api/inquiries`), admin(`/api/inquiries/...`).
 - **이 명세 API 표의 BE(web·admin)는 모두 dev에 있다(#181, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
-- **ADM-18 관련 과정 필터의 과정 목록은 04번 admin `GET /api/courses`(전체 관리자)를 쓴다** (2026-12-21 PM 결정). 비공개 과정도 그대로 보인다. dev의 이 GET은 아직 manager에게 403이라 ADM-18 PR(#39)에서 함께 연다. 과정 등록·수정·삭제는 admin+ 그대로다.
+- **ADM-18 관련 과정 필터의 과정 목록은 04번 admin `GET /api/courses`(전체 관리자)를 쓴다** (2026-12-21 PM 결정). 비공개 과정도 그대로 보인다. dev의 이 GET은 아직 manager에게 403이며 #267에서 연다. 과정 등록·수정·삭제는 admin+ 그대로다.
 
 ## 완료 기준
 
