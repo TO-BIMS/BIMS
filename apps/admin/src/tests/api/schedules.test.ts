@@ -7,6 +7,7 @@ import { DELETE, PATCH } from '@/app/api/schedules/[id]/route';
 import { GET, POST } from '@/app/api/schedules/route';
 import { requireAdmin } from '@/lib/auth';
 import { recordAudit } from '@/lib/server/audit';
+import { getWeekBlock } from '@/lib/server/cohort-detail/week-block';
 
 const ID = '0123456789abcdef01234567';
 const COHORT_ID = 'cccccccccccccccccccccccc';
@@ -151,6 +152,24 @@ describe('GET /api/schedules', () => {
     expect(result).toEqual(['모집 마감', '2차 팀 프로젝트 시작', 'FE 16기 정규 수업']);
   });
 
+  it('연차·병가의 제목은 관리자 이름이다. 예전에 저장된 제목은 쓰지 않는다 (대시보드도 같다)', async () => {
+    const leave = { type: 'LEAVE', cohortId: null, adminUserId: ADMIN_ID, source: 'MANUAL' };
+    vi.mocked(Schedule.find).mockReturnValue(
+      lean([
+        schedule({ ...leave, title: undefined }),
+        schedule({ ...leave, _id: '1'.repeat(24), title: '연차' }),
+      ]) as never,
+    );
+    vi.mocked(Cohort.find).mockReturnValue(lean([]) as never);
+
+    expect(await titles('from=2026-12-21&to=2026-12-21')).toEqual(['데모 관리자', '데모 관리자']);
+    const week = await getWeekBlock(KST('2026-12-21', '12:00'));
+    expect(week.items.filter((item) => item.type === 'LEAVE').map((item) => item.title)).toEqual([
+      '데모 관리자',
+      '데모 관리자',
+    ]);
+  });
+
   it('월말에 시작해 다음 달에 끝나는 일정도 범위와 겹치면 찾는다', async () => {
     vi.mocked(Schedule.find).mockReturnValue(lean([]) as never);
     await titles('from=2027-01-01&to=2027-01-31');
@@ -202,6 +221,28 @@ describe('POST /api/schedules', () => {
       targetId: RECURRENCE_ID,
       summary: '일정 3건 등록',
     });
+  });
+
+  it('연차·병가는 제목 없이 등록하고, 제목을 보내도 저장하지 않는다', async () => {
+    const leave = { ...special, type: 'LEAVE', adminUserId: ADMIN_ID };
+    for (const title of [undefined, '', '개인 사유']) {
+      vi.mocked(Schedule.create).mockClear();
+      expect((await create({ ...leave, title })).status).toBe(201);
+      const [doc] = vi.mocked(Schedule.create).mock.calls[0]! as unknown as [
+        Record<string, unknown>,
+      ];
+      expect(doc).toMatchObject({ type: 'LEAVE', adminUserId: ADMIN_ID });
+      expect(doc.title).toBeUndefined();
+    }
+  });
+
+  it('다른 유형은 제목이 없거나 비면 400 fields.title', async () => {
+    for (const title of [undefined, '', '  ']) {
+      const response = await create({ ...special, title });
+      expect(response.status).toBe(400);
+      expect((await read(response)).error?.fields?.title).toBe('제목을 입력해 주세요.');
+    }
+    expect(Schedule.create).not.toHaveBeenCalled();
   });
 
   it('만들 날짜가 없으면 400 fields.repeat', async () => {
@@ -287,6 +328,17 @@ describe('PATCH·DELETE /api/schedules/[id]', () => {
     expect(response.status).toBe(400);
     expect((await read(response)).error?.fields?.endAt).toBe('시작과 종료는 같은 날이어야 합니다.');
     expect(Schedule.bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it('연차·병가 수정은 관리자를 바꾸고, 보낸 제목은 저장하지 않는다', async () => {
+    vi.mocked(Schedule.findById).mockReturnValue(
+      lean(schedule({ type: 'LEAVE', cohortId: null, recurrenceId: undefined })) as never,
+    );
+    expect((await patch({ title: '개인 사유', adminUserId: ADMIN_ID })).status).toBe(200);
+    const [ops] = vi.mocked(Schedule.bulkWrite).mock.calls[0]! as unknown as [
+      { updateOne: { update: Record<string, unknown> } }[],
+    ];
+    expect(ops[0]?.updateOne.update).toEqual({ $set: { adminUserId: ADMIN_ID } });
   });
 
   it('휴강 취소는 canceledAt을 지운다', async () => {

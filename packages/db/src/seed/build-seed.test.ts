@@ -461,7 +461,7 @@ describe('schedules source (04번 수업 일정 자동 생성)', () => {
         return s.type !== 'CLASS' && start >= monday && start < monday + 7 * 86_400_000;
       });
       expect(major.length).toBeGreaterThanOrEqual(3);
-      expect(major.some((s) => s.type === 'LEAVE' && s.adminUserId)).toBe(true);
+      expect(major.some((s) => s.type === 'LEAVE' && s.adminUserId && !('title' in s))).toBe(true);
     }
   });
 
