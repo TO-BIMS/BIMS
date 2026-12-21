@@ -101,7 +101,8 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET/POST | `/api/courses` | admin+ | 목록, 생성 `CreateCourseRequest`(아래 API 스키마). 공개 여부 `isVisible`도 함께 저장 (2026-12-16 PM 결정) |
+| GET | `/api/courses` | 전체 관리자 | 목록(비공개 과정 포함). manager는 조회만 하며 문의 목록(ADM-18)의 관련 과정 필터에 쓴다 (2026-12-21 PM 결정) |
+| POST | `/api/courses` | admin+ | 생성 `CreateCourseRequest`(아래 API 스키마). 공개 여부 `isVisible`도 함께 저장 (2026-12-16 PM 결정) |
 | PATCH/DELETE | `/api/courses/[id]` | admin+ | PATCH로 `name`, `slug`, `templateKey`, `isVisible` 변경. DELETE는 기수가 있으면 409 |
 | GET | `/api/cohorts` | 전체 관리자 | `?courseId=`. manager는 조회만 하고 신청 수(`applicationCount`)는 `null`(2026-12-15 PM 결정) |
 | POST | `/api/cohorts` | admin+ | 기수 생성 |
@@ -300,7 +301,7 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 
 | 엔드포인트 | 권한 | 요청 | 응답 | 에러 |
 | --- | --- | --- | --- | --- |
-| `GET /api/courses` | admin+ | | `AdminCourse[]` (`order` 순) | |
+| `GET /api/courses` | 전체 관리자 | | `AdminCourse[]` (`order` 순) | |
 | `POST /api/courses` | admin+ | `CreateCourseRequest` | 201 `AdminCourse` | 409 `SLUG_TAKEN` "이미 사용 중인 주소입니다." / `CODE_TAKEN` "이미 사용 중인 과정 코드입니다." |
 | `PATCH /api/courses/[id]` | admin+ | `UpdateCourseRequest` | `AdminCourse` | 404, 409(위와 같음) |
 | `DELETE /api/courses/[id]` | admin+ | | `Ok` | 409 `COURSE_HAS_COHORTS` "기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다" |
@@ -333,7 +334,7 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 - [ ] 관리자가 입력한 slug(예: `frontend`)로 `/courses/frontend/1`이 열리고, 같은 slug 재사용은 409, 형식 위반과 enum 밖 `templateKey`는 400.
 - [ ] slug를 `fe` → `frontend`로 바꾸면 `/courses/frontend/16`이 열리고 `/courses/fe/16`은 404. 기수 문서는 바뀌지 않는다.
 - [ ] 첫 신청 후 모집 옵션 변경 시도는 409.
-- [ ] manager는 기수·캘린더 조회(GET)만 되고, 기수·일정 등록·수정·삭제는 403. manager의 기수 목록에서 `applicationCount`는 null.
+- [ ] manager는 과정 목록·기수·캘린더 조회(GET)만 되고, 과정·기수·일정 등록·수정·삭제는 403. manager의 기수 목록에서 `applicationCount`는 null.
 - [ ] 주요 일정(`cohortId` 없음)에 일반 수업은 없고 직접 휴강 처리한 수업은 있다. 기수 캘린더에는 수업이 모두 있다.
 - [ ] 6개월짜리 교육 기간은 주요 일정에서 개강일과 수료일 두 칸에만 보이고, 기수 캘린더에는 없다.
 - [ ] 기수의 모집 마감일을 바꾸면 캘린더의 모집 마감 항목도 바로 옮겨진다(`schedules` 문서는 바뀌지 않음).
