@@ -1,6 +1,7 @@
-import { cn, Icon } from '@repo/ui';
+import { cn } from '../lib/cn';
+import { Icon } from './icon';
 
-type CmsPostThumbnailProps = {
+export type CmsPostThumbnailProps = {
   url: string | null;
   /** 크기·모서리. 이미지와 기본 이미지 자리에 똑같이 붙는다 */
   className?: string;
@@ -22,9 +23,5 @@ export const CmsPostThumbnail = ({ url, className }: CmsPostThumbnailProps) => {
     );
   }
 
-  return (
-    // next/image는 R2 주소를 remotePatterns에 등록해야 해서(앱 설정) 일반 img로 그린다
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" className={cn('object-cover', className)} />
-  );
+  return <img src={url} alt="" className={cn('object-cover', className)} />;
 };

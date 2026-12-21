@@ -1,15 +1,12 @@
 'use client';
 
-import { Badge } from '@repo/ui';
+import { Badge, CmsPostThumbnail, CohortBadge } from '@repo/ui';
 import Link from 'next/link';
 
-import { CohortBadge } from '@/components/ui';
 import { usePrefetchCmsPost } from '@/hooks/cms';
 import { CMS_POST_PAGES } from '@/lib/constants';
 import type { CmsPostCard as CmsPostCardData } from '@/lib/schema/cms';
 import { formatDate } from '@/lib/utils/date';
-
-import { CmsPostThumbnail } from './cms-post-thumbnail';
 
 /** 후기·뉴스 목록과 메인 홈 후기가 같이 쓰는 카드 (09번 "카드 뱃지") */
 export const CmsPostCard = ({ post }: { post: CmsPostCardData }) => {

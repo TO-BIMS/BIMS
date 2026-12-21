@@ -1,4 +1,4 @@
-import { Badge } from '@repo/ui';
+import { Badge } from './badge';
 
 const TRACK_TONES = [
   { prefix: 'FE', tone: 'fe' },

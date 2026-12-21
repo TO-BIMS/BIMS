@@ -1,4 +1,5 @@
-import { CohortBadge } from '@/components/ui';
+import { CohortBadge } from '@repo/ui';
+
 import type { BoardAuthor } from '@/lib/schema/board';
 
 type AuthorLabelProps = {

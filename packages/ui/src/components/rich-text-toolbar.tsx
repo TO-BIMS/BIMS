@@ -365,6 +365,9 @@ export const RichTextToolbar = ({
       return {
         isBold: current.isActive('bold'),
         isItalic: current.isActive('italic'),
+        isHeading2: current.isActive('heading', { level: 2 }),
+        isHeading3: current.isActive('heading', { level: 3 }),
+        isBlockquote: current.isActive('blockquote'),
         isBulletList: current.isActive('bulletList'),
         isOrderedList: current.isActive('orderedList'),
         isLink: current.isActive('link'),
@@ -388,7 +391,7 @@ export const RichTextToolbar = ({
   // 굵게·기울임·글자 색·배경색은 구분선 없이 한 묶음으로 둔다
   const hasDecorateGroup =
     enabled.bold || enabled.italic || enabled.color || enabled.backgroundColor;
-  const hasParagraphGroup = enabled.align || enabled.list;
+  const hasParagraphGroup = enabled.heading || enabled.blockquote || enabled.align || enabled.list;
   const hasInsertGroup = enabled.link || (enabled.image && onPickImage);
 
   const handleLink = () => {
@@ -547,6 +550,36 @@ export const RichTextToolbar = ({
 
       {hasParagraphGroup && (
         <ToolbarGroup label="문단">
+          {enabled.heading && (
+            <>
+              <ToolbarButton
+                label="제목 H2"
+                isActive={state?.isHeading2}
+                disabled={disabled}
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+              >
+                H2
+              </ToolbarButton>
+              <ToolbarButton
+                label="제목 H3"
+                isActive={state?.isHeading3}
+                disabled={disabled}
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+              >
+                H3
+              </ToolbarButton>
+            </>
+          )}
+          {enabled.blockquote && (
+            <ToolbarButton
+              label="인용"
+              isActive={state?.isBlockquote}
+              disabled={disabled}
+              onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+            >
+              인용
+            </ToolbarButton>
+          )}
           {enabled.align &&
             RICH_TEXT_ALIGNMENTS.map((alignment) => (
               <ToolbarButton

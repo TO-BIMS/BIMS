@@ -1,0 +1,60 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+
+import { RichTextEditor, type RichTextEditorFeatures } from './rich-text-editor';
+
+// 제목·인용은 켠 화면에서만 보이고, 누르면 그 태그로 저장되는지 확인한다
+let container: HTMLDivElement;
+let root: Root;
+const onChange = vi.fn();
+
+const render = (features?: RichTextEditorFeatures, value = '<p>본문</p>') =>
+  act(async () =>
+    root.render(<RichTextEditor value={value} onChange={onChange} features={features} />),
+  );
+const button = (label: string) =>
+  container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom에 없는 함수. 에디터가 포커스할 때 커서 위치를 재려고 부른다
+  Range.prototype.getClientRects = () => [new DOMRect(0, 0, 1, 1)] as unknown as DOMRectList;
+});
+beforeEach(() => {
+  onChange.mockClear();
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe('RichTextEditor 제목·인용', () => {
+  it('기본값은 꺼져 있어 버튼이 없다 (게시판)', async () => {
+    await render();
+    expect(button('굵게')).not.toBeNull();
+    expect(button('제목 H2')).toBeNull();
+    expect(button('제목 H3')).toBeNull();
+    expect(button('인용')).toBeNull();
+  });
+
+  // Tiptap은 이어서 쓸 수 있게 제목·인용·목록 뒤에 빈 문단을 붙인다
+  it.each([
+    ['제목 H2', '<h2>본문</h2><p></p>'],
+    ['제목 H3', '<h3>본문</h3><p></p>'],
+    ['인용', '<blockquote><p>본문</p></blockquote><p></p>'],
+  ])('%s 버튼을 누르면 %s로 저장한다', async (label, html) => {
+    await render({ heading: true, blockquote: true });
+    await act(async () => button(label)!.click());
+    expect(onChange).toHaveBeenLastCalledWith(html);
+    expect(button(label)!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('제목도 정렬할 수 있다', async () => {
+    await render({ heading: true, align: true }, '<h2>제목</h2>');
+    await act(async () => button('가운데 정렬')!.click());
+    expect(onChange).toHaveBeenLastCalledWith('<h2 style="text-align: center;">제목</h2><p></p>');
+  });
+});
