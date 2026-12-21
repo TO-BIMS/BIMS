@@ -1,3 +1,4 @@
+import { PageContainer } from '@/components/ui';
 import type { CohortPage } from '@/lib/schema/courses';
 
 import { TemplateApply } from './template-apply';
@@ -25,17 +26,15 @@ type CourseTemplateProps = { cohort: CohortPage; content: TemplateContent };
 export const CourseTemplate = ({ cohort, content }: CourseTemplateProps) => (
   <>
     <TemplateHero cohort={cohort} content={content.hero} />
-    <div className="bg-bg-sidebar px-16 py-60 md:px-20 md:py-80">
-      <div className="mx-auto flex max-w-568 flex-col gap-60 md:max-w-1200 md:gap-100">
-        <TemplateSummary cohort={cohort} />
-        <TemplateFeatures features={content.features} />
-        <TemplateCurriculum steps={content.curriculum} classTime={cohort.classTime} />
-        <TemplateProjects projects={content.projects} />
-        <TemplateInstructors instructors={cohort.instructors} />
-        <TemplateInterviews interviews={cohort.interviews} />
-        <TemplateFaq faqs={content.faqs} />
-      </div>
-    </div>
+    <PageContainer bgClassName="bg-bg-sidebar" className="flex flex-col gap-60 md:gap-100">
+      <TemplateSummary cohort={cohort} />
+      <TemplateFeatures features={content.features} />
+      <TemplateCurriculum steps={content.curriculum} classTime={cohort.classTime} />
+      <TemplateProjects projects={content.projects} />
+      <TemplateInstructors instructors={cohort.instructors} />
+      <TemplateInterviews interviews={cohort.interviews} />
+      <TemplateFaq faqs={content.faqs} />
+    </PageContainer>
     <TemplateApply cohort={cohort} />
   </>
 );

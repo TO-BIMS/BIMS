@@ -1,6 +1,7 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
 import { InquiryWrite } from '@/components/pages/contact';
+import { PageContainer } from '@/components/ui';
 import { courseKeys } from '@/lib/query/query-key';
 import { listCourseCards } from '@/lib/server/courses';
 
@@ -12,11 +13,11 @@ const ContactPage = async () => {
   });
 
   return (
-    <div className="mx-auto w-full max-w-568 md:max-w-760">
+    <PageContainer width={760}>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <InquiryWrite />
       </HydrationBoundary>
-    </div>
+    </PageContainer>
   );
 };
 

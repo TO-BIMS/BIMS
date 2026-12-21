@@ -20,11 +20,9 @@ const BoardPage = async ({ searchParams }: PageProps<'/board'>) => {
   });
 
   return (
-    <div className="mx-auto w-full max-w-568 md:max-w-1200">
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <PostList rawPage={rawPage} q={query} />
-      </HydrationBoundary>
-    </div>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <PostList rawPage={rawPage} q={query} />
+    </HydrationBoundary>
   );
 };
 

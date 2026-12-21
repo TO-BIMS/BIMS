@@ -9,6 +9,7 @@ import {
   HomeInterviews,
   HomeNews,
 } from '@/components/pages/home';
+import { PageContainer } from '@/components/ui';
 import { HOME_INTERVIEW_COUNT, HOME_NEWS_COUNT } from '@/lib/constants';
 import { bannerKeys, cmsPostKeys, courseKeys } from '@/lib/query/query-key';
 import { listBanners, listCmsPosts } from '@/lib/server/cms';
@@ -34,22 +35,17 @@ const HomePage = async () => {
   ]);
 
   return (
-    // Hero·CONTACT는 화면 끝까지 칠하므로 layout main의 여백만큼 밖으로 뺀다
-    <div className="-mx-16 -my-60 md:-mx-20 md:-my-80">
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <HomeHero />
-        <div className="px-16 py-60 md:px-20 md:py-80">
-          <div className="mx-auto flex max-w-568 flex-col gap-60 md:max-w-1200 md:gap-72">
-            <HomeCourses />
-            <HomeAbout />
-            <HomeInterviews />
-            <HomeNews />
-            <HomeFaq />
-          </div>
-        </div>
-        <HomeContact />
-      </HydrationBoundary>
-    </div>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <HomeHero />
+      <PageContainer className="flex flex-col gap-60 md:gap-72">
+        <HomeCourses />
+        <HomeAbout />
+        <HomeInterviews />
+        <HomeNews />
+        <HomeFaq />
+      </PageContainer>
+      <HomeContact />
+    </HydrationBoundary>
   );
 };
 
