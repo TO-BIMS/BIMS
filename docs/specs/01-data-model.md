@@ -86,7 +86,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `startDate`, `endDate` | Date | 교육 기간 |
 | `status` | `'RECRUITING' \| 'IN_PROGRESS' \| 'ENDED'` | 운영 상태 (관리자가 변경) |
 | `classTime` | `{ days: ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN')[], start: 'HH:mm', end: 'HH:mm' }` | 상세 페이지 표시용 수업 시간 (KST). 출결 판정은 `schedules` 기준 |
-| `instructors` | `{ name: string, imageKey: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 대체 텍스트는 `강사 {name} 소개` |
+| `instructors` | `{ name: string, imageKey: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 이름·경력이 들어 있는 통이미지이고 대체 텍스트는 `{name} 강사님의 프로필 이미지`(2026-12-21 PM 결정) |
 | `classManagerIds` | ObjectId[] | 담당 클래스 매니저(`admin_user`, role manager). 기본 빈 배열 (04번, 2026-12-15) |
 | `adminIds` | ObjectId[] | 담당 관리자(`admin_user`, role admin). 기본 빈 배열 (04번, 2026-12-15) |
 | `options.portfolio` | `'OFF' \| 'OPTIONAL' \| 'REQUIRED'` | 모집 옵션 |
