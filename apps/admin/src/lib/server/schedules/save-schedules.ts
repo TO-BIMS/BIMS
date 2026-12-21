@@ -64,7 +64,8 @@ export const createSchedules = async (body: CreateScheduleRequest) => {
     cohortId: body.cohortId,
     adminUserId: body.adminUserId,
     type: body.type,
-    title: body.title,
+    // SPEC: 04 연차·병가는 제목을 저장하지 않는다 (2026-12-21 PM 결정)
+    title: body.type === 'LEAVE' ? undefined : body.title,
     source: 'MANUAL' as const,
   };
   if (!body.repeat) {
@@ -150,7 +151,7 @@ export const updateSchedules = async (id: string, body: UpdateScheduleRequest, s
 
   const set = {
     ...(body.type ? { type: body.type } : {}),
-    ...(body.title ? { title: body.title } : {}),
+    ...(body.title && schedule.type !== 'LEAVE' ? { title: body.title } : {}),
     ...(body.adminUserId ? { adminUserId: toObjectId(body.adminUserId) } : {}),
     ...(body.canceled === true ? { canceledAt: new Date() } : {}),
   };

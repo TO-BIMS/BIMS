@@ -126,7 +126,10 @@ export const listSchedules = async ({ cohortId, from, to }: ScheduleListQuery) =
       ? { id: String(schedule.adminUserId), name: adminNames.get(String(schedule.adminUserId))! }
       : null,
     type: schedule.type,
-    title: schedule.title,
+    // SPEC: 04 연차·병가의 제목은 관리자 이름. 예전에 저장된 제목이 있어도 이름을 쓴다 (2026-12-21 PM 결정)
+    title: (schedule.type === 'LEAVE'
+      ? adminNames.get(String(schedule.adminUserId))
+      : schedule.title)!,
     startAt: schedule.startAt.toISOString(),
     endAt: schedule.endAt.toISOString(),
     recurrenceId: schedule.recurrenceId ? String(schedule.recurrenceId) : null,

@@ -13,8 +13,8 @@ export const createScheduleRequestSchema = z
     /** LEAVE만, 필수 */
     adminUserId: idSchema.optional(),
     type: scheduleTypeSchema,
-    /** trim 1~50자 */
-    title: z.string().trim().min(1).max(50),
+    /** trim 1~50자. LEAVE가 아니면 필수, LEAVE는 보내도 저장하지 않는다 */
+    title: z.string().trim().max(50).optional(),
     startAt: isoDateTimeSchema,
     /** > startAt. CLASS·반복은 같은 KST 날짜, 그 밖은 최대 366일 */
     endAt: isoDateTimeSchema,
@@ -32,6 +32,9 @@ export const createScheduleRequestSchema = z
   })
   .superRefine((value, ctx) => {
     const isLeave = value.type === 'LEAVE';
+    if (!isLeave && !value.title) {
+      ctx.addIssue({ code: 'custom', path: ['title'], message: '제목을 입력해 주세요.' });
+    }
     if (value.type === 'CLASS' && !value.cohortId) {
       ctx.addIssue({ code: 'custom', path: ['cohortId'], message: '기수를 선택해 주세요.' });
     }

@@ -37,6 +37,16 @@ export const ADMIN_IMAGE_MAX_DIMENSIONS = { width: 1920, height: 1080 } as const
 /** 400 IMAGE_TOO_LARGE 문구. 서버(@repo/storage)와 브라우저 사전 검사가 같이 쓴다 (00·12번) */
 export const IMAGE_TOO_LARGE_MESSAGE =
   '긴 변 1920px, 짧은 변 1080px 이하 이미지만 올릴 수 있습니다';
+/** 강사 이미지 비율: 강사 1명은 single, 2명 이상은 multiple (04·12번). 판정은 @repo/utils `isWithinRatio` */
+export const INSTRUCTOR_IMAGE_RATIOS = {
+  single: { width: 16, height: 9 },
+  multiple: { width: 3, height: 4 },
+} as const;
+/** 픽셀 반올림을 생각한 비율 허용 오차 (12번) */
+export const IMAGE_RATIO_TOLERANCE_PERCENT = 1;
+/** 400 IMAGE_RATIO_MISMATCH 문구. 서버와 브라우저 사전 검사가 같이 쓴다 (12번) */
+export const IMAGE_RATIO_MISMATCH_MESSAGE =
+  '강사가 1명이면 16:9, 2명 이상이면 3:4 비율 이미지만 올릴 수 있습니다';
 
 // SPEC: 12 PM 결정(2026-12-13) 회원 이미지(BOARD·PROFILE) 규칙은 web·MSW·storage 공용
 export const MEMBER_IMAGE_MAX_MB = 5;
