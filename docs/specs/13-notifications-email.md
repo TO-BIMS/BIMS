@@ -55,6 +55,7 @@ if (process.env.NODE_ENV === 'development') {
 
 - 보내는 주소: **`T/O Camp <no-reply@mail.bims.kr>`**(발신 전용, 환경 변수 `EMAIL_FROM`. production과, 로컬에 `RESEND_API_KEY`를 넣는 사람의 `.env.local`에 같은 값을 넣는다. 비어 있으면 Resend가 거절해 `FAILED`가 되고 1통으로 세진다, 2026-12-13). Resend에 서브도메인 `mail.bims.kr`를 등록하고 Cloudflare DNS에 SPF·DKIM을 추가한다(PM 작업, BE가 DNS 값과 절차를 정리해 전달, 2026-12-13 확정).
 - 로컬 `RESEND_API_KEY`는 **메일을 실제로 받아 볼 사람만** `.env.local`에 넣는다. Resend 무료 한도(하루 100통)는 계정 전체가 같이 쓰고, dev DB와 prod DB는 따로 세기 때문이다. 키가 없으면 `SKIPPED_NO_KEY`로 건너뛰고 초대 링크는 개발 로그로 확인한다(2026-12-13 확정).
+- **운영(`VERCEL_ENV === 'production'`)에서 키가 없으면 `FAILED`로 돌려주고 Sentry에 보고한다** (2026-12-21 PM 결정, #266). 발송 수는 세지 않는다. `SKIPPED_NO_KEY`는 운영이 아닌 환경에서만 나온다.
 - Resend 도메인 설정: 열람 추적·클릭 추적은 **끈다**(초대 링크가 추적 주소로 바뀌지 않게, 받는 사람 모르게 열람을 기록하지 않게). 수신도 끈다(발신 전용, 2026-12-13 확정).
 - 일일 발송 상한 `EMAIL_DAILY_LIMIT = 80`(KST 하루 기준, Resend 무료 100통보다 낮게). 초과 시 발송 생략 + 관리자 화면 경고. 신청·승인 처리 자체는 성공한다.
   - 세는 법: 발송 직전에 `email_daily_counts`(01번)의 오늘(KST) 문서를 `$inc: { count: 1 }`·upsert로 올리고, 올린 값이 80을 넘으면 보내지 않고 `SKIPPED_DAILY_LIMIT`. 실패한 발송도 1통으로 센다. 키가 없는 환경(`SKIPPED_NO_KEY`)은 세지 않는다.

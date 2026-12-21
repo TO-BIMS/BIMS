@@ -71,7 +71,7 @@ type PageQuery = { page?: number }                 // 1부터, 기본 1. 사용�
 type AdminPageQuery = { page?: number; limit?: number } // 기본 20, 최대 100
 type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
 type AdminRef = { id: Id; name: string }   // 처리한 관리자 표시용
-type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED'  // 13번. SENT가 아니면 관리자 화면에 경고
+type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED'  // 13번. SENT가 아니면 관리자 화면에 경고(문의 답변의 SKIPPED_NO_KEY는 제외, 11번)
 ```
 
 공통 입력 규칙 (Zod, `packages/db/src/schemas/core/`):
