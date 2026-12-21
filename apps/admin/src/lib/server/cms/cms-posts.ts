@@ -82,6 +82,7 @@ export const getAdminCmsPost = async (id: string): Promise<AdminCmsPostDetail> =
     imageKeys: post.imageKeys,
     thumbnailKey: post.thumbnailKey ?? null,
     cohortId: post.cohortId ? String(post.cohortId) : null,
+    hiddenAt: post.hiddenAt?.toISOString() ?? null,
   };
 };
 
@@ -129,7 +130,10 @@ export const publishCmsPost = async (id: string) => {
   const post = await findPost(id);
   const result = await CmsPost.updateOne(
     { _id: id, status: { $in: ['DRAFT', 'HIDDEN'] } },
-    { $set: { status: 'PUBLISHED', publishedAt: post.publishedAt ?? new Date() } },
+    {
+      $set: { status: 'PUBLISHED', publishedAt: post.publishedAt ?? new Date() },
+      $unset: { hiddenAt: 1 },
+    },
   );
   if (result.modifiedCount === 0) throw invalidTransition();
   return getAdminCmsPost(id);
@@ -140,7 +144,7 @@ export const hideCmsPost = async (id: string) => {
   await findPost(id);
   const result = await CmsPost.updateOne(
     { _id: id, status: 'PUBLISHED' },
-    { $set: { status: 'HIDDEN' } },
+    { $set: { status: 'HIDDEN', hiddenAt: new Date() } },
   );
   if (result.modifiedCount === 0) throw invalidTransition();
   return getAdminCmsPost(id);
