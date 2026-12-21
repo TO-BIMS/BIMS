@@ -1,6 +1,6 @@
 'use client';
 
-import { FieldError } from '@repo/ui';
+import { FieldError, useModal } from '@repo/ui';
 import { useState } from 'react';
 
 import { ErrorState } from '@/components/ui';
@@ -19,28 +19,55 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   const { canWrite, isLoggedIn, isBanned, isPending: isUserPending } = useCurrentUser();
   const { data: comments, isPending, isError, error, refetch } = useComments(postId);
   const deleteComment = useDeleteComment(postId);
-  // 확인창에서 삭제를 누를 댓글(null이면 창이 닫힌 상태)
-  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const reportComment = useReportComment();
-  // 신고 모달을 연 댓글(null이면 닫힌 상태)
-  const [reportTargetId, setReportTargetId] = useState<string | null>(null);
-  const [isLoginNoticeOpen, setIsLoginNoticeOpen] = useState(false);
-
-  const handleReport = (commentId: string) => {
-    if (isLoggedIn) setReportTargetId(commentId);
-    else setIsLoginNoticeOpen(true);
-  };
+  // 삭제 확인창·신고 모달을 연 댓글
+  const [targetId, setTargetId] = useState('');
 
   // 응답을 기다린 뒤 창을 닫는다. 실패 문구는 아래 deleteComment.isError가 보여 준다
-  const handleDelete = async () => {
-    if (!deleteTargetId || deleteComment.isPending) return;
+  const handleDelete = async (close: () => void) => {
+    if (deleteComment.isPending) return;
     try {
-      await deleteComment.mutateAsync(deleteTargetId);
+      await deleteComment.mutateAsync(targetId);
     } catch {
       // 실패해도 창은 닫고 목록 아래 문구로 알린다
     } finally {
-      setDeleteTargetId(null);
+      close();
     }
+  };
+
+  const deleteModal = useModal((close) => (
+    <ConfirmDialog
+      message="댓글을 삭제할까요?"
+      onConfirm={() => handleDelete(close)}
+      onCancel={close}
+    />
+  ));
+  const reportModal = useModal((close) => (
+    <ReportModal
+      onClose={close}
+      onSubmit={(request) => reportComment.mutateAsync({ commentId: targetId, request })}
+    />
+  ));
+  const loginModal = useModal((close) => (
+    <LoginRequiredDialog
+      onClose={close}
+      message="로그인 후 신고할 수 있습니다"
+      returnTo={`/board/${postId}`}
+    />
+  ));
+
+  const handleDeleteClick = (commentId: string) => {
+    setTargetId(commentId);
+    deleteModal.open();
+  };
+
+  const handleReportClick = (commentId: string) => {
+    if (!isLoggedIn) {
+      loginModal.open();
+      return;
+    }
+    setTargetId(commentId);
+    reportModal.open();
   };
 
   const renderComments = () => {
@@ -64,9 +91,9 @@ export const CommentSection = ({ postId }: { postId: string }) => {
             comment={comment}
             canManage={canWrite && comment.isMine}
             canReport={!comment.isMine && !isBanned}
-            onReport={() => handleReport(comment.id)}
+            onReport={() => handleReportClick(comment.id)}
             isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
-            onDelete={() => setDeleteTargetId(comment.id)}
+            onDelete={() => handleDeleteClick(comment.id)}
           />
         ))}
       </ul>
@@ -110,25 +137,9 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         </div>
       )}
 
-      <ConfirmDialog
-        isOpen={deleteTargetId !== null}
-        message="댓글을 삭제할까요?"
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTargetId(null)}
-      />
-
-      {reportTargetId && (
-        <ReportModal
-          onClose={() => setReportTargetId(null)}
-          onSubmit={(request) => reportComment.mutateAsync({ commentId: reportTargetId, request })}
-        />
-      )}
-      <LoginRequiredDialog
-        isOpen={isLoginNoticeOpen}
-        onClose={() => setIsLoginNoticeOpen(false)}
-        message="로그인 후 신고할 수 있습니다"
-        returnTo={`/board/${postId}`}
-      />
+      {deleteModal.modal}
+      {reportModal.modal}
+      {loginModal.modal}
     </section>
   );
 };
