@@ -1,31 +1,40 @@
 'use client';
 
 import type { IsoDate } from '@repo/db/schemas';
-import { Notice, useModal } from '@repo/ui';
+import { useModal } from '@repo/ui';
 import { useState } from 'react';
 
-import { AttendanceEditModal } from '@/components/ui';
+import { AttendanceEditModal, ErrorState } from '@/components/ui';
+import { useScheduleAttendance } from '@/hooks/attendance';
 import type { AttendanceRow } from '@/lib/schema/attendance';
 
-import { SAMPLE_NEW_STUDENT_ID, SAMPLE_ROWS } from './attendance-samples';
+import { AttendanceLoading } from './attendance-loading';
 import { AttendanceStat } from './attendance-stat';
 import { AttendanceTable } from './attendance-table';
+import { NewScanNotice } from './new-scan-notice';
 
 type AttendanceBoardProps = {
+  scheduleId: string;
   date: IsoDate;
-  /** 새 기록 강조는 오늘만 한다 */
+  /** 자동 갱신과 새 기록 강조는 오늘만 한다 */
   isToday: boolean;
 };
 
 /** 수업이 있는 날의 인원 카드·새 기록 안내·표 */
-export const AttendanceBoard = ({ date, isToday }: AttendanceBoardProps) => {
+export const AttendanceBoard = ({ scheduleId, date, isToday }: AttendanceBoardProps) => {
   const [editing, setEditing] = useState<AttendanceRow | null>(null);
-  const rows = SAMPLE_ROWS;
+  const { data, isPending, error, refetch } = useScheduleAttendance(scheduleId, isToday);
+  const serverTime = data?.serverTime ?? null;
+  const [times, setTimes] = useState({ last: null as string | null, current: serverTime });
+  // 새 응답이 오면 지금까지의 시각을 "지난번 시각"으로 넘긴다
+  if (serverTime !== times.current) setTimes({ last: times.current, current: serverTime });
 
   const editModal = useModal(
     (close) =>
       editing && (
         <AttendanceEditModal
+          scheduleId={scheduleId}
+          studentId={editing.studentId}
           studentName={editing.studentName}
           date={date}
           finalStatus={editing.finalStatus}
@@ -36,10 +45,22 @@ export const AttendanceBoard = ({ date, isToday }: AttendanceBoardProps) => {
       ),
   );
 
-  const handleEdit = (row: AttendanceRow) => {
-    setEditing(row);
-    editModal.open();
-  };
+  if (isPending) return <AttendanceLoading />;
+  if (!data) return <ErrorState message={error.message} onRetry={() => refetch()} />;
+
+  const { schedule, rows } = data;
+  const lastServerTime = times.last;
+  const newRows = rows.filter(
+    (row) =>
+      isToday &&
+      lastServerTime !== null &&
+      row.updatedAt !== null &&
+      row.updatedAt > lastServerTime,
+  );
+  // 관리자 수정도 줄은 강조하지만 "새 스캔" 안내는 하지 않는다
+  const [newest] = newRows
+    .filter((row) => row.source === 'QR')
+    .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
 
   return (
     <div className="flex flex-col gap-24">
@@ -66,20 +87,18 @@ export const AttendanceBoard = ({ date, isToday }: AttendanceBoardProps) => {
         />
       </div>
 
-      {isToday && (
-        <div role="status">
-          <Notice
-            tone="info"
-            title="방금 새 스캔이 들어왔어요."
-            description="최민준 · 입실 10:12 · 지각 (서버 시각 기준)"
-          />
-        </div>
-      )}
+      <div role="status" className="empty:hidden">
+        {newest && <NewScanNotice row={newest} />}
+      </div>
 
       <AttendanceTable
         rows={rows}
-        newStudentId={isToday ? SAMPLE_NEW_STUDENT_ID : null}
-        onEdit={handleEdit}
+        newStudentIds={newRows.map((row) => row.studentId)}
+        canEdit={data.serverTime >= schedule.startAt}
+        onEdit={(row) => {
+          setEditing(row);
+          editModal.open();
+        }}
       />
 
       {editModal.modal}
