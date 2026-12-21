@@ -24,7 +24,16 @@
 
   - 기수 선택 줄의 목록은 `GET /api/courses/[slug]`의 `cohorts`(개강일 내림차순)이고, 고르면 `/courses/<slug>/<number>`로 이동한다.
   - 고정 영역이 가리지 않도록 메인의 `/#courses` 이동 위치에 고정 높이만큼 `scroll-margin-top`을 준다. 모바일 메뉴를 펼쳤을 때 화면보다 길면 메뉴 안에서 스크롤한다.
-- **Hero 배경 이미지 (2026-12-21 PM 결정)**: `apps/web/public/assets/template/`에 `template-bg-fe.webp`, `template-bg-be.webp`, `template-bg-ai.webp`를 둔다. 템플릿 고정 이미지라 R2와 DB를 쓰지 않는다. 코드 주소는 `/assets/template/template-bg-fe.webp`처럼 쓴다.
+- **Hero 배경 이미지 (2026-12-21 PM 결정)**: `apps/web/public/assets/template/`에 템플릿마다 PC용·모바일용 한 장씩 둔다. 템플릿 고정 이미지라 R2와 DB를 쓰지 않는다. 코드 주소는 `/assets/template/template-bg-fe.webp`처럼 쓴다.
+
+  | 템플릿 | md(800px) 이상 | md 미만 | 바탕색 |
+  | --- | --- | --- | --- |
+  | FE | `template-bg-fe.webp` | `template-bg-mo-fe.webp` | `bg-badge-fe-strong` |
+  | BE | `template-bg-be.webp` | `template-bg-mo-be.webp` | `bg-badge-be-strong` |
+  | AI | `template-bg-ai.webp` | `template-bg-mo-ai.webp` | `bg-badge-ai-strong` |
+
+  - 원본은 2배 크기다(PC 2880×1120 → 1440×560, 모바일 750×1200 → 375×600). 이미지 바탕색은 위 토큰 색과 같으므로, 화면이 이미지보다 넓으면 이미지를 늘리거나 자르지 않고 Hero에 바탕색을 칠해 잇는다.
+  - 이미지에 큰 "FE"·"BE"·"AI" 글자와 그림이 들어 있다. 같은 글자를 코드로 또 넣지 않는다. 장식이라 스크린리더가 읽지 않게 한다.
 - 강사 이미지: `alt="강사 {name} 소개"`, PC 2~3열·모바일 1열, 클릭 시 확대.
 - 주소: `/courses/[slug]/[cohortNo]`. `/courses/[slug]`는 모집 중 기수(없으면 최근 기수)로 리다이렉트. `isVisible=false` 과정은 목록·상세 모두 404.
 
