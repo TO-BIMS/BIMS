@@ -46,6 +46,23 @@ describe('notify (13번)', () => {
     );
     expect(countEmailToday).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
+    expect(Sentry.captureMessage).not.toHaveBeenCalled();
+  });
+
+  it('운영에서 키가 없으면 FAILED, Sentry에 메일 종류와 missing_api_key만 보고한다 (세지도 보내지도 않는다)', async () => {
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('VERCEL_ENV', 'production');
+
+    await expect(notify.accepted(accepted)).resolves.toBe('FAILED');
+    // 인자가 이것뿐이므로 받는 주소·이름은 보내지 않는다
+    expect(vi.mocked(Sentry.captureMessage).mock.calls).toEqual([
+      [
+        'Email send failed',
+        { level: 'error', tags: { emailKind: 'accepted', emailError: 'missing_api_key' } },
+      ],
+    ]);
+    expect(countEmailToday).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('오늘 80통째까지는 보내고 81통째부터 SKIPPED_DAILY_LIMIT', async () => {
