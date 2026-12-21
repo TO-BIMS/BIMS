@@ -11,7 +11,7 @@ const BoardWritePage = async () => {
   if (!session) redirect('/board');
 
   return (
-    <div className="mx-auto w-full max-w-568 md:max-w-896">
+    <div className="mx-auto md:max-w-896">
       <PostWrite />
     </div>
   );

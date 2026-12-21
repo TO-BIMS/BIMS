@@ -8,6 +8,7 @@ import {
   AttendanceHeader,
   AttendanceResult,
 } from '@/components/pages/attendance';
+import { PageContainer } from '@/components/ui';
 import { getAdminSession, hasAdminRole } from '@/lib/auth';
 import { attendanceKeys, cohortKeys } from '@/lib/query/query-key';
 import type { AttendanceOptions } from '@/lib/schema/attendance';
@@ -76,8 +77,7 @@ const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
   };
 
   return (
-    // 배경을 화면 끝까지 칠하려고 layout main의 여백만큼 밖으로 뺀다
-    <div className="-mx-32 -my-40 flex min-h-screen flex-col gap-24 bg-bg-page px-32 py-40">
+    <PageContainer className="flex min-h-screen flex-col gap-24 bg-bg-page">
       <HydrationBoundary state={dehydrate(queryClient)}>
         <AttendanceHeader />
         <AttendanceFilters {...query} today={today} />
@@ -92,7 +92,7 @@ const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
         시간은 한국 시간, 판정은 서버 시각 기준이에요. 수강생 이름만 표시하고 다른 개인정보는 보여
         주지 않아요.
       </p>
-    </div>
+    </PageContainer>
   );
 };
 

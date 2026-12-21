@@ -1,6 +1,7 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
 import { CmsPostList } from '@/components/pages/cms';
+import { PageContainer } from '@/components/ui';
 import { CMS_PAGE_SIZE } from '@/lib/constants';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { listCmsPosts } from '@/lib/server/cms';
@@ -27,11 +28,11 @@ const NewsPage = async ({ searchParams }: PageProps<'/news'>) => {
   });
 
   return (
-    <div className="mx-auto w-full max-w-568 md:max-w-1200">
+    <PageContainer>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <CmsPostList type="NEWS" rawPage={rawPage} q={query} />
       </HydrationBoundary>
-    </div>
+    </PageContainer>
   );
 };
 
