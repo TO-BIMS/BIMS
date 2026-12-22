@@ -62,7 +62,7 @@ export const HomeHero = () => {
       <Swiper
         modules={[Autoplay]}
         loop={isSlider}
-        speed={600}
+        speed={1000}
         autoplay={isSlider && { delay: 4000, pauseOnMouseEnter: true }}
         onSwiper={setSwiper}
         onSlideChange={({ realIndex }) => setCurrent(realIndex)}
