@@ -7,12 +7,15 @@ import { CommentSection } from './comment-section';
 
 // 댓글 삭제 확인창이 응답을 받은 뒤에 닫히는지 확인한다(코드리뷰 4번).
 // 데이터·변경 훅은 가짜로 바꾸고, 삭제 응답은 respond()를 부를 때 온다
-const mocks = vi.hoisted(() => ({ respond: () => {} }));
+const mocks = vi.hoisted(() => ({
+  respond: () => {},
+  author: {} as Partial<BoardComment['author']>,
+}));
 
 const myComment: BoardComment = {
   id: '64b0000000000000000000c1',
   content: '내 댓글',
-  author: { nickname: '데모수강생', badges: [], withdrawn: false },
+  author: { nickname: '데모수강생', badges: [], withdrawn: false, image: null },
   isMine: true,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -23,7 +26,12 @@ vi.mock('@/hooks/auth', () => ({
 }));
 
 vi.mock('@/hooks/board', () => ({
-  useComments: () => ({ data: [myComment], isPending: false, isError: false, refetch: vi.fn() }),
+  useComments: () => ({
+    data: [{ ...myComment, author: { ...myComment.author, ...mocks.author } }],
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useCreateComment: () => ({ mutate: vi.fn(), isPending: false }),
   useEditComment: () => ({ mutate: vi.fn(), isPending: false }),
   useReportComment: () => ({ mutateAsync: vi.fn() }),
@@ -55,6 +63,7 @@ beforeAll(() => {
   };
 });
 beforeEach(() => {
+  mocks.author = {};
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -76,5 +85,19 @@ describe('CommentSection 댓글 삭제', () => {
 
     await act(async () => mocks.respond());
     expect(dialog()).toBeNull();
+  });
+});
+
+describe('CommentSection 작성자 프로필', () => {
+  it.each([
+    ['이미지가 있으면 이미지', { image: 'https://files.example.com/profile/a.webp' }, null],
+    ['이미지가 없으면 첫 글자', {}, '데'],
+    ['탈퇴한 사용자는 "?"', { nickname: null, withdrawn: true }, '?'],
+  ])('%s를 보여 준다', (_name, author, letter) => {
+    mocks.author = author;
+    act(() => root.render(<CommentSection postId="64b0000000000000000000a1" />));
+    const area = container.querySelector('ul')!;
+    expect(area.querySelector('img')?.getAttribute('src')).toBe(mocks.author.image);
+    expect(area.querySelector('span[aria-hidden]')?.textContent ?? null).toBe(letter);
   });
 });
