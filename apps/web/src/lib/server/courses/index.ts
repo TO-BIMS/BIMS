@@ -1,1 +1,1 @@
-export { getCohortPage, getCourseDetail, listCourseCards } from './courses';
+export { getCohortPage, getCourseDetail, listCourseCards, toSummary } from './courses';

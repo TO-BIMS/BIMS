@@ -16,7 +16,7 @@ type CohortRecord = CohortDoc & {
   classTime: NonNullable<CohortDoc['classTime']>;
 };
 
-const toSummary = (cohort: CohortRecord, now: Date): CohortSummary => ({
+export const toSummary = (cohort: CohortRecord, now: Date): CohortSummary => ({
   id: cohort._id.toString(),
   number: cohort.number,
   name: cohort.name,

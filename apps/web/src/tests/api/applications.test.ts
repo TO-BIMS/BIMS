@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { ApiError } from '@repo/api';
 import { Application, Cohort, Course } from '@repo/db';
+import { dataResponse } from '@repo/db/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/applications/route';
 import { GET } from '@/app/api/apply/[cohort-id]/route';
 import { notify } from '@/lib/email';
 import { checkPublicFormRateLimit } from '@/lib/public-form/check-public-form-rate-limit';
+import { applyFormSchema } from '@/lib/schema/applications';
 import { commitUpload, deleteObject } from '@/lib/storage';
 
 const COHORT_ID = 'cccccccccccccccccccccccc';
@@ -22,6 +24,7 @@ vi.mock('@/lib/storage', () => ({
   commitUpload: vi.fn(async () => 'applications/abc.pdf'),
   getObjectInfo: vi.fn(async () => ({ size: 2048, mime: 'application/pdf' })),
   deleteObject: vi.fn(),
+  publicUrl: (key: string) => `https://cdn.bims.kr/${key}`,
 }));
 vi.mock('@repo/db', () => ({
   connectDB: vi.fn(async () => ({ connection: { transaction } })),
@@ -38,6 +41,10 @@ const cohortWith = (options: object, recruitStartAt = new Date(Date.now() - DAY_
   number: 17,
   recruitStartAt,
   recruitEndAt: new Date(recruitStartAt.getTime() + 7 * DAY_MS),
+  startDate: new Date('2027-03-19T15:00:00.000Z'),
+  endDate: new Date('2027-08-19T15:00:00.000Z'),
+  classTime: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], start: '09:00', end: '18:00' },
+  capacity: 30,
   options,
 });
 const valid = {
@@ -67,7 +74,14 @@ beforeEach(() => {
   vi.mocked(Cohort.findById).mockReturnValue(
     lean(cohortWith({ portfolio: 'OPTIONAL', essay: 'OPTIONAL' })) as never,
   );
-  vi.mocked(Course.findOne).mockReturnValue(lean({ name: '프론트엔드', code: 'FE' }) as never);
+  vi.mocked(Course.findOne).mockReturnValue(
+    lean({
+      slug: 'frontend',
+      name: '프론트엔드',
+      code: 'FE',
+      thumbnailKey: 'cms/fe.webp',
+    }) as never,
+  );
   vi.mocked(Application.exists).mockResolvedValue(null);
 });
 
@@ -77,14 +91,42 @@ describe('GET /api/apply/[cohortId]', () => {
       params: Promise.resolve({ 'cohort-id': COHORT_ID }),
     });
 
-  it('모집 상태와 옵션을 돌려준다', async () => {
-    const body = await read(await get());
-    expect(body.data).toMatchObject({
-      cohortName: 'FE 17기',
-      courseName: '프론트엔드',
-      recruitState: 'OPEN',
+  it('과정·기수 정보와 옵션을 돌려준다', async () => {
+    const response = await get();
+    expect(response.status).toBe(200);
+    const { data } = dataResponse(applyFormSchema).parse(await response.json());
+    expect(data).toMatchObject({
+      course: {
+        slug: 'frontend',
+        code: 'FE',
+        name: '프론트엔드',
+        thumbnailUrl: 'https://cdn.bims.kr/cms/fe.webp',
+      },
+      cohort: {
+        id: COHORT_ID,
+        number: 17,
+        name: 'FE 17기',
+        recruitState: 'OPEN',
+        startDate: '2027-03-20',
+        endDate: '2027-08-20',
+        capacity: 30,
+      },
       options: { portfolio: 'OPTIONAL', essay: 'OPTIONAL' },
     });
+  });
+
+  it('모집 기간이 아니어도 200, recruitState로 알린다', async () => {
+    vi.mocked(Cohort.findById).mockReturnValue(
+      lean(cohortWith({ portfolio: 'OFF', essay: 'OFF' }, new Date(Date.now() + DAY_MS))) as never,
+    );
+    const response = await get();
+    expect(response.status).toBe(200);
+    expect((await read(response)).data).toMatchObject({ cohort: { recruitState: 'UPCOMING' } });
+  });
+
+  it('없는 기수는 404', async () => {
+    vi.mocked(Cohort.findById).mockReturnValue(lean(null) as never);
+    expect((await get()).status).toBe(404);
   });
 
   it('비공개 과정의 기수는 404', async () => {

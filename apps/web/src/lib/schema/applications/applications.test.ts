@@ -14,11 +14,24 @@ describe('05번 web', () => {
   it('ApplyForm: 정상 예시', () => {
     expect(
       applyFormSchema.safeParse({
-        cohortId: ID,
-        cohortName: 'FE 17기',
-        courseName: '프론트엔드',
-        recruitState: 'OPEN',
-        recruitEndAt: '2027-03-09T00:00:00.000Z',
+        course: {
+          slug: 'frontend',
+          code: 'FE',
+          name: '프론트엔드',
+          thumbnailUrl: 'https://cdn.bims.kr/cms/fe.webp',
+        },
+        cohort: {
+          id: ID,
+          number: 17,
+          name: 'FE 17기',
+          recruitState: 'OPEN',
+          recruitStartAt: '2027-03-01T00:00:00.000Z',
+          recruitEndAt: '2027-03-09T00:00:00.000Z',
+          startDate: '2027-03-20',
+          endDate: '2027-08-20',
+          classTime: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], start: '09:00', end: '18:00' },
+          capacity: 30,
+        },
         options: { portfolio: 'OPTIONAL', essay: 'REQUIRED' },
       }).success,
     ).toBe(true);
