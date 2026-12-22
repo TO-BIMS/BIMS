@@ -1,6 +1,9 @@
+'use client';
+
 import { Button, buttonVariants, Icon } from '@repo/ui';
 import Link from 'next/link';
 
+import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics';
 import { RECRUIT_STATE_LABELS } from '@/lib/constants';
 import type { CohortPage } from '@/lib/schema/courses';
 
@@ -21,7 +24,11 @@ export const ApplyButton = ({ cohort, size, hasArrow }: ApplyButtonProps) => {
   }
 
   return (
-    <Link href={cohort.applyHref} className={buttonVariants({ size })}>
+    <Link
+      href={cohort.applyHref}
+      onClick={() => trackEvent(ANALYTICS_EVENTS.ENROLL_CLICK)}
+      className={buttonVariants({ size })}
+    >
       신청하기
       {hasArrow && <Icon type="chevron-right" className="size-16" />}
     </Link>
