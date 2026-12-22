@@ -14,7 +14,7 @@ export const CMS_POST_PAGES: Record<CmsPostType, CmsPostPage> = {
     path: '/interviews',
     label: 'INTERVIEW',
     title: '수강생 인터뷰',
-    description: '먼저 수료한 선배들의 이야기를 모았어요.',
+    description: '먼저 배운 선배들의 이야기를 모았어요.',
     loadingMessage: '인터뷰를 불러오는 중입니다…',
   },
   NEWS: {

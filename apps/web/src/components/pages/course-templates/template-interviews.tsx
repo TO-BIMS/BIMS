@@ -37,7 +37,7 @@ export const TemplateInterviews = ({ interviews }: { interviews: Interview[] }) 
   return (
     <section>
       <div className="flex items-end justify-between gap-16">
-        <SectionTitle title="먼저 수료한 선배들의 이야기" />
+        <SectionTitle title="먼저 배운 선배들의 이야기" />
         <Link
           href="/interviews"
           className="shrink-0 text-15 leading-[33px] font-bold text-action-secondary hover:underline"
