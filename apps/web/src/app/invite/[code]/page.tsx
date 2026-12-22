@@ -1,0 +1,37 @@
+import { PageContainer } from '@repo/ui';
+import { headers } from 'next/headers';
+
+import { InviteDone, InviteLink, InviteLogin, InviteUnavailable } from '@/components/pages/invites';
+import { getMemberSession } from '@/lib/auth';
+import { nullOnApiError } from '@/lib/server/errors';
+import { getInviteInfo } from '@/lib/server/invites';
+
+const InvitePage = async ({ params }: PageProps<'/invite/[code]'>) => {
+  const { code } = await params;
+  const session = await getMemberSession(await headers());
+  // 06번 MUST: 조회만 한다. 페이지를 여는 것으로는 코드를 쓰지 않는다
+  const invite = await getInviteInfo(code, session?.user.id).catch(nullOnApiError);
+  const qrBaseUrl = process.env.QR_BASE_URL;
+
+  const renderContent = () => {
+    if (!invite) return <InviteUnavailable reason="NOT_FOUND" />;
+    const { cohortName, linkedToMe, state } = invite;
+    if (linkedToMe) {
+      return <InviteDone cohortName={cohortName} qrBaseUrl={qrBaseUrl} isJustLinked={false} />;
+    }
+    if (state !== 'VALID') return <InviteUnavailable reason={state} />;
+    if (!session) return <InviteLogin code={code} cohortName={cohortName} />;
+    return (
+      <InviteLink
+        code={code}
+        cohortName={cohortName}
+        nickname={session.user.name}
+        qrBaseUrl={qrBaseUrl}
+      />
+    );
+  };
+
+  return <PageContainer>{renderContent()}</PageContainer>;
+};
+
+export default InvitePage;
