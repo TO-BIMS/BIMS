@@ -633,6 +633,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 차트 | Recharts | admin 기수 상세의 월별 출석률 |
 | 보고서 파일 | exceljs, @react-pdf/renderer | Excel·PDF 보고서 만들기 (Word는 2차) |
 | 드래그 앤 드롭 | `@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities`. 1.0 전인 `@dnd-kit/react`는 쓰지 않는다 (2026-12-22 PM 결정) | Hero Banner(ADM-13)·강사(ADM-05) 순서 변경 |
+| 슬라이더 | `swiper` (web 앱만, 2026-12-23 PM 결정) | 메인 Hero Banner(WEB-01) 자동 넘김 |
 | 애니메이션 | Motion | `import { motion } from "motion/react"` |
 | 데이터 | MongoDB Atlas + Mongoose | 데이터 저장과 모델 정의 |
 | 인증 | Better Auth | 로그인·회원가입·세션 (세션은 DB, 쿠키는 HttpOnly·Secure) |
