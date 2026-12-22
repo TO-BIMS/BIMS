@@ -24,13 +24,20 @@
 - 제출 후 "접수 완료" 화면만 보여 준다. 신청번호는 만들지 않는다.
 - 429 `RATE_LIMITED`이면 제출 버튼 바로 아래에 서버 문구와 남은 시간("약 N분 후 다시 시도할 수 있어요")을 보여 주고 그동안 버튼을 막는다(2026-12-13 확정, FE 가이드 3.4.1).
 
+### 화면 구성 (WEB-03·04, 2026-12-22 PM 결정)
+
+- 기수 카드: 과정 썸네일(메인 카드와 같은 `thumbnailUrl`) 위에 모집 상태와 기수 이름, 아래에 모집 기간·교육 기간·수업 시간·정원. "모집 옵션" 줄은 두지 않는다.
+- 모집 기간이 아니면(`cohort.recruitState`가 `OPEN`이 아님) 폼 자리에 "모집 기간이 아닙니다"와 기수 상세로 가는 버튼을 보여 준다.
+- 포트폴리오는 제출할 때 업로드하고 진행률은 보여 주지 않는다. 네트워크 등으로 업로드가 실패하면 "파일을 올리지 못했어요. 다시 시도해 주세요."를 보여 준다. 형식·용량 문구는 12번을 따른다.
+- 이 명세·브리프·약관 원문에 있는 문구는 그대로 쓰고, 문서에 없는 문구만 시안을 따른다.
+
 ## API
 
 ### web
 
 | 메서드 | 경로 | 인증 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/apply/[cohortId]` | 없음 | 신청 폼에 필요한 기수 정보(모집 옵션·모집 상태) |
+| GET | `/api/apply/[cohortId]` | 없음 | 신청 폼에 필요한 과정·기수 정보와 모집 옵션 |
 | POST | `/api/applications` | 없음 | 신청 저장 |
 
 처리 순서 (MUST):
@@ -90,12 +97,9 @@
 ### web
 
 ```ts
-type ApplyForm = {
-  cohortId: Id
-  cohortName: string
-  courseName: string
-  recruitState: RecruitState      // OPEN이 아니면 폼 대신 안내("모집 기간이 아닙니다")
-  recruitEndAt: IsoDateTime
+type ApplyForm = {             // 화면의 기수 카드에 쓰는 과정·기수 정보 포함 (2026-12-22 PM 결정)
+  course: Pick<CourseCard, 'slug' | 'code' | 'name' | 'thumbnailUrl'>  // 04번
+  cohort: CohortSummary         // 04번. recruitState가 OPEN이 아니면 폼 대신 안내("모집 기간이 아닙니다")
   options: { portfolio: RecruitOption; essay: RecruitOption }
 }
 
