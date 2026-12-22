@@ -12,10 +12,20 @@ import type { UnconfirmedItem } from '@/lib/schema/attendance';
 import { AttendanceLoading } from './attendance-loading';
 import { UnconfirmedTable } from './unconfirmed-table';
 
-type UnconfirmedResultProps = { courseId: string; cohortId: string; reason: string };
+type UnconfirmedResultProps = {
+  courseId: string;
+  cohortId: string;
+  reason: string;
+  canViewStudent: boolean;
+};
 
 /** 미확인 목록과 확정 모달. 목록은 한 번에 받아 화면에서 거른다 (08번 ADM-12) */
-export const UnconfirmedResult = ({ courseId, cohortId, reason }: UnconfirmedResultProps) => {
+export const UnconfirmedResult = ({
+  courseId,
+  cohortId,
+  reason,
+  canViewStudent,
+}: UnconfirmedResultProps) => {
   const [confirming, setConfirming] = useState<UnconfirmedItem | null>(null);
   const unconfirmed = useUnconfirmed();
   const { data: cohorts = [] } = useCohorts();
@@ -61,6 +71,7 @@ export const UnconfirmedResult = ({ courseId, cohortId, reason }: UnconfirmedRes
       <div className="flex flex-col gap-16">
         <UnconfirmedTable
           items={items}
+          canViewStudent={canViewStudent}
           onConfirm={(item) => {
             setConfirming(item);
             confirmModal.open();

@@ -53,7 +53,11 @@ const UnconfirmedAttendancePage = async ({
       </header>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <UnconfirmedFilters {...query} />
-        <UnconfirmedResult {...query} />
+        <UnconfirmedResult
+          {...query}
+          // SPEC: 08 ADM-12 "수강생 정보"는 super_admin·admin만 (2026-12-22 PM 결정)
+          canViewStudent={hasAdminRole(role, ['super_admin', 'admin'])}
+        />
       </HydrationBoundary>
     </PageContainer>
   );

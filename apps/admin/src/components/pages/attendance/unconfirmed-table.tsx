@@ -1,4 +1,5 @@
-import { Button, cn } from '@repo/ui';
+import { Button, buttonVariants, cn, Icon } from '@repo/ui';
+import Link from 'next/link';
 
 import { UNCONFIRMED_REASON_LABELS } from '@/lib/constants';
 import type { UnconfirmedItem } from '@/lib/schema/attendance';
@@ -11,10 +12,12 @@ const REASON_COLORS = {
 
 type UnconfirmedTableProps = {
   items: UnconfirmedItem[];
+  /** 수강생 상세(ADM-10)는 super_admin·admin만 본다 */
+  canViewStudent: boolean;
   onConfirm: (item: UnconfirmedItem) => void;
 };
 
-export const UnconfirmedTable = ({ items, onConfirm }: UnconfirmedTableProps) => (
+export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: UnconfirmedTableProps) => (
   <div className="overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
     <table className="w-full table-fixed text-left">
       <thead>
@@ -42,13 +45,25 @@ export const UnconfirmedTable = ({ items, onConfirm }: UnconfirmedTableProps) =>
               {UNCONFIRMED_REASON_LABELS[item.reason]}
             </td>
             <td>
-              <Button
-                variant="link"
-                aria-label={`${item.studentName} ${formatDotDate(item.date)} 출결 확정`}
-                onClick={() => onConfirm(item)}
-              >
-                확정
-              </Button>
+              <div className="flex items-center gap-16">
+                <Button
+                  variant="link"
+                  aria-label={`${item.studentName} ${formatDotDate(item.date)} 출결 확정`}
+                  onClick={() => onConfirm(item)}
+                >
+                  확정
+                </Button>
+                {canViewStudent && (
+                  <Link
+                    href={`/students/${item.studentId}`}
+                    aria-label={`${item.studentName} 수강생 정보`}
+                    className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                  >
+                    수강생 정보
+                    <Icon type="chevron-right" className="size-14" />
+                  </Link>
+                )}
+              </div>
             </td>
           </tr>
         ))}
