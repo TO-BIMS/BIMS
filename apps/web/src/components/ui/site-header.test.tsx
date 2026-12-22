@@ -55,18 +55,19 @@ afterEach(() => {
 describe('SiteHeader', () => {
   it('메뉴 링크가 정해진 주소로 간다', () => {
     render(<SiteHeader />);
-    expect(linkByText('과정')?.getAttribute('href')).toBe('/#courses');
-    expect(linkByText('후기')?.getAttribute('href')).toBe('/interviews');
-    expect(linkByText('뉴스')?.getAttribute('href')).toBe('/news');
-    expect(linkByText('커뮤니티')?.getAttribute('href')).toBe('/board');
-    expect(linkByText('문의')?.getAttribute('href')).toBe('/contact');
+    expect(linkByText('COURSE')?.getAttribute('href')).toBe('/#courses');
+    expect(linkByText('INTERVIEW')?.getAttribute('href')).toBe('/interviews');
+    expect(linkByText('NEWS')?.getAttribute('href')).toBe('/news');
+    expect(linkByText('COMMUNITY')?.getAttribute('href')).toBe('/board');
+    expect(linkByText('CONTACT')?.getAttribute('href')).toBe('/contact');
   });
 
   it('로고는 홈으로 가고 로고 이미지가 보인다', () => {
     render(<SiteHeader />);
     const home = container.querySelector('a[href="/"]')!;
     expect(home.querySelector('.sr-only')?.textContent).toBe('T/O Camp');
-    expect(home.querySelector('img')?.getAttribute('src')).toContain('logo');
+    // Vitest는 작은 SVG를 주소 대신 data URI로 넣는다
+    expect(home.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
   });
 
   it('로그인 전에는 지금 경로를 returnTo로 넘기는 [로그인]만 보인다', () => {

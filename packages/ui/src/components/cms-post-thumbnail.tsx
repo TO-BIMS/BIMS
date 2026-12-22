@@ -23,5 +23,6 @@ export const CmsPostThumbnail = ({ url, className }: CmsPostThumbnailProps) => {
     );
   }
 
-  return <img src={url} alt="" className={cn('object-cover', className)} />;
+  // will-change: 큰 원본을 작은 카드에 줄여 그릴 때 가는 선이 점선처럼 깨지지 않게 GPU로 그린다
+  return <img src={url} alt="" className={cn('object-cover will-change-transform', className)} />;
 };
