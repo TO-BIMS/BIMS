@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { trackEvent } from '@/lib/analytics';
 import { courseKeys } from '@/lib/query/query-key';
 import type { CohortPage, CohortSummary } from '@/lib/schema/courses';
 
@@ -10,6 +11,10 @@ import { CohortDetail } from './cohort-detail';
 // 모집 상태별 버튼·문구, 강사 수별 배치, 기수 선택 이동을 확인한다. 데이터는 쿼리 캐시에 미리 넣는다
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), notFound: vi.fn() }));
+vi.mock('@/lib/analytics', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  trackEvent: vi.fn(),
+}));
 
 const ID = '6751a1b2c3d4e5f6a7b8c9d0';
 const summary: CohortSummary = {
@@ -87,6 +92,14 @@ describe('CohortDetail 모집 상태', () => {
     expect(container.textContent).toContain(
       '모집 마감 2027.02.28 · 회원가입 없이 바로 신청할 수 있어요.',
     );
+  });
+
+  it('신청하기를 누르면 enroll_click을 한 번 보낸다', async () => {
+    await renderDetail();
+    // 이 테스트에는 라우터가 없어 이동은 막고 이벤트만 본다
+    container.addEventListener('click', (event) => event.preventDefault(), { capture: true });
+    await act(async () => (applyLinks()[0] as HTMLAnchorElement).click());
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([['enroll_click']]);
   });
 
   it('모집 예정이면 버튼 3개가 모두 비활성이다', async () => {
