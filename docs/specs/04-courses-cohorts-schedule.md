@@ -252,6 +252,7 @@ type UpdateCourseRequest = Partial<CreateCourseRequest> & { order?: number }
 type AdminCohortListItem = {
   id: Id
   courseId: Id
+  courseCode: string        // 과정 code, 예: FE. CMS 미리보기의 기수 뱃지 (2026-12-22 PM 결정)
   courseName: string
   number: number
   name: string
