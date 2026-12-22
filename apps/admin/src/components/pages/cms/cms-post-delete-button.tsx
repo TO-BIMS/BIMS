@@ -4,7 +4,16 @@ import { Button, ModalTemplate, Notice, useModal } from '@repo/ui';
 
 import { useDeleteCmsPost } from '@/hooks/cms';
 
-export const CmsPostDeleteButton = ({ postId }: { postId: string }) => {
+export const CmsPostDeleteButton = ({
+  postId,
+  variant = 'link',
+  onDeleted,
+}: {
+  postId: string;
+  // 목록 표는 작은 링크, 편집 화면은 다른 버튼과 같은 크기
+  variant?: 'link' | 'dangerOutline';
+  onDeleted?: () => void;
+}) => {
   const { mutate, isPending, error, reset } = useDeleteCmsPost();
 
   const { open, modal } = useModal((close) => (
@@ -18,7 +27,14 @@ export const CmsPostDeleteButton = ({ postId }: { postId: string }) => {
           </Button>
           <Button
             variant="danger"
-            onClick={() => mutate(postId, { onSuccess: close })}
+            onClick={() =>
+              mutate(postId, {
+                onSuccess: () => {
+                  close();
+                  onDeleted?.();
+                },
+              })
+            }
             disabled={isPending}
           >
             삭제
@@ -38,7 +54,7 @@ export const CmsPostDeleteButton = ({ postId }: { postId: string }) => {
 
   return (
     <>
-      <Button variant="link" onClick={handleOpen}>
+      <Button variant={variant} onClick={handleOpen}>
         삭제
       </Button>
       {modal}

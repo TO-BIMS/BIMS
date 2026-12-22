@@ -1,14 +1,12 @@
-import { Badge, buttonVariants } from '@repo/ui';
+import { buttonVariants } from '@repo/ui';
 import Link from 'next/link';
 
 import { CohortChip } from '@/components/ui';
-import { CMS_POST_STATUS_LABELS } from '@/lib/constants';
 import type { AdminCmsPostListItem } from '@/lib/schema/cms';
 import { formatDotDate, toKstDate } from '@/lib/utils/date';
 
 import { CmsPostDeleteButton } from './cms-post-delete-button';
-
-const STATUS_TONES = { DRAFT: 'warning', PUBLISHED: 'success', HIDDEN: 'neutral' } as const;
+import { CmsPostStatusBadge } from './cms-post-status-badge';
 
 export const CmsPostTable = ({ posts }: { posts: AdminCmsPostListItem[] }) => (
   <div className="overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
@@ -38,9 +36,7 @@ export const CmsPostTable = ({ posts }: { posts: AdminCmsPostListItem[] }) => (
               </div>
             </td>
             <td className="px-20 py-12">
-              <Badge tone={STATUS_TONES[post.status]} size="md">
-                {CMS_POST_STATUS_LABELS[post.status]}
-              </Badge>
+              <CmsPostStatusBadge status={post.status} />
             </td>
             <td className="px-20 py-12">{formatDotDate(toKstDate(post.updatedAt))}</td>
             <td className="px-20 py-12">{post.author.name}</td>
