@@ -30,7 +30,7 @@
 - 화면에는 현재 버전과 시행일만 보여 준다(이전 버전 보기 없음). 동의 기록에는 동의한 버전이 남는다.
 - **약관 문서 (2026-12-14 확정)**: 원문은 `docs/planning/legal-texts.md`이고, web의 `src/content/legal/<문서>/<버전>.ts`로 옮겨 쓴다. 문장은 바꾸지 않는다.
   - 문서 폴더: `terms`, `privacy-policy`, `signup-privacy`, `age-14`, `application`, `link`, `inquiry`. 파일 이름은 버전(`1.0.ts`). 이전 버전 파일은 지우지 않는다(동의 기록의 버전과 맞춰 보기 위해).
-  - **마크다운(.md)이 아니라 TS 데이터**로 둔다. 마크다운을 그리려면 새 라이브러리가 필요해서다(새 라이브러리는 PM 승인 대상). 파일은 `LegalDocument` 객체 하나를 export한다: `{ title, version, effectiveDate, summary: string[](세 줄), sections: { heading: string; paragraphs?: string[]; items?: string[]; ordered?: boolean; table?: { head: string[]; rows: string[][] } }[] }`. 타입은 `apps/web/src/types/legal.ts`. 공통 고지 4문장은 한 곳(`src/content/legal/common-notice.ts`)에 두고 모든 전문 페이지가 같이 쓴다.
+  - **마크다운(.md)이 아니라 TS 데이터**로 둔다. 마크다운을 그리려면 새 라이브러리가 필요해서다(새 라이브러리는 PM 승인 대상). 파일은 `LegalDocument` 객체 하나를 export한다: `{ title, version, effectiveDate, summary: string[](세 줄), sections: { heading?: string; paragraphs?: string[]; items?: string[]; ordered?: boolean; table?: { head: string[]; rows: string[][] } }[] }`. 동의 문서의 표에는 소제목이 없어 `heading`은 선택 값이다(2026-12-22, #209). 타입은 `apps/web/src/types/legal.ts`. 공통 고지 4문장은 한 곳(`src/content/legal/common-notice.ts`)에 두고 모든 전문 페이지가 같이 쓴다.
   - 동의 문서의 현재 버전은 `LEGAL_VERSIONS[kind]`로 고른다. 처리방침은 동의가 아니므로 web 상수 `PRIVACY_POLICY_VERSION = '1.0'`(`apps/web/src/lib/constants/legal.ts`)로 고른다.
   - 문의처 이메일만 바꾸는 것은 동의 범위가 바뀌지 않으므로 버전을 올리지 않는다. 그 밖의 문장을 바꾸면 그 문서의 버전을 올리고 새 파일을 만든다.
 - 2026-12-15에 `LINK`와 처리방침 원문에 과제 제출 여부·팀 프로젝트 기록을 더했다(PM 결정). 아직 web에 공개하거나 동의를 받은 적이 없어 버전은 1.0 그대로 둔다. **수강생이 과제 파일을 직접 올리는 2차 기능**을 만들 때는 파일을 수집 항목에 넣고 버전을 올린다.
@@ -50,7 +50,7 @@
 - 본 서비스는 이스트캠프 FE 16기 팀 프로젝트로 만든 토이 프로젝트이며, 상업적 목적으로 운영하지 않습니다.
 - 수집한 개인정보는 제3자에게 절대 제공하지 않습니다.
 - 프로젝트 내 모든 콘텐츠와 회원 정보는 24시간마다 처음 제공된 예시 데이터 상태로 자동 초기화되며, 이용자가 입력하거나 바꾼 내용은 모두 삭제됩니다.
-- 서비스 운영을 위해 해외 클라우드 서비스(Vercel, MongoDB Atlas, Cloudflare 등)에 데이터가 저장됩니다(보관 위탁이며 제3자 제공과 다름).
+- 서비스 운영을 위해 해외 클라우드 서비스(Vercel, MongoDB Atlas, Cloudflare 등)에 데이터가 저장됩니다. 이는 데이터 보관을 맡기는 것이며, 제3자에게 제공하는 것과는 다릅니다.
 
 ## 완료 기준
 
