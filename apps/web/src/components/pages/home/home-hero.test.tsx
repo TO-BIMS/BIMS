@@ -107,6 +107,22 @@ describe('HomeHero', () => {
     expect(img?.getAttribute('alt')).toBe('배너 1');
   });
 
+  it('글자 색은 배너의 textColor를 따르고, 소제목은 항상 어둡고, 버튼은 보이는 배너를 따른다', async () => {
+    await renderHero([banner(1), { ...banner(2), textColor: 'LIGHT' }]);
+    const controls = () =>
+      container.querySelector('[aria-label="다음 배너"]')?.closest('.absolute');
+    expect(activeSlide()?.querySelector('h2')?.closest('.text-text-primary')).not.toBeNull();
+    expect(controls()?.classList).toContain('text-text-primary');
+
+    await click('다음 배너');
+    const textBox = activeSlide()?.querySelector('h2')?.parentElement;
+    expect(textBox?.classList).toContain('text-text-inverse');
+    expect(textBox?.classList).not.toContain('text-text-primary');
+    expect(textBox?.querySelector('p')?.classList).toContain('text-text-primary');
+    expect(controls()?.classList).toContain('text-text-inverse');
+    expect(controls()?.classList).not.toContain('text-text-primary');
+  });
+
   it('linkUrl이 있는 배너만 링크이고, 이전·다음 버튼은 링크 밖에 있다', async () => {
     await renderHero([{ ...banner(1), linkUrl: '/courses/frontend' }, banner(2)]);
     const link = activeSlide()?.querySelector('a');
