@@ -6,9 +6,12 @@ import { useDeleteCmsPost } from '@/hooks/cms';
 
 export const CmsPostDeleteButton = ({
   postId,
+  variant = 'link',
   onDeleted,
 }: {
   postId: string;
+  // 목록 표는 작은 링크, 편집 화면은 다른 버튼과 같은 크기
+  variant?: 'link' | 'dangerOutline';
   onDeleted?: () => void;
 }) => {
   const { mutate, isPending, error, reset } = useDeleteCmsPost();
@@ -51,7 +54,7 @@ export const CmsPostDeleteButton = ({
 
   return (
     <>
-      <Button variant="link" onClick={handleOpen}>
+      <Button variant={variant} onClick={handleOpen}>
         삭제
       </Button>
       {modal}

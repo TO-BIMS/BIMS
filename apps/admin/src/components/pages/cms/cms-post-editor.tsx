@@ -4,7 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { CmsPostType } from '@repo/db/constants';
 import {
   Button,
+  buttonVariants,
   FieldError,
+  Icon,
   ImageField,
   Notice,
   RichTextEditor,
@@ -12,6 +14,7 @@ import {
   TextField,
 } from '@repo/ui';
 import { collectImageKeys } from '@repo/utils';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -155,13 +158,26 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
   return (
     <div className="flex flex-col gap-24">
       <div className="flex items-center justify-between">
-        <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
-          {CMS_POST_TYPE_LABELS[type]} 편집
-        </h1>
+        <div className="flex flex-col items-start gap-8">
+          <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
+            {CMS_POST_TYPE_LABELS[type]} 편집
+          </h1>
+          <Link
+            href={`/cms/posts?type=${type}`}
+            className={buttonVariants({
+              variant: 'link',
+              className: 'text-13 text-text-secondary',
+            })}
+          >
+            <Icon type="chevron-left" className="size-14" />
+            뉴스 · 인터뷰
+          </Link>
+        </div>
         <div className="flex gap-8">
           {post && (
             <CmsPostDeleteButton
               postId={post.id}
+              variant="dangerOutline"
               onDeleted={() => router.replace(`/cms/posts?type=${type}`)}
             />
           )}
