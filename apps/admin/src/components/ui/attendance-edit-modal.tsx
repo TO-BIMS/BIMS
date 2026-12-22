@@ -33,6 +33,10 @@ type AttendanceEditModalProps = {
   checkInAt: IsoDateTime | null;
   checkOutAt: IsoDateTime | null;
   onClose: () => void;
+  /** 미확인 목록(ADM-12)은 "출결 확정" */
+  title?: string;
+  /** 미확인 사유(입실 없음 등). 있으면 지금 결과 대신 보여 준다 */
+  reasonLabel?: string;
 };
 
 /** 출결 수정 모달. ADM-11·12와 수강생 상세(ADM-10)가 함께 쓴다 (08번). useModal의 내용으로 쓴다 */
@@ -45,6 +49,8 @@ export const AttendanceEditModal = ({
   checkInAt,
   checkOutAt,
   onClose,
+  title = '출결 수정',
+  reasonLabel,
 }: AttendanceEditModalProps) => {
   const { mutate, isPending, error } = useUpdateAttendance();
   const { control, handleSubmit } = useForm<FormValues>({
@@ -71,7 +77,7 @@ export const AttendanceEditModal = ({
 
   return (
     <ModalTemplate
-      title="출결 수정"
+      title={title}
       actions={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -85,11 +91,18 @@ export const AttendanceEditModal = ({
       }
     >
       <p className="rounded-[10px] bg-bg-subtle px-14 py-12 text-14 leading-[20px] text-text-body">
-        {studentName} · {formatDotDateWithWeekday(date)} · 지금 결과:{' '}
-        <strong className="text-text-primary">
-          {finalStatus ? ATTENDANCE_STATUS_LABELS[finalStatus] : '기록 없음'}
-        </strong>
-        {times && ` (${times})`}
+        {studentName} · {formatDotDateWithWeekday(date)} ·{' '}
+        {reasonLabel ? (
+          <strong className="text-text-primary">{reasonLabel}</strong>
+        ) : (
+          <>
+            지금 결과:{' '}
+            <strong className="text-text-primary">
+              {finalStatus ? ATTENDANCE_STATUS_LABELS[finalStatus] : '기록 없음'}
+            </strong>
+            {times && ` (${times})`}
+          </>
+        )}
       </p>
       <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
         <SegmentedField

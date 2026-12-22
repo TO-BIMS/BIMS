@@ -1,6 +1,5 @@
 'use client';
 
-import type { CohortStatus } from '@repo/db/constants';
 import type { IsoDate } from '@repo/db/schemas';
 import { DateInput, Select } from '@repo/ui';
 import { useRouter } from 'next/navigation';
@@ -9,15 +8,10 @@ import { startTransition, useOptimistic } from 'react';
 import { useAttendanceOptions } from '@/hooks/attendance';
 import { useCohorts } from '@/hooks/cohorts';
 import { pickSchedule } from '@/lib/utils/attendance';
+import { toCohortOptions, toCourseOptions } from '@/lib/utils/cohorts';
 import { formatKstTime } from '@/lib/utils/date';
 
 import { AttendanceRefreshStatus } from './attendance-refresh-status';
-
-const STATUS_LABELS: Record<CohortStatus, string> = {
-  RECRUITING: '모집 중',
-  IN_PROGRESS: '진행 중',
-  ENDED: '종료',
-};
 
 type AttendanceFiltersProps = {
   courseId: string;
@@ -36,15 +30,6 @@ export const AttendanceFilters = ({ today, ...query }: AttendanceFiltersProps) =
   const { data: cohorts = [] } = useCohorts();
   const { data: options } = useAttendanceOptions(query.cohortId, query.date);
   const schedules = options?.schedules ?? [];
-
-  const courseNames = new Map(cohorts.map((cohort) => [cohort.courseId, cohort.courseName]));
-  const courseOptions = [...courseNames].map(([value, label]) => ({ value, label }));
-  const cohortOptions = cohorts
-    .filter((cohort) => cohort.courseId === courseId)
-    .map((cohort) => ({
-      value: cohort.id,
-      label: `${cohort.name} (${STATUS_LABELS[cohort.status]})`,
-    }));
 
   const changeQuery = (next: typeof query) =>
     startTransition(() => {
@@ -67,7 +52,7 @@ export const AttendanceFilters = ({ today, ...query }: AttendanceFiltersProps) =
           size="xs"
           label="과정"
           placeholder="과정 선택"
-          options={courseOptions}
+          options={toCourseOptions(cohorts)}
           value={courseId}
           onChange={(value) => changeQuery({ courseId: value, cohortId: '', date, scheduleId: '' })}
         />
@@ -77,7 +62,7 @@ export const AttendanceFilters = ({ today, ...query }: AttendanceFiltersProps) =
           size="xs"
           label="기수"
           placeholder="기수 선택"
-          options={cohortOptions}
+          options={toCohortOptions(cohorts, courseId)}
           value={cohortId}
           onChange={(value) => changeQuery({ courseId, cohortId: value, date, scheduleId: '' })}
           disabled={courseId === ''}

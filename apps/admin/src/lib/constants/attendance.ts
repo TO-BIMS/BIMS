@@ -19,3 +19,9 @@ export const ATTENDANCE_STATUS_LABELS: Record<AttendanceFinalStatus, string> = {
   EXCUSED: '공결',
   UNCONFIRMED: '미확인',
 };
+
+/** 미확인 출결의 구분 (08번, ADM-12) */
+export const UNCONFIRMED_REASON_LABELS = {
+  NO_CHECK_IN: '입실 없음',
+  NO_CHECK_OUT: '퇴실 없음',
+} as const;
