@@ -5,6 +5,8 @@ import { z } from 'zod';
 export const bannerSchema = z.object({
   id: idSchema,
   imageUrl: publicUrlSchema,
+  /** 모바일 이미지가 없으면 imageUrl과 같은 값 */
+  mobileImageUrl: publicUrlSchema,
   alt: z.string(),
   subtitle: z.string(),
   title: z.string(),

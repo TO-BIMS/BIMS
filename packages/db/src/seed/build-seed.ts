@@ -874,6 +874,7 @@ export const buildSeed = (
   const banners = BANNERS.map((banner, i) => ({
     _id: seedId(`banner:${i}`),
     imageKey: `seed/banners/${i + 1}.webp`,
+    mobileImageKey: `seed/banners/mobile-${i + 1}.webp`,
     ...banner,
     order: i,
     isActive: true,
