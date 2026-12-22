@@ -8,6 +8,8 @@ import {
 import { storageKeySchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
+export const MOBILE_IMAGE_REQUIRED = '모바일 배경 이미지를 올려 주세요.';
+
 /** 새 이미지 'temp/...', 기존 'cms/...' */
 const requiredImage = (required: string) =>
   z.string(required).min(1, required).pipe(storageKeySchema);
@@ -19,7 +21,7 @@ const requiredText = (max: number, required: string, tooLong: string) =>
 /** 09번 `BannerRequest` (POST /api/banners) */
 export const bannerRequestSchema = z.object({
   imageKey: requiredImage('PC 배경 이미지를 올려 주세요.'),
-  mobileImageKey: requiredImage('모바일 배경 이미지를 올려 주세요.'),
+  mobileImageKey: requiredImage(MOBILE_IMAGE_REQUIRED),
   textColor: z.enum(BANNER_TEXT_COLORS),
   alt: requiredText(
     BANNER_ALT_MAX_LENGTH,

@@ -302,6 +302,17 @@ describe('배너', () => {
     expect(removeObjects).toHaveBeenCalledExactlyOnceWith(['cms/old-mobile.webp']);
   });
 
+  it('수정: 모바일 이미지가 없는 옛 배너는 넣어야 저장된다. 활성만 바꾸는 것은 된다', async () => {
+    vi.mocked(Banner.findById).mockReturnValue(query({ ...banner, mobileImageKey: undefined }));
+    const response = await patchBanner(req('PATCH', { title: '새 제목' }), ctx);
+    expect(response.status).toBe(400);
+    expect((await errorOf(response)).fields).toEqual({
+      mobileImageKey: '모바일 배경 이미지를 올려 주세요.',
+    });
+    expect(Banner.findOneAndUpdate).not.toHaveBeenCalled();
+    expect((await patchBanner(req('PATCH', { isActive: false }), ctx)).status).toBe(200);
+  });
+
   it('수정: 모바일 이미지가 없던 옛 배너에 넣으면 지울 파일이 없다', async () => {
     vi.mocked(Banner.findById).mockReturnValue(query({ ...banner, mobileImageKey: undefined }));
     const body = { mobileImageKey: 'temp/new-mobile.webp' };

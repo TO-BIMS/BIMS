@@ -4,7 +4,12 @@ import { ApiError, apiErrors } from '@repo/api';
 import { Banner, connectDB, type BannerDoc } from '@repo/db';
 import { BANNER_MAX } from '@repo/db/constants';
 
-import type { AdminBanner, BannerRequest, UpdateBannerRequest } from '@/lib/schema/banners';
+import {
+  MOBILE_IMAGE_REQUIRED,
+  type AdminBanner,
+  type BannerRequest,
+  type UpdateBannerRequest,
+} from '@/lib/schema/banners';
 import { checkUpload, commitUpload, publicUrl, removeObjects } from '@/lib/storage';
 
 type BannerRecord = BannerDoc & { _id: unknown };
@@ -67,6 +72,11 @@ export const updateBanner = async (id: string, body: UpdateBannerRequest) => {
   await connectDB();
   const banner = await Banner.findById(id).lean<BannerRecord>();
   if (!banner) throw apiErrors.notFound();
+  // SPEC: 09 PM 결정(2026-12-23) 수정할 때도 이미지 두 장이 모두 있어야 한다. 활성 여부만 바꾸는 요청은 받는다
+  const onlyActive = Object.keys(body).every((field) => field === 'isActive');
+  if (!onlyActive && !banner.mobileImageKey && !body.mobileImageKey) {
+    throw apiErrors.validation({ mobileImageKey: MOBILE_IMAGE_REQUIRED });
+  }
   const images = await commitImages(body, banner);
   const updated = await Banner.findOneAndUpdate(
     { _id: id },
