@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ESSAY_MAX_LENGTH, LEGAL_VERSIONS } from '@repo/db/constants';
+import { ESSAY_MAX_LENGTH } from '@repo/db/constants';
 import {
   Button,
   CheckboxField,
@@ -19,6 +19,7 @@ import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
+import { getConsentDocument } from '@/content/legal';
 import { useCreateApplication } from '@/hooks/applications';
 import { useRetryAfter } from '@/hooks/form';
 import {
@@ -29,6 +30,8 @@ import {
 } from '@/lib/schema/applications';
 
 import { TrackBox } from './track-box';
+
+const consent = getConsentDocument('APPLICATION');
 
 /** 서버 fields 이름 → 화면 칸. 업로드 주소 발급과 신청 저장의 파일 오류는 모두 포트폴리오 칸이다 */
 const FORM_FIELDS = new Map<string, keyof ApplicationFormInput>([
@@ -188,11 +191,9 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
             개인정보 수집·이용 동의
           </p>
           <ol className="mt-6 list-inside list-decimal text-14 leading-[24px] text-text-body">
-            <li>이름, 이메일, 포트폴리오, 자기소개서를 선발 심사와 결과 안내 메일에 씁니다.</li>
-            <li>
-              포트폴리오 파일은 합격·불합격 처리 직후, 나머지는 24시간 주기 초기화 때 삭제합니다.
-            </li>
-            <li>동의하지 않으면 신청할 수 없습니다.</li>
+            {consent.summary.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
           </ol>
           <div className="mt-10 flex items-center gap-6 text-13 leading-[18px]">
             <Link
@@ -203,9 +204,8 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
             >
               자세히 보기 ↗
             </Link>
-            {/* shortcut: 시행일은 약관 content 파일(16번)이 생기면 거기서 읽는다 */}
             <span className="text-text-secondary">
-              v{LEGAL_VERSIONS.APPLICATION} · 2026.12.15 시행
+              v{consent.version} · {consent.effectiveDate.replaceAll('-', '.')} 시행
             </span>
           </div>
         </div>
