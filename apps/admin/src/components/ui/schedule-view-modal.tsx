@@ -1,23 +1,34 @@
 import { Badge, Button, ModalTemplate } from '@repo/ui';
 
 import { SCHEDULE_TYPE_LABELS } from '@/lib/constants';
-import { formatDotDateWithWeekday } from '@/lib/utils/date';
+import { scheduleTypeSchema, type Schedule } from '@/lib/schema/schedules';
+import {
+  formatDotDateWithWeekday,
+  formatKstDateTime,
+  formatKstTime,
+  toKstDate,
+} from '@/lib/utils/date';
 
-import type { ScheduleSample } from './schedule-samples';
+type ScheduleViewModalProps = { schedule: Schedule; onClose: () => void };
 
-type ScheduleViewModalProps = {
-  schedule: ScheduleSample & { type: NonNullable<ScheduleSample['type']> };
-  onClose: () => void;
+/** 같은 날이면 '2026.12.16 (수) 09:00 ~ 18:00', 여러 날이면 시작·끝을 모두 쓴다 */
+const formatPeriod = ({ startAt, endAt }: Schedule) => {
+  const date = toKstDate(startAt);
+  if (date !== toKstDate(endAt))
+    return `${formatKstDateTime(startAt)} ~ ${formatKstDateTime(endAt)}`;
+  return `${formatDotDateWithWeekday(date)} ${formatKstTime(startAt)} ~ ${formatKstTime(endAt)}`;
 };
 
 /** manager가 일정을 누르면 글로만 보여 준다(담당 팀원 결정, 04번 "읽기 전용") */
 export const ScheduleViewModal = ({ schedule, onClose }: ScheduleViewModalProps) => {
+  // 누를 수 있는 일정(id 있음)만 열리므로 저장된 유형이다
+  const type = scheduleTypeSchema.parse(schedule.type);
   const rows = [
-    ['유형', SCHEDULE_TYPE_LABELS[schedule.type]],
-    [schedule.type === 'LEAVE' ? '관리자' : '제목', schedule.title],
-    ['시간', `${formatDotDateWithWeekday(schedule.date)} ${schedule.start} ~ ${schedule.end}`],
+    ['유형', SCHEDULE_TYPE_LABELS[type]],
+    [type === 'LEAVE' ? '관리자' : '제목', schedule.title],
+    ['시간', formatPeriod(schedule)],
   ];
-  if (schedule.type === 'CLASS') rows.push(['휴강', schedule.canceled ? '예' : '아니요']);
+  if (type === 'CLASS') rows.push(['휴강', schedule.canceledAt ? '예' : '아니요']);
 
   return (
     <ModalTemplate
