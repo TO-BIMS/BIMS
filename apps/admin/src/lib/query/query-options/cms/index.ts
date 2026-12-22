@@ -1,1 +1,1 @@
-export { cmsPostListQueryOptions } from './cms-post-query-options';
+export { cmsPostDetailQueryOptions, cmsPostListQueryOptions } from './cms-post-query-options';

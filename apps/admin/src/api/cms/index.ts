@@ -1,1 +1,9 @@
-export { deleteCmsPost, getCmsPosts } from './cms-posts';
+export {
+  createCmsPost,
+  deleteCmsPost,
+  getCmsPost,
+  getCmsPosts,
+  hideCmsPost,
+  publishCmsPost,
+  updateCmsPost,
+} from './cms-posts';
