@@ -53,6 +53,7 @@
 | 홍보 사이트 T/O · 기획 페이지 (마지막 순서) | `docs/specs/18-about-planning.md` | about |
 | 기수 상세(모니터링·수업 과제·팀 프로젝트) | `docs/specs/19-cohort-detail.md` | admin |
 | 감사 로그·운영 설정 | `docs/specs/20-audit-settings.md` | admin |
+| 역할별 권한 설정 | `docs/specs/21-role-permissions.md` | admin |
 | 코드 스타일(ESLint·Prettier·Tailwind px) | `docs/conventions/code-style.md` | 전체 |
 | BE 개발 가이드 | `docs/conventions/backend-guide.md` | 서버 코드 |
 | FE 개발 가이드 | `docs/conventions/frontend-guide.md` | 화면 코드 |

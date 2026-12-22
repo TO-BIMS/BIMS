@@ -26,8 +26,9 @@
 
 ## 권한 (2026-12-15 PM 결정)
 
-- super_admin·admin: 전부.
-- manager: **조회만**. 지원 내역(`recruitment`)과 수강생 이메일·전화번호는 보이지 않고, 등록·수정·삭제와 수강생 상세 이동은 할 수 없다. 모든 쓰기 API는 403.
+- 조회는 모든 관리자. 수강생 이메일·전화번호는 이 화면에 없다.
+- 나머지는 권한(21번)을 따른다: 지원 내역(`recruitment`)은 `APPLICATIONS`, 과제·팀 프로젝트의 등록·수정·삭제는 `ASSIGNMENTS`, "기수 수정" 버튼은 `COHORTS_EDIT`, 수강생 상세 이동은 `STUDENTS_VIEW`.
+- 기본값에서 manager는 **조회만** 된다.
 
 ## 모니터링
 
@@ -85,7 +86,7 @@
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/cohorts/[id]` | 전체 관리자 | 기본 정보(04번 `AdminCohortDetail`) |
-| GET | `/api/cohorts/[id]/monitor` | 전체 관리자 | 모니터링. manager에게 `recruitment`는 `null` |
+| GET | `/api/cohorts/[id]/monitor` | 전체 관리자 | 모니터링. `APPLICATIONS` 권한이 없으면 `recruitment`는 `null` |
 | GET | `/api/cohorts/[id]/students` | 전체 관리자 | 수강생 목록 탭. 이메일·전화번호 없음 |
 | GET/POST | `/api/cohorts/[id]/assignments` | 조회 전체 / 생성 admin+ | 과제 차수 |
 | PATCH/DELETE | `/api/assignments/[id]` | admin+ | 과제 수정·삭제 |
@@ -251,7 +252,7 @@ type TeamRequest = {
 ## 완료 기준
 
 - [ ] 탭 기본값은 수강생 목록이고, `?tab=assignments`로 새로고침해도 수업 과제 탭이 열린다.
-- [ ] manager로 조회하면 `recruitment`가 `null`이고 수강생 목록 응답에 이메일·전화번호가 없다. 모든 쓰기 API는 403.
+- [ ] 권한이 기본값일 때 manager로 조회하면 `recruitment`가 `null`이고 수강생 목록 응답에 이메일·전화번호가 없다. 모든 쓰기 API는 403.
 - [ ] 진행 중 기수에서도 지원 내역(접수·검토·합격·불합격·접수율)이 보인다.
 - [ ] 정원 30명, 신청 36건(접수 12·검토 중 3·합격 15·불합격 6) → 접수 36, 검토 24, 접수율 120%.
 - [ ] 수업 100일 중 18일이 끝났으면 진도율 18%. 휴강은 양쪽에서 빠진다.
@@ -259,7 +260,7 @@ type TeamRequest = {
 - [ ] 과제·팀이 하나도 없으면 제출률·미제출·프로젝트 진척이 `null`이고 화면에 보이지 않는다.
 - [ ] 같은 차수에서 한 수강생을 두 팀에 넣으면 409. 다른 차수에서는 가능하다.
 - [ ] 파일이 있는 제출 체크를 해제하면 409이고 화면에는 오류 토스트가 뜨며 체크가 유지된다. 파일 주소는 5분 뒤 만료된다.
-- [ ] "기수 수정" 버튼은 manager에게 보이지 않는다.
+- [ ] "기수 수정" 버튼은 `COHORTS_EDIT` 권한이 없으면 보이지 않는다.
 - [ ] 같은 기수의 숫자가 대시보드 카드와 기수 상세에서 같다.
 
 ## TBD
