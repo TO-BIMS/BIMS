@@ -22,13 +22,13 @@ export const GET = createRouteHandler({
   },
 });
 
-// POST /api/schedules (04번 admin): admin+. 반복은 펼쳐 저장하고 공휴일은 건너뛴다
+// POST /api/schedules (04번 admin): SCHEDULES_EDIT 권한. 반복은 펼쳐 저장하고 공휴일은 건너뛴다
 export const POST = createRouteHandler({
   body: createScheduleRequestSchema,
   response: dataResponse(createScheduleResponseSchema),
   status: 201,
   handler: async ({ request, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'SCHEDULES_EDIT');
     const data = await createSchedules(body);
     await recordAudit(admin, {
       action: 'SCHEDULE',

@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { cohortMonitorDetailSchema } from '@/lib/schema/cohort-detail';
 import { getCohortMonitor } from '@/lib/server/cohort-detail';
 
-// GET /api/cohorts/[id]/monitor (19번): 전체 관리자. manager에게 recruitment는 null
+// GET /api/cohorts/[id]/monitor (19번): 전체 관리자. 신청 관리 권한이 없으면 recruitment는 null
 export const GET = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(cohortMonitorDetailSchema),

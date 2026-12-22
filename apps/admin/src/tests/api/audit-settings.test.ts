@@ -49,9 +49,9 @@ describe('권한', () => {
     expect((await getSettings(get(), ctx)).status).toBe(403);
     expect((await put(settings)).status).toBe(403);
     expect(vi.mocked(requireAdmin).mock.calls.map((call) => call[1])).toEqual([
-      ['super_admin'],
-      ['super_admin'],
-      ['super_admin'],
+      'super_admin',
+      'super_admin',
+      'super_admin',
     ]);
     expect(OperationSettings.findOneAndUpdate).not.toHaveBeenCalled();
     expect(AuditLog.create).not.toHaveBeenCalled();

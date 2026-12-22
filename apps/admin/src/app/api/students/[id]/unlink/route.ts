@@ -6,12 +6,12 @@ import { requireAdmin } from '@/lib/auth';
 import { recordAudit } from '@/lib/server/audit';
 import { unlinkStudent } from '@/lib/server/students';
 
-// POST /api/students/[id]/unlink (06·07번): admin+. 연동된 계정이 없으면 409 NOT_LINKED
+// POST /api/students/[id]/unlink (06·07번): STUDENTS_EDIT 권한. 연동된 계정이 없으면 409 NOT_LINKED
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'STUDENTS_EDIT');
     const student = await unlinkStudent(params.id);
     await recordAudit(admin, {
       action: 'STUDENT',

@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/auth';
 import { cohortsBlockSchema } from '@/lib/schema/dashboard';
 import { getCohortsBlock } from '@/lib/server/dashboard';
 
-// GET /api/dashboard/cohorts (15번): 전체 관리자. manager에게는 진행 중 기수만
+// GET /api/dashboard/cohorts (15번): 전체 관리자. 신청 관리 권한이 없으면 진행 중 기수만
 export const GET = createRouteHandler({
   response: dataResponse(cohortsBlockSchema),
   handler: async ({ request }) => {

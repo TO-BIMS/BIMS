@@ -9,13 +9,13 @@ import { deleteTeamProject, updateTeamProject } from '@/lib/server/cohort-detail
 
 const params = z.object({ id: idParam });
 
-// PATCH /api/team-projects/[id] (19번): admin+. 이름·기간 전체 교체
+// PATCH /api/team-projects/[id] (19번): ASSIGNMENTS 권한. 이름·기간 전체 교체
 export const PATCH = createRouteHandler({
   params,
   body: teamProjectRequestSchema,
   response: dataResponse(teamProjectSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'ASSIGNMENTS');
     const { data, label } = await updateTeamProject(params.id, body);
     await recordAudit(admin, {
       action: 'TEAM_PROJECT',
@@ -26,12 +26,12 @@ export const PATCH = createRouteHandler({
   },
 });
 
-// DELETE /api/team-projects/[id] (19번): admin+. 팀이 있으면 409 TEAM_PROJECT_HAS_TEAMS
+// DELETE /api/team-projects/[id] (19번): ASSIGNMENTS 권한. 팀이 있으면 409 TEAM_PROJECT_HAS_TEAMS
 export const DELETE = createRouteHandler({
   params,
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'ASSIGNMENTS');
     const { label } = await deleteTeamProject(params.id);
     await recordAudit(admin, {
       action: 'TEAM_PROJECT',

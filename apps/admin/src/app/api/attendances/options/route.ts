@@ -10,7 +10,7 @@ export const GET = createRouteHandler({
   query: attendanceOptionsQuerySchema,
   response: dataResponse(attendanceOptionsSchema),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'ATTENDANCE');
     return { data: await getAttendanceOptions(query.cohortId, query.date) };
   },
 });

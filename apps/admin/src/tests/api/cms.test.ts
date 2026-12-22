@@ -166,7 +166,7 @@ beforeEach(() => {
 });
 
 describe('권한', () => {
-  it('모든 CMS API는 admin+만. 실패하면 감사 로그가 없다', async () => {
+  it('모든 CMS API는 CMS 권한만. 실패하면 감사 로그가 없다', async () => {
     vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
     const responses = await Promise.all([
       listBanners(req('GET'), listCtx),
@@ -183,8 +183,8 @@ describe('권한', () => {
       hide(req('POST'), ctx),
     ]);
     expect(responses.map((response) => response.status)).toEqual(Array(12).fill(403));
-    for (const [, roles] of vi.mocked(requireAdmin).mock.calls) {
-      expect(roles).toEqual(['super_admin', 'admin']);
+    for (const [, access] of vi.mocked(requireAdmin).mock.calls) {
+      expect(access).toBe('CMS');
     }
     expect(recordAudit).not.toHaveBeenCalled();
   });

@@ -19,14 +19,14 @@ export const GET = createRouteHandler({
   },
 });
 
-// POST /api/cohorts/[id]/team-projects (19번): admin+. 차수는 서버가 매긴다
+// POST /api/cohorts/[id]/team-projects (19번): ASSIGNMENTS 권한. 차수는 서버가 매긴다
 export const POST = createRouteHandler({
   params,
   body: teamProjectRequestSchema,
   response: dataResponse(teamProjectSchema),
   status: 201,
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'ASSIGNMENTS');
     const { data, label } = await createTeamProject(params.id, body);
     await recordAudit(admin, {
       action: 'TEAM_PROJECT',

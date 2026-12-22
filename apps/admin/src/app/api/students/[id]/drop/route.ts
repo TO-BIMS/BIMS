@@ -7,13 +7,13 @@ import { adminStudentDetailSchema, dropStudentRequestSchema } from '@/lib/schema
 import { recordAudit } from '@/lib/server/audit';
 import { dropStudent, toDetail } from '@/lib/server/students';
 
-// POST /api/students/[id]/drop (07번): admin+. 쓰지 않은 초대 코드도 무효로
+// POST /api/students/[id]/drop (07번): STUDENTS_EDIT 권한. 쓰지 않은 초대 코드도 무효로
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   body: dropStudentRequestSchema,
   response: dataResponse(adminStudentDetailSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'STUDENTS_EDIT');
     const data = await toDetail(await dropStudent(params.id, body, admin.session.user.id));
     await recordAudit(admin, {
       action: 'STUDENT',

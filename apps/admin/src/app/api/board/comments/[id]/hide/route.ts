@@ -11,7 +11,7 @@ export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'BOARD');
     const data = await setCommentHidden(params.id, admin.session.user.id, true);
     await recordAudit(admin, {
       action: 'BOARD',

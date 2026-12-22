@@ -7,6 +7,7 @@ import { getRecruitState, utcToKstDate } from '@repo/utils';
 import type { AdminContext } from '@/lib/auth';
 import type { AdminCohortDetail, AdminCohortListItem } from '@/lib/schema/cohorts';
 import { findAdminNames } from '@/lib/server/admin-users';
+import { canAccess } from '@/lib/server/role-permissions';
 import { publicUrl } from '@/lib/storage';
 
 type ObjectId = CohortDoc['courseId'];
@@ -21,12 +22,13 @@ type CountRow = { _id: ObjectId; count: number };
 const COUNT_BY_COHORT = { $group: { _id: '$cohortId', count: { $sum: 1 } } };
 const toCountMap = (rows: CountRow[]) => new Map(rows.map((row) => [String(row._id), row.count]));
 
-/** 기수 문서 → 목록 응답 모양. manager에게 신청 수는 null (04번, 2026-12-15) */
+/** 기수 문서 → 목록 응답 모양. 신청 관리 권한이 없으면 신청 수는 null (04번·21번) */
 const toListItems = async (
   cohorts: CohortRecord[],
   role: AdminContext['role'],
 ): Promise<AdminCohortListItem[]> => {
   const ids = cohorts.map((cohort) => cohort._id);
+  const canViewApplications = await canAccess(role, 'APPLICATIONS');
   const [courses, students, applications] = await Promise.all([
     Course.find(
       { _id: { $in: cohorts.map((cohort) => cohort.courseId) } },
@@ -36,9 +38,9 @@ const toListItems = async (
       { $match: { cohortId: { $in: ids }, status: { $ne: 'DROPPED' } } },
       COUNT_BY_COHORT,
     ]),
-    role === 'manager'
-      ? null
-      : Application.aggregate<CountRow>([{ $match: { cohortId: { $in: ids } } }, COUNT_BY_COHORT]),
+    canViewApplications
+      ? Application.aggregate<CountRow>([{ $match: { cohortId: { $in: ids } } }, COUNT_BY_COHORT])
+      : null,
   ]);
   const coursesById = new Map(courses.map((course) => [String(course._id), course]));
   const studentCounts = toCountMap(students);

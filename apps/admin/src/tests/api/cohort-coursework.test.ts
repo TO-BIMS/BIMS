@@ -162,7 +162,7 @@ beforeEach(() => {
 });
 
 describe('권한 (19번)', () => {
-  it('쓰기 API는 모두 admin+이고 manager는 403', async () => {
+  it('쓰기 API는 모두 ASSIGNMENTS 권한이고 없으면 403', async () => {
     const assignmentBody = { title: 'a', description: '', dueAt: DUE.toISOString() };
     const projectBody = { title: 'a', startDate: '2026-12-01', endDate: '2026-12-01' };
     vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
@@ -181,8 +181,8 @@ describe('권한 (19번)', () => {
     for (const [handler, params, body] of writes) {
       expect((await call(handler, params, body)).status).toBe(403);
     }
-    for (const [, roles] of vi.mocked(requireAdmin).mock.calls) {
-      expect(roles).toEqual(['super_admin', 'admin']);
+    for (const [, access] of vi.mocked(requireAdmin).mock.calls) {
+      expect(access).toBe('ASSIGNMENTS');
     }
     expect(requireAdmin).toHaveBeenCalledTimes(writes.length);
     expect(recordAudit).not.toHaveBeenCalled();

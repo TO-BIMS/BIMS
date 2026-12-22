@@ -28,7 +28,7 @@ export const PATCH = createRouteHandler({
   body: updateAdminUserRequestSchema,
   response: dataResponse(adminUserSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin']);
+    const admin = await requireAdmin(request.headers, 'super_admin');
     const { headers } = request;
     const { id: userId, name } = await findEditableAdminUser(params.id);
     if (body.role) {
@@ -57,7 +57,7 @@ export const DELETE = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin']);
+    const admin = await requireAdmin(request.headers, 'super_admin');
     const { id, name } = await deleteAdminUser(params.id);
     await recordAudit(admin, {
       action: 'ADMIN_USER',

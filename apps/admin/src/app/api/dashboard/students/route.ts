@@ -9,7 +9,7 @@ import { getStudentsBlock } from '@/lib/server/dashboard';
 export const GET = createRouteHandler({
   response: dataResponse(studentsBlockSchema),
   handler: async ({ request }) => {
-    await requireAdmin(request.headers, ['super_admin', 'admin']);
+    await requireAdmin(request.headers, 'STUDENTS_VIEW');
     return { data: await getStudentsBlock() };
   },
 });

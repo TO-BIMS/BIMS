@@ -10,7 +10,7 @@ export const GET = createRouteHandler({
   query: memberListQuerySchema,
   response: pageResponse(memberListItemSchema),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'MEMBERS');
     return listMembers(query);
   },
 });

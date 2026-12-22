@@ -9,7 +9,7 @@ import { listAuditLogs } from '@/lib/server/audit';
 export const GET = createRouteHandler({
   response: dataResponse(systemBlockSchema),
   handler: async ({ request }) => {
-    await requireAdmin(request.headers, ['super_admin']);
+    await requireAdmin(request.headers, 'super_admin');
     const { data: logs } = await listAuditLogs({ page: 1, limit: 5 });
     return { data: { logs } };
   },

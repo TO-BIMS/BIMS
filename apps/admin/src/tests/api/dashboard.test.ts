@@ -19,6 +19,11 @@ const AT = '2026-12-18T00:00:00.000Z';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
+// 신청 관리 권한은 기본값대로 manager에게만 없다
+vi.mock('@/lib/server/role-permissions', () => ({
+  canAccess: async (role: string, access: string) =>
+    access === 'APPLICATIONS' && role !== 'manager',
+}));
 vi.mock('@/lib/server/attendance', () => ({ listUnconfirmed: vi.fn(async () => []) }));
 vi.mock('@/lib/server/audit', () => ({ listAuditLogs: vi.fn() }));
 vi.mock('@/lib/server/settings', () => ({
@@ -56,8 +61,9 @@ const mockCount = (model: { countDocuments: unknown }, countOf: (filter: Filter)
     .mocked(model.countDocuments as typeof Student.countDocuments)
     .mockImplementation((async (filter: Filter) => countOf(filter)) as never);
 const mockRole = (role: string) =>
-  vi.mocked(requireAdmin).mockImplementation((async (_headers: Headers, roles?: string[]) => {
-    if (roles && !roles.includes(role)) throw apiErrors.forbidden();
+  vi.mocked(requireAdmin).mockImplementation((async (_headers: Headers, access?: string) => {
+    if (access === 'super_admin' && role !== 'super_admin') throw apiErrors.forbidden();
+    if (access && role === 'manager') throw apiErrors.forbidden();
     return { session: { user: { id: 'a' } }, role };
   }) as never);
 

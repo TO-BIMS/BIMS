@@ -13,7 +13,7 @@ export const POST = createRouteHandler({
   body: banRequestSchema,
   response: dataResponse(okSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'MEMBERS');
     const data = await banMember(params.id, admin.session.user.id, body);
     await recordAudit(admin, {
       action: 'MEMBER',

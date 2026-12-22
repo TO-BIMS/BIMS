@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const count = z.int().min(0);
 
-/** 15번 `StudentsBlock` (GET /api/dashboard/students, admin+) */
+/** 15번 `StudentsBlock` (GET /api/dashboard/students, STUDENTS_VIEW 권한) */
 export const studentsBlockSchema = z.object({
   enrolled: count,
   onLeave: count,

@@ -17,6 +17,11 @@ const countDocuments = vi.fn();
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
+// 신청 관리 권한은 기본값대로 manager에게만 없다
+vi.mock('@/lib/server/role-permissions', () => ({
+  canAccess: async (role: string, access: string) =>
+    access === 'APPLICATIONS' && role !== 'manager',
+}));
 vi.mock('@/lib/server/admin-users', () => ({
   findAdminNames: vi.fn(async () => new Map([['dddddddddddddddddddddddd', '데모 매니저']])),
 }));

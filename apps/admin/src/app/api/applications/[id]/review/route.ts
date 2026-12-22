@@ -7,12 +7,12 @@ import { adminApplicationDetailSchema } from '@/lib/schema/applications';
 import { reviewApplication } from '@/lib/server/applications';
 import { recordAudit } from '@/lib/server/audit';
 
-// POST /api/applications/[id]/review (05번 admin): admin+. 검토 시작, 메일 없음
+// POST /api/applications/[id]/review (05번 admin): APPLICATIONS 권한. 검토 시작, 메일 없음
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(adminApplicationDetailSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'APPLICATIONS');
     const data = await reviewApplication(params.id, admin.session.user.id);
     await recordAudit(admin, {
       action: 'APPLICATION',

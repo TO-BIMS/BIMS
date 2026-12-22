@@ -14,7 +14,7 @@ export const POST = createRouteHandler({
   body: setAdminPasswordRequestSchema,
   response: dataResponse(okSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin']);
+    const admin = await requireAdmin(request.headers, 'super_admin');
     const { headers } = request;
     const { id: userId, name } = await findEditableAdminUser(params.id);
     await auth.api.setUserPassword({ headers, body: { userId, newPassword: body.newPassword } });

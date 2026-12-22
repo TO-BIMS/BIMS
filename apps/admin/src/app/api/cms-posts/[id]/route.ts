@@ -8,23 +8,23 @@ import { adminCmsPostDetailSchema, updateCmsPostRequestSchema } from '@/lib/sche
 import { recordAudit } from '@/lib/server/audit';
 import { deleteCmsPost, getAdminCmsPost, updateCmsPost } from '@/lib/server/cms';
 
-// GET /api/cms-posts/[id] (09번 admin): admin+. 수정 폼용, 모든 상태
+// GET /api/cms-posts/[id] (09번 admin): CMS 권한. 수정 폼용, 모든 상태
 export const GET = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(adminCmsPostDetailSchema),
   handler: async ({ request, params }) => {
-    await requireAdmin(request.headers, ['super_admin', 'admin']);
+    await requireAdmin(request.headers, 'CMS');
     return { data: await getAdminCmsPost(params.id) };
   },
 });
 
-// PATCH /api/cms-posts/[id] (09번 admin): admin+. 전체 교체(유형 포함), 상태는 그대로
+// PATCH /api/cms-posts/[id] (09번 admin): CMS 권한. 전체 교체(유형 포함), 상태는 그대로
 export const PATCH = createRouteHandler({
   params: z.object({ id: idParam }),
   body: updateCmsPostRequestSchema,
   response: dataResponse(adminCmsPostDetailSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'CMS');
     const data = await updateCmsPost(params.id, body);
     await recordAudit(admin, {
       action: 'CMS',
@@ -35,12 +35,12 @@ export const PATCH = createRouteHandler({
   },
 });
 
-// DELETE /api/cms-posts/[id] (09번 admin): admin+. 본문·썸네일 이미지도 R2에서 지운다
+// DELETE /api/cms-posts/[id] (09번 admin): CMS 권한. 본문·썸네일 이미지도 R2에서 지운다
 export const DELETE = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'CMS');
     const type = await deleteCmsPost(params.id);
     await recordAudit(admin, {
       action: 'CMS',

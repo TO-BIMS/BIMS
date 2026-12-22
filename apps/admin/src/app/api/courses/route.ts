@@ -16,13 +16,13 @@ export const GET = createRouteHandler({
   },
 });
 
-// POST /api/courses (04번 admin): admin+. slug·code 중복은 409
+// POST /api/courses (04번 admin): COURSES 권한. slug·code 중복은 409
 export const POST = createRouteHandler({
   body: createCourseRequestSchema,
   response: dataResponse(adminCourseSchema),
   status: 201,
   handler: async ({ request, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'COURSES');
     const data = await createCourse(body);
     await recordAudit(admin, { action: 'COURSE', targetId: data.id, summary: '과정 1개 생성' });
     return { data };

@@ -2,13 +2,17 @@ import 'server-only';
 
 import { apiErrors } from '@repo/api';
 import type { AdminRole } from '@repo/db/constants';
+import { headers as getHeaders } from 'next/headers';
+import { redirect } from 'next/navigation';
+
+import { canAccess, type AdminAccess } from '@/lib/server/role-permissions';
 
 import { auth, type AdminSession } from './auth';
 import { hasAdminRole } from './has-admin-role';
 
 // 관리자 세션 헬퍼 (docs/specs/00-conventions.md "인증·권한 헬퍼", 03번 admin).
 // 실패하면 ApiError를 던지고, createRouteHandler(@repo/api)가 00번 실패 응답으로 바꾼다.
-// Route Handler에서: const { session, role } = await requireAdmin(request.headers, ['super_admin']);
+// Route Handler에서: const { session, role } = await requireAdmin(request.headers, 'CMS');
 
 export { auth, adminAuthHandler, type AdminSession } from './auth';
 export { hasAdminRole } from './has-admin-role';
@@ -21,20 +25,29 @@ export const getAdminSession = async (headers: Headers): Promise<AdminSession | 
   auth.api.getSession({ headers });
 
 /**
- * 관리자 세션이 없으면 401 UNAUTHENTICATED, 역할이 allowed에 없으면 403 FORBIDDEN.
- * allowed를 생략하면 세 역할(super_admin·admin·manager) 모두 허용. 메뉴별 역할은 각 기능 명세의 권한 표를 따른다.
+ * 관리자 세션이 없으면 401 UNAUTHENTICATED, 역할에 access 권한이 없으면 403 FORBIDDEN.
+ * access를 생략하면 모든 관리자 허용. API별 권한은 21번 표를 따른다.
  */
 export const requireAdmin = async (
   headers: Headers,
-  allowed?: readonly AdminRole[],
+  access?: AdminAccess,
 ): Promise<AdminContext> => {
   const session = await getAdminSession(headers);
   if (!session) {
     throw apiErrors.unauthenticated();
   }
   const { role } = session.user;
-  if (!hasAdminRole(role, allowed)) {
+  if (!hasAdminRole(role) || !(await canAccess(role, access))) {
     throw apiErrors.forbidden();
   }
+  return { session, role };
+};
+
+/** page.tsx용. 로그인했지만 권한이 없으면 대시보드로 보낸다 (03번·21번). 비로그인이면 null */
+export const requirePageAccess = async (access: AdminAccess): Promise<AdminContext | null> => {
+  const session = await getAdminSession(await getHeaders());
+  if (!session) return null;
+  const { role } = session.user;
+  if (!hasAdminRole(role) || !(await canAccess(role, access))) redirect('/');
   return { session, role };
 };

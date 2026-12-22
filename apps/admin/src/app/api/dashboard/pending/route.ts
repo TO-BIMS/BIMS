@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/auth';
 import { pendingBlockSchema } from '@/lib/schema/dashboard';
 import { getPendingBlock } from '@/lib/server/dashboard';
 
-// GET /api/dashboard/pending (15번): 전체 관리자. manager에게 신청 관련 값은 null
+// GET /api/dashboard/pending (15번): 전체 관리자. 신청 관리 권한이 없으면 신청 관련 값은 null
 export const GET = createRouteHandler({
   response: dataResponse(pendingBlockSchema),
   handler: async ({ request }) => {

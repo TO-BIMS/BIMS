@@ -21,7 +21,7 @@ export const adminCohortListItemSchema = z.object({
   capacity: z.int(),
   /** DROPPED 제외 */
   studentCount: z.int().min(0),
-  /** manager에게는 null */
+  /** APPLICATIONS 권한이 없으면 null */
   applicationCount: z.int().min(0).nullable(),
 });
 

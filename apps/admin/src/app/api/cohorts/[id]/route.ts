@@ -19,13 +19,13 @@ export const GET = createRouteHandler({
   },
 });
 
-// PATCH /api/cohorts/[id] (04번 admin): admin+. 전체 교체, 잠긴 뒤 옵션 변경은 409 OPTIONS_LOCKED
+// PATCH /api/cohorts/[id] (04번 admin): COHORTS_EDIT 권한. 전체 교체, 잠긴 뒤 옵션 변경은 409 OPTIONS_LOCKED
 export const PATCH = createRouteHandler({
   params,
   body: updateCohortRequestSchema,
   response: dataResponse(adminCohortDetailSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'COHORTS_EDIT');
     const cohort = await updateCohort(params.id, body);
     await recordAudit(admin, {
       action: 'COHORT',

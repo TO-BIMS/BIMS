@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { OperationSettings } from '../models/operation-settings';
 import { buildSeed, type SeedDoc } from './build-seed';
 import { kstAt } from './helpers';
 
@@ -346,6 +347,13 @@ describe('buildSeed 무결성', () => {
       consecutiveAbsenceAlert: 3,
       lateCountAlert: 4,
     });
+  });
+
+  it('역할별 권한은 넣지 않고, 모델도 빈 배열로 채우지 않는다 (21번)', () => {
+    expect(c.operation_settings[0]).not.toHaveProperty('rolePermissions');
+    expect(new OperationSettings(c.operation_settings[0]).toObject().rolePermissions).toBe(
+      undefined,
+    );
   });
 
   it('참조 ID가 모두 실제 문서를 가리킨다', () => {

@@ -8,12 +8,12 @@ import { adminCmsPostDetailSchema } from '@/lib/schema/cms';
 import { recordAudit } from '@/lib/server/audit';
 import { publishCmsPost } from '@/lib/server/cms';
 
-// POST /api/cms-posts/[id]/publish (09번 admin): admin+. 임시저장·비공개 → 게시
+// POST /api/cms-posts/[id]/publish (09번 admin): CMS 권한. 임시저장·비공개 → 게시
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(adminCmsPostDetailSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'CMS');
     const data = await publishCmsPost(params.id);
     await recordAudit(admin, {
       action: 'CMS',
