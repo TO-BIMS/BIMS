@@ -31,11 +31,22 @@ export const DemoBanner = ({ getNextResetAt }: DemoBannerProps) => {
       aria-label="데모 안내"
       className="flex flex-col items-center justify-center bg-bg-brand px-16 py-8 text-12 leading-[18px] md:flex-row md:gap-26 md:text-13 md:leading-[22px]"
     >
-      <strong className="font-bold text-text-link">개인정보 입력 금지</strong>
+      {/* SPEC: 17 PM 결정(2026-12-23) 세 앱이 같은 주소를 쓰므로 환경 변수 없이 여기에 적는다 */}
+      <a
+        href="https://about.bims.kr"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-bold text-text-link underline"
+      >
+        프로젝트 소개 보기
+      </a>
       {/* 시간을 알기 전에도 자리를 잡아 두어 화면이 밀리지 않게 한다 */}
-      <span className={cn('text-text-secondary', hoursLeft === null && 'invisible')}>
-        다음 초기화까지{' '}
-        <strong className="font-bold text-text-primary">약 {hoursLeft ?? 'N'}시간</strong>
+      <span className="text-text-secondary">
+        데모 사이트입니다.{' '}
+        <span className={cn(hoursLeft === null && 'invisible')}>
+          다음 초기화까지{' '}
+          <strong className="font-bold text-text-primary">약 {hoursLeft ?? 'N'}시간</strong>
+        </span>
       </span>
     </aside>
   );
