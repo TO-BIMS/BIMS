@@ -32,6 +32,7 @@ vi.mock('@/lib/auth', () => ({ getMemberSession: vi.fn(), requireActiveMember: v
 vi.mock('@/lib/storage', () => ({
   commitUpload: vi.fn(async (key: string) => key.replace('temp/', 'board/')),
   removeObjects: vi.fn(),
+  publicUrl: (key: string) => `${BASE}/${key}`,
   toStorageHtml: (html: string, keyMap?: Record<string, string>) =>
     replaceImageUrlsWithKeys(html, BASE, keyMap),
   toDisplayHtml: (html: string, isDeleted?: (key: string) => boolean) =>
@@ -61,6 +62,7 @@ vi.mock('@repo/db', () => ({
 
 const ME = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+const OTHER_WITHDRAWN = 'eeeeeeeeeeeeeeeeeeeeeeee';
 const POST_ID = 'cccccccccccccccccccccccc';
 const COMMENT_ID = 'dddddddddddddddddddddddd';
 const at = new Date('2026-12-14T00:00:00.000Z');
@@ -100,8 +102,12 @@ const commentDoc = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const users = new Map([
-  [ME, { _id: ME, name: '나', email: 'me@example.com', status: 'BANNED' }],
+  [
+    ME,
+    { _id: ME, name: '나', email: 'me@example.com', status: 'BANNED', image: 'profile/me.webp' },
+  ],
   [OTHER, { _id: OTHER, name: '남', email: 'other@example.com' }],
+  [OTHER_WITHDRAWN, { _id: OTHER_WITHDRAWN, withdrawnAt: at, image: 'profile/old.webp' }],
 ]);
 
 const ctx = (id = POST_ID) => ({ params: Promise.resolve({ id }) });
@@ -143,16 +149,26 @@ describe('GET /api/board/posts', () => {
     expect(body.data.map((post) => post.commentCount).slice(0, 2)).toEqual([3, 0]);
   });
 
-  it('작성자 정보에 밴 상태·이메일이 없다(web). 탈퇴 작성자는 "탈퇴한 사용자"', async () => {
+  it('밴 회원도 이미지를 보내되 밴 상태·이메일은 없다. 이미지가 없거나 탈퇴면 null', async () => {
     vi.mocked(BoardPost.find).mockReturnValue(
-      query([postDoc(), postDoc({ authorId: null, authorWithdrawn: true })]),
+      query([
+        postDoc(),
+        postDoc({ authorId: OTHER }),
+        postDoc({ authorId: OTHER_WITHDRAWN }),
+        postDoc({ authorId: null, authorWithdrawn: true }),
+      ]),
     );
-    vi.mocked(BoardPost.countDocuments).mockResolvedValue(2 as never);
+    vi.mocked(BoardPost.countDocuments).mockResolvedValue(4 as never);
     const body = (await (await listPosts(req('GET'), ctx())).json()) as {
       data: { author: unknown }[];
     };
-    expect(body.data[0]?.author).toEqual({ nickname: '나', badges: ['FE 16기'], withdrawn: false });
-    expect(body.data[1]?.author).toEqual({ nickname: null, badges: [], withdrawn: true });
+    const withdrawn = { nickname: null, badges: [], withdrawn: true, image: null };
+    expect(body.data.map((post) => post.author)).toEqual([
+      { nickname: '나', badges: ['FE 16기'], withdrawn: false, image: `${BASE}/profile/me.webp` },
+      { nickname: '남', badges: [], withdrawn: false, image: null },
+      withdrawn,
+      withdrawn,
+    ]);
   });
 });
 

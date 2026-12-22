@@ -1,5 +1,6 @@
 import { cn } from '@repo/ui';
 
+import { ProfileImage } from '@/components/ui';
 import type { BoardAuthor } from '@/lib/schema/board';
 
 /** 기수 트랙별 아바타 색. FE·BE·AI는 디자인 토큰, 나머지는 디자인이 없어 기존 계열 색 */
@@ -21,10 +22,16 @@ const getAvatarClass = (badge = '') => {
 };
 
 /**
- * 닉네임 첫 글자 원형 아바타(작성자 정보에 프로필 이미지가 없어 글자로 그린다).
- * 색은 첫 기수 뱃지의 트랙 색, 탈퇴한 사용자는 회색 "?". 이름이 바로 옆에 있어 읽기 도구에서는 건너뛴다.
+ * 작성자 프로필 원. 이미지가 없으면 닉네임 첫 글자를 그린다.
+ * 글자 원의 색은 첫 기수 뱃지의 트랙 색, 탈퇴한 사용자는 회색 "?". 이름이 바로 옆에 있어 읽기 도구에서는 건너뛴다.
  */
 export const AuthorAvatar = ({ author }: { author: BoardAuthor }) => {
+  if (author.nickname && author.image) {
+    return (
+      <ProfileImage nickname={author.nickname} image={author.image} className="size-32 shrink-0" />
+    );
+  }
+
   const isWithdrawn = author.withdrawn || author.nickname === null;
   const initial = isWithdrawn ? '?' : (Array.from(author.nickname ?? '')[0] ?? '?');
 

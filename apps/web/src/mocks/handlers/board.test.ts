@@ -97,16 +97,19 @@ describe('읽기', () => {
     const withdrawn = comments.data.find(
       (comment: { author: { withdrawn: boolean } }) => comment.author.withdrawn,
     );
-    expect(withdrawn.author).toEqual({ nickname: null, badges: [], withdrawn: true });
+    expect(withdrawn.author).toEqual({ nickname: null, badges: [], withdrawn: true, image: null });
     expect(withdrawn.isMine).toBe(false);
 
     expect(mockAuthors[MOCK_AUTHOR_IDS.banned]?.badges).toEqual([]);
     expect(mockAuthors[MOCK_AUTHOR_IDS.noBadge]?.badges).toEqual([]);
 
+    const image = 'https://files.example.com/profile/a.webp';
+    mockSession.me = { ...mockMes.ACTIVE_ME, image };
     const mine = await json(await api(`/board/posts/${MOCK_POST_IDS.mine}`));
     postDetailSchema.parse(mine.data);
     expect(mine.data.isMine).toBe(true);
     expect(mine.data.author.badges).toEqual(['FE 16기']);
+    expect(mine.data.author.image).toBe(image);
   });
 
   it('밴 중이면 내 글의 뱃지도 사라지고, 비로그인은 isMine false', async () => {

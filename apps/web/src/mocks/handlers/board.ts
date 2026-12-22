@@ -48,7 +48,7 @@ const toAuthor = (authorId: string | null): BoardAuthor => {
   if (authorId === null) return WITHDRAWN_AUTHOR;
   if (authorId === MOCK_ME_ID) {
     const me = mockSession.me ?? mockMes.ACTIVE_ME;
-    return { nickname: me.nickname, badges: me.badges, withdrawn: false };
+    return { nickname: me.nickname, badges: me.badges, withdrawn: false, image: me.image };
   }
   return mockAuthors[authorId] ?? WITHDRAWN_AUTHOR;
 };

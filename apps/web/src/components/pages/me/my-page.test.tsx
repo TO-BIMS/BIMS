@@ -89,6 +89,14 @@ const errorOf = (name: string) =>
   document.getElementById(field(name).getAttribute('aria-describedby')?.split(' ')[0] ?? '')
     ?.textContent;
 const status = () => container.querySelector('[role="status"]')?.textContent;
+const seedBoardCache = () => {
+  queryClient.setQueryData(postKeys.detail('post-1'), {});
+  queryClient.setQueryData(commentKeys.list('post-1'), {});
+};
+const expectBoardCacheInvalidated = () => {
+  expect(queryClient.getQueryState(postKeys.detail('post-1'))?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(commentKeys.list('post-1'))?.isInvalidated).toBe(true);
+};
 const apiError = (httpStatus: number, code: string, message: string) =>
   new ApiError(httpStatus, { code, message });
 const unauthenticated = () => apiError(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
@@ -159,16 +167,14 @@ describe('닉네임', () => {
   it('저장하면 닉네임만 보내고 회원 정보와 글·댓글 캐시를 갱신한다', async () => {
     vi.mocked(updateMe).mockResolvedValue({ ...me, nickname: '새이름' });
     await render();
-    queryClient.setQueryData(postKeys.list(1), {});
-    queryClient.setQueryData(commentKeys.list('post-1'), {});
+    seedBoardCache();
     await fill('nickname', '새이름');
     await click('닉네임 저장');
 
     await vi.waitFor(() => expect(status()).toBe('닉네임을 저장했어요.'));
     expect(vi.mocked(updateMe).mock.calls[0]?.[0]).toEqual({ nickname: '새이름' });
     expect(queryClient.getQueryData<Me>(meKeys.all)?.nickname).toBe('새이름');
-    expect(queryClient.getQueryState(postKeys.list(1))?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(commentKeys.list('post-1'))?.isInvalidated).toBe(true);
+    expectBoardCacheInvalidated();
     expect(button('닉네임 저장')!.disabled).toBe(true);
   });
 
@@ -199,14 +205,16 @@ describe('프로필 이미지', () => {
     expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe('베');
   });
 
-  it('삭제하면 null을 보내고, 입력 중인 닉네임은 그대로 둔다', async () => {
+  it('삭제하면 null을 보내고 글·댓글 캐시를 비우며, 입력 중인 닉네임은 그대로 둔다', async () => {
     vi.mocked(updateMe).mockResolvedValue(me);
     await render(withImage);
+    seedBoardCache();
     await fill('nickname', '입력중');
     await click('이미지 삭제');
 
     await vi.waitFor(() => expect(container.querySelector('img')).toBeNull());
     expect(vi.mocked(updateMe).mock.calls[0]?.[0]).toEqual({ image: null });
+    expectBoardCacheInvalidated();
     expect(field('nickname').value).toBe('입력중');
   });
 });
@@ -244,7 +252,7 @@ describe('프로필 이미지 변경', () => {
     expect(requestMemberUpload).not.toHaveBeenCalled();
   });
 
-  it('발급 → R2 → 저장 순서로 보내고, 입력 중인 닉네임은 그대로 둔다', async () => {
+  it('발급 → R2 → 저장 순서로 보내고 글·댓글 캐시를 비우며, 입력 중인 닉네임은 그대로 둔다', async () => {
     let finishUpload = () => {};
     vi.mocked(requestMemberUpload).mockResolvedValue(issued);
     vi.mocked(uploadToPresignedUrl).mockReturnValue(
@@ -257,6 +265,7 @@ describe('프로필 이미지 변경', () => {
       image: 'https://files.example.com/profile/a.png',
     });
     await render({ ...me, image: 'https://files.example.com/profile/old.png' });
+    seedBoardCache();
     await fill('nickname', '입력중');
     await choose(file);
 
@@ -275,6 +284,7 @@ describe('프로필 이미지 변경', () => {
       expect(container.querySelector('img')?.getAttribute('src')).toContain('profile/a.png'),
     );
     expect(vi.mocked(updateMe).mock.calls[0]?.[0]).toEqual({ image: issued.key });
+    expectBoardCacheInvalidated();
     expect(field('nickname').value).toBe('입력중');
   });
 
