@@ -17,6 +17,13 @@ export const ADMIN_IMAGE_SIZE_MESSAGE = '10MB 이하 이미지만 올릴 수 있
 /** web 게시판·마이페이지와 같은 문구 */
 export const ADMIN_IMAGE_UPLOAD_MESSAGE = '이미지를 올리지 못했습니다. 다시 시도해 주세요.';
 
+/** web 게시판과 같은 문구 */
+export const ADMIN_IMAGE_EXTERNAL_MESSAGE =
+  '다른 사이트의 이미지는 붙여넣을 수 없습니다. 이미지 버튼으로 올려 주세요';
+
+/** 편집 화면이 미리보기 탭으로 글을 넘길 때 쓰는 sessionStorage 키 (09번 "미리보기") */
+export const CMS_PREVIEW_STORAGE_KEY = 'cms-post-preview';
+
 /** 글 상태 이름 (09번, ADM-14) */
 export const CMS_POST_STATUS_LABELS: Record<CmsPostStatus, string> = {
   DRAFT: '임시저장',

@@ -12,6 +12,7 @@ import {
   RichTextEditor,
   SelectField,
   TextField,
+  type CmsPostArticleProps,
 } from '@repo/ui';
 import { collectImageKeys } from '@repo/utils';
 import Link from 'next/link';
@@ -23,17 +24,19 @@ import { useCreateCmsPost, useHideCmsPost, usePublishCmsPost, useUpdateCmsPost }
 import { useCohorts } from '@/hooks/cohorts';
 import { useUploadAdminImage } from '@/hooks/uploads';
 import {
+  ADMIN_IMAGE_EXTERNAL_MESSAGE,
   ADMIN_IMAGE_TYPES,
   ADMIN_IMAGE_UPLOAD_MESSAGE,
   CMS_IMAGE_MAX,
   CMS_POST_TYPE_LABELS,
+  CMS_PREVIEW_STORAGE_KEY,
 } from '@/lib/constants';
 import {
   cmsPostFormSchema,
   type AdminCmsPostDetail,
   type CmsPostFormValues,
 } from '@/lib/schema/cms';
-import { validateAdminImage } from '@/lib/utils/image';
+import { isCmsImageSrc, validateAdminImage } from '@/lib/utils/image';
 
 import { CmsPostDeleteButton } from './cms-post-delete-button';
 import { CmsPostStatusLine } from './cms-post-status-line';
@@ -75,7 +78,7 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
   const saveError = createPost.error ?? updatePost.error ?? publishPost.error ?? hidePost.error;
   // 새 글은 임시저장 글과 같은 버튼(임시저장·게시)을 쓴다
   const status = post?.status ?? 'DRAFT';
-  const { control, handleSubmit, setError } = useForm<CmsPostFormValues>({
+  const { control, getValues, handleSubmit, setError } = useForm<CmsPostFormValues>({
     resolver: zodResolver(cmsPostFormSchema),
     mode: 'onBlur',
     defaultValues: {
@@ -124,6 +127,27 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
     }
   };
 
+  const openPreview = () => {
+    const values = getValues();
+    // 저장된 기수가 아니라 지금 고른 기수. 뉴스는 cohortId가 null이라 찾지 못한다
+    const cohort = cohorts.find(({ id }) => id === values.cohortId);
+    const preview: CmsPostArticleProps = {
+      type,
+      title: values.title,
+      contentHtml: values.contentHtml,
+      thumbnailUrl: values.thumbnailFile
+        ? URL.createObjectURL(values.thumbnailFile)
+        : (post?.thumbnailUrl ?? null),
+      // SPEC: 09 게시한 적 없는 글은 지금 게시했을 때의 날짜(오늘)로 보여 준다
+      publishedAt: post?.publishedAt ?? new Date().toISOString(),
+      cohortBadge: cohort ? `${cohort.courseCode} ${cohort.number}` : null,
+      // SPEC: 09 저장된 글은 서버가 정한 값을 쓰고, 저장 전 새 글은 뉴스만 NEW를 붙인다
+      isNew: post ? post.isNew : type === 'NEWS',
+    };
+    sessionStorage.setItem(CMS_PREVIEW_STORAGE_KEY, JSON.stringify(preview));
+    window.open('/cms/preview');
+  };
+
   const save = async (values: CmsPostFormValues, publish: boolean) => {
     const thumbnailKey = await getThumbnailKey(values.thumbnailFile);
     if (thumbnailKey === undefined) return;
@@ -166,7 +190,7 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
             href={`/cms/posts?type=${type}`}
             className={buttonVariants({
               variant: 'link',
-              className: 'text-13 text-text-secondary',
+              className: 'text-13',
             })}
           >
             <Icon type="chevron-left" className="size-14" />
@@ -181,7 +205,9 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
               onDeleted={() => router.replace(`/cms/posts?type=${type}`)}
             />
           )}
-          <Button variant="secondary">미리보기</Button>
+          <Button variant="secondary" onClick={openPreview}>
+            미리보기
+          </Button>
           {status === 'DRAFT' && (
             <>
               <Button
@@ -258,8 +284,11 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
                   onPickImage={handlePickImage}
                   maxImages={CMS_IMAGE_MAX}
                   imageAccept={ADMIN_IMAGE_TYPES.join(',')}
+                  isImageSrcAllowed={isCmsImageSrc}
+                  onImageRejected={() => setImageError(ADMIN_IMAGE_EXTERNAL_MESSAGE)}
                 />
-                <FieldError message={imageError ?? fieldState.error?.message} />
+                <FieldError message={imageError ?? undefined} />
+                <FieldError message={fieldState.error?.message} />
               </>
             )}
           />
