@@ -29,6 +29,11 @@ const at = (value: string) => new Date(`${value}+09:00`);
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
+// 신청 관리 권한은 기본값대로 manager에게만 없다
+vi.mock('@/lib/server/role-permissions', () => ({
+  canAccess: async (role: string, access: string) =>
+    access === 'APPLICATIONS' && role !== 'manager',
+}));
 vi.mock('@/lib/storage', () => ({ publicUrl: (key: string) => key }));
 vi.mock('@/lib/server/admin-users', () => ({ findAdminNames: vi.fn() }));
 vi.mock('@/lib/server/schedules', () => ({ listSchedules: vi.fn() }));
@@ -447,7 +452,7 @@ describe('여러 기수를 한 번에 계산 (15번 대시보드와 공용)', ()
 
     const settings = { attendanceRateMin: 80, consecutiveAbsenceAlert: 3, lateCountAlert: 4 };
     const [first, second] = await buildMonitors(cohorts, await loadAttendance(cohorts, now), {
-      role: 'admin',
+      canViewApplications: true,
       settings,
       now,
     });

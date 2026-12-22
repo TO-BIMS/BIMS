@@ -16,7 +16,7 @@ export const GET = createRouteHandler({
   query: scheduleAttendanceQuerySchema,
   response: dataResponse(scheduleAttendanceSchema),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'ATTENDANCE');
     return { data: await getScheduleAttendance(query.scheduleId) };
   },
 });
@@ -26,7 +26,7 @@ export const PUT = createRouteHandler({
   body: updateAttendanceRequestSchema,
   response: dataResponse(attendanceRowSchema),
   handler: async ({ request, body }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'ATTENDANCE');
     const data = await updateAttendance(body, admin.session.user.id);
     await recordAudit(admin, {
       action: 'ATTENDANCE',

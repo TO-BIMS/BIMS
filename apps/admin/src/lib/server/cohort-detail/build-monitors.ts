@@ -3,7 +3,6 @@ import 'server-only';
 import { Course } from '@repo/db';
 import { getRecruitState, utcToKstDate } from '@repo/utils';
 
-import type { AdminContext } from '@/lib/auth';
 import type { CohortMonitor } from '@/lib/schema/cohort-detail';
 import type { RiskStudent } from '@/lib/schema/dashboard';
 import type { OperationSettings } from '@/lib/schema/settings';
@@ -99,7 +98,11 @@ const toCompletion = (students: Students, rates: (number | null)[], minRate: num
 export const buildMonitors = async (
   cohorts: CohortRecord[],
   attendance: Map<string, CohortAttendance>,
-  { role, settings, now }: { role: AdminContext['role']; settings: OperationSettings; now: Date },
+  {
+    canViewApplications,
+    settings,
+    now,
+  }: { canViewApplications: boolean; settings: OperationSettings; now: Date },
 ): Promise<CohortMonitor[]> => {
   const [courses, coursework, applications] = await Promise.all([
     Course.find(
@@ -107,7 +110,7 @@ export const buildMonitors = async (
       { code: 1, name: 1 },
     ).lean(),
     loadCoursework(cohorts, now),
-    role === 'manager' ? null : loadApplications(cohorts),
+    canViewApplications ? loadApplications(cohorts) : null,
   ]);
   const courseOf = new Map(courses.map((course) => [String(course._id), course]));
 

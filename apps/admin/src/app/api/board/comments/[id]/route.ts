@@ -11,7 +11,7 @@ export const DELETE = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'BOARD');
     const data = await deleteAdminComment(params.id);
     await recordAudit(admin, {
       action: 'BOARD',

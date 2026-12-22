@@ -10,7 +10,7 @@ import { getOperationSettings, saveOperationSettings } from '@/lib/server/settin
 export const GET = createRouteHandler({
   response: dataResponse(operationSettingsSchema),
   handler: async ({ request }) => {
-    await requireAdmin(request.headers, ['super_admin']);
+    await requireAdmin(request.headers, 'super_admin');
     return { data: await getOperationSettings() };
   },
 });
@@ -20,7 +20,7 @@ export const PUT = createRouteHandler({
   body: operationSettingsSchema,
   response: dataResponse(operationSettingsSchema),
   handler: async ({ request, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin']);
+    const admin = await requireAdmin(request.headers, 'super_admin');
     const targetId = await saveOperationSettings(body, admin.session.user.id);
     await recordAudit(admin, { action: 'SETTINGS', targetId, summary: '운영 설정 변경' });
     return { data: body };

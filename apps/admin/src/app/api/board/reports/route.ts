@@ -10,7 +10,7 @@ export const GET = createRouteHandler({
   query: adminBoardReportListQuerySchema,
   response: pageResponse(adminBoardReportSchema),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'BOARD');
     return listAdminReports(query);
   },
 });

@@ -6,6 +6,7 @@ import { utcToKstDate } from '@repo/utils';
 import type { AdminContext } from '@/lib/auth';
 import type { PendingBlock } from '@/lib/schema/dashboard';
 import { listUnconfirmed } from '@/lib/server/attendance';
+import { canAccess } from '@/lib/server/role-permissions';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -55,13 +56,14 @@ const countReports = async () => {
   return { total: posts + comments, posts, comments };
 };
 
-/** GET /api/dashboard/pending (15번). manager에게는 신청을 조회하지 않고 null */
+/** GET /api/dashboard/pending (15번). 신청 관리 권한이 없으면 신청을 조회하지 않고 null (21번) */
 export const getPendingBlock = async (role: AdminContext['role']): Promise<PendingBlock> => {
   await connectDB();
   const now = new Date();
+  const canViewApplications = await canAccess(role, 'APPLICATIONS');
   const [unconfirmed, applications, inquiries, reports] = await Promise.all([
     countUnconfirmed(now),
-    role === 'manager' ? { submitted: null, reviewing: null } : countApplications(),
+    canViewApplications ? countApplications() : { submitted: null, reviewing: null },
     countInquiries(now),
     countReports(),
   ]);

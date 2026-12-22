@@ -10,7 +10,7 @@ export const GET = createRouteHandler({
   query: adminCommentListQuerySchema,
   response: pageResponse(adminCommentListItemSchema),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'BOARD');
     return listAdminComments(query);
   },
 });

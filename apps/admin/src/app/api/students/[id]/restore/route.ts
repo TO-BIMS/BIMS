@@ -7,12 +7,12 @@ import { adminStudentDetailSchema } from '@/lib/schema/students';
 import { recordAudit } from '@/lib/server/audit';
 import { restoreStudent, toDetail } from '@/lib/server/students';
 
-// POST /api/students/[id]/restore (07번): admin+. 하차 상태가 아니면 409 NOT_DROPPED
+// POST /api/students/[id]/restore (07번): STUDENTS_EDIT 권한. 하차 상태가 아니면 409 NOT_DROPPED
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(adminStudentDetailSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'STUDENTS_EDIT');
     const data = await toDetail(await restoreStudent(params.id, admin.session.user.id));
     await recordAudit(admin, {
       action: 'STUDENT',

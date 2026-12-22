@@ -2,7 +2,7 @@ import { createAccessControl } from 'better-auth/plugins/access';
 import { adminAc, defaultStatements } from 'better-auth/plugins/admin/access';
 
 // 관리자 역할 (docs/specs/00-conventions.md "역할"). 관리자 계정 생성·역할 부여는 super_admin만(02번).
-// 메뉴별 권한은 각 Route Handler의 requireAdmin(roles)로 확인한다.
+// 메뉴별 권한은 각 Route Handler의 requireAdmin(headers, access)로 확인한다(21번).
 // 역할 목록은 공용 상수(@repo/db/constants)를 그대로 쓴다(01번 데이터 모델과 같은 배열).
 export { ADMIN_ROLES, type AdminRole } from '@repo/db/constants';
 

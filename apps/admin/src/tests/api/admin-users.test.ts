@@ -29,6 +29,9 @@ vi.mock('@repo/db', () => ({
   Cohort: { updateMany: vi.fn() },
   Schedule: { deleteMany: vi.fn() },
 }));
+vi.mock('@/lib/server/role-permissions', () => ({
+  getPermissionsOf: vi.fn(async () => ['CMS']),
+}));
 vi.mock('@/lib/auth', () => ({
   requireAdmin: vi.fn(),
   auth: {
@@ -81,6 +84,7 @@ describe('GET /api/admin-users/me', () => {
         name: '관리자',
         role: 'super_admin',
         isDemo: true,
+        permissions: ['CMS'],
       },
     });
   });
@@ -95,7 +99,7 @@ describe('GET·POST /api/admin-users', () => {
   it('목록은 super_admin만, 생성순으로 요청하고 active = !banned', async () => {
     api.listUsers.mockResolvedValue({ users: [{ ...manager, banned: true }], total: 1 } as never);
     const response = await listUsers(new Request('http://localhost'), ctx());
-    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin']);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'super_admin');
     expect(api.listUsers.mock.calls[0]?.[0]).toMatchObject({
       query: { sortBy: 'createdAt', sortDirection: 'asc', limit: 1000 },
     });
@@ -208,7 +212,7 @@ describe('POST /api/admin-users/[id]/password', () => {
   it('super_admin만, 비밀번호를 바꾸고 대상 계정의 모든 세션을 끊는다', async () => {
     findUserById.mockResolvedValue(manager);
     const response = await post(body);
-    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin']);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'super_admin');
     expect(await read(response)).toEqual({ data: { ok: true } });
     expect(api.setUserPassword.mock.calls[0]?.[0]).toMatchObject({
       body: { userId: ID, newPassword: 'Newpass123!' },
@@ -268,7 +272,7 @@ describe('DELETE /api/admin-users/[id]', () => {
     const response = await remove();
     expect(response.status).toBe(200);
     expect(await read(response)).toEqual({ data: { ok: true } });
-    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin']);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'super_admin');
     expect(transaction).toHaveBeenCalledTimes(1);
     // 지우기 전 이름("(삭제됨)" 없음)
     expectAudit('관리자 계정 1개 삭제 (매니저)');

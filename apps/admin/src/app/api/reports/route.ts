@@ -16,11 +16,11 @@ const FILE_TYPES = {
   },
 };
 
-// POST /api/reports (14번): admin+. 파일을 만들고 기록을 저장한 뒤 내려 준다
+// POST /api/reports (14번): REPORTS 권한. 파일을 만들고 기록을 저장한 뒤 내려 준다
 export const POST = createRouteHandler({
   body: reportRequestSchema,
   handler: async ({ request, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'REPORTS');
     if (!REPORT_ALLOWED_FORMATS[body.type].includes(body.format)) {
       throw new ApiError(
         400,

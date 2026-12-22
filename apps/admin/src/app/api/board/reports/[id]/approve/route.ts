@@ -12,7 +12,7 @@ export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(adminBoardReportSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'BOARD');
     const data = await approveReport(params.id, admin.session.user.id);
     const target = data.targetType === 'POST' ? '게시글' : '댓글';
     await recordAudit(admin, {

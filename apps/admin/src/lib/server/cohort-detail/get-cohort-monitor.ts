@@ -5,6 +5,7 @@ import { utcToKstDate } from '@repo/utils';
 import type { AdminContext } from '@/lib/auth';
 import type { CohortMonitorDetail } from '@/lib/schema/cohort-detail';
 import { findCohort, type CohortRecord } from '@/lib/server/cohorts';
+import { canAccess } from '@/lib/server/role-permissions';
 import { getOperationSettings } from '@/lib/server/settings';
 import { averageAttendanceRate, summarizeAttendance } from '@/lib/utils/attendance';
 
@@ -57,13 +58,18 @@ export const getCohortMonitor = async (
 ): Promise<CohortMonitorDetail> => {
   const cohort = await findCohort(id);
   const now = new Date();
-  const [settings, attendance, today, week] = await Promise.all([
+  const [settings, canViewApplications, attendance, today, week] = await Promise.all([
     getOperationSettings(),
+    canAccess(role, 'APPLICATIONS'),
     loadAttendance([cohort], now),
     cohort.status === 'IN_PROGRESS' ? buildTodayCohorts([cohort], now) : null,
     cohort.status === 'ENDED' ? null : getCohortWeek(String(cohort._id), now),
   ]);
-  const [monitor] = await buildMonitors([cohort], attendance, { role, settings, now });
+  const [monitor] = await buildMonitors([cohort], attendance, {
+    canViewApplications,
+    settings,
+    now,
+  });
   return {
     ...monitor!,
     today: today?.[0] ?? null,

@@ -14,7 +14,7 @@ export const GET = createRouteHandler({
   params,
   response: dataResponse(adminPostDetailSchema),
   handler: async ({ request, params }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'BOARD');
     return { data: await getAdminPostDetail(params.id) };
   },
 });
@@ -24,7 +24,7 @@ export const DELETE = createRouteHandler({
   params,
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'BOARD');
     const data = await deleteAdminPost(params.id);
     await recordAudit(admin, {
       action: 'BOARD',

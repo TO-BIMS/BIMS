@@ -14,7 +14,7 @@ export const GET = createRouteHandler({
   params,
   response: dataResponse(adminInquiryDetailSchema),
   handler: async ({ request, params }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'INQUIRIES');
     return { data: await toDetail(await findInquiry(params.id)) };
   },
 });
@@ -25,7 +25,7 @@ export const PATCH = createRouteHandler({
   body: updateInquiryStatusRequestSchema,
   response: dataResponse(adminInquiryDetailSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'INQUIRIES');
     const data = await updateInquiryStatus(params.id, body.status, admin.session.user.id);
     await recordAudit(admin, {
       action: 'INQUIRY',

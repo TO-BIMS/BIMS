@@ -11,7 +11,7 @@ import { recordAudit } from '@/lib/server/audit';
 export const GET = createRouteHandler({
   response: dataResponse(z.array(adminUserSchema)),
   handler: async ({ request }) => {
-    await requireAdmin(request.headers, ['super_admin']);
+    await requireAdmin(request.headers, 'super_admin');
     const { users } = await auth.api.listUsers({
       headers: request.headers,
       // shortcut: Better Auth 기본 상한이 100명이라 1000으로 올림. 관리자가 1000명을 넘으면 페이지를 만든다
@@ -32,7 +32,7 @@ export const POST = createRouteHandler({
   response: dataResponse(adminUserSchema),
   status: 201,
   handler: async ({ request, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin']);
+    const admin = await requireAdmin(request.headers, 'super_admin');
     try {
       const { user } = await auth.api.createUser({
         headers: request.headers,

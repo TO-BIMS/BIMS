@@ -10,7 +10,7 @@ export const GET = createRouteHandler({
   query: inquiryListQuerySchema,
   response: pageResponse(adminInquiryListItemSchema),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'INQUIRIES');
     return listInquiries(query);
   },
 });

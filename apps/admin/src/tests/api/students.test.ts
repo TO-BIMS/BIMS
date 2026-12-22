@@ -93,13 +93,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('수강생 관리 API (07번)', () => {
-  it('admin+만 쓴다. manager는 403', async () => {
+  it('목록은 STUDENTS_VIEW 권한이 없으면 403', async () => {
     vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
     const response = await list(new Request('http://localhost/api/students'), {
       params: Promise.resolve({}),
     });
     expect(response.status).toBe(403);
-    expect(requireAdmin).toHaveBeenCalledWith(expect.anything(), ['super_admin', 'admin']);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.anything(), 'STUDENTS_VIEW');
   });
 
   it('목록: 미인증 필터는 userId null, 코드 상태는 최신 코드 기준', async () => {

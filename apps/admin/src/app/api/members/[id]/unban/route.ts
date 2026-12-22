@@ -11,7 +11,7 @@ export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(okSchema),
   handler: async ({ request, params }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'MEMBERS');
     const data = await unbanMember(params.id);
     await recordAudit(admin, {
       action: 'MEMBER',

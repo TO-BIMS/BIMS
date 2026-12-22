@@ -6,24 +6,30 @@ import type { AdminContext } from '@/lib/auth';
 import type { CohortsBlock } from '@/lib/schema/dashboard';
 import { buildMonitors, loadAttendance } from '@/lib/server/cohort-detail';
 import type { CohortRecord } from '@/lib/server/cohorts';
+import { canAccess } from '@/lib/server/role-permissions';
 import { getOperationSettings } from '@/lib/server/settings';
 
-/** GET /api/dashboard/cohorts (15번). 진행 중(개강일 순) 다음에 모집이 시작된 기수(모집 마감 순) */
+/** GET /api/dashboard/cohorts (15번). 진행 중(개강일 순) 다음에 모집이 시작된 기수(모집 마감 순, 신청 관리 권한이 있을 때만) */
 export const getCohortsBlock = async (role: AdminContext['role']): Promise<CohortsBlock> => {
   await connectDB();
   const now = new Date();
+  const canViewApplications = await canAccess(role, 'APPLICATIONS');
   const [inProgress, recruiting, criteria] = await Promise.all([
     Cohort.find({ status: 'IN_PROGRESS' }).sort({ startDate: 1, _id: 1 }).lean<CohortRecord[]>(),
-    role === 'manager'
-      ? []
-      : Cohort.find({ status: 'RECRUITING', recruitStartAt: { $lte: now } })
+    canViewApplications
+      ? Cohort.find({ status: 'RECRUITING', recruitStartAt: { $lte: now } })
           .sort({ recruitEndAt: 1, _id: 1 })
-          .lean<CohortRecord[]>(),
+          .lean<CohortRecord[]>()
+      : [],
     getOperationSettings(),
   ]);
   const cohorts = [...inProgress, ...recruiting];
   const attendance = await loadAttendance(cohorts, now);
-  const monitors = await buildMonitors(cohorts, attendance, { role, settings: criteria, now });
+  const monitors = await buildMonitors(cohorts, attendance, {
+    canViewApplications,
+    settings: criteria,
+    now,
+  });
   return {
     // 수업 중 카드에는 모집·인증 현황을 넣지 않는다 (15번 "기수 요약 카드 대상")
     cohorts: monitors.map((monitor) =>

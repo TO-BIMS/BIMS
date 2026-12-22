@@ -10,7 +10,7 @@ export const GET = createRouteHandler({
   query: auditLogListQuerySchema,
   response: pageResponse(auditLogSchema),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers, ['super_admin']);
+    await requireAdmin(request.headers, 'super_admin');
     return listAuditLogs(query);
   },
 });

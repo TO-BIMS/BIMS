@@ -13,7 +13,7 @@ export const POST = createRouteHandler({
   body: replyInquiryRequestSchema,
   response: dataResponse(replyInquiryResponseSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers);
+    const admin = await requireAdmin(request.headers, 'INQUIRIES');
     const data = await replyInquiry(params.id, body.body, admin.session.user.id);
     await recordAudit(admin, {
       action: 'INQUIRY',

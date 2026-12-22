@@ -12,7 +12,7 @@ import {
 import { recordAudit } from '@/lib/server/audit';
 import { createCohort, listAdminCohorts, toCohortDetail } from '@/lib/server/cohorts';
 
-// GET /api/cohorts (04번 admin): 전체 관리자. 개강일 내림차순, manager에게 신청 수는 null
+// GET /api/cohorts (04번 admin): 전체 관리자. 개강일 내림차순, 신청 관리 권한이 없으면 신청 수는 null
 export const GET = createRouteHandler({
   query: cohortListQuerySchema,
   response: dataResponse(z.array(adminCohortListItemSchema)),
@@ -22,13 +22,13 @@ export const GET = createRouteHandler({
   },
 });
 
-// POST /api/cohorts (04번 admin): admin+. 출결 QR과 자동 수업 일정도 함께 만든다
+// POST /api/cohorts (04번 admin): COHORTS_EDIT 권한. 출결 QR과 자동 수업 일정도 함께 만든다
 export const POST = createRouteHandler({
   body: cohortRequestSchema,
   response: dataResponse(adminCohortDetailSchema),
   status: 201,
   handler: async ({ request, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'COHORTS_EDIT');
     const cohort = await createCohort(body);
     await recordAudit(admin, {
       action: 'COHORT',

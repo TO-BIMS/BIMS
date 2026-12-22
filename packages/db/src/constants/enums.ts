@@ -3,6 +3,30 @@
 export const ADMIN_ROLES = ['super_admin', 'admin', 'manager'] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
+/** 역할별로 켜고 끄는 권한. 화면 표의 순서와 같다 (21번) */
+export const ADMIN_PERMISSIONS = [
+  'CMS',
+  'BOARD',
+  'MEMBERS',
+  'COURSES',
+  'COHORTS_EDIT',
+  'ASSIGNMENTS',
+  'SCHEDULES_EDIT',
+  'APPLICATIONS',
+  'STUDENTS_VIEW',
+  'STUDENTS_EDIT',
+  'ATTENDANCE',
+  'REPORTS',
+  'INQUIRIES',
+] as const;
+export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
+
+/** 저장한 적이 없을 때의 권한. super_admin은 항상 전부라 넣지 않는다 (21번) */
+export const DEFAULT_ROLE_PERMISSIONS: { admin: AdminPermission[]; manager: AdminPermission[] } = {
+  admin: [...ADMIN_PERMISSIONS],
+  manager: ['BOARD', 'MEMBERS', 'ATTENDANCE', 'INQUIRIES'],
+};
+
 export const MEMBER_STATUSES = ['ACTIVE', 'BANNED'] as const;
 export type MemberStatus = (typeof MEMBER_STATUSES)[number];
 

@@ -11,7 +11,7 @@ export const GET = createRouteHandler({
   query: unconfirmedQuerySchema,
   response: dataResponse(z.array(unconfirmedItemSchema)),
   handler: async ({ request, query }) => {
-    await requireAdmin(request.headers);
+    await requireAdmin(request.headers, 'ATTENDANCE');
     return { data: await listUnconfirmed(query.cohortId) };
   },
 });

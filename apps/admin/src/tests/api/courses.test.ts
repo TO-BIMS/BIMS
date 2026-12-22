@@ -83,10 +83,10 @@ describe('/api/courses', () => {
     expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers));
   });
 
-  it('생성은 manager면 403 (admin+)', async () => {
+  it('생성은 COURSES 권한이 없으면 403', async () => {
     vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
     expect((await POST(send('POST', body), noParams)).status).toBe(403);
-    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin', 'admin']);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'COURSES');
     expect(Course.create).not.toHaveBeenCalled();
   });
 

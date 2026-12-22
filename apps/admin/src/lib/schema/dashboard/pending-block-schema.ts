@@ -6,9 +6,9 @@ const count = z.int().min(0);
 export const pendingBlockSchema = z.object({
   /** 08번 미확인 목록 수 */
   unconfirmed: z.object({ total: count, yesterday: count, today: count }),
-  /** status SUBMITTED. manager는 null */
+  /** status SUBMITTED. APPLICATIONS 권한이 없으면 null */
   submitted: z.object({ total: count, cohortNames: z.array(z.string()) }).nullable(),
-  /** status REVIEWING. manager는 null */
+  /** status REVIEWING. APPLICATIONS 권한이 없으면 null */
   reviewing: z.object({ total: count, withPortfolio: count }).nullable(),
   /** status OPEN */
   inquiries: z.object({ total: count, over24h: count }),

@@ -48,7 +48,7 @@ export const cohortMonitorSchema = z.object({
     })
     .nullable(),
   linking: z.object({ linked: count, total: count }).nullable(),
-  /** manager는 null */
+  /** APPLICATIONS 권한이 없으면 null */
   recruitment: z
     .object({
       received: count,

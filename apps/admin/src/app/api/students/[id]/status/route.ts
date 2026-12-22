@@ -7,13 +7,13 @@ import { adminStudentDetailSchema, changeStudentStatusRequestSchema } from '@/li
 import { recordAudit } from '@/lib/server/audit';
 import { changeStudentStatus, toDetail } from '@/lib/server/students';
 
-// POST /api/students/[id]/status (07번): admin+. 409 STUDENT_DROPPED·SAME_STATUS
+// POST /api/students/[id]/status (07번): STUDENTS_EDIT 권한. 409 STUDENT_DROPPED·SAME_STATUS
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   body: changeStudentStatusRequestSchema,
   response: dataResponse(adminStudentDetailSchema),
   handler: async ({ request, params, body }) => {
-    const admin = await requireAdmin(request.headers, ['super_admin', 'admin']);
+    const admin = await requireAdmin(request.headers, 'STUDENTS_EDIT');
     const data = await toDetail(await changeStudentStatus(params.id, body, admin.session.user.id));
     await recordAudit(admin, {
       action: 'STUDENT',
