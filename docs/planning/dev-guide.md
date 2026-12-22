@@ -632,7 +632,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | 에디터 | Tiptap (`@repo/ui`의 `RichTextEditor`) | 게시판 글쓰기, 뉴스·인터뷰 작성. 서식은 읽기 화면에 그대로 보여요 |
 | 차트 | Recharts | admin 기수 상세의 월별 출석률 |
 | 보고서 파일 | exceljs, @react-pdf/renderer | Excel·PDF 보고서 만들기 (Word는 2차) |
-| 드래그 앤 드롭 | dnd-kit (2026-12-14 PM 결정) | Hero Banner(ADM-13)·강사(ADM-05) 순서 변경 |
+| 드래그 앤 드롭 | `@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities`. 1.0 전인 `@dnd-kit/react`는 쓰지 않는다 (2026-12-22 PM 결정) | Hero Banner(ADM-13)·강사(ADM-05) 순서 변경 |
 | 애니메이션 | Motion | `import { motion } from "motion/react"` |
 | 데이터 | MongoDB Atlas + Mongoose | 데이터 저장과 모델 정의 |
 | 인증 | Better Auth | 로그인·회원가입·세션 (세션은 DB, 쿠키는 HttpOnly·Secure) |
