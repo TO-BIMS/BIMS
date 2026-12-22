@@ -100,7 +100,10 @@ describe('InquiryDetail', () => {
   it('보내는 동안에는 취소할 수 없다', async () => {
     vi.mocked(replyInquiry).mockReturnValue(new Promise(() => {}));
     await sendReply();
-    expect(buttonIn(document.querySelector('dialog')!, '취소').disabled).toBe(true);
+    // TanStack Query가 보내는 중 상태를 setTimeout으로 늦게 알려서 기다린다
+    await vi.waitFor(() =>
+      expect(buttonIn(document.querySelector('dialog')!, '취소').disabled).toBe(true),
+    );
   });
 
   it('다른 관리자가 먼저 답변했으면 그 답변을 보여 준다', async () => {
