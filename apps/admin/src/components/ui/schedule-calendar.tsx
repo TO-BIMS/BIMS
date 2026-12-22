@@ -3,30 +3,31 @@
 import { Button, cn, Icon, useModal } from '@repo/ui';
 import { useState, type ReactNode } from 'react';
 
+import { useCohorts } from '@/hooks/cohorts';
+import { useCourses } from '@/hooks/courses';
+import { useSchedules } from '@/hooks/schedules';
+import type { Schedule } from '@/lib/schema/schedules';
+import {
+  getKstDates,
+  getMonthRange,
+  getMonthWeeks,
+  shiftMonth,
+  toCalendarEntry,
+  type CalendarEntry,
+} from '@/lib/utils/schedules';
+
 import { ScheduleDayCell } from './schedule-day-cell';
 import { ScheduleDayModal } from './schedule-day-modal';
 import { ScheduleModal } from './schedule-modal';
-import {
-  COHORT_SAMPLES,
-  MAIN_SAMPLES,
-  SAMPLE_TODAY,
-  type ScheduleSample,
-} from './schedule-samples';
 import { ScheduleViewModal } from './schedule-view-modal';
 
 const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 
-// 시안의 2026년 12월(11.29 ~ 1.2). 달 이동은 JavaScript 단계에서 만든다.
-const SAMPLE_MONTH = '2026-12';
-const SAMPLE_WEEKS = [0, 1, 2, 3, 4].map((week) =>
-  WEEKDAY_LABELS.map((_, weekday) =>
-    new Date(Date.UTC(2026, 10, 29 + week * 7 + weekday)).toISOString().slice(0, 10),
-  ),
-);
-
 type ScheduleCalendarProps = {
   /** null이면 주요 일정 */
-  cohortName: string | null;
+  cohortId: string | null;
+  /** 서버가 정한 오늘(KST) */
+  today: string;
   /** manager는 일정을 글로만 본다 */
   canEdit: boolean;
   /** 달 이동 왼쪽 자리. ADM-06의 과정·기수 선택 상자 */
@@ -34,14 +35,35 @@ type ScheduleCalendarProps = {
 };
 
 /** 월 단위 일정 달력. ADM-06과 기수 상세(ADM-22) 캘린더 탭이 함께 쓴다 (04번) */
-export const ScheduleCalendar = ({ cohortName, canEdit, children }: ScheduleCalendarProps) => {
-  const [selected, setSelected] = useState<ScheduleSample | null>(null);
+export const ScheduleCalendar = ({ cohortId, today, canEdit, children }: ScheduleCalendarProps) => {
+  // SPEC: ADM-06 담당 팀원 결정(2026-12-22) 보는 달은 주소가 아니라 화면 안에 기억한다
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [selected, setSelected] = useState<Schedule | null>(null);
   const [openDate, setOpenDate] = useState('');
 
-  const samples = cohortName === null ? MAIN_SAMPLES : COHORT_SAMPLES;
-  const getSchedules = (date: string) => samples.filter((schedule) => schedule.date === date);
+  const weeks = getMonthWeeks(month);
+  const range = getMonthRange(month);
+  const { data: schedules = [] } = useSchedules(cohortId ? { cohortId, ...range } : range);
+  const { data: cohorts = [] } = useCohorts();
+  const { data: courses = [] } = useCourses();
 
-  const openSchedule = (schedule: ScheduleSample) => {
+  // 일정에는 과정 코드가 없어서 기수 → 과정 순서로 찾는다
+  const courseCodeOf = (id: string | null) => {
+    const courseId = cohorts.find((cohort) => cohort.id === id)?.courseId;
+    return courses.find((course) => course.id === courseId)?.code ?? null;
+  };
+  const entriesByDate = new Map<string, CalendarEntry[]>();
+  for (const schedule of schedules) {
+    const entry = toCalendarEntry(schedule, cohortId === null, courseCodeOf(schedule.cohortId));
+    for (const date of getKstDates(schedule)) {
+      const entries = entriesByDate.get(date) ?? [];
+      entries.push(entry);
+      entriesByDate.set(date, entries);
+    }
+  }
+  const getEntries = (date: string) => entriesByDate.get(date) ?? [];
+
+  const openSchedule = (schedule: Schedule) => {
     setSelected(schedule);
     scheduleModal.open();
   };
@@ -51,15 +73,14 @@ export const ScheduleCalendar = ({ cohortName, canEdit, children }: ScheduleCale
   };
 
   const scheduleModal = useModal((close) => {
-    if (!selected?.type) return null;
-    if (!canEdit)
-      return <ScheduleViewModal schedule={{ ...selected, type: selected.type }} onClose={close} />;
-    return <ScheduleModal schedule={selected} cohortName={cohortName} onClose={close} />;
+    if (!selected) return null;
+    if (!canEdit) return <ScheduleViewModal schedule={selected} onClose={close} />;
+    return <ScheduleModal schedule={selected} cohortId={cohortId} today={today} onClose={close} />;
   });
   const dayModal = useModal((close) => (
     <ScheduleDayModal
       date={openDate}
-      schedules={getSchedules(openDate)}
+      entries={getEntries(openDate)}
       onSelect={(schedule) => {
         close();
         openSchedule(schedule);
@@ -73,13 +94,25 @@ export const ScheduleCalendar = ({ cohortName, canEdit, children }: ScheduleCale
       <div className="flex items-end gap-12">
         {children}
         <div className="flex h-46 flex-1 items-center justify-center gap-20">
-          <Button variant="outline" size="sm" aria-label="이전 달" className="w-40 px-0">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="이전 달"
+            className="w-40 px-0"
+            onClick={() => setMonth(shiftMonth(month, -1))}
+          >
             <Icon type="chevron-left" className="size-16" />
           </Button>
           <h2 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
-            2026년 12월
+            {`${month.slice(0, 4)}년 ${Number(month.slice(5))}월`}
           </h2>
-          <Button variant="outline" size="sm" aria-label="다음 달" className="w-40 px-0">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="다음 달"
+            className="w-40 px-0"
+            onClick={() => setMonth(shiftMonth(month, 1))}
+          >
             <Icon type="chevron-right" className="size-16" />
           </Button>
         </div>
@@ -97,16 +130,16 @@ export const ScheduleCalendar = ({ cohortName, canEdit, children }: ScheduleCale
             </tr>
           </thead>
           <tbody>
-            {SAMPLE_WEEKS.map((week) => (
+            {weeks.map((week) => (
               <tr key={week[0]}>
                 {week.map((date, index) => (
                   <ScheduleDayCell
                     key={date}
                     date={date}
-                    isOutsideMonth={!date.startsWith(SAMPLE_MONTH)}
-                    isToday={date === SAMPLE_TODAY}
+                    isOutsideMonth={!date.startsWith(month)}
+                    isToday={date === today}
                     isSunday={index === 0}
-                    schedules={getSchedules(date)}
+                    entries={getEntries(date)}
                     onSelect={openSchedule}
                     onMore={() => openDay(date)}
                   />

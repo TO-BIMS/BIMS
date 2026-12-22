@@ -1,5 +1,6 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Badge,
   Button,
@@ -8,6 +9,7 @@ import {
   DateTimeField,
   DayToggleGroupField,
   ModalTemplate,
+  Notice,
   RadioGroupField,
   SelectField,
   TextField,
@@ -15,9 +17,19 @@ import {
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { ApiError } from '@/api/core';
+import { useAdminUserOptions } from '@/hooks/admin-users';
+import { useCohorts } from '@/hooks/cohorts';
+import { useCreateSchedule, useDeleteSchedule, useUpdateSchedule } from '@/hooks/schedules';
 import { SCHEDULE_TYPE_LABELS } from '@/lib/constants';
+import {
+  scheduleFormSchema,
+  scheduleTypeSchema,
+  type Schedule,
+  type ScheduleForm,
+  type ScheduleScopeQuery,
+} from '@/lib/schema/schedules';
 
-import type { ScheduleSample } from './schedule-samples';
 import { ScheduleScopeModal } from './schedule-scope-modal';
 
 const toOption = (value: keyof typeof SCHEDULE_TYPE_LABELS) => ({
@@ -43,59 +55,140 @@ const WEEKDAY_OPTIONS = [
   { value: 'SUN', label: '일', disabled: true },
 ];
 
-// 시안 예시 값. JavaScript 단계에서 GET /api/admin-users/options 응답으로 바꾼다.
-const ADMIN_OPTIONS = [
-  { value: 'admin', label: '데모 관리자' },
-  { value: 'manager', label: '데모 매니저' },
-];
-
 const toIso = (date: string, time: string) => new Date(`${date}T${time}:00+09:00`).toISOString();
 
 type ScheduleModalProps = {
   /** null이면 등록 */
-  schedule: ScheduleSample | null;
-  /** 등록 대상. null이면 전체 일정 */
-  cohortName: string | null;
+  schedule: Schedule | null;
+  /** 등록 대상(지금 보는 캘린더). null이면 전체 일정 */
+  cohortId: string | null;
+  /** 서버가 정한 오늘(KST). 등록의 기본 날짜 */
+  today: string;
   onClose: () => void;
 };
 
-/** 일정 등록·수정 모달. 검증과 저장은 JavaScript 단계에서 연결한다 */
-export const ScheduleModal = ({ schedule, cohortName, onClose }: ScheduleModalProps) => {
+type Scope = ScheduleScopeQuery['scope'];
+
+/** 일정 등록·수정 모달 (04번 "일정 등록·수정 모달") */
+export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleModalProps) => {
   const [scopeAction, setScopeAction] = useState<'수정' | '삭제' | null>(null);
-  const date = schedule?.date ?? '2026-12-21';
-  const { control } = useForm({
+  const { data: cohorts = [] } = useCohorts();
+  const { data: admins = [] } = useAdminUserOptions();
+  // 누를 수 있는 일정(id 있음)만 열리므로 저장된 유형이다
+  const savedType = schedule && scheduleTypeSchema.parse(schedule.type);
+  const targetCohortId = schedule ? schedule.cohortId : cohortId;
+  const lockedType = savedType === 'CLASS' || savedType === 'LEAVE' ? savedType : null;
+  const createMutation = useCreateSchedule();
+  const updateMutation = useUpdateSchedule(schedule?.id ?? '');
+  const deleteMutation = useDeleteSchedule(schedule?.id ?? '');
+  const isPending =
+    createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  const error = createMutation.error ?? updateMutation.error ?? deleteMutation.error;
+  const errorNotice = error && (
+    <Notice
+      tone="error"
+      title={error.message}
+      // 400이면 서버가 칸별 이유(예: 종료가 시작보다 빠름)를 fields에 담아 준다
+      description={
+        error instanceof ApiError && error.fields
+          ? Object.values(error.fields).join(' ')
+          : undefined
+      }
+    />
+  );
+
+  const { control, handleSubmit } = useForm<ScheduleForm>({
+    // 비활성 필드는 RHF가 값을 비워 보내서, 유형을 바꿀 수 없는 일정은 원래 유형을 넣어 검사한다
+    resolver: (values, context, options) =>
+      zodResolver(scheduleFormSchema)(
+        { ...values, type: lockedType ?? values.type },
+        context,
+        options,
+      ),
     mode: 'onBlur',
     defaultValues: {
-      type: schedule?.type ?? (cohortName === null ? 'SPECIAL' : 'CLASS'),
-      title: schedule?.title ?? '',
-      // 연차·병가를 열면 기존 관리자가 골라져 있어야 한다(04번). 예시 값은 이름으로 찾는다
-      adminUserId: ADMIN_OPTIONS.find((option) => option.label === schedule?.title)?.value ?? '',
-      startAt: toIso(date, schedule?.start ?? '09:00'),
-      endAt: toIso(date, schedule?.end ?? '18:00'),
-      canceled: schedule?.canceled ?? false,
+      type: savedType ?? (cohortId === null ? 'SPECIAL' : 'CLASS'),
+      // 연차·병가는 서버가 title에 관리자 이름을 넣어 주므로 제목으로 쓰지 않는다
+      title: savedType === 'LEAVE' ? '' : (schedule?.title ?? ''),
+      adminUserId: schedule?.adminUser?.id ?? '',
+      startAt: schedule?.startAt ?? toIso(today, '09:00'),
+      endAt: schedule?.endAt ?? toIso(today, '18:00'),
+      canceled: Boolean(schedule?.canceledAt),
       repeat: 'NONE',
       weekdays: [],
       until: null,
     },
   });
-  // 비활성 필드는 RHF가 값을 비워서, 유형을 바꿀 수 없는 일정은 원래 유형을 쓴다
-  const lockedType =
-    schedule?.type === 'CLASS' || schedule?.type === 'LEAVE' ? schedule.type : null;
+  // 비활성 필드는 값이 비어 있어서, 유형을 바꿀 수 없는 일정은 원래 유형을 쓴다
   const watchedType = useWatch({ control, name: 'type' });
   const type = lockedType ?? watchedType;
   const repeat = useWatch({ control, name: 'repeat' });
 
+  const close = { onSuccess: onClose };
+  const create = (values: ScheduleForm) =>
+    createMutation.mutate(
+      {
+        cohortId,
+        type: values.type,
+        startAt: values.startAt,
+        endAt: values.endAt,
+        ...(values.type === 'LEAVE'
+          ? { adminUserId: values.adminUserId }
+          : { title: values.title }),
+        ...(values.repeat === 'WEEKLY' && values.until
+          ? { repeat: { weekdays: values.weekdays, until: values.until } }
+          : {}),
+      },
+      close,
+    );
+  const update = (values: ScheduleForm, scope: Scope) => {
+    // 비활성 필드는 저장 값에서도 빠지므로 원래 유형을 다시 넣는다
+    const type = lockedType ?? values.type;
+    updateMutation.mutate(
+      {
+        scope,
+        request: {
+          type,
+          startAt: values.startAt,
+          endAt: values.endAt,
+          ...(type === 'LEAVE' ? { adminUserId: values.adminUserId } : { title: values.title }),
+          ...(type === 'CLASS' ? { canceled: values.canceled } : {}),
+        },
+      },
+      close,
+    );
+  };
+  const remove = (scope: Scope) => deleteMutation.mutate(scope, close);
+
   if (scopeAction !== null) {
-    return <ScheduleScopeModal action={scopeAction} onClose={onClose} />;
+    return (
+      <ScheduleScopeModal
+        action={scopeAction}
+        isPending={isPending}
+        errorNotice={errorNotice}
+        onConfirm={(scope) =>
+          scopeAction === '삭제' ? remove(scope) : handleSubmit((values) => update(values, scope))()
+        }
+        onClose={onClose}
+      />
+    );
   }
 
   const isEdit = schedule !== null;
-  // 주요 일정에서 휴강한 수업을 열어도 유형이 "수업"으로 보여야 한다
-  const typeOptions =
-    cohortName !== null || type === 'CLASS' ? COHORT_TYPE_OPTIONS : MAIN_TYPE_OPTIONS;
-  const target = (isEdit ? schedule.cohortName : cohortName) ?? '전체';
-  const finish = (action: '수정' | '삭제') =>
-    schedule?.recurring ? setScopeAction(action) : onClose();
+  // 주요 일정에서 휴강한 수업을 열어도 그 기수의 유형(수업 포함)으로 보여야 한다
+  const typeOptions = targetCohortId === null ? MAIN_TYPE_OPTIONS : COHORT_TYPE_OPTIONS;
+  const cohortName = schedule
+    ? schedule.cohortName
+    : cohorts.find((cohort) => cohort.id === cohortId)?.name;
+  const target = cohortName ?? '전체';
+  const adminOptions = admins.map((admin) => ({ value: admin.id, label: admin.name }));
+  // 반복 일정은 범위를 먼저 고른다
+  const save = handleSubmit((values) => {
+    if (!isEdit) return create(values);
+    if (schedule.recurrenceId) return setScopeAction('수정');
+    return update(values, 'one');
+  });
+  const askDelete = () => (schedule?.recurrenceId ? setScopeAction('삭제') : remove('one'));
 
   return (
     <ModalTemplate
@@ -109,20 +202,26 @@ export const ScheduleModal = ({ schedule, cohortName, onClose }: ScheduleModalPr
       actions={
         <>
           {isEdit && (
-            <Button variant="dangerOutline" className="mr-auto" onClick={() => finish('삭제')}>
+            <Button
+              variant="dangerOutline"
+              className="mr-auto"
+              onClick={askDelete}
+              disabled={isPending}
+            >
               삭제
             </Button>
           )}
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
             취소
           </Button>
-          <Button onClick={() => (isEdit ? finish('수정') : onClose())}>
+          <Button onClick={save} disabled={isPending}>
             {isEdit ? '저장' : '등록'}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-20">
+        {errorNotice}
         <SelectField
           control={control}
           name="type"
@@ -138,12 +237,14 @@ export const ScheduleModal = ({ schedule, cohortName, onClose }: ScheduleModalPr
         />
         {type === 'LEAVE' ? (
           <SelectField
+            // 관리자 목록이 모달을 연 뒤에 오면 브라우저가 기존 값을 다시 고르지 않아서 새로 그린다
+            key={adminOptions.length}
             control={control}
             name="adminUserId"
             label="관리자"
             required
             placeholder="관리자 선택"
-            options={ADMIN_OPTIONS}
+            options={adminOptions}
             description="연차와 병가는 유형 하나로만 두고, 사유는 적지 않아요."
           />
         ) : (

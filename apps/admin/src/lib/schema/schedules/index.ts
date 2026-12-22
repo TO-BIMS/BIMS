@@ -10,6 +10,7 @@ export {
   deleteScheduleResponseSchema,
   type DeleteScheduleResponse,
 } from './delete-schedule-response-schema';
+export { scheduleFormSchema, type ScheduleForm } from './schedule-form-schema';
 export { scheduleListQuerySchema, type ScheduleListQuery } from './schedule-list-query-schema';
 export { scheduleSchema, type Schedule } from './schedule-schema';
 export { scheduleScopeQuerySchema, type ScheduleScopeQuery } from './schedule-scope-query-schema';

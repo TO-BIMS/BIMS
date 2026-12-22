@@ -1,7 +1,9 @@
 import { cn } from '@repo/ui';
 
+import type { Schedule } from '@/lib/schema/schedules';
+import type { CalendarEntry } from '@/lib/utils/schedules';
+
 import { ScheduleItem } from './schedule-item';
-import type { ScheduleSample } from './schedule-samples';
 
 // 이보다 많으면 "+N개 더"로 묶는다(담당 팀원 결정)
 const MAX_VISIBLE = 2;
@@ -11,8 +13,8 @@ type ScheduleDayCellProps = {
   isOutsideMonth: boolean;
   isToday: boolean;
   isSunday: boolean;
-  schedules: ScheduleSample[];
-  onSelect: (schedule: ScheduleSample) => void;
+  entries: CalendarEntry[];
+  onSelect: (schedule: Schedule) => void;
   onMore: () => void;
 };
 
@@ -21,13 +23,13 @@ export const ScheduleDayCell = ({
   isOutsideMonth,
   isToday,
   isSunday,
-  schedules,
+  entries,
   onSelect,
   onMore,
 }: ScheduleDayCellProps) => {
   const day = Number(date.slice(8));
   const isNextMonthStart = isOutsideMonth && day === 1;
-  const hiddenCount = schedules.length - MAX_VISIBLE;
+  const hiddenCount = entries.length - MAX_VISIBLE;
 
   return (
     <td
@@ -51,12 +53,12 @@ export const ScheduleDayCell = ({
         {isToday && <span className="ml-4 text-12">오늘</span>}
       </time>
       <ul className="flex flex-col gap-6">
-        {schedules.slice(0, MAX_VISIBLE).map((schedule) => (
-          <li key={schedule.label}>
+        {entries.slice(0, MAX_VISIBLE).map((entry) => (
+          <li key={entry.schedule.id ?? entry.label}>
             <ScheduleItem
-              schedule={schedule}
+              entry={entry}
               // 서버가 만든 항목(모집·개강·공휴일)은 눌러도 모달을 열지 않는다
-              onClick={schedule.type ? () => onSelect(schedule) : undefined}
+              onClick={entry.schedule.id ? () => onSelect(entry.schedule) : undefined}
             />
           </li>
         ))}
