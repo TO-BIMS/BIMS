@@ -6,5 +6,3 @@ export const HOME_INTERVIEW_COUNT = 4;
 export const HOME_NEWS_COUNT = 6;
 /** 뉴스·후기 목록 페이지당 개수, limit 기본값이자 최댓값 (2026-12-15) */
 export const CMS_PAGE_SIZE = 8;
-/** 뉴스 "NEW" 뱃지: createdAt부터 이 일수가 지나기 전 (2026-12-15) */
-export const NEWS_NEW_BADGE_DAYS = 30;

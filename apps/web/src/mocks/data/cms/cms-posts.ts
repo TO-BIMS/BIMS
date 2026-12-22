@@ -2,10 +2,9 @@ import type { CmsPostStatus } from '@repo/db/constants';
 
 import type { CmsPostDetail } from '@/lib/schema/cms';
 
-// 응답 때 계산하는 isNew를 빼고, 01번 cms_posts의 status·createdAt을 더한 저장 모양
+// 응답 때 계산하는 isNew를 빼고, 01번 cms_posts의 status를 더한 저장 모양
 export type MockCmsPostRecord = Omit<CmsPostDetail, 'isNew'> & {
   status: CmsPostStatus;
-  createdAt: string;
 };
 
 const SEEDS: { title: string; cohortBadge: string; status?: CmsPostStatus }[] = [
@@ -52,7 +51,6 @@ const createRecords = (): MockCmsPostRecord[] =>
       cohortBadge: seed.cohortBadge,
       contentHtml: toContentHtml(seed.title),
       status: seed.status ?? 'PUBLISHED',
-      createdAt: date,
     };
   });
 
@@ -70,7 +68,7 @@ const NEWS_SEEDS: { title: string; status?: CmsPostStatus }[] = [
   { title: 'T/O Camp 운영 시간 변경 안내' },
 ];
 
-// isNew(createdAt 30일 이내)가 늘 보이도록 지금부터 5일 간격으로 거슬러 날짜를 만든다
+// isNew(publishedAt 30일 이내)가 늘 보이도록 지금부터 5일 간격으로 거슬러 날짜를 만든다
 const createNewsRecords = (): MockCmsPostRecord[] =>
   NEWS_SEEDS.map((seed, index) => {
     const date = new Date(Date.now() - index * 5 * DAY_MS).toISOString();
@@ -84,7 +82,6 @@ const createNewsRecords = (): MockCmsPostRecord[] =>
       cohortBadge: null,
       contentHtml: `<h2>${seed.title}</h2><p>T/O Camp의 새로운 소식을 전해 드립니다.</p>`,
       status: seed.status ?? 'PUBLISHED',
-      createdAt: date,
     };
   });
 

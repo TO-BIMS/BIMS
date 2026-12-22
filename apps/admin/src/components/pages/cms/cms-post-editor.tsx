@@ -1,0 +1,270 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { CmsPostType } from '@repo/db/constants';
+import {
+  Button,
+  buttonVariants,
+  FieldError,
+  Icon,
+  ImageField,
+  Notice,
+  RichTextEditor,
+  SelectField,
+  TextField,
+} from '@repo/ui';
+import { collectImageKeys } from '@repo/utils';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+
+import { useCreateCmsPost, useHideCmsPost, usePublishCmsPost, useUpdateCmsPost } from '@/hooks/cms';
+import { useCohorts } from '@/hooks/cohorts';
+import { useUploadAdminImage } from '@/hooks/uploads';
+import {
+  ADMIN_IMAGE_TYPES,
+  ADMIN_IMAGE_UPLOAD_MESSAGE,
+  CMS_IMAGE_MAX,
+  CMS_POST_TYPE_LABELS,
+} from '@/lib/constants';
+import {
+  cmsPostFormSchema,
+  type AdminCmsPostDetail,
+  type CmsPostFormValues,
+} from '@/lib/schema/cms';
+import { validateAdminImage } from '@/lib/utils/image';
+
+import { CmsPostDeleteButton } from './cms-post-delete-button';
+import { CmsPostStatusLine } from './cms-post-status-line';
+
+const CMS_EDITOR_FEATURES = {
+  bold: true,
+  italic: true,
+  fontFamily: true,
+  fontSize: true,
+  color: true,
+  backgroundColor: true,
+  heading: true,
+  blockquote: true,
+  align: true,
+  list: true,
+  link: true,
+  image: true,
+};
+
+export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminCmsPostDetail }) => {
+  const { data: cohorts = [] } = useCohorts();
+  const router = useRouter();
+  const createPost = useCreateCmsPost();
+  // 새 글은 id가 없지만 훅은 늘 같은 순서로 불러야 해서 빈 값을 넘긴다(새 글에서는 부르지 않음)
+  const updatePost = useUpdateCmsPost(post?.id ?? '');
+  const publishPost = usePublishCmsPost(post?.id ?? '');
+  const hidePost = useHideCmsPost(post?.id ?? '');
+  const uploadThumbnail = useUploadAdminImage('CMS_THUMBNAIL');
+  const uploadBodyImage = useUploadAdminImage('CMS_BODY');
+  // 이번에 올린 본문 이미지 키 (저장할 때 본문에 남은 것만 imageKeys로 보낸다)
+  const uploadedKeys = useRef<string[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const isSaving =
+    uploadThumbnail.isPending ||
+    createPost.isPending ||
+    updatePost.isPending ||
+    publishPost.isPending ||
+    hidePost.isPending;
+  const saveError = createPost.error ?? updatePost.error ?? publishPost.error ?? hidePost.error;
+  // 새 글은 임시저장 글과 같은 버튼(임시저장·게시)을 쓴다
+  const status = post?.status ?? 'DRAFT';
+  const { control, handleSubmit, setError } = useForm<CmsPostFormValues>({
+    resolver: zodResolver(cmsPostFormSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      type,
+      title: post?.title ?? '',
+      contentHtml: post?.contentHtml ?? '',
+      cohortId: post?.cohortId ?? null,
+      thumbnailFile: null,
+    },
+  });
+
+  const handlePickImage = async (file: File) => {
+    setImageError(null);
+    const invalidMessage = await validateAdminImage(file);
+    if (invalidMessage) {
+      setImageError(invalidMessage);
+      return null;
+    }
+
+    try {
+      const { key, publicUrl } = await uploadBodyImage.mutateAsync(file);
+      uploadedKeys.current.push(key);
+      return publicUrl;
+    } catch {
+      setImageError(ADMIN_IMAGE_UPLOAD_MESSAGE);
+      return null;
+    }
+  };
+
+  // 새 썸네일을 골랐으면 올리고 키를 돌려준다. 안 골랐으면 저장된 키, 실패하면 undefined
+  const getThumbnailKey = async (file: File | null) => {
+    if (!file) return post?.thumbnailKey ?? null;
+
+    const invalidMessage = await validateAdminImage(file);
+    if (invalidMessage) {
+      setError('thumbnailFile', { message: invalidMessage });
+      return undefined;
+    }
+
+    try {
+      const { key } = await uploadThumbnail.mutateAsync(file);
+      return key;
+    } catch {
+      setError('thumbnailFile', { message: ADMIN_IMAGE_UPLOAD_MESSAGE });
+      return undefined;
+    }
+  };
+
+  const save = async (values: CmsPostFormValues, publish: boolean) => {
+    const thumbnailKey = await getThumbnailKey(values.thumbnailFile);
+    if (thumbnailKey === undefined) return;
+
+    const request = {
+      type: values.type,
+      title: values.title,
+      contentHtml: values.contentHtml,
+      cohortId: values.cohortId,
+      imageKeys: collectImageKeys(values.contentHtml, [
+        ...(post?.imageKeys ?? []),
+        ...uploadedKeys.current,
+      ]),
+      thumbnailKey,
+    };
+
+    if (!post) {
+      createPost.mutate(
+        { ...request, action: publish ? 'PUBLISH' : 'DRAFT' },
+        { onSuccess: (created) => router.replace(`/cms/posts/${created.id}`) },
+      );
+      return;
+    }
+
+    updatePost.mutate(request, {
+      onSuccess: () => {
+        if (publish) publishPost.mutate();
+      },
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-24">
+      <div className="flex items-center justify-between">
+        <div className="flex flex-col items-start gap-8">
+          <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
+            {CMS_POST_TYPE_LABELS[type]} 편집
+          </h1>
+          <Link
+            href={`/cms/posts?type=${type}`}
+            className={buttonVariants({
+              variant: 'link',
+              className: 'text-13 text-text-secondary',
+            })}
+          >
+            <Icon type="chevron-left" className="size-14" />
+            뉴스 · 인터뷰
+          </Link>
+        </div>
+        <div className="flex gap-8">
+          {post && (
+            <CmsPostDeleteButton
+              postId={post.id}
+              variant="dangerOutline"
+              onDeleted={() => router.replace(`/cms/posts?type=${type}`)}
+            />
+          )}
+          <Button variant="secondary">미리보기</Button>
+          {status === 'DRAFT' && (
+            <>
+              <Button
+                variant="outline"
+                disabled={isSaving}
+                onClick={handleSubmit((values) => save(values, false))}
+              >
+                임시저장
+              </Button>
+              <Button disabled={isSaving} onClick={handleSubmit((values) => save(values, true))}>
+                게시
+              </Button>
+            </>
+          )}
+          {status === 'PUBLISHED' && (
+            <Button variant="outline" disabled={isSaving} onClick={() => hidePost.mutate()}>
+              비공개 처리
+            </Button>
+          )}
+          {status === 'HIDDEN' && (
+            <Button
+              variant="outline"
+              disabled={isSaving}
+              onClick={handleSubmit((values) => save(values, true))}
+            >
+              다시 게시
+            </Button>
+          )}
+          {status !== 'DRAFT' && (
+            <Button disabled={isSaving} onClick={handleSubmit((values) => save(values, false))}>
+              저장
+            </Button>
+          )}
+        </div>
+      </div>
+      {post && <CmsPostStatusLine post={post} />}
+      {saveError && <Notice tone="error" title={saveError.message} />}
+
+      <section className="flex flex-col gap-24 rounded-lg border-1 border-border-default bg-bg-surface p-24">
+        <TextField control={control} name="title" label="제목" required maxLength={100} />
+        {type === 'INTERVIEW' && (
+          <SelectField
+            control={control}
+            name="cohortId"
+            label="기수"
+            required
+            placeholder="기수 선택"
+            options={cohorts.map((cohort) => ({ value: cohort.id, label: cohort.name }))}
+          />
+        )}
+        <ImageField
+          control={control}
+          name="thumbnailFile"
+          label="썸네일"
+          accept={ADMIN_IMAGE_TYPES.join(',')}
+          previewUrl={post?.thumbnailUrl}
+          description="jpg · png · webp, 긴 변 1920px · 짧은 변 1080px 이하, 10MB 이하"
+        />
+        <div className="flex flex-col gap-8">
+          <span className="text-15 leading-[22px] font-bold text-text-primary">
+            본문<span className="ml-4 text-13 font-normal text-text-link">(필수)</span>
+          </span>
+          <Controller
+            control={control}
+            name="contentHtml"
+            render={({ field, fieldState }) => (
+              <>
+                <RichTextEditor
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  features={CMS_EDITOR_FEATURES}
+                  ariaLabel="본문"
+                  onPickImage={handlePickImage}
+                  maxImages={CMS_IMAGE_MAX}
+                  imageAccept={ADMIN_IMAGE_TYPES.join(',')}
+                />
+                <FieldError message={imageError ?? fieldState.error?.message} />
+              </>
+            )}
+          />
+        </div>
+      </section>
+    </div>
+  );
+};

@@ -119,7 +119,9 @@ beforeEach(() => {
   asRole('admin');
   mockImages({ 'temp/a.webp': WIDE });
   vi.mocked(getMongoDb).mockReturnValue({ collection: () => ({ countDocuments }) } as never);
-  vi.mocked(Course.find).mockReturnValue(lean([{ _id: COURSE_ID, name: '프론트엔드' }]) as never);
+  vi.mocked(Course.find).mockReturnValue(
+    lean([{ _id: COURSE_ID, name: '프론트엔드', code: 'FE' }]) as never,
+  );
   vi.mocked(Course.findById).mockReturnValue(lean({ slug: 'fe' }) as never);
   vi.mocked(Course.exists).mockResolvedValue({ _id: COURSE_ID } as never);
   vi.mocked(Cohort.exists).mockResolvedValue(null);
@@ -142,7 +144,12 @@ describe('GET /api/cohorts', () => {
 
     const body = await read(await list(send('GET', '/api/cohorts'), noParams));
 
-    expect(body.data?.[0]).toMatchObject({ applicationCount: null, startDate: '2026-12-21' });
+    expect(body.data?.[0]).toMatchObject({
+      courseName: '프론트엔드',
+      courseCode: 'FE',
+      applicationCount: null,
+      startDate: '2026-12-21',
+    });
     expect(Application.aggregate).not.toHaveBeenCalled();
     expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers));
   });

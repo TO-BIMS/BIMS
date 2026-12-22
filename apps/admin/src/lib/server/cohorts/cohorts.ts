@@ -28,7 +28,10 @@ const toListItems = async (
 ): Promise<AdminCohortListItem[]> => {
   const ids = cohorts.map((cohort) => cohort._id);
   const [courses, students, applications] = await Promise.all([
-    Course.find({ _id: { $in: cohorts.map((cohort) => cohort.courseId) } }, { name: 1 }).lean(),
+    Course.find(
+      { _id: { $in: cohorts.map((cohort) => cohort.courseId) } },
+      { name: 1, code: 1 },
+    ).lean(),
     Student.aggregate<CountRow>([
       { $match: { cohortId: { $in: ids }, status: { $ne: 'DROPPED' } } },
       COUNT_BY_COHORT,
@@ -37,16 +40,18 @@ const toListItems = async (
       ? null
       : Application.aggregate<CountRow>([{ $match: { cohortId: { $in: ids } } }, COUNT_BY_COHORT]),
   ]);
-  const courseNames = new Map(courses.map((course) => [String(course._id), course.name]));
+  const coursesById = new Map(courses.map((course) => [String(course._id), course]));
   const studentCounts = toCountMap(students);
   const applicationCounts = applications ? toCountMap(applications) : null;
   const now = new Date();
   return cohorts.map((cohort) => {
     const id = String(cohort._id);
+    const course = coursesById.get(String(cohort.courseId));
     return {
       id,
       courseId: String(cohort.courseId),
-      courseName: courseNames.get(String(cohort.courseId)) ?? '',
+      courseName: course?.name ?? '',
+      courseCode: course?.code ?? '',
       number: cohort.number,
       name: cohort.name,
       status: cohort.status,

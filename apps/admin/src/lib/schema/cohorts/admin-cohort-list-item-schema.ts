@@ -8,6 +8,8 @@ export const adminCohortListItemSchema = z.object({
   id: idSchema,
   courseId: idSchema,
   courseName: z.string(),
+  /** 과정 code(예: FE). CMS 미리보기의 기수 뱃지 (2026-12-22 PM 결정) */
+  courseCode: z.string(),
   number: z.int(),
   name: z.string(),
   status: cohortStatusSchema,

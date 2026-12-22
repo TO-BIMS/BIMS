@@ -180,7 +180,7 @@ requireAdmin(headers, access?)    // 관리자 세션 + 권한 확인(21번). ac
 | `HOME_INTERVIEW_COUNT` | 4 | 메인 후기 최신 개수 (09번) | web `src/lib/constants/` |
 | `HOME_NEWS_COUNT` | 6 | 메인 뉴스 최신 개수 (09번, 2026-12-20 PM 결정) | web `src/lib/constants/` |
 | `CMS_PAGE_SIZE` | 8 | 뉴스·후기 목록 페이지당 개수, `limit` 기본값이자 최댓값 (09번, 2026-12-15) | web `src/lib/constants/` |
-| `NEWS_NEW_BADGE_DAYS` | 30 | 뉴스 "NEW" 뱃지: `createdAt`부터 이 일수가 지나기 전 (09번, 2026-12-15) | web `src/lib/constants/` |
+| `NEWS_NEW_BADGE_DAYS` | 30 | 뉴스 "NEW" 뱃지: `publishedAt`부터 이 일수가 지나기 전 (09번, 2026-12-22 PM 결정) | `@repo/db/constants` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
 | `QR_SCAN_RATE_LIMIT` | `{ windowMs: 60000, max: 10 }` | QR 스캔 회원당 1분 10회(키 `QR_SCAN:<userId>`, 2026-12-14) | qr `src/lib/constants/` |
 | `BOARD_IMAGE_MAX` | 5 | 게시판 글당 이미지 장수 (10번) | web `src/lib/constants/board.ts` |

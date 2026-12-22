@@ -2,6 +2,7 @@ import 'server-only';
 
 import { ApiError, apiErrors, buildPageMeta } from '@repo/api';
 import { CmsPost, Cohort, connectDB, getCohortBadges, type CmsPostDoc } from '@repo/db';
+import { isNewCmsPost } from '@repo/db/constants';
 import { escapeRegex } from '@repo/utils';
 import type { z } from 'zod';
 
@@ -83,6 +84,7 @@ export const getAdminCmsPost = async (id: string): Promise<AdminCmsPostDetail> =
     thumbnailKey: post.thumbnailKey ?? null,
     cohortId: post.cohortId ? String(post.cohortId) : null,
     hiddenAt: post.hiddenAt?.toISOString() ?? null,
+    isNew: isNewCmsPost(post),
   };
 };
 
