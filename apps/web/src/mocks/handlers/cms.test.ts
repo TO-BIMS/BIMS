@@ -47,7 +47,7 @@ describe('GET /api/cms-posts', () => {
     expect((await api('/cms-posts?type=INTERVIEW&limit=9')).status).toBe(400);
   });
 
-  it('뉴스는 게시된 글만, cohortBadge null, createdAt 30일 안이면 isNew true', async () => {
+  it('뉴스는 게시된 글만, cohortBadge null, publishedAt 30일 안이면 isNew true', async () => {
     const first = await json(await api('/cms-posts?type=NEWS'));
     expect(first.page).toEqual({ page: 1, limit: 8, total: 10, totalPages: 2 });
     first.data.forEach((item: unknown) => cmsPostCardSchema.strict().parse(item));
@@ -56,7 +56,6 @@ describe('GET /api/cms-posts', () => {
 
     const day = 24 * 60 * 60 * 1000;
     for (const item of first.data as { publishedAt: string; isNew: boolean }[]) {
-      // 가짜 데이터는 createdAt = publishedAt
       expect(item.isNew).toBe(Date.now() - Date.parse(item.publishedAt) < 30 * day);
     }
     expect(first.data.some((item: { isNew: boolean }) => item.isNew)).toBe(true);

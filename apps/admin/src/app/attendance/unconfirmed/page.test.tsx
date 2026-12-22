@@ -30,6 +30,7 @@ const createCohort = (id: string, courseId: string) => ({
   id,
   courseId,
   courseName: `${courseId} 과정`,
+  courseCode: courseId,
   number: 1,
   name: id,
   status: 'IN_PROGRESS' as const,

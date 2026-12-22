@@ -14,7 +14,7 @@ export const cmsPostCardSchema = z.object({
   publishedAt: isoDateTimeSchema,
   /** INTERVIEW만 '<과정 code> <기수 number>'(예: 'FE 16'), NEWS는 null */
   cohortBadge: z.string().nullable(),
-  /** NEWS이고 createdAt부터 NEWS_NEW_BADGE_DAYS일 전이면 true, INTERVIEW는 false */
+  /** NEWS이고 publishedAt부터 NEWS_NEW_BADGE_DAYS일 전이면 true, INTERVIEW는 false */
   isNew: z.boolean(),
 });
 

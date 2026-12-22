@@ -60,3 +60,5 @@ export const MEMBER_IMAGE_EXTENSIONS_BY_MIME = {
 } as const;
 export const MEMBER_IMAGE_TYPE_MESSAGE = 'jpg, png, webp, gif 이미지만 올릴 수 있습니다';
 export const MEMBER_IMAGE_SIZE_MESSAGE = `${MEMBER_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있습니다`;
+/** 뉴스 "NEW" 뱃지: publishedAt부터 이 일수가 지나기 전 (09번, 2026-12-22 PM 결정) */
+export const NEWS_NEW_BADGE_DAYS = 30;

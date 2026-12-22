@@ -3,6 +3,7 @@ export * from './auth';
 export * from './enums';
 export * from './get-next-demo-reset-at';
 export * from './holidays';
+export * from './is-new-cms-post';
 export * from './legal';
 export * from './limits';
 export * from './member-ban';

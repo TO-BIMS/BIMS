@@ -2,10 +2,10 @@ import 'server-only';
 
 import { apiErrors, buildPageMeta } from '@repo/api';
 import { CmsPost, connectDB, getCohortBadges, type CmsPostDoc } from '@repo/db';
+import { isNewCmsPost } from '@repo/db/constants';
 import { escapeRegex, getHtmlText } from '@repo/utils';
 import type { z } from 'zod';
 
-import { NEWS_NEW_BADGE_DAYS } from '@/lib/constants';
 import type { CmsPostCard, CmsPostDetail, cmsPostListQuerySchema } from '@/lib/schema/cms';
 import { publicUrl, toDisplayHtml } from '@/lib/storage';
 
@@ -14,7 +14,6 @@ type PublishedPost = CmsPostDoc & { _id: CmsPostDoc['authorId']; publishedAt: Da
 type ListQuery = z.infer<typeof cmsPostListQuerySchema>;
 
 const EXCERPT_LENGTH = 100;
-const NEW_BADGE_MS = NEWS_NEW_BADGE_DAYS * 24 * 60 * 60 * 1000;
 const BLOCK_END = /<\/(?:p|h2|h3|li|blockquote)>|<br\b[^>]*>/gi;
 
 // SPEC: 09 PM 결정(2026-12-16) 문단 사이에 공백을 넣고 &amp; 같은 문자를 되돌린다
@@ -36,7 +35,7 @@ const toCard = (post: PublishedPost, badges: Map<string, string>): CmsPostCard =
   publishedAt: post.publishedAt.toISOString(),
   // SPEC: 09 PM 결정(2026-12-16) 인터뷰의 기수를 찾을 수 없으면 null
   cohortBadge: badges.get(String(post.cohortId)) ?? null,
-  isNew: post.type === 'NEWS' && Date.now() - post.createdAt.getTime() < NEW_BADGE_MS,
+  isNew: isNewCmsPost(post),
 });
 
 export const listCmsPosts = async ({ type, page, limit, q }: ListQuery) => {
