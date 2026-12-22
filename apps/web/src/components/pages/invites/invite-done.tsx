@@ -4,7 +4,7 @@ import { buttonVariants, CohortBadge } from '@repo/ui';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 
-import { InviteResultCard } from './invite-result-card';
+import { ResultCard } from '@/components/ui';
 
 type InviteDoneProps = {
   cohortName: string;
@@ -24,7 +24,7 @@ export const InviteDone = ({ cohortName, qrBaseUrl, isJustLinked }: InviteDonePr
   }, [isJustLinked]);
 
   return (
-    <InviteResultCard
+    <ResultCard
       tone="success"
       title={isJustLinked ? '연동이 완료되었어요' : '이미 연결되었습니다.'}
       titleRef={titleRef}
@@ -47,6 +47,6 @@ export const InviteDone = ({ cohortName, qrBaseUrl, isJustLinked }: InviteDonePr
           </a>
         )}
       </div>
-    </InviteResultCard>
+    </ResultCard>
   );
 };

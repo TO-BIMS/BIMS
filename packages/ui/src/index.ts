@@ -19,6 +19,7 @@ export {
 export { EmptyState, type EmptyStateProps } from './components/empty-state';
 export { FieldError } from './components/field-error';
 export { FileField, type FileFieldProps } from './components/file-field';
+export { FilePickerButton, type FilePickerButtonProps } from './components/file-picker-button';
 export { FilterTabs, type FilterTabsItem, type FilterTabsProps } from './components/filter-tabs';
 export { HoneypotField, type HoneypotFieldProps } from './components/honeypot-field';
 export { ImageField, type ImageFieldProps } from './components/image-field';

@@ -1,7 +1,7 @@
 import { buttonVariants } from '@repo/ui';
 import Link from 'next/link';
 
-import { InviteResultCard } from './invite-result-card';
+import { ResultCard } from '@/components/ui';
 
 const TITLES = {
   NOT_FOUND: '존재하지 않는 초대 링크입니다.',
@@ -15,7 +15,7 @@ export const InviteUnavailable = ({ reason }: { reason: keyof typeof TITLES }) =
   const canReissue = reason === 'EXPIRED' || reason === 'REVOKED';
 
   return (
-    <InviteResultCard
+    <ResultCard
       tone="error"
       title={TITLES[reason]}
       description={canReissue ? '재발급이 필요하면 문의하기로 요청해 주세요.' : undefined}
@@ -30,6 +30,6 @@ export const InviteUnavailable = ({ reason }: { reason: keyof typeof TITLES }) =
           </Link>
         )}
       </div>
-    </InviteResultCard>
+    </ResultCard>
   );
 };
