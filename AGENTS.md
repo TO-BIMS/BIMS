@@ -92,7 +92,7 @@ pnpm seed                    # development DB 시드
 
 ## 기술 스택
 
-Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL, `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size`), MSW(BE가 아직 없는 API의 개발용 목업), Vitest, Playwright(web만), Storybook, Resend + React Email(이메일), Tiptap(에디터, `@repo/ui`), Recharts(대시보드 차트), exceljs·@react-pdf/renderer(보고서). dnd-kit(드래그 앤 드롭, 2026-12-14 PM 결정). 코딩 에이전트에는 Claude Code 플러그인 Ponytail(코드 단순화, 아래 "코드 단순성")을 쓴다.
+Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, TailwindCSS v4(`@repo/tailwind-config`) + tailwind-merge/clsx/CVA, TanStack Query(서버 데이터), Zustand(화면 상태만), Axios, React Hook Form + Zod, Motion, MongoDB Atlas + Mongoose, Better Auth, Cloudflare R2(presigned URL, `@aws-sdk/client-s3`·`@aws-sdk/s3-request-presigner`, 이미지 크기 확인 `image-size`), MSW(BE가 아직 없는 API의 개발용 목업), Vitest, Playwright(web만), Storybook, Resend + React Email(이메일), Tiptap(에디터, `@repo/ui`), Recharts(대시보드 차트), exceljs·@react-pdf/renderer(보고서). `@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities`(드래그 앤 드롭, 1.0 전인 `@dnd-kit/react`는 쓰지 않음, 2026-12-22 PM 결정). 코딩 에이전트에는 Claude Code 플러그인 Ponytail(코드 단순화, 아래 "코드 단순성")을 쓴다.
 
 ## 절대 규칙
 
