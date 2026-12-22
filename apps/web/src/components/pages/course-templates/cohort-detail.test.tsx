@@ -125,7 +125,7 @@ describe('CohortDetail 데이터', () => {
   it('강사와 후기가 없으면 두 구역을 그리지 않는다', async () => {
     await renderDetail();
     expect(container.textContent).not.toContain('이번 기수를 함께할 강사진');
-    expect(container.textContent).not.toContain('먼저 수료한 선배들의 이야기');
+    expect(container.textContent).not.toContain('먼저 배운 선배들의 이야기');
   });
 
   it('강사가 1명이면 16:9 한 장으로 보인다', async () => {

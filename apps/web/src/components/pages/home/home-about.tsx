@@ -19,7 +19,7 @@ const FEATURES: { icon: IconProps['type']; title: string; text: string }[] = [
   },
   { icon: 'lock', title: '회원가입 없이 신청', text: '로그인 없이 누구나 같은 신청 폼을 써요.' },
   { icon: 'mail', title: '이메일 합격 안내', text: '신청할 때 적은 이메일로 결과를 알려드려요.' },
-  { icon: 'star', title: '선배 기수 후기', text: '수료생 인터뷰로 과정을 미리 살펴봐요.' },
+  { icon: 'star', title: '선배 기수 후기', text: '수강생 인터뷰로 과정을 미리 살펴봐요.' },
 ];
 
 const JOURNEY = [
