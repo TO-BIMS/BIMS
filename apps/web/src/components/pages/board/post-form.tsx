@@ -7,19 +7,19 @@ import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { useUnsavedChanges } from '@/hooks/form';
-import { useUploadBoardImage } from '@/hooks/uploads';
+import { useUploadMemberImage } from '@/hooks/uploads';
 import {
-  BOARD_IMAGE_ACCEPT,
   BOARD_IMAGE_COUNT_MESSAGE,
   BOARD_IMAGE_EXTERNAL_MESSAGE,
   BOARD_IMAGE_MAX,
   BOARD_IMAGE_TEXT_FULL_MESSAGE,
+  MEMBER_IMAGE_ACCEPT,
   MEMBER_IMAGE_MAX_MB,
   POST_CONTENT_TEXT_MAX,
   POST_TITLE_MAX,
 } from '@/lib/constants';
 import { postFormSchema, type CreatePostRequest, type PostFormValues } from '@/lib/schema/board';
-import { isBoardImageSrc, validateBoardImage } from '@/lib/utils/image';
+import { isBoardImageSrc, validateMemberImage } from '@/lib/utils/image';
 
 // SPEC: 10 게시판 에디터는 굵게·기울임·목록·링크·이미지와 글꼴·글자 크기·글자 색·배경색·정렬을 연다(2026-12-13 확정).
 const BOARD_EDITOR_FEATURES = {
@@ -68,13 +68,13 @@ export const PostForm = ({
   // 바꾼 내용이 있으면 링크 이동·새로고침·취소 전에 확인한다
   const confirmLeave = useUnsavedChanges(isDirty);
   const [imageError, setImageError] = useState<string | null>(null);
-  const uploadImage = useUploadBoardImage();
+  const uploadImage = useUploadMemberImage('BOARD');
   // 이번에 올린 이미지 키 (저장할 때 본문에 남은 것만 imageKeys로 보낸다)
   const uploadedKeys = useRef<string[]>([]);
 
   const handlePickImage = async (file: File) => {
     setImageError(null);
-    const invalidMessage = validateBoardImage(file);
+    const invalidMessage = validateMemberImage(file);
     if (invalidMessage) {
       setImageError(invalidMessage);
       return null;
@@ -136,7 +136,7 @@ export const PostForm = ({
               onCharacterCount={setContentLength}
               onTextLimit={() => setImageError(BOARD_IMAGE_TEXT_FULL_MESSAGE)}
               maxImages={BOARD_IMAGE_MAX}
-              imageAccept={BOARD_IMAGE_ACCEPT}
+              imageAccept={MEMBER_IMAGE_ACCEPT}
               onPickImage={handlePickImage}
               onImageLimit={() => setImageError(BOARD_IMAGE_COUNT_MESSAGE)}
               isImageSrcAllowed={isBoardImageSrc}

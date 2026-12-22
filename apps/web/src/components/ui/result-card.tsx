@@ -1,7 +1,7 @@
 import { cn, Icon } from '@repo/ui';
 import type { ReactNode, Ref } from 'react';
 
-type InviteResultCardProps = {
+type ResultCardProps = {
   tone: 'success' | 'error';
   title: string;
   titleRef?: Ref<HTMLHeadingElement>;
@@ -9,14 +9,8 @@ type InviteResultCardProps = {
   children: ReactNode;
 };
 
-/** 연동 완료·코드 오류 카드의 공통 모양 */
-export const InviteResultCard = ({
-  tone,
-  title,
-  titleRef,
-  description,
-  children,
-}: InviteResultCardProps) => (
+/** 완료·오류 결과 카드 (계정 연동, 회원 탈퇴) */
+export const ResultCard = ({ tone, title, titleRef, description, children }: ResultCardProps) => (
   <div className="mx-auto max-w-642 rounded-[20px] border-1 border-border-default bg-bg-surface p-24 text-center md:p-48">
     <span
       className={cn(

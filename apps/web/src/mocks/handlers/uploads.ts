@@ -3,10 +3,10 @@ import { uploadRequestSchema, uploadResponseSchema } from '@repo/db/schemas';
 import { http, HttpResponse } from 'msw';
 
 import {
-  BOARD_IMAGE_SIZE_MESSAGE,
-  BOARD_IMAGE_TYPE_MESSAGE,
-  BOARD_IMAGE_TYPES,
   MEMBER_IMAGE_MAX_BYTES,
+  MEMBER_IMAGE_SIZE_MESSAGE,
+  MEMBER_IMAGE_TYPE_MESSAGE,
+  MEMBER_IMAGE_TYPES,
 } from '@/lib/constants';
 import { mockObjects } from '@/mocks/data/uploads';
 import {
@@ -39,14 +39,14 @@ export const uploadHandlers = [
       });
     }
     const extension = fileName.split('.').pop()?.toLowerCase() ?? '';
-    if (!BOARD_IMAGE_TYPES.includes(mime) || !ALLOWED_EXTENSIONS.includes(extension)) {
+    if (!MEMBER_IMAGE_TYPES.includes(mime) || !ALLOWED_EXTENSIONS.includes(extension)) {
       return errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.', {
-        mime: BOARD_IMAGE_TYPE_MESSAGE,
+        mime: MEMBER_IMAGE_TYPE_MESSAGE,
       });
     }
     if (size > MEMBER_IMAGE_MAX_BYTES) {
       return errorResponse(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요.', {
-        size: BOARD_IMAGE_SIZE_MESSAGE,
+        size: MEMBER_IMAGE_SIZE_MESSAGE,
       });
     }
 

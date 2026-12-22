@@ -6,17 +6,15 @@ import type { Me } from '@/lib/schema/me';
 
 import { SiteHeader } from './site-header';
 
-// WEB-00 헤더: 로그인 전/후, 로그아웃, 모바일 메뉴 열고 닫기(Esc 포함). 공용 푸터 링크 주소
+// WEB-00 헤더: 로그인 전/후, 모바일 메뉴 열고 닫기(Esc 포함). 공용 푸터 링크 주소
 const mocks = vi.hoisted(() => ({
   user: null as Me | null,
   pathname: '/board',
-  signOutMutate: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => mocks.pathname }));
 vi.mock('@/hooks/auth', () => ({
   useCurrentUser: () => ({ user: mocks.user, isPending: false }),
-  useSignOut: () => ({ mutate: mocks.signOutMutate, isPending: false }),
 }));
 
 const me: Me = {
@@ -45,7 +43,6 @@ beforeAll(() => {
 beforeEach(() => {
   mocks.user = null;
   mocks.pathname = '/board';
-  mocks.signOutMutate.mockReset();
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -84,17 +81,12 @@ describe('SiteHeader', () => {
     expect(linkByText('로그인')?.getAttribute('href')).toBe('/login');
   });
 
-  it('로그인 후에는 닉네임(→ /mypage)과 [로그아웃]이 보이고, 누르면 로그아웃한다', () => {
+  it('로그인 후에는 닉네임(→ /mypage)이 보이고 로그아웃은 없다', () => {
     mocks.user = me;
     render(<SiteHeader />);
     expect(container.querySelector('a[href="/mypage"]')?.textContent).toContain('베카');
     expect(linkByText('로그인')).toBeUndefined();
-
-    const logout = [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === '로그아웃',
-    )!;
-    act(() => logout.click());
-    expect(mocks.signOutMutate).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toContain('로그아웃');
   });
 
   it('햄버거 버튼으로 모바일 메뉴를 열고, 다시 누르거나 Esc로 닫는다', () => {
