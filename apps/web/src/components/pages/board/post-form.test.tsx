@@ -5,7 +5,7 @@ import { PostForm } from './post-form';
 
 vi.mock('@/hooks/form', () => ({ useUnsavedChanges: () => () => true }));
 vi.mock('@/hooks/uploads', () => ({
-  useUploadBoardImage: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUploadMemberImage: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 let container: HTMLDivElement;

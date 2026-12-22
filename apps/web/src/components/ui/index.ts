@@ -4,5 +4,7 @@ export { ConsentSummary } from './consent-summary';
 export { DemoResetBanner } from './demo-reset-banner';
 export { ErrorState } from './error-state';
 export { PageHeading } from './page-heading';
+export { ProfileImage } from './profile-image';
+export { ResultCard } from './result-card';
 export { SiteHeader } from './site-header';
 export { TrackBox } from './track-box';
