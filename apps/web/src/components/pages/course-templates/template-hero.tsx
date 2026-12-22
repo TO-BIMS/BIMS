@@ -29,11 +29,14 @@ const Period = ({ start, end }: { start: string; end: string }) => (
 
 const HeroInfo = ({ label, value }: { label: string; value: ReactNode }) => (
   <div>
-    <dt className="text-13 leading-[20px] text-text-primary/60">{label}</dt>
-    <dd className="mt-2 text-16 leading-[24px] font-bold text-text-primary">{value}</dd>
+    <dt className="text-13 leading-[20px] font-medium text-text-primary/60">{label}</dt>
+    <dd className="mt-2 text-16 leading-[24px] font-bold text-text-primary min-[1024px]:text-18 min-[1024px]:leading-[27px]">
+      {value}
+    </dd>
   </div>
 );
 
+// SPEC: 04 PM 결정(2026-12-23) 제목·설명·날짜의 글자 크기는 홈 배너(home-hero.tsx)와 같다
 export const TemplateHero = ({ cohort, content }: TemplateHeroProps) => {
   const { templateKey } = cohort.course;
 
@@ -66,14 +69,14 @@ export const TemplateHero = ({ cohort, content }: TemplateHeroProps) => {
             {cohort.cohortName}
           </Badge>
         </div>
-        <h1 className="mt-20 font-ibm-plex text-27 leading-[32px] font-bold break-keep text-text-primary md:text-44 md:leading-[53px]">
+        <h1 className="mt-20 font-ibm-plex text-30 leading-[36px] font-bold break-keep text-text-primary min-[1024px]:text-48 min-[1024px]:leading-[58px]">
           {content.titleLines.map((line) => (
             <span key={line} className="block">
               {line}
             </span>
           ))}
         </h1>
-        <p className="mt-10 text-17 leading-[26px] break-keep text-text-primary/75">
+        <p className="mt-14 text-16 leading-[24px] break-keep text-text-primary/75 min-[1024px]:mt-16 min-[1024px]:text-18 min-[1024px]:leading-[27px]">
           {content.description}
         </p>
         <dl className="mt-auto flex gap-20 pt-24 md:gap-32">

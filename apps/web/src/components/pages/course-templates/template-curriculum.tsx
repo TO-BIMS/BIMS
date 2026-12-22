@@ -68,10 +68,10 @@ const CurriculumRow = ({ step, order }: { step: CurriculumStep; order: number })
 
 /** Hero의 "커리큘럼 보기"가 #curriculum으로 온다 */
 export const TemplateCurriculum = ({ steps, classTime }: TemplateCurriculumProps) => (
-  // 위 고정 영역(모바일 113, PC 186) + 여백 20
+  // 위 고정 영역(모바일 113, PC 111) + 여백 20
   <section
     id="curriculum"
-    className="scroll-mt-133 rounded-lg border-1 border-border-brand bg-bg-dark p-24 md:scroll-mt-206 md:p-36"
+    className="scroll-mt-133 rounded-lg border-1 border-border-brand bg-bg-dark p-24 md:scroll-mt-131 md:p-36"
   >
     <SectionTitle eyebrow="CURRICULUM" title="커리큘럼" />
     <ul className="mt-24 grid grid-cols-2 gap-14 md:grid-cols-4 md:gap-16">

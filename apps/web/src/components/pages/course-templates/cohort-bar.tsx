@@ -9,14 +9,14 @@ import { ApplyButton } from './apply-button';
 
 type CohortBarProps = { cohort: CohortPage; cohorts: CohortSummary[] };
 
-/** 기수 선택 줄. 헤더 아래에 고정하고 모바일에서는 숨긴다 (04번 "화면 위 고정 영역") */
+// SPEC: 04 기수 선택 줄은 고정하지 않고 페이지 맨 위에만 둔다 (2026-12-23 PM 결정)
+/** 기수 선택 줄. 모바일에서는 숨긴다 */
 export const CohortBar = ({ cohort, cohorts }: CohortBarProps) => {
   const router = useRouter();
   const { course, recruitState } = cohort;
 
   return (
-    // 111 = 데모 배너 38 + 헤더 73
-    <div className="sticky top-111 z-10 hidden border-b-1 border-border-default bg-bg-surface px-20 md:block">
+    <div className="hidden border-b-1 border-border-default bg-bg-surface px-20 md:block">
       <div className="mx-auto flex h-74 max-w-1200 items-center justify-between gap-20">
         <div className="flex min-w-0 items-center gap-16">
           <TrackMark code={course.code} />

@@ -38,7 +38,7 @@ const BannerContent = ({ banner }: { banner: Banner }) => (
           <h2 className="mt-16 text-30 leading-[36px] font-bold whitespace-pre-line min-[1024px]:text-48 min-[1024px]:leading-[58px]">
             {banner.title}
           </h2>
-          <p className="mt-12 text-15 leading-[22px] min-[1024px]:text-18 min-[1024px]:leading-[27px]">
+          <p className="mt-14 text-16 leading-[24px] min-[1024px]:mt-16 min-[1024px]:text-18 min-[1024px]:leading-[27px]">
             {banner.description}
           </p>
         </div>
