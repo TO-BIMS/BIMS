@@ -46,6 +46,7 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(c.banners!.map((banner) => banner.mobileImageKey)).toEqual(
       [1, 2, 3, 4].map((n) => `seed/banners/mobile-${n}.webp`),
     );
+    expect(c.banners!.every((banner) => banner.textColor === 'DARK')).toBe(true);
     expect(c.report_exports).toHaveLength(2);
     expect(c.inquiries).toHaveLength(8);
     expect(count(c.inquiries, 'status', 'OPEN')).toBe(4);

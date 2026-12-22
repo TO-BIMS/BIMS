@@ -17,6 +17,7 @@ const banner = (n: number): Banner => ({
   title: `배너 제목 ${n}`,
   description: '설명',
   linkUrl: null,
+  textColor: 'DARK',
 });
 
 let container: HTMLDivElement;

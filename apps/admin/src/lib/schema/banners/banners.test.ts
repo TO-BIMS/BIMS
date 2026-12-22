@@ -5,6 +5,8 @@ import { updateBannerRequestSchema } from './update-banner-request-schema';
 
 const banner = {
   imageKey: 'temp/a.webp',
+  mobileImageKey: 'temp/b.webp',
+  textColor: 'DARK',
   alt: '배너',
   subtitle: '소제목',
   title: '제목',
@@ -28,12 +30,21 @@ describe('09번 배너', () => {
     expect(messageOf('a'.repeat(max + 1))).toBe(tooLong);
   });
 
-  it('BannerRequest: 배경 이미지 필수', () => {
-    for (const imageKey of ['', undefined]) {
-      expect(bannerRequestSchema.safeParse({ ...banner, imageKey }).error?.issues[0]?.message).toBe(
-        '배경 이미지를 올려 주세요.',
-      );
+  it.each([
+    ['imageKey', 'PC 배경 이미지를 올려 주세요.'],
+    ['mobileImageKey', '모바일 배경 이미지를 올려 주세요.'],
+  ])('BannerRequest: %s 필수', (field, required) => {
+    for (const value of ['', undefined]) {
+      const { error } = bannerRequestSchema.safeParse({ ...banner, [field]: value });
+      expect(error?.issues[0]?.message).toBe(required);
     }
+  });
+
+  it('BannerRequest: textColor는 DARK·LIGHT만, 필수', () => {
+    const isValid = (textColor: unknown) =>
+      bannerRequestSchema.safeParse({ ...banner, textColor }).success;
+    expect(['DARK', 'LIGHT'].every(isValid)).toBe(true);
+    expect([undefined, null, '', 'dark'].some(isValid)).toBe(false);
   });
 
   it("BannerRequest: linkUrl은 'https://' 또는 '/' 시작, 500자 이하", () => {
