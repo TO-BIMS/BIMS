@@ -3,10 +3,11 @@ import 'server-only';
 import { findMemberUsers, getMemberBadges, type BoardPostDoc } from '@repo/db';
 
 import type { BoardAuthor } from '@/lib/schema/board';
+import { publicUrl } from '@/lib/storage';
 
 type Authored = Pick<BoardPostDoc, 'authorId' | 'authorWithdrawn'>;
 
-const WITHDRAWN_AUTHOR: BoardAuthor = { nickname: null, badges: [], withdrawn: true };
+const WITHDRAWN_AUTHOR: BoardAuthor = { nickname: null, badges: [], withdrawn: true, image: null };
 
 /**
  * 글·댓글 작성자 표시 (10번 "작성자 표시"). 작성자를 모아 user·뱃지를 한 번에 조회한다.
@@ -18,7 +19,12 @@ export const loadBoardAuthors = async (items: readonly Authored[]) => {
   return (item: Authored): BoardAuthor => {
     const user = item.authorId ? users.get(String(item.authorId)) : undefined;
     if (item.authorWithdrawn || !user || user.withdrawnAt) return WITHDRAWN_AUTHOR;
-    return { nickname: user.name, badges: badges.get(String(user._id)) ?? [], withdrawn: false };
+    return {
+      nickname: user.name,
+      badges: badges.get(String(user._id)) ?? [],
+      withdrawn: false,
+      image: user.image ? publicUrl(user.image) : null,
+    };
   };
 };
 

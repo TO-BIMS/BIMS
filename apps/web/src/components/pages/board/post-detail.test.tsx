@@ -12,13 +12,14 @@ const mocks = vi.hoisted(() => ({
   deleteResult: (): Promise<void> => Promise.resolve(),
   // 신고 버튼 테스트는 글 주인·밴 여부를 바꿔 본다
   isMine: true,
+  author: {} as Partial<PostDetailData['author']>,
   user: { canWrite: true, isLoggedIn: true, isBanned: false },
 }));
 
 const myPost: PostDetailData = {
   id: '64b0000000000000000000a1',
   title: '내 글',
-  author: { nickname: '데모수강생', badges: [], withdrawn: false },
+  author: { nickname: '데모수강생', badges: [], withdrawn: false, image: null },
   commentCount: 0,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -35,7 +36,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/auth', () => ({ useCurrentUser: () => mocks.user }));
 
 vi.mock('@/hooks/board', () => ({
-  usePost: () => ({ data: { ...myPost, isMine: mocks.isMine }, isPending: false, isError: false }),
+  usePost: () => ({
+    data: { ...myPost, isMine: mocks.isMine, author: { ...myPost.author, ...mocks.author } },
+    isPending: false,
+    isError: false,
+  }),
   useReportPost: () => ({ mutateAsync: vi.fn() }),
   useDeletePost: () => ({
     mutate: vi.fn(),
@@ -72,6 +77,7 @@ beforeAll(() => {
 beforeEach(() => {
   mocks.push.mockClear();
   mocks.isMine = true;
+  mocks.author = {};
   mocks.user = { canWrite: true, isLoggedIn: true, isBanned: false };
   container = document.createElement('div');
   document.body.append(container);
@@ -118,5 +124,19 @@ describe('PostDetail 신고 버튼', () => {
     mocks.isMine = false;
     mocks.user = { canWrite: false, isLoggedIn: true, isBanned: true };
     expect(hasReportButton()).toBe(false);
+  });
+});
+
+describe('PostDetail 작성자 프로필', () => {
+  it.each([
+    ['이미지가 있으면 이미지', { image: 'https://files.example.com/profile/a.webp' }, null],
+    ['이미지가 없으면 첫 글자', {}, '데'],
+    ['탈퇴한 사용자는 "?"', { nickname: null, withdrawn: true }, '?'],
+  ])('%s를 보여 준다', (_name, author, letter) => {
+    mocks.author = author;
+    act(() => root.render(<PostDetail postId={myPost.id} />));
+    const area = container.querySelector('article')!;
+    expect(area.querySelector('img')?.getAttribute('src')).toBe(mocks.author.image);
+    expect(area.querySelector('span[aria-hidden]')?.textContent ?? null).toBe(letter);
   });
 });
