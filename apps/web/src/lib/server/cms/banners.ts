@@ -14,6 +14,7 @@ export const listBanners = async (): Promise<Banner[]> => {
   return banners.map((banner) => ({
     id: String(banner._id),
     imageUrl: publicUrl(banner.imageKey),
+    mobileImageUrl: publicUrl(banner.mobileImageKey ?? banner.imageKey),
     alt: banner.alt,
     subtitle: banner.subtitle,
     title: banner.title,

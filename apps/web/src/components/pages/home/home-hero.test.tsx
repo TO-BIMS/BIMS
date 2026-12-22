@@ -11,6 +11,7 @@ import { HomeHero } from './home-hero';
 const banner = (n: number): Banner => ({
   id: `6751a1b2c3d4e5f6a7b8c9d${n}`,
   imageUrl: `https://cdn.example.com/banners/${n}.webp`,
+  mobileImageUrl: `https://cdn.example.com/banners/mobile-${n}.webp`,
   alt: `배너 ${n}`,
   subtitle: '모집 중',
   title: `배너 제목 ${n}`,

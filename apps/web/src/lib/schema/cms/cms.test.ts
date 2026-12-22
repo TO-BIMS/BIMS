@@ -10,6 +10,7 @@ describe('09번 web', () => {
       bannerSchema.safeParse({
         id: ID,
         imageUrl: 'https://cdn.example.com/cms/a.webp',
+        mobileImageUrl: 'https://cdn.example.com/cms/a.webp',
         alt: '배너',
         subtitle: '소제목',
         title: '제목',

@@ -114,29 +114,28 @@ export const BANNERS = [
     subtitle: 'FE 17기 모집 중',
     title: 'T/O Camp 17기에서 프론트엔드 개발자로 성장하세요!',
     description: 'HTML 기초부터 React와 Next.js 팀 프로젝트까지 함께 배웁니다.',
-    alt: '강의실에서 노트북으로 코딩하는 수강생들',
+    alt: '브라우저 창과 화면 조각이 놓인 입체 그림',
     linkUrl: '/courses/frontend',
   },
   {
     subtitle: '백엔드 개발자 과정',
     title: '서비스의 뒷단을 직접 설계하고 만들어 보세요',
     description: 'API와 데이터베이스를 배우고 팀 프로젝트로 완성합니다.',
-    alt: '화이트보드에 시스템 구조를 그리는 수강생들',
+    alt: '서버와 데이터베이스, 톱니바퀴가 놓인 입체 그림',
     linkUrl: '/courses/backend',
-  },
-  {
-    subtitle: '수강생 인터뷰',
-    title: '비전공자에서 개발자로, 먼저 걸어간 선배들의 이야기',
-    description: '수료생이 직접 들려주는 공부 방법과 팀 프로젝트 경험을 만나 보세요.',
-    alt: '인터뷰 중인 수료생',
-    linkUrl: '/interviews',
   },
   {
     subtitle: 'AI 서비스 개발자 과정',
     title: 'AI를 활용한 서비스를 내 손으로 만들어 보세요',
     description: '모델 활용부터 서비스 개발까지 한 과정에서 배웁니다.',
-    alt: '모니터의 코드를 함께 살펴보는 수강생들',
+    alt: '점을 이어 만든 구와 AI 칩이 놓인 입체 그림',
     linkUrl: '/courses/ai-service',
+  },
+  {
+    subtitle: '풀스택 개발자 과정 준비 중',
+    title: '풀스택 개발자 과정이 추가될 예정입니다',
+    description: '화면부터 서버, 배포까지 한 과정에서 배울 수 있도록 준비하고 있습니다.',
+    alt: '계단 옆에서 로켓이 발사되는 입체 그림',
   },
 ] as const;
 
