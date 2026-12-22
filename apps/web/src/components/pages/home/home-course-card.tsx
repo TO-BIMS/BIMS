@@ -1,20 +1,12 @@
 import { Badge, Button, buttonVariants, Icon } from '@repo/ui';
 import Link from 'next/link';
 
+import { CohortInfo } from '@/components/ui';
 import { RECRUIT_STATE_LABELS } from '@/lib/constants';
 import type { CourseCard } from '@/lib/schema/courses';
-import { formatClassTime } from '@/lib/utils/courses';
-import { formatDate } from '@/lib/utils/date';
 
 // 두 버튼이 한 줄에 안 들어가면 줄을 바꿔 각각 카드 너비를 채운다 (2026-12-21 PM 결정)
 const BUTTON_FLEX = 'grow basis-151';
-
-const InfoRow = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:gap-x-28">
-    <dt className="text-14 leading-[20px] text-text-secondary md:w-56">{label}</dt>
-    <dd className="text-14 leading-[20px] text-text-primary">{value}</dd>
-  </div>
-);
 
 /** WEB-01 과정 카드. 대표 기수가 없으면 썸네일·과정 이름만 보인다 */
 export const HomeCourseCard = ({ course }: { course: CourseCard }) => {
@@ -42,18 +34,7 @@ export const HomeCourseCard = ({ course }: { course: CourseCard }) => {
       </div>
       {cohort && (
         <div className="flex flex-1 flex-col p-28">
-          <dl className="flex flex-col gap-10">
-            <InfoRow
-              label="모집 기간"
-              value={`${formatDate(cohort.recruitStartAt)} ~ ${formatDate(cohort.recruitEndAt)}`}
-            />
-            <InfoRow
-              label="교육 기간"
-              value={`${formatDate(cohort.startDate)} ~ ${formatDate(cohort.endDate)}`}
-            />
-            <InfoRow label="수업 시간" value={formatClassTime(cohort.classTime)} />
-            <InfoRow label="정원" value={`${cohort.capacity}명`} />
-          </dl>
+          <CohortInfo cohort={cohort} />
           <div className="mt-auto flex flex-wrap gap-8 pt-24">
             {cohort.recruitState === 'OPEN' ? (
               <Link

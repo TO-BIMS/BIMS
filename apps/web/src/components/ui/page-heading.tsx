@@ -4,7 +4,7 @@ type PageHeadingProps = {
   /** 제목 위 영문 라벨 (예: COMMUNITY) */
   label: string;
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   className?: string;
 };
 
@@ -15,6 +15,6 @@ export const PageHeading = ({ label, title, description, className }: PageHeadin
     <h1 className="font-ibm-plex text-25 leading-[33px] font-bold text-text-primary md:text-34 md:leading-[44px]">
       {title}
     </h1>
-    <p className="mt-6 text-16 leading-[24px] text-text-body">{description}</p>
+    {description && <p className="mt-6 text-16 leading-[24px] text-text-body">{description}</p>}
   </div>
 );
