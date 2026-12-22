@@ -208,7 +208,7 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
           className="w-full"
           disabled={!agreeApplication || !realEmailConfirmed || isBusy || remainingSec > 0}
         >
-          제출하기
+          {isBusy ? '접수 중…' : '제출하기'}
         </Button>
         <div role="status">
           {isRateLimited && (remainingSec > 0 || !error?.retryAfterSec) && (

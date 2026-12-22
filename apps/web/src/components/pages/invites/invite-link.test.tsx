@@ -122,8 +122,13 @@ describe('계정 연동 폼', () => {
     );
   });
 
-  it('연달아 눌러도 한 번만 보내고, 진행 중에는 버튼을 막는다', async () => {
-    vi.mocked(linkInvite).mockReturnValue(new Promise(() => {}));
+  it('연달아 눌러도 한 번만 보내고, 진행 중에는 버튼을 막고 문구를 바꾼다', async () => {
+    let fail = () => {};
+    vi.mocked(linkInvite).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new ApiError(500, { code: 'INTERNAL', message: '오류' }));
+      }),
+    );
     await render();
     await act(async () => {
       fill('phone', '01012345678');
@@ -136,7 +141,11 @@ describe('계정 연동 폼', () => {
     });
 
     await vi.waitFor(() => expect(submitButton().disabled).toBe(true));
+    expect(submitButton().textContent).toBe('연동 중…');
     expect(linkInvite).toHaveBeenCalledTimes(1);
+
+    await act(async () => fail());
+    await vi.waitFor(() => expect(submitButton().textContent).toBe('계정 연동'));
   });
 
   it('성공하면 완료 화면으로 바꾸고 제목에 포커스를 옮기며 내 정보를 무효화한다', async () => {

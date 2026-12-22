@@ -154,7 +154,7 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
           !agreeInquiry || !realEmailConfirmed || createInquiry.isPending || remainingSec > 0
         }
       >
-        문의 접수하기
+        {createInquiry.isPending ? '접수 중…' : '문의 접수하기'}
       </Button>
       <div role="status">
         {isRateLimited && (remainingSec > 0 || !error?.retryAfterSec) && (

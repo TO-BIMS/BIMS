@@ -21,3 +21,10 @@
   --font-ibm-plex: 'IBM Plex Sans KR', 'Noto Sans KR', sans-serif;
   --font-heebo: 'Heebo', 'Noto Sans KR', sans-serif;
 }
+
+/* 5. Tailwind v4는 버튼 커서가 기본 화살표라 손 모양으로 되돌린다 */
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}

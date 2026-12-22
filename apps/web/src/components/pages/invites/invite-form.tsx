@@ -140,7 +140,7 @@ export const InviteForm = ({ code, cohortName, nickname, onLinked }: InviteFormP
         description="바꿔야 하면 관리자에게 요청해 주세요."
       />
       <Button type="submit" size="xl" disabled={!agreeLink || linkInvite.isPending || isRefreshing}>
-        계정 연동
+        {linkInvite.isPending ? '연동 중…' : '계정 연동'}
       </Button>
     </form>
   );

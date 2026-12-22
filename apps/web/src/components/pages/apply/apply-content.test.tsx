@@ -201,19 +201,29 @@ describe('수강신청 제출', () => {
       submitButton().click();
     });
     await vi.waitFor(() => expect(submitButton().disabled).toBe(true));
+    expect(submitButton().textContent).toBe('접수 중…');
 
     await act(async () => finish({ ok: true }));
     await vi.waitFor(() => expect(push).toHaveBeenCalled());
     expect(submitButton().disabled).toBe(true);
+    expect(submitButton().textContent).toBe('접수 중…');
     expect(createApplication).toHaveBeenCalledTimes(1);
     expect(requestApplicationUpload).not.toHaveBeenCalled();
   });
 
   it('R2 업로드가 실패하면 저장하지 않고 포트폴리오 칸에 보여 준다', async () => {
-    vi.mocked(uploadToPresignedUrl).mockRejectedValue(new Error('Network Error'));
+    let failUpload = () => {};
+    vi.mocked(uploadToPresignedUrl).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        failUpload = () => reject(new Error('Network Error'));
+      }),
+    );
     await render();
     await fillForm(new File(['x'], 'cv.pdf'));
     await submit();
+    await vi.waitFor(() => expect(uploadToPresignedUrl).toHaveBeenCalled());
+    expect(submitButton().textContent).toBe('접수 중…');
+    await act(async () => failUpload());
 
     await vi.waitFor(() =>
       expect(errorOf('portfolio')).toBe('파일을 올리지 못했어요. 다시 시도해 주세요.'),
@@ -221,6 +231,7 @@ describe('수강신청 제출', () => {
     expect(createApplication).not.toHaveBeenCalled();
     expect(topNotice()).toBeNull();
     expect(submitButton().disabled).toBe(false);
+    expect(submitButton().textContent).toBe('제출하기');
   });
 
   it('업로드 주소 발급의 mime·size 오류는 포트폴리오 칸에 보여 준다', async () => {
