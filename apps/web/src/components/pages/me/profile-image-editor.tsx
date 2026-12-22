@@ -39,11 +39,7 @@ export const ProfileImageEditor = ({ nickname, image }: ProfileImageEditorProps)
 
   return (
     <div className="flex shrink-0 flex-col items-center gap-14 break-keep md:w-220">
-      <ProfileImage
-        nickname={nickname}
-        image={image}
-        className="size-66 text-30 md:size-120 md:text-44"
-      />
+      <ProfileImage nickname={nickname} image={image} className="size-120 text-44" />
       <div className="flex flex-wrap justify-center gap-8">
         <FilePickerButton
           accept={MEMBER_IMAGE_ACCEPT}
