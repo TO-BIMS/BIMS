@@ -1,6 +1,7 @@
 'use client';
 
-import { ESSAY_MAX_LENGTH, LEGAL_VERSIONS } from '@repo/db/constants';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ESSAY_MAX_LENGTH } from '@repo/db/constants';
 import {
   Button,
   CheckboxField,
@@ -13,27 +14,56 @@ import {
 } from '@repo/ui';
 import { getRemainingMinutes } from '@repo/utils';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import type { ApiError } from '@/api/core';
-import type { ApplyForm as ApplyFormData } from '@/lib/schema/applications';
+import { ApiError } from '@/api/core';
+import { getConsentDocument } from '@/content/legal';
+import { useCreateApplication } from '@/hooks/applications';
+import { useRetryAfter } from '@/hooks/form';
+import {
+  applicationFormSchema,
+  type ApplicationFormInput,
+  type ApplicationFormValues,
+  type ApplyForm as ApplyFormData,
+} from '@/lib/schema/applications';
 
 import { TrackBox } from './track-box';
 
-type ApplyFormProps = ApplyFormData & {
-  /** 신청 저장 실패. API를 연결하면 mutation의 error로 바꾼다 */
-  error?: ApiError;
-};
+const consent = getConsentDocument('APPLICATION');
 
-export const ApplyForm = ({ course, cohort, options, error }: ApplyFormProps) => {
-  const { control } = useForm({
+/** 서버 fields 이름 → 화면 칸. 업로드 주소 발급과 신청 저장의 파일 오류는 모두 포트폴리오 칸이다 */
+const FORM_FIELDS = new Map<string, keyof ApplicationFormInput>([
+  ['name', 'name'],
+  ['email', 'email'],
+  ['essay', 'essay'],
+  ['agreeApplication', 'agreeApplication'],
+  ['realEmailConfirmed', 'realEmailConfirmed'],
+  ['portfolioKey', 'portfolio'],
+  ['fileName', 'portfolio'],
+  ['mime', 'portfolio'],
+  ['size', 'portfolio'],
+]);
+
+export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
+  const router = useRouter();
+  const topNoticeRef = useRef<HTMLDivElement>(null);
+  // 버튼이 막히기 전에 연달아 눌러도 한 번만 보낸다
+  const isSubmittedRef = useRef(false);
+  const { control, handleSubmit, setError } = useForm<
+    ApplicationFormInput,
+    unknown,
+    ApplicationFormValues
+  >({
+    resolver: zodResolver(applicationFormSchema(options)),
     mode: 'onBlur',
     // 16번: 동의는 미리 체크하지 않는다
     defaultValues: {
       name: '',
       email: '',
       emailConfirm: '',
-      portfolio: null as File | null,
+      portfolio: null,
       essay: '',
       agreeApplication: false,
       realEmailConfirmed: false,
@@ -46,16 +76,61 @@ export const ApplyForm = ({ course, cohort, options, error }: ApplyFormProps) =>
     name: ['agreeApplication', 'realEmailConfirmed'],
   });
 
+  const createApplication = useCreateApplication(cohort.id);
+  const { remainingSec, startRetryAfter } = useRetryAfter();
+
+  const error = createApplication.error instanceof ApiError ? createApplication.error : null;
   const isRateLimited = error?.code === 'RATE_LIMITED';
+  // 이 화면에 없는 칸의 오류는 칸 아래에 보여 줄 수 없어 맨 위에 보여 준다
+  const isShownInFields =
+    !!error?.fields &&
+    Object.keys(error.fields).every((name) => {
+      const field = FORM_FIELDS.get(name);
+      if (field === 'portfolio' || field === 'essay') return options[field] !== 'OFF';
+      return field !== undefined;
+    });
+  const topError = isRateLimited || isShownInFields ? null : error;
+
+  // 제출 버튼은 아래에 있어 맨 위 안내가 안 보일 수 있다
+  useEffect(() => {
+    if (topError) topNoticeRef.current?.scrollIntoView({ block: 'center' });
+  }, [topError]);
+
+  const showServerError = (submitError: unknown) => {
+    if (!(submitError instanceof ApiError)) return;
+    if (submitError.code === 'RATE_LIMITED') startRetryAfter(submitError.retryAfterSec ?? 0);
+    for (const [name, message] of Object.entries(submitError.fields ?? {})) {
+      const field = FORM_FIELDS.get(name);
+      if (field) setError(field, { message }, { shouldFocus: true });
+    }
+  };
+
+  const onSubmit = async (values: ApplicationFormValues) => {
+    if (isSubmittedRef.current) return;
+    isSubmittedRef.current = true;
+    try {
+      await createApplication.mutateAsync(values);
+      router.push(`/apply/${cohort.id}/done`);
+    } catch (submitError) {
+      isSubmittedRef.current = false;
+      showServerError(submitError);
+    }
+  };
+
+  // 성공한 뒤 완료 화면으로 옮겨 가는 동안에도 막아 두 번 제출되지 않게 한다
+  const isBusy = createApplication.isPending || createApplication.isSuccess;
 
   return (
     <form
       noValidate
-      // SPEC: 05 API를 연결하기 전에는 제출해도 아무 일도 하지 않는다 (2026-12-22 PM 결정)
-      onSubmit={(event) => event.preventDefault()}
+      onSubmit={handleSubmit(onSubmit)}
       className="flex flex-col gap-18 rounded-[20px] border-1 border-border-default bg-bg-surface p-20 md:gap-26 md:p-40"
     >
-      {error && !isRateLimited && <Notice tone="error" title={error.message} />}
+      {topError && (
+        <div ref={topNoticeRef}>
+          <Notice tone="error" title={topError.message} />
+        </div>
+      )}
       <TrackBox code={course.code} className="flex gap-14 p-18">
         <TrackMark code={course.code} />
         <div>
@@ -116,11 +191,9 @@ export const ApplyForm = ({ course, cohort, options, error }: ApplyFormProps) =>
             개인정보 수집·이용 동의
           </p>
           <ol className="mt-6 list-inside list-decimal text-14 leading-[24px] text-text-body">
-            <li>이름, 이메일, 포트폴리오, 자기소개서를 선발 심사와 결과 안내 메일에 씁니다.</li>
-            <li>
-              포트폴리오 파일은 합격·불합격 처리 직후, 나머지는 24시간 주기 초기화 때 삭제합니다.
-            </li>
-            <li>동의하지 않으면 신청할 수 없습니다.</li>
+            {consent.summary.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
           </ol>
           <div className="mt-10 flex items-center gap-6 text-13 leading-[18px]">
             <Link
@@ -131,9 +204,8 @@ export const ApplyForm = ({ course, cohort, options, error }: ApplyFormProps) =>
             >
               자세히 보기 ↗
             </Link>
-            {/* shortcut: 시행일은 약관 content 파일(16번)이 생기면 거기서 읽는다 */}
             <span className="text-text-secondary">
-              v{LEGAL_VERSIONS.APPLICATION} · 2026.12.15 시행
+              v{consent.version} · {consent.effectiveDate.replaceAll('-', '.')} 시행
             </span>
           </div>
         </div>
@@ -158,19 +230,19 @@ export const ApplyForm = ({ course, cohort, options, error }: ApplyFormProps) =>
         <Button
           type="submit"
           className="w-full"
-          disabled={!agreeApplication || !realEmailConfirmed}
+          disabled={!agreeApplication || !realEmailConfirmed || isBusy || remainingSec > 0}
         >
           제출하기
         </Button>
         <div role="status">
-          {isRateLimited && (
+          {isRateLimited && (remainingSec > 0 || !error?.retryAfterSec) && (
             <Notice
               tone="warning"
               className="mt-12"
-              title={error.message}
+              title={error?.message ?? ''}
               description={
-                error.retryAfterSec
-                  ? `약 ${getRemainingMinutes(error.retryAfterSec)}분 후 다시 시도할 수 있어요`
+                remainingSec > 0
+                  ? `약 ${getRemainingMinutes(remainingSec)}분 후 다시 시도할 수 있어요`
                   : undefined
               }
             />

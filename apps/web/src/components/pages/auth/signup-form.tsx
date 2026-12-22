@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
+import { SIGN_UP_CONSENTS } from '@/content/legal';
 import { useSignUp } from '@/hooks/auth';
-import { MEMBER_PASSWORD_HINT, SIGN_UP_CONSENTS } from '@/lib/constants';
+import { MEMBER_PASSWORD_HINT } from '@/lib/constants';
 import { signUpFormSchema, type SignUpFormInput, type SignUpFormValues } from '@/lib/schema/auth';
 import { getAuthErrorMessage } from '@/lib/utils/auth';
 
