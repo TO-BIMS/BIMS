@@ -63,7 +63,7 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 - **날짜 보충**(표에 없던 값): ③ 모집 reset−90d~−40d / ①② 종료 reset+280d / ④ 모집 마감 reset+120d·개강 +130d·종료 +310d / ⑤ 개강 reset−210d.
 - **⑤ 종료 기수에도 수업 일정과 출결을 넣는다**(2026-12-15 PM 결정. 12-11의 "넣지 않는다"를 바꿈). 종료 기수의 기수 상세, 월별 출석률 그래프, 출결 보고서를 데모에서 볼 수 있게 하기 위해서다. 출결이 약 2,000건 늘어난다.
 - **⑥ BE 8기·⑦ AI 2기(진행 중)**(2026-12-16 PM 결정): 대시보드의 금일 출결 요약과 기수 카드가 여러 과정의 진행 중 기수로 채워지게 한다. ⑥ 정원 20·모집 reset−220d~−160d·교육 reset−150d~+30d, ⑦ 정원 15·모집 reset−170d~−110d·교육 reset−100d~+80d. ⑦은 신청이 정원보다 많아 접수율이 100%를 넘는 예(17/15, 113%)다.
-- **R2 파일**: 포트폴리오 `applications/seed-portfolio-N.pdf` 8개와 과제 `assignments/seed-assignment-N.pdf` 3개는 `pnpm seed`가 예시 PDF를 만들어 dev 비공개 버킷에 올린다(`seedFiles`, `packages/storage/src/seed/run.ts`, 2026-12-16). 배너·강사·썸네일은 `seed/...` 키만 넣는다(파일 미업로드 상태라 화면에서 이미지가 깨진다. 시드 이미지는 QA·QC 단계에서 한꺼번에 추가한다, 2026-12-16 PM 결정).
+- **R2 파일**: 포트폴리오 `applications/seed-portfolio-N.pdf` 8개와 과제 `assignments/seed-assignment-N.pdf` 3개는 `pnpm seed`가 예시 PDF를 만들어 dev 비공개 버킷에 올린다(`seedFiles`, `packages/storage/src/seed/run.ts`, 2026-12-16). 배너·강사·과정·뉴스·인터뷰 이미지는 `seed/...` 키만 넣고 `pnpm seed`가 파일을 올리지 않는다. 파일은 dev 공개 버킷에 직접 올려 두었다(2026-12-23). 운영 공개 버킷에는 납품 전에 같은 키로 올려야 한다.
 - **문구**: 시드 문구는 `packages/db/src/seed/data/texts.ts` 한 파일에 모았다. 문구가 확정되면 이 파일만 고친다. **배너 문구, 게시판 글 본문·댓글과 뉴스·인터뷰 본문은 `docs/planning/seed-texts.md` 원문을 문장을 바꾸지 않고 옮긴다**(HTML로 옮기는 규칙도 그 문서 1장, 2026-12-16 PM 결정).
 - **재사용**: `buildSeed(resetAt)`는 DB에 접근하지 않는 순수 함수라 초기화 때 재사용할 수 있다. 실행은 **Vercel Cron**으로 한다(아래 "실행 방식").
 
