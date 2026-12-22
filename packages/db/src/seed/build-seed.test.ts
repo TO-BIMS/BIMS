@@ -128,11 +128,35 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect((hidden[0]?.hiddenAt as Date) < resetAt).toBe(true);
   });
 
-  it('CMS: 인터뷰는 주인공이 수료한 뒤(FE 15기 종료 후)에 게시된다 (17번)', () => {
+  it('CMS: 인터뷰는 FE 15기는 수료한 뒤, 나머지는 첫 팀 프로젝트가 끝난 뒤에 게시된다 (17번)', () => {
+    const firstProjectEnd = (cohortId: unknown) =>
+      Math.min(
+        ...c.team_projects
+          .filter((project) => project.cohortId === cohortId)
+          .map((project) => (project.endDate as Date).getTime()),
+      );
     const interviews = c.cms_posts.filter(
       (p) => p.type === 'INTERVIEW' && p.status === 'PUBLISHED',
     );
-    expect(interviews.every((p) => (p.publishedAt as Date) > (c5.endDate as Date))).toBe(true);
+    for (const { cohortId, publishedAt } of interviews) {
+      const after =
+        cohortId === c5._id ? (c5.endDate as Date).getTime() : firstProjectEnd(cohortId);
+      expect((publishedAt as Date).getTime()).toBeGreaterThan(after);
+    }
+  });
+
+  it('CMS: 인터뷰 기수는 FE 15 5개(임시저장 1), BE 8 3개, FE 16 1개, AI 2 2개이고 본문의 기수와 같다', () => {
+    const interviews = c.cms_posts.filter((p) => p.type === 'INTERVIEW');
+    for (const [cohort, name, total] of [
+      [c5, 'FE 15기', 5],
+      [c6, 'BE 8기', 3],
+      [c3, 'FE 16기', 1],
+      [c7, 'AI 2기', 2],
+    ] as const) {
+      const posts = interviews.filter((p) => p.cohortId === cohort._id);
+      expect(posts).toHaveLength(total);
+      expect(posts.every((p) => String(p.contentHtml).includes(name))).toBe(true);
+    }
   });
 
   it('CMS: 인터뷰는 모두 cohortId(카드 기수 뱃지), 뉴스는 없음 (09번)', () => {

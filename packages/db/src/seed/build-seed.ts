@@ -885,6 +885,8 @@ export const buildSeed = (
 
   const cmsStatus = (title: string) =>
     title.startsWith('[임시저장]') ? 'DRAFT' : title.startsWith('[숨김]') ? 'HIDDEN' : 'PUBLISHED';
+  // INTERVIEW_TITLES와 같은 순서의 주인공 기수 → 카드 뱃지 "BE 8" (09번, seed-texts.md 4절)
+  const interviewCohorts = [c5, c6, c3, c7, c5, c5, c5, c6, c6, c7, c5];
   const cmsPosts = [
     ...NEWS_TITLES.map((title, i) => ({ type: 'NEWS', title, body: NEWS_BODIES[i]!, i })),
     ...INTERVIEW_TITLES.map((title, i) => ({
@@ -895,7 +897,7 @@ export const buildSeed = (
     })),
   ].map(({ type, title, body, i }) => {
     const status = cmsStatus(title);
-    // 인터뷰는 주인공이 수료한 뒤(FE 15기 종료 reset−30일)에 게시되도록 간격을 좁힌다 (17번)
+    // 인터뷰는 주인공이 수료(FE 15기)하거나 첫 팀 프로젝트를 마친 뒤에 게시되도록 간격을 좁힌다 (17번)
     const publishedAt = status === 'DRAFT' ? undefined : at(-3 - i * (type === 'NEWS' ? 9 : 2), 10);
     return {
       _id: seedId(`cms:${type}:${i}`),
@@ -903,8 +905,7 @@ export const buildSeed = (
       title: title.replace(/^\[(임시저장|숨김)\] /, ''),
       contentHtml: body.join(''),
       thumbnailKey: `seed/cms/${type.toLowerCase()}-${i + 1}.webp`,
-      // 인터뷰 주인공은 ⑤ 종료 기수(FE 15기) 수료생 → 카드 뱃지 "FE 15" (09번, 2026-12-15)
-      ...(type === 'INTERVIEW' ? { cohortId: c5._id } : {}),
+      ...(type === 'INTERVIEW' ? { cohortId: interviewCohorts[i]!._id } : {}),
       imageKeys: [],
       status,
       authorId: superAdminId,
