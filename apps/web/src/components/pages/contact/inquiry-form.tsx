@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { INQUIRY_CONTENT_MAX_LENGTH, LEGAL_VERSIONS } from '@repo/db/constants';
+import { INQUIRY_CONTENT_MAX_LENGTH } from '@repo/db/constants';
 import {
   Button,
   CheckboxField,
@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
+import { getConsentDocument } from '@/content/legal';
 import { useCourses } from '@/hooks/courses';
 import { useRetryAfter } from '@/hooks/form';
 import { useCreateInquiry } from '@/hooks/inquiries';
@@ -32,6 +33,8 @@ const INQUIRY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'COST', label: '비용·지원금' },
   { value: 'ETC', label: '기타' },
 ];
+
+const consent = getConsentDocument('INQUIRY');
 
 export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
   const form = useForm<InquiryFormInput, unknown, InquiryFormValues>({
@@ -131,9 +134,9 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
             개인정보 수집·이용 동의
           </p>
           <ol className="mt-6 list-inside list-decimal text-14 leading-[24px] text-text-body">
-            <li>이름, 이메일, 문의 내용을 답변 메일에 씁니다.</li>
-            <li>24시간 주기 초기화 때 삭제합니다.</li>
-            <li>동의하지 않으면 문의할 수 없습니다.</li>
+            {consent.summary.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
           </ol>
           <div className="mt-10 flex items-center gap-6 text-13 leading-[18px]">
             <Link
@@ -144,8 +147,9 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
             >
               자세히 보기 ↗
             </Link>
-            {/* shortcut: 시행일은 약관 content 파일(16번)이 생기면 거기서 읽는다 */}
-            <span className="text-text-secondary">v{LEGAL_VERSIONS.INQUIRY} · 2026.12.15 시행</span>
+            <span className="text-text-secondary">
+              v{consent.version} · {consent.effectiveDate.replaceAll('-', '.')} 시행
+            </span>
           </div>
         </div>
         <div className="flex flex-col gap-12 px-20 py-16">
