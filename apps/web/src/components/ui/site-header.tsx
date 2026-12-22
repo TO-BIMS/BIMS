@@ -7,17 +7,17 @@ import { useEffect, useState } from 'react';
 
 import { HeaderAccount } from './header-account';
 
-// SPEC: WEB-00 "과정"은 메인 부트캠프 목록 영역, "문의"는 /contact (2026-12-18 PM 결정, #213)
+// SPEC: WEB-00 COURSE는 메인 부트캠프 목록 영역, CONTACT는 /contact (2026-12-18 PM 결정, #213). 메뉴 이름은 영어 (2026-12-23 PM 결정)
 const NAV_LINKS = [
-  { href: '/#courses', label: '과정' },
-  { href: '/interviews', label: '후기' },
-  { href: '/news', label: '뉴스' },
-  { href: '/board', label: '커뮤니티' },
-  { href: '/contact', label: '문의' },
+  { href: '/#courses', label: 'COURSE' },
+  { href: '/interviews', label: 'INTERVIEW' },
+  { href: '/news', label: 'NEWS' },
+  { href: '/board', label: 'COMMUNITY' },
+  { href: '/contact', label: 'CONTACT' },
 ];
 
 const LINK_CLASS =
-  'block px-14 py-8 text-15 leading-[22px] font-medium text-text-body hover:text-text-primary';
+  'block px-14 py-8 text-15 leading-[22px] font-medium text-text-body hover:text-text-primary min-[1024px]:text-16 min-[1024px]:leading-[24px]';
 
 /** web 공통 헤더 (WEB-00). 모바일은 햄버거 버튼으로 메뉴를 펼친다 */
 export const SiteHeader = () => {
@@ -39,7 +39,7 @@ export const SiteHeader = () => {
   return (
     <header className="border-b-1 border-border-divider bg-bg-surface px-16 md:px-20">
       <div className="mx-auto flex h-60 w-full max-w-1200 items-center justify-between gap-16 md:h-72">
-        <Link href="/">
+        <Link href="/" className="shrink-0">
           <Logo />
         </Link>
         <nav className="hidden md:block">
@@ -53,7 +53,7 @@ export const SiteHeader = () => {
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-8">
+        <div className="flex min-w-0 items-center gap-8">
           <HeaderAccount />
           <button
             type="button"

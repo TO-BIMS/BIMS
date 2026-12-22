@@ -31,10 +31,14 @@ export const HeaderAccount = () => {
   }
 
   return (
-    <Link href="/mypage" className="flex items-center gap-8">
-      <ProfileImage nickname={user.nickname} image={user.image} className="size-30 text-13" />
+    <Link href="/mypage" className="flex min-w-0 items-center gap-8">
+      <ProfileImage
+        nickname={user.nickname}
+        image={user.image}
+        className="size-30 shrink-0 text-13"
+      />
       {/* 모바일은 프로필 원만 보이고, 스크린리더는 닉네임을 읽는다 */}
-      <span className="sr-only text-15 leading-[22px] font-bold text-text-primary md:not-sr-only">
+      <span className="sr-only text-15 leading-[22px] font-bold text-text-primary md:not-sr-only md:truncate">
         {user.nickname}
       </span>
     </Link>
