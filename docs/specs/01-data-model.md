@@ -295,7 +295,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 
 ### operation_settings (2026-12-15 PM 결정, 20번)
 
-문서 하나(`key: 'default'`, unique). `attendanceRateMin`, `consecutiveAbsenceAlert`, `lateCountAlert`(number), `updatedBy`(ObjectId?). 없으면 `DEFAULT_OPERATION_SETTINGS`.
+문서 하나(`key: 'default'`, unique). `attendanceRateMin`, `consecutiveAbsenceAlert`, `lateCountAlert`(number), `updatedBy`(ObjectId?). 없으면 `DEFAULT_OPERATION_SETTINGS`. 역할별 권한 `rolePermissions`(`{ admin: string[], manager: string[] }`, 선택)도 이 문서에 둔다. 값이 없으면 `DEFAULT_ROLE_PERMISSIONS`이며, 빈 배열로 읽히지 않게 한다(21번, 2026-12-22 PM 결정).
 
 ### report_exports
 

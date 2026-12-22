@@ -56,7 +56,7 @@
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/admin-users` | super_admin | 관리자 목록 |
-| GET | `/api/admin-users/options` | super_admin, admin | 담당자 선택용 이름·역할 목록(04번, 2026-12-15) |
+| GET | `/api/admin-users/options` | `COHORTS_EDIT` 또는 `SCHEDULES_EDIT`(21번) | 담당자 선택용 이름·역할 목록(04번, 2026-12-15) |
 | POST | `/api/admin-users` | super_admin | `{ email, name, role, tempPassword }` 생성. 초기 비밀번호는 SA가 담당자에게 직접 전달(메일 발송 없음) |
 | PATCH | `/api/admin-users/[id]` | super_admin | 역할·활성 변경 (super_admin 대상 불가, `isDemo` 대상이면 403 `DEMO_ACCOUNT_LOCKED`) |
 | POST | `/api/admin-users/[id]/password` | super_admin | 하위 계정 비밀번호 변경. 성공하면 그 계정의 모든 세션을 끊는다(2026-12-14) |
@@ -168,7 +168,14 @@ type SignInRequest = { email: string; password: string; rememberMe: boolean }  /
 ```ts
 type AdminRole = 'super_admin' | 'admin' | 'manager'
 
-type AdminMe = { id: Id; email: string; name: string; role: AdminRole; isDemo: boolean }
+type AdminMe = {
+  id: Id
+  email: string
+  name: string
+  role: AdminRole
+  isDemo: boolean
+  permissions: AdminPermission[]  // 21번. super_admin은 전부 (2026-12-22 PM 결정)
+}
 
 type AdminUser = {
   id: Id
@@ -205,7 +212,7 @@ type SetAdminPasswordRequest = {
 | `POST /api/admin-users/[id]/password` | super_admin | `SetAdminPasswordRequest` | `Ok`. 성공하면 **대상 계정의 모든 세션을 끊는다**(2026-12-14) | 400 `VALIDATION_ERROR`, 404(대상 없음·삭제됨, 2026-12-16 PM 결정) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인(PATCH와 같음) |
 | `DELETE /api/admin-users/[id]` | super_admin | | `Ok` | 404(대상 없음·이미 삭제) → 403 `DEMO_ACCOUNT_LOCKED`(데모 계정) → 403 `FORBIDDEN`(super_admin 대상) 순서로 확인한다 (2026-12-16 PM 결정) |
 
-- admin 화면의 메뉴 노출은 `AdminMe.role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
+- admin 화면의 메뉴 노출은 `AdminMe.permissions`로 정한다(21번, 2026-12-22 PM 결정). super_admin 전용 메뉴만 `role`로 정한다. 권한 판정은 서버가 한다(화면 숨김만 믿지 않는다).
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 

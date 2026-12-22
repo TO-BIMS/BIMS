@@ -141,7 +141,7 @@ requireMember(headers)            // 회원 세션 없으면 401 UNAUTHENTICATED
 requireActiveMember(headers)      // + 밴 중이면 403 BANNED. 판정은 @repo/db/constants의 isBannedMember(만료된 밴은 통과)
 requireLinkedStudent(headers)     // + 연동된 수강생(students.userId) 없으면 403 (06번 작업 때 추가)
 // 관리자: apps/admin/src/lib/auth/index.ts
-requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생략 시 세 역할 모두 허용
+requireAdmin(headers, access?)    // 관리자 세션 + 권한 확인(21번). access 생략 시 모든 관리자 허용
 ```
 
 - 인자는 웹 표준 `Headers`다(`requireMember(request.headers)`).
@@ -149,7 +149,7 @@ requireAdmin(headers, roles?)     // 관리자 세션 + 역할 확인. roles 생
 
 ## 역할 (관리자)
 
-`super_admin` / `admin` / `manager`. 권한 표는 각 기능 명세에 있으며 출처는 콘텐츠 기획서 4.3.
+`super_admin` / `admin` / `manager`. **admin과 manager의 권한은 super_admin이 화면에서 바꾼다(21번, 2026-12-22 PM 결정).** 각 기능 명세의 `admin+`와 "manager는 …"은 기본값을 적은 것이고, 실제 판정은 21번의 권한 값으로 한다. 기본값의 출처는 콘텐츠 기획서 4.3.
 
 ## 공용 상수 (`@repo/db/constants`에서 export)
 

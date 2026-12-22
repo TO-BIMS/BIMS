@@ -15,10 +15,10 @@
 | 블록 | 내용 | 보는 역할 |
 | --- | --- | --- |
 | 금일 출결 요약 · 진행 중 기수 | 위: 진행 중 기수 전체의 오늘 합계(출석률 89%, 출석 62/70, 지각, 미확인). 아래: 진행 중 기수마다 한 줄(기수, 상태 "수업 중 09:00 ~ 18:00", 출석 24/28, 지각, 미확인, 출석률 %) | 전체 |
-| 처리 대기 | 미확인 출결, 신청 접수, 검토 대기, 미처리 문의, 게시판 신고(누르면 ADM-16 "신고" 탭 `/cms/board?tab=reports`) | 전체 (신청 접수·검토 대기는 admin+) |
-| 기수 요약 카드 | 수업 중: 위험 신호·학습 진행·수료 현황 / 모집 중: 신청 검토 대기·모집 파이프라인·인증 현황. "상세 보기" → ADM-22 | 전체 (모집 중 카드는 admin+) |
+| 처리 대기 | 미확인 출결, 신청 접수, 검토 대기, 미처리 문의, 게시판 신고(누르면 ADM-16 "신고" 탭 `/cms/board?tab=reports`) | 전체 (신청 접수·검토 대기는 `APPLICATIONS`, 나머지 줄은 21번 "화면") |
+| 기수 요약 카드 | 수업 중: 위험 신호·학습 진행·수료 현황 / 모집 중: 신청 검토 대기·모집 파이프라인·인증 현황. "상세 보기" → ADM-22 | 전체 (모집 중 카드는 `APPLICATIONS`) |
 | 주요 일정 | 이번 주(월~일)의 주요 일정만. 매일 수업은 넣지 않는다. "캘린더 이동" → ADM-06 | 전체 |
-| 수강생 현황 | 재적·휴학·하차·수료 인원, 하차율. "수강생 목록 이동" → ADM-09 | admin+ |
+| 수강생 현황 | 재적·휴학·하차·수료 인원, 하차율. "수강생 목록 이동" → ADM-09 | `STUDENTS_VIEW` |
 | 시스템 | 최근 감사 로그 5건. "감사 로그 이동" → ADM-23 | super_admin |
 
 - **대시보드에는 출석률 그래프를 두지 않는다** (2026-12-16 PM 결정). 진행 중 기수가 늘수록 선이 많아져 읽기 어렵기 때문이다. 기수별 출석률 추이는 기수 상세(19번)의 월별 출석률 그래프에서 본다.
@@ -71,8 +71,8 @@ type TodayBlock = {
 
 type PendingBlock = {
   unconfirmed: { total: number; yesterday: number; today: number }
-  submitted: { total: number; cohortNames: string[] } | null       // manager는 null
-  reviewing: { total: number; withPortfolio: number } | null       // manager는 null
+  submitted: { total: number; cohortNames: string[] } | null       // APPLICATIONS 권한이 없으면 null (21번)
+  reviewing: { total: number; withPortfolio: number } | null       // APPLICATIONS 권한이 없으면 null
   inquiries: { total: number; over24h: number }
   reports: { total: number; posts: number; comments: number }      // 대기 중인 게시판 신고 (2026-12-16)
 }
@@ -87,7 +87,7 @@ type RiskStudent = {
 }                                 // 정렬: LOW_RATE·CONSECUTIVE_ABSENCE가 있는 수강생 먼저, 그다음 출석률 오름차순
 
 type CohortsBlock = {
-  cohorts: CohortMonitor[]        // manager에게는 IN_PROGRESS만
+  cohorts: CohortMonitor[]        // APPLICATIONS 권한이 없으면 IN_PROGRESS만
   criteria: OperationSettings     // "위험 기준: 연속 결석 3일 · 누적 지각 4회 · 출석률 80% 미만" 문구에 쓴다
 }
 
@@ -118,7 +118,7 @@ type SystemBlock = { logs: AuditLog[] }  // 최신 5건
 | `GET /api/dashboard/pending` | 전체 관리자 | `PendingBlock` |
 | `GET /api/dashboard/cohorts` | 전체 관리자 | `CohortsBlock` |
 | `GET /api/dashboard/week` | 전체 관리자 | `WeekBlock` |
-| `GET /api/dashboard/students` | admin+ | `StudentsBlock` (manager는 403) |
+| `GET /api/dashboard/students` | `STUDENTS_VIEW` | `StudentsBlock` (권한이 없으면 403) |
 | `GET /api/dashboard/system` | super_admin | `SystemBlock` (그 밖은 403) |
 
 - 이전 `GET /api/dashboard/attendance-trend`(과정별 월별 출석률)는 없앴다(2026-12-16 PM 결정). 스키마 파일 `attendance-trend-block-schema.ts`도 지운다.
@@ -142,7 +142,7 @@ type SystemBlock = { logs: AuditLog[] }  // 최신 5건
 - [ ] 글이나 댓글을 신고하면 처리 대기의 게시판 신고가 1 늘고, 승인·반려하면 처리한 만큼 준다. 누르면 ADM-16의 신고 탭이 열린다. manager에게도 보인다.
 - [ ] 주요 일정에 매일 수업은 나오지 않고, 직접 휴강 처리한 수업은 "휴강" 뱃지와 함께 나온다. 평일 공휴일은 기수마다가 아니라 한 줄로 나온다(04번 "공휴일").
 - [ ] 6개월짜리 교육 기간은 개강 주와 수료 주에만 주요 일정에 나온다.
-- [ ] manager에게 신청 관련 숫자(신청 접수·검토 대기·모집 중 카드)가 응답에 없다.
+- [ ] `APPLICATIONS` 권한이 없는 관리자에게 신청 관련 숫자(신청 접수·검토 대기·모집 중 카드)가 응답에 없다.
 - [ ] `system`은 super_admin만, `students`는 admin+만 200이다.
 - [ ] 개강 전 취소는 하차율에 들어가지 않는다.
 
