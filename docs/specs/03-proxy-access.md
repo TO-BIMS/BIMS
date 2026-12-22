@@ -47,8 +47,31 @@
 역할별 메뉴·페이지 제한은 레이아웃·페이지에서 처리하고, API는 `requireAdmin(req, roles)`로 MUST 재확인.
 
 - **권한이 없는 화면에 주소로 직접 들어오면 대시보드(`/`)로 보낸다 (2026-12-22 PM 결정).** "권한 없음" 화면은 만들지 않는다. 예: manager가 수강생 상세(ADM-10)나 신청 목록(ADM-07)에, admin이 감사 로그(ADM-23)에 들어올 때.
-- proxy는 쿠키만 보고 역할을 모르므로(위 "DB 조회를 하지 않는다") `page.tsx`에서 `getAdminSession`과 `hasAdminRole`로 확인하고 `redirect('/')`를 부른다. 화면별 권한은 화면설계서 브리프의 "권한" 칸을 따른다.
-- 권한이 없는 화면으로 가는 메뉴와 버튼은 보여 주지 않는다.
+- proxy는 쿠키만 보고 역할을 모르므로(위 "DB 조회를 하지 않는다") `page.tsx`에서 `getAdminSession`과 `hasAdminRole`로 확인하고 `redirect('/')`를 부른다. 화면별 권한은 아래 표를 따른다.
+- **왼쪽 메뉴(사이드바)에는 들어갈 수 있는 화면만 보인다 (2026-12-22 PM 결정).** 권한이 없는 항목은 비활성으로 두지 않고 아예 그리지 않는다. 묶음 안의 항목이 모두 빠지면 묶음 제목도 그리지 않는다. 화면 안의 버튼과 링크도 같다.
+- 메뉴 숨김은 편의일 뿐이다. 화면의 `redirect('/')`와 API의 `requireAdmin`은 메뉴와 관계없이 MUST 넣는다.
+
+| 메뉴 묶음 | 메뉴 항목 | 들어갈 수 있는 역할 | 메뉴에 없는 하위 화면 |
+| --- | --- | --- | --- |
+| (없음) | 대시보드 `/` | 전체 | |
+| CMS | Hero 배너 `/cms/banners` | super_admin, admin | |
+| CMS | 뉴스 · 인터뷰 `/cms/posts` | super_admin, admin | `/cms/posts/new`, `/cms/posts/[id]`, `/cms/preview`도 같음 |
+| CMS | 게시판 관리 `/cms/board` | 전체 | |
+| CMS | 회원 관리 `/cms/members` | 전체 | |
+| 과정 · 기수 | 과정 `/courses` | super_admin, admin | |
+| 과정 · 기수 | 기수 `/cohorts` | 전체 | `/cohorts/[id]`는 전체, `/cohorts/new`·`/cohorts/[id]/edit`는 super_admin, admin |
+| 신청 · 선발 | 신청 목록 `/applications` | super_admin, admin | `/applications/[id]`도 같음 |
+| 수강생 | 수강생 목록 `/students` | super_admin, admin | `/students/[id]`도 같음 |
+| 출결 | 출결 현황 `/attendance` | 전체 | |
+| 출결 | 미확인 출결 `/attendance/unconfirmed` | 전체 | |
+| 일정 | 캘린더 `/calendar` | 전체 | |
+| 보고서 | 보고서 출력 `/reports` | super_admin, admin | `/reports/preview`도 같음 |
+| 문의 | 문의 `/inquiries` | 전체 | |
+| 계정 · 권한 | 관리자 계정 `/admins` | super_admin | |
+| 계정 · 권한 | 감사 로그 `/audit-logs` | super_admin | |
+| 계정 · 권한 | 설정 `/settings` | super_admin | |
+
+manager에게 보이는 메뉴는 대시보드, 게시판 관리, 회원 관리, 기수, 출결 현황, 미확인 출결, 캘린더, 문의 8개다.
 
 ## about
 
@@ -60,4 +83,5 @@
 - [ ] `returnTo=https://evil.com`은 무시되고 `/`로 간다.
 - [ ] 세션은 만료됐고 쿠키만 남은 사용자도 로그인 화면에 들어가 다시 로그인할 수 있다.
 - [ ] manager가 `/students/[id]` 주소로 들어오면 대시보드로 간다.
+- [ ] manager로 로그인하면 왼쪽 메뉴에 위 8개만 보이고, 신청 · 선발, 수강생, 보고서, 계정 · 권한은 묶음 제목도 보이지 않는다.
 - [ ] 쿠키를 지우고 admin API를 호출하면 리다이렉트가 아니라 401 JSON.
