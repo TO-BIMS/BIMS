@@ -29,12 +29,18 @@ export const HomeFaq = () => (
     <h2 className="mt-4 text-22 leading-[32px] font-bold text-text-primary">수강조건 안내</h2>
     <div className="mt-16">
       {FAQS.map((faq) => (
-        <details key={faq.question} className="border-b-1 border-border-divider py-14">
+        // 닫힐 때도 움직이도록 내용 영역(::details-content)의 줄 높이를 0fr ↔ 1fr로 바꾼다
+        <details
+          key={faq.question}
+          className="border-b-1 border-border-divider py-16 details-content:grid details-content:grid-rows-[0fr] details-content:transition-[grid-template-rows,content-visibility] details-content:transition-discrete details-content:duration-400 details-content:ease-[ease-in-out] open:details-content:grid-rows-[1fr] motion-reduce:details-content:transition-none"
+        >
           <summary className="flex cursor-pointer items-center gap-16 text-16 leading-[24px] font-bold text-text-primary">
             <span className="text-17 text-action-primary">Q</span>
             {faq.question}
           </summary>
-          <p className="mt-12 text-15 leading-[22px] text-text-body">{faq.answer}</p>
+          <div className="overflow-hidden">
+            <p className="mt-16 text-15 leading-[22px] text-text-body">{faq.answer}</p>
+          </div>
         </details>
       ))}
     </div>

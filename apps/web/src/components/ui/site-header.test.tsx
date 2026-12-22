@@ -36,6 +36,8 @@ const linkByText = (text: string) =>
   [...container.querySelectorAll('a')].find((link) => link.textContent === text);
 const menuButton = () =>
   container.querySelector<HTMLButtonElement>('[aria-controls="mobile-menu"]')!;
+// 닫힌 메뉴도 전환 애니메이션 때문에 그려 두고 inert로 막는다
+const isMenuOpen = () => !container.querySelector('#mobile-menu')!.hasAttribute('inert');
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -93,33 +95,53 @@ describe('SiteHeader', () => {
   it('햄버거 버튼으로 모바일 메뉴를 열고, 다시 누르거나 Esc로 닫는다', () => {
     render(<SiteHeader />);
     expect(menuButton().getAttribute('aria-label')).toBe('메뉴 열기');
+    expect(isMenuOpen()).toBe(false);
     // 아이콘은 스프라이트의 symbol을 가리킨다(@repo/ui Icon)
     expect(menuButton().querySelector('use')?.getAttribute('href')).toMatch(/sprite.*#menu$/);
 
     act(() => menuButton().click());
-    expect(container.querySelector('#mobile-menu')).not.toBeNull();
+    expect(isMenuOpen()).toBe(true);
     expect(menuButton().getAttribute('aria-label')).toBe('메뉴 닫기');
     expect(menuButton().querySelector('use')?.getAttribute('href')).toMatch(/sprite.*#close$/);
 
     act(() => menuButton().click());
-    expect(container.querySelector('#mobile-menu')).toBeNull();
+    expect(isMenuOpen()).toBe(false);
 
     act(() => menuButton().click());
-    expect(container.querySelector('#mobile-menu')).not.toBeNull();
+    expect(isMenuOpen()).toBe(true);
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
-    expect(container.querySelector('#mobile-menu')).toBeNull();
+    expect(isMenuOpen()).toBe(false);
   });
+
+  it.each(['pointerdown', 'focusin'])(
+    '메뉴 바깥의 %s에는 닫히고 메뉴 안에서는 열려 있다',
+    (type) => {
+      render(<SiteHeader />);
+      const fire = (target: Element) =>
+        act(() => {
+          target.dispatchEvent(new Event(type, { bubbles: true }));
+        });
+      act(() => menuButton().click());
+
+      fire(container.querySelector('#mobile-menu a')!);
+      fire(menuButton());
+      expect(isMenuOpen()).toBe(true);
+
+      fire(document.body);
+      expect(isMenuOpen()).toBe(false);
+    },
+  );
 
   it('모바일 메뉴를 연 채 다른 페이지로 가면 메뉴가 닫힌다', () => {
     render(<SiteHeader />);
     act(() => menuButton().click());
-    expect(container.querySelector('#mobile-menu')).not.toBeNull();
+    expect(isMenuOpen()).toBe(true);
 
     mocks.pathname = '/news';
     render(<SiteHeader />);
-    expect(container.querySelector('#mobile-menu')).toBeNull();
+    expect(isMenuOpen()).toBe(false);
   });
 });
 

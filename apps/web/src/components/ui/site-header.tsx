@@ -1,6 +1,6 @@
 'use client';
 
-import { Icon, Logo } from '@repo/ui';
+import { cn, Icon, Logo } from '@repo/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -32,12 +32,25 @@ export const SiteHeader = () => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuOpenedAt(null);
     };
+    // 바깥을 누르거나 초점이 나가면 닫는다. 햄버거 버튼은 스스로 여닫으므로 뺀다
+    const closeOnOutside = (event: Event) => {
+      const isInside =
+        event.target instanceof Element &&
+        event.target.closest('#mobile-menu, [aria-controls="mobile-menu"]');
+      if (!isInside) setMenuOpenedAt(null);
+    };
     window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOnOutside);
+    document.addEventListener('focusin', closeOnOutside);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOnOutside);
+      document.removeEventListener('focusin', closeOnOutside);
+    };
   }, [isMenuOpen]);
 
   return (
-    <header className="border-b-1 border-border-divider bg-bg-surface px-16 md:px-20">
+    <header className="relative border-b-1 border-border-divider bg-bg-surface px-16 md:px-20">
       <div className="mx-auto flex h-60 w-full max-w-1200 items-center justify-between gap-16 md:h-72">
         <Link href="/" className="shrink-0">
           <Logo />
@@ -67,23 +80,28 @@ export const SiteHeader = () => {
           </button>
         </div>
       </div>
-      {isMenuOpen && (
-        <nav
-          id="mobile-menu"
-          // 113 = 고정된 데모 배너 52 + 헤더 61. 화면보다 길면 메뉴 안에서 스크롤한다
-          className="-mx-16 max-h-[calc(100dvh-113px)] overflow-y-auto border-t-1 border-border-divider px-2 py-8 md:hidden"
-        >
-          <ul>
+      {/* 닫힐 때도 움직이도록 항상 그려 두고, 닫힌 동안은 inert로 초점과 스크린 리더를 막는다 */}
+      <nav
+        id="mobile-menu"
+        inert={!isMenuOpen}
+        className={cn(
+          'absolute inset-x-0 top-full grid transition-[grid-template-rows] duration-600 ease-[ease-in-out] motion-reduce:transition-none md:hidden',
+          isMenuOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+        )}
+      >
+        <div className="overflow-hidden">
+          {/* 113 = 고정된 데모 배너 52 + 헤더 61. 화면보다 길면 메뉴 안에서 스크롤한다 */}
+          <ul className="max-h-[calc(100dvh-113px)] overflow-y-auto border-y-1 border-border-divider bg-bg-surface px-2 py-8">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} onClick={closeMenu} className={LINK_CLASS}>
+                <Link href={link.href} onClick={closeMenu} className={cn(LINK_CLASS, 'py-13')}>
                   {link.label}
                 </Link>
               </li>
             ))}
           </ul>
-        </nav>
-      )}
+        </div>
+      </nav>
     </header>
   );
 };
