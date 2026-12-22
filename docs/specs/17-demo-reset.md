@@ -17,7 +17,7 @@
 
 ## 대상 컬렉션
 
-applications, students, invite_codes, assignments, assignment_submissions, team_projects, audit_logs, operation_settings(기본값으로 복원), cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, board_reports, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
+applications, students, invite_codes, assignments, assignment_submissions, team_projects, audit_logs, operation_settings(기본값으로 복원, 역할별 권한 포함), cohort_qr(시드 토큰으로 복원), attendances, schedules, courses, cohorts, banners, cms_posts, board_posts, board_comments, board_reports, inquiries, report_exports, admin_login_failures(비우기만), public_form_rate_limits(비우기만), rateLimit(비우기만), 회원 user/session/account(데모 회원 계정 포함 시드에서 복원), admin_user/admin_account/admin_session(데모 3개는 덮어쓰기, 나머지 삭제).
 
 컬렉션은 drop하지 않고 문서만 지운다. 인덱스(특히 Better Auth `user`의 닉네임 unique 인덱스, 01번 "인덱스 요약")가 그대로 남아야 한다.
 

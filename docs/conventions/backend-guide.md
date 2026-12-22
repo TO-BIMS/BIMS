@@ -86,7 +86,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | --- | --- |
 | 명세에 없는 요청·응답 필드, 에러 코드, 상수, 타입이 필요 | 화면에 필요한데 응답 스키마에 없는 값 |
 | 데이터 모델 변경 | 새 컬렉션, 새 필드, 인덱스 변경 |
-| 권한 변경 | manager가 할 수 있는 일을 바꾸는 경우 |
+| 권한 변경 | 권한 목록·기본값이나 API에 필요한 권한(명세 21번)을 바꾸는 경우 |
 | 새 라이브러리·외부 서비스 | DB 테스트 도구, 큐, 캐시 서비스 |
 | 명세끼리 충돌 | 00번과 기능 명세의 값이 다름 |
 
@@ -167,7 +167,7 @@ export const GET = createRouteHandler({
 ### 3.2 핸들러 안의 순서
 
 1. 연결: `await connectDB()`(서버 로직 함수 안에서 불러도 된다. 여러 번 불러도 연결은 하나)
-2. 권한: `requireMember(request.headers)`, `requireActiveMember(...)`, `requireAdmin(request.headers, ['super_admin', 'admin'])`. **Route Handler마다** 확인한다. `proxy.ts`는 1차 관문일 뿐이다
+2. 권한: `requireMember(request.headers)`, `requireActiveMember(...)`, `requireAdmin(request.headers, 'STUDENTS_VIEW')`(권한 값은 명세 21번). **Route Handler마다** 확인한다. `proxy.ts`는 1차 관문일 뿐이다
 3. 대상 조회: 없거나 숨김·삭제면 `apiErrors.notFound('<명세 문구>')`
 4. 상태 검사: 명세의 409·410 조건 → `new ApiError(409, 'ALREADY_DECIDED', '이미 처리된 신청입니다.')`
 5. 저장: 여러 컬렉션을 함께 바꾸면 트랜잭션(4.3)
@@ -296,7 +296,7 @@ BE 기능을 다 만들면 PR을 올리기 전에 **실제 서버에 더미 요�
 | --- | --- |
 | 성공 | 1개 이상(목록은 빈 목록과 2쪽 이상도) |
 | 명세 "API 스키마" 에러 표의 각 코드 | 코드마다 1개 |
-| 권한 | 비로그인, 권한 없는 역할(예: manager), 허용된 역할 각 1개 |
+| 권한 | 비로그인, 권한이 꺼진 역할, 권한이 켜진 역할 각 1개 |
 | 입력 경계 | 필수 필드 누락 1개, 최대 길이+1 1개 |
 
 **무엇을 확인하나**:

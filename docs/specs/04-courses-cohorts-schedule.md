@@ -136,7 +136,7 @@
 | GET | `/api/courses` | 전체 관리자 | 목록(비공개 과정 포함). manager는 조회만 하며 문의 목록(ADM-18)의 관련 과정 필터에 쓴다 (2026-12-21 PM 결정) |
 | POST | `/api/courses` | admin+ | 생성 `CreateCourseRequest`(아래 API 스키마). 공개 여부 `isVisible`도 함께 저장 (2026-12-16 PM 결정) |
 | PATCH/DELETE | `/api/courses/[id]` | admin+ | PATCH로 `name`, `slug`, `templateKey`, `isVisible` 변경. DELETE는 기수가 있으면 409 |
-| GET | `/api/cohorts` | 전체 관리자 | `?courseId=`. manager는 조회만 하고 신청 수(`applicationCount`)는 `null`(2026-12-15 PM 결정) |
+| GET | `/api/cohorts` | 전체 관리자 | `?courseId=`. 조회는 모두 되고, `APPLICATIONS` 권한이 없으면 신청 수(`applicationCount`)는 `null`(21번, 2026-12-22 PM 결정) |
 | POST | `/api/cohorts` | admin+ | 기수 생성 |
 | GET | `/api/cohorts/[id]` | 전체 관리자 | 기수 기본 정보(수정 폼, 기수 상세 ADM-22). 모니터링·탭 API는 19번 |
 | GET | `/api/admin-users/options` | admin+ | 담당자·연차 대상 선택 목록. 활성 관리자의 이름과 역할만(이메일 없음, 삭제된 계정 제외) |
@@ -262,7 +262,7 @@ type AdminCohortListItem = {
   endDate: IsoDate
   capacity: number
   studentCount: number      // DROPPED 제외
-  applicationCount: number | null  // manager에게는 null
+  applicationCount: number | null  // APPLICATIONS 권한이 없으면 null (21번)
 }
 type AdminCohortDetail = AdminCohortListItem & {
   classTime: ClassTime
