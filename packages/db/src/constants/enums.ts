@@ -102,6 +102,10 @@ export type AttendanceFinalStatus = (typeof ATTENDANCE_FINAL_STATUSES)[number];
 export const ATTENDANCE_SOURCES = ['QR', 'ADMIN', 'EXTERNAL'] as const;
 export type AttendanceSource = (typeof ATTENDANCE_SOURCES)[number];
 
+/** 배너 글자 색: DARK는 어두운 글자, LIGHT는 밝은 글자 (09번) */
+export const BANNER_TEXT_COLORS = ['DARK', 'LIGHT'] as const;
+export type BannerTextColor = (typeof BANNER_TEXT_COLORS)[number];
+
 export const CMS_POST_TYPES = ['NEWS', 'INTERVIEW'] as const;
 export type CmsPostType = (typeof CMS_POST_TYPES)[number];
 

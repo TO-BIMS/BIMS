@@ -20,5 +20,7 @@ export const listBanners = async (): Promise<Banner[]> => {
     title: banner.title,
     description: banner.description,
     linkUrl: banner.linkUrl ?? null,
+    // lean()은 모델 기본값을 채우지 않아 값이 없는 옛 문서는 여기서 채운다
+    textColor: banner.textColor ?? 'DARK',
   }));
 };

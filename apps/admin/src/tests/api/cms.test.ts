@@ -4,6 +4,7 @@ import { Banner, CmsPost, Cohort, getCohortBadges } from '@repo/db';
 import { dataResponse, errorResponseSchema, pageResponse } from '@repo/db/schemas';
 import { replaceImageKeysWithUrls, replaceImageUrlsWithKeys } from '@repo/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import { DELETE as deleteBanner, PATCH as patchBanner } from '@/app/api/banners/[id]/route';
 import { PUT as putOrder } from '@/app/api/banners/order/route';
@@ -20,7 +21,7 @@ import { requireAdmin } from '@/lib/auth';
 import { adminBannerSchema } from '@/lib/schema/banners';
 import { adminCmsPostDetailSchema, adminCmsPostListItemSchema } from '@/lib/schema/cms';
 import { recordAudit } from '@/lib/server/audit';
-import { commitUpload, removeObjects } from '@/lib/storage';
+import { checkUpload, commitUpload, removeObjects } from '@/lib/storage';
 
 const BASE = 'https://cdn-dev.bims.kr';
 const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('tx'));
@@ -30,6 +31,7 @@ vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi
 vi.mock('@/lib/auth', () => ({ requireAdmin: vi.fn() }));
 vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@/lib/storage', () => ({
+  checkUpload: vi.fn(),
   commitUpload: vi.fn(),
   removeObjects: vi.fn(),
   publicUrl: (key: string) => `${BASE}/${key}`,
@@ -94,6 +96,8 @@ const auditEntry = () => vi.mocked(recordAudit).mock.calls[0]?.[1];
 const banner = {
   _id: ID,
   imageKey: 'cms/old.webp',
+  mobileImageKey: 'cms/old-mobile.webp',
+  textColor: 'LIGHT',
   alt: '대체 텍스트',
   subtitle: '소제목',
   title: '제목',
@@ -104,6 +108,8 @@ const banner = {
 };
 const bannerBody = {
   imageKey: 'temp/new.webp',
+  mobileImageKey: 'temp/new-mobile.webp',
+  textColor: 'DARK',
   alt: '대체 텍스트',
   subtitle: '소제목',
   title: '제목',
@@ -141,7 +147,11 @@ beforeEach(() => {
   } as never);
   vi.mocked(getCohortBadges).mockResolvedValue(new Map([[COHORT_ID, 'FE 16']]));
   vi.mocked(Cohort.exists).mockResolvedValue({ _id: COHORT_ID } as never);
-  // 실제 commitUpload처럼 temp/가 아니면 거절한다
+  // 실제 checkUpload·commitUpload처럼 temp/가 아니면 거절한다
+  vi.mocked(checkUpload).mockImplementation(async (key) => {
+    if (!key.startsWith('temp/')) throw new ApiError(400, 'INVALID_UPLOAD', '만료');
+    return { contentType: 'image/webp', dimensions: null };
+  });
   vi.mocked(commitUpload).mockImplementation(async (key) => {
     if (!key.startsWith('temp/')) throw new ApiError(400, 'INVALID_UPLOAD', '만료');
     return key.replace('temp/', 'cms/');
@@ -195,8 +205,49 @@ describe('배너', () => {
     const response = await postBanner(req('POST', bannerBody), listCtx);
     expect(response.status).toBe(201);
     const { data } = dataResponse(adminBannerSchema).parse(await response.json());
-    expect(data).toMatchObject({ imageKey: 'cms/new.webp', order: 5 });
+    expect(data).toMatchObject({
+      imageKey: 'cms/new.webp',
+      mobileImageKey: 'cms/new-mobile.webp',
+      mobileImageUrl: `${BASE}/cms/new-mobile.webp`,
+      textColor: 'DARK',
+      order: 5,
+    });
     expect(auditEntry()).toEqual({ action: 'CMS', targetId: ID, summary: '배너 1개 등록' });
+  });
+
+  it('생성: 이미지 두 장과 글자 색이 없으면 400 fields', async () => {
+    const body = {
+      ...bannerBody,
+      imageKey: undefined,
+      mobileImageKey: undefined,
+      textColor: undefined,
+    };
+    const response = await postBanner(req('POST', body), listCtx);
+    expect(response.status).toBe(400);
+    const { fields } = await errorOf(response);
+    expect(fields).toMatchObject({
+      imageKey: 'PC 배경 이미지를 올려 주세요.',
+      mobileImageKey: '모바일 배경 이미지를 올려 주세요.',
+    });
+    expect(fields).toHaveProperty('textColor');
+    expect(Banner.create).not.toHaveBeenCalled();
+  });
+
+  it('목록: 모바일 이미지·글자 색이 없는 옛 문서는 null과 DARK', async () => {
+    const oldBanner = { ...banner, mobileImageKey: undefined, textColor: undefined };
+    vi.mocked(Banner.find).mockReturnValue(query([oldBanner, banner]));
+    const response = await listBanners(req('GET'), listCtx);
+    const { data } = dataResponse(z.array(adminBannerSchema)).parse(await response.json());
+    expect(data[0]).toMatchObject({
+      mobileImageKey: null,
+      mobileImageUrl: null,
+      textColor: 'DARK',
+    });
+    expect(data[1]).toMatchObject({
+      mobileImageKey: 'cms/old-mobile.webp',
+      mobileImageUrl: `${BASE}/cms/old-mobile.webp`,
+      textColor: 'LIGHT',
+    });
   });
 
   it('9번째는 409 BANNER_LIMIT, 이미지를 옮기지 않는다', async () => {
@@ -211,8 +262,13 @@ describe('배너', () => {
     expect(recordAudit).not.toHaveBeenCalled();
   });
 
-  it('다른 배너·글의 키는 생성·수정 모두 400 INVALID_UPLOAD', async () => {
-    const body = { ...bannerBody, imageKey: 'cms/other.webp' };
+  it.each([
+    ['imageKey', 'cms/other.webp'],
+    ['mobileImageKey', 'cms/other.webp'],
+    // 같은 배너의 PC 키도 모바일에 쓰면 한쪽을 바꿀 때 파일이 지워지므로 거절한다
+    ['mobileImageKey', 'cms/old.webp'],
+  ])('%s에 다른 곳의 키(%s)를 쓰면 생성·수정 모두 400 INVALID_UPLOAD', async (field, key) => {
+    const body = { ...bannerBody, [field]: key };
     for (const response of [
       await postBanner(req('POST', body), listCtx),
       await patchBanner(req('PATCH', body), ctx),
@@ -220,6 +276,8 @@ describe('배너', () => {
       expect(response.status).toBe(400);
       expect((await errorOf(response)).code).toBe('INVALID_UPLOAD');
     }
+    // 나머지 한 장도 옮기지 않는다
+    expect(commitUpload).not.toHaveBeenCalled();
     expect(Banner.create).not.toHaveBeenCalled();
     expect(Banner.findOneAndUpdate).not.toHaveBeenCalled();
   });
@@ -236,6 +294,21 @@ describe('배너', () => {
     expect(removeObjects).not.toHaveBeenCalled();
   });
 
+  it('수정: 모바일 이미지만 바꾸면 모바일 옛 파일만 지우고 PC 이미지는 그대로 둔다', async () => {
+    await patchBanner(req('PATCH', { mobileImageKey: 'temp/new-mobile.webp' }), ctx);
+    expect(vi.mocked(Banner.findOneAndUpdate).mock.calls[0]?.[1]).toEqual({
+      $set: { mobileImageKey: 'cms/new-mobile.webp' },
+    });
+    expect(removeObjects).toHaveBeenCalledExactlyOnceWith(['cms/old-mobile.webp']);
+  });
+
+  it('수정: 모바일 이미지가 없던 옛 배너에 넣으면 지울 파일이 없다', async () => {
+    vi.mocked(Banner.findById).mockReturnValue(query({ ...banner, mobileImageKey: undefined }));
+    const body = { mobileImageKey: 'temp/new-mobile.webp' };
+    expect((await patchBanner(req('PATCH', body), ctx)).status).toBe(200);
+    expect(removeObjects).not.toHaveBeenCalled();
+  });
+
   it.each([
     [true, '배너 1개 활성화'],
     [false, '배너 1개 비활성화'],
@@ -245,9 +318,9 @@ describe('배너', () => {
     expect(auditEntry()?.summary).toBe(summary);
   });
 
-  it('삭제하면 이미지도 지운다. 없는 배너는 404', async () => {
+  it('삭제하면 PC·모바일 이미지를 모두 지운다. 없는 배너는 404', async () => {
     expect((await deleteBanner(req('DELETE'), ctx)).status).toBe(200);
-    expect(removeObjects).toHaveBeenCalledWith(['cms/old.webp']);
+    expect(removeObjects).toHaveBeenCalledWith(['cms/old.webp', 'cms/old-mobile.webp']);
     expect(auditEntry()?.summary).toBe('배너 1개 삭제');
     vi.mocked(Banner.findOneAndDelete).mockReturnValue(query(null));
     vi.mocked(Banner.findById).mockReturnValue(query(null));

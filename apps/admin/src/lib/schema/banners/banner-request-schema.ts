@@ -2,12 +2,15 @@ import {
   BANNER_ALT_MAX_LENGTH,
   BANNER_DESCRIPTION_MAX_LENGTH,
   BANNER_SUBTITLE_MAX_LENGTH,
+  BANNER_TEXT_COLORS,
   BANNER_TITLE_MAX_LENGTH,
 } from '@repo/db/constants';
 import { storageKeySchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
-const IMAGE_REQUIRED = '배경 이미지를 올려 주세요.';
+/** 새 이미지 'temp/...', 기존 'cms/...' */
+const requiredImage = (required: string) =>
+  z.string(required).min(1, required).pipe(storageKeySchema);
 
 /** 앞뒤 공백을 뺀 1~max자. 문구는 09번 "입력 오류 문구" */
 const requiredText = (max: number, required: string, tooLong: string) =>
@@ -15,8 +18,9 @@ const requiredText = (max: number, required: string, tooLong: string) =>
 
 /** 09번 `BannerRequest` (POST /api/banners) */
 export const bannerRequestSchema = z.object({
-  /** 새 이미지 'temp/...', 기존 'cms/...' */
-  imageKey: z.string(IMAGE_REQUIRED).min(1, IMAGE_REQUIRED).pipe(storageKeySchema),
+  imageKey: requiredImage('PC 배경 이미지를 올려 주세요.'),
+  mobileImageKey: requiredImage('모바일 배경 이미지를 올려 주세요.'),
+  textColor: z.enum(BANNER_TEXT_COLORS),
   alt: requiredText(
     BANNER_ALT_MAX_LENGTH,
     '대체 텍스트를 입력해 주세요.',

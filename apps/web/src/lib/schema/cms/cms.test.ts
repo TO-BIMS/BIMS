@@ -16,6 +16,7 @@ describe('09번 web', () => {
         title: '제목',
         description: '설명',
         linkUrl: null,
+        textColor: 'DARK',
       }).success,
     ).toBe(true);
   });
