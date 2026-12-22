@@ -18,7 +18,9 @@ it('빌드 때 그린 HTML에는 시간이 없고, 브라우저에서 지금 시
   vi.setSystemTime(new Date('2026-12-18T10:00:00+09:00'));
   const container = document.createElement('div');
   container.innerHTML = renderToString(<DemoResetBanner />);
-  expect(container.textContent).toContain('개인정보 입력 금지');
+  const link = container.querySelector('a');
+  expect(link?.textContent).toBe('프로젝트 소개 보기');
+  expect(link?.getAttribute('href')).toBe('https://about.bims.kr');
   expect(container.textContent).not.toMatch(/\d/);
 
   // 빌드 다음 날 01:00에 접속
