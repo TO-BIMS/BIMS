@@ -102,6 +102,15 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(unused.filter((i) => (i.expiresAt as Date).getTime() <= now)).toHaveLength(1);
   });
 
+  it('4번 풀스택 배너는 게시된 풀스택 과정 뉴스로 연결된다', () => {
+    const news = c.cms_posts.find((p) => `/news/${String(p._id)}` === c.banners[3]?.linkUrl);
+    expect(news).toMatchObject({
+      type: 'NEWS',
+      status: 'PUBLISHED',
+      title: '풀스택 개발자 과정이 곧 문을 엽니다',
+    });
+  });
+
   it('CMS: NEWS 게시 10·임시 1·숨김 1, INTERVIEW 게시 10·임시 1', () => {
     const of = (type: string, status: string) =>
       c.cms_posts.filter((p) => p.type === type && p.status === status).length;

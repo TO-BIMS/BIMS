@@ -876,6 +876,8 @@ export const buildSeed = (
     imageKey: `seed/banners/${i + 1}.webp`,
     mobileImageKey: `seed/banners/mobile-${i + 1}.webp`,
     ...banner,
+    // 4번 풀스택 배너는 과정 페이지가 없어 뉴스 2번으로 연결한다
+    ...(i === 3 ? { linkUrl: `/news/${seedId('cms:NEWS:1')}` } : {}),
     order: i,
     isActive: true,
   }));
