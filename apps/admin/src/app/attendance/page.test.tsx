@@ -41,6 +41,7 @@ const createCohort = (id: string, courseId: string, status: 'IN_PROGRESS' | 'END
   id,
   courseId,
   courseName: courseId,
+  courseCode: courseId,
   number: 1,
   name: id,
   status,

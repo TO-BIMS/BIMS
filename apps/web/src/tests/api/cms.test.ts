@@ -135,15 +135,21 @@ describe('GET /api/cms-posts', () => {
     expect(getCohortBadges).toHaveBeenCalledTimes(1);
   });
 
-  it('뉴스 isNew는 createdAt부터 30일 안이면 true, 30일이 지나면 false. 인터뷰는 항상 false', async () => {
+  it('뉴스 isNew는 publishedAt부터 30일 안이면 true, 30일이 지나면 false. 인터뷰는 항상 false', async () => {
     const limit = NOW.getTime() - 30 * DAY_MS;
     mockList([
-      newsDoc({ createdAt: new Date(limit + 1) }),
-      newsDoc({ createdAt: new Date(limit) }),
+      newsDoc({ publishedAt: new Date(limit + 1) }),
+      newsDoc({ publishedAt: new Date(limit) }),
       interviewDoc(),
     ]);
     const { data } = await listOf(await list('type=NEWS'));
     expect(data.map((post) => post.isNew)).toEqual([true, false, false]);
+  });
+
+  it('40일 전에 만들고 오늘 게시한 뉴스는 isNew true', async () => {
+    mockList([newsDoc({ createdAt: new Date(NOW.getTime() - 40 * DAY_MS) })]);
+    const { data } = await listOf(await list('type=NEWS'));
+    expect(data[0]?.isNew).toBe(true);
   });
 
   it('excerpt는 문단 사이를 띄우고 문자를 되돌린다. 100자를 넘으면 …를 붙인다', async () => {

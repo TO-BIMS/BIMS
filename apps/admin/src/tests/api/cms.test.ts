@@ -420,6 +420,18 @@ describe('뉴스·인터뷰', () => {
     expect(await hiddenAtOf()).toBe(at.toISOString());
   });
 
+  it.each([
+    ['게시한 적 없는 뉴스', {}, true],
+    ['오늘 게시한 뉴스', { publishedAt: new Date() }, true],
+    ['30일 넘게 지난 뉴스', { publishedAt: new Date(Date.now() - 31 * 86_400_000) }, false],
+    ['인터뷰', { type: 'INTERVIEW', cohortId: COHORT_ID }, false],
+  ])('상세의 isNew: %s', async (_name, change, isNew) => {
+    vi.mocked(CmsPost.findById).mockReturnValue(query({ ...postDoc, ...change }));
+    const response = await getPost(req('GET'), ctx);
+    const { data } = dataResponse(adminCmsPostDetailSchema).parse(await response.json());
+    expect(data.isNew).toBe(isNew);
+  });
+
   it('비공개는 PUBLISHED에서만, 게시는 DRAFT·HIDDEN에서만', async () => {
     expect((await hide(req('POST'), ctx)).status).toBe(200);
     expect(auditEntry()?.summary).toBe('뉴스 1건 비공개');

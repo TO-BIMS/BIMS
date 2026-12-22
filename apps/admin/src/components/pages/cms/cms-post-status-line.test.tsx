@@ -20,6 +20,7 @@ const POST: AdminCmsPostDetail = {
   thumbnailKey: null,
   cohortId: null,
   hiddenAt: null,
+  isNew: true,
 };
 
 let container: HTMLDivElement;

@@ -10,6 +10,7 @@ const createCohort = (
   id,
   courseId,
   courseName: `${courseId} 과정`,
+  courseCode: courseId,
   number: 1,
   name: id,
   status,
