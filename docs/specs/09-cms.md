@@ -48,6 +48,7 @@
 - 미리보기: 저장 전 내용도 미리보기 가능. "미리보기"를 누르면 **브라우저 새 탭**이 열리고, 관리자 메뉴 없이 **창 전체 너비**로 사용자 화면(WEB-05·06 상세)과 같은 모양을 보여 준다 (2026-12-16 PM 결정).
   - 경로는 admin 앱의 `/cms/preview`(admin+). 관리자 공통 레이아웃(사이드바·상단) 밖에 둔다. **사용자 화면과 같은 렌더링 컴포넌트**(`packages/ui`)를 쓴다. web 상세에서 글 카드(제목·뱃지·날짜·썸네일·본문)만 `@repo/ui`로 옮기고, 데이터 조회·목록 링크·404 처리는 web에 둔다 (2026-12-21 PM 결정). 맨 위에 "미리보기 · 아직 게시된 화면이 아닙니다." 줄만 더하고 사이트 헤더·푸터는 넣지 않는다.
   - 서버에 저장하지 않는다(새 API 없음). 지금 편집 중인 제목·본문·기수 뱃지·대표 이미지 주소를 브라우저 안에서 새 탭으로 넘긴다. 예: 같은 출처의 `sessionStorage`에 넣고 `window.open`(새 탭이 열릴 때 복사됨). 에디터 HTML은 게시 화면과 같은 sanitize를 거쳐 그린다.
+  - 미리보기의 뱃지와 날짜(2026-12-22 PM 결정): 기수 뱃지는 지금 고른 기수의 `courseCode`와 `number`("FE 16", 04번 `GET /api/cohorts`), 날짜는 `publishedAt`이 있으면 그 날짜, 없으면 오늘, NEW는 상세 응답의 `isNew`(아직 저장하지 않은 새 뉴스는 붙이고 인터뷰는 붙이지 않는다).
   - 편집 화면은 그대로 남아 입력한 내용이 사라지지 않는다. 주소로 직접 들어와 보여 줄 내용이 없으면 "미리볼 내용이 없습니다. 편집 화면에서 미리보기를 눌러 주세요."
 - MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장. admin도 web과 같은 `isomorphic-dompurify`를 쓰고(그 안의 `jsdom`은 루트 pnpm overrides로 `26.1.0`에 고정한다. 31은 Vercel에서 불러와지지 않아 게시판이 500이었다. 올리지 않는다, 2026-12-17 PM 결정, #188), `style` 허용 값 검사 `filterPostStyle`은 두 앱이 같이 쓰도록 `@repo/ui`에 둔다(2026-12-16). 직접 올린 이미지(`temp/`·`cms/`·`seed/` 키)가 아닌 `<img>`는 지운다.
 - 본문 이미지와 `imageKeys`가 다르면 게시판(10번)과 같다: 둘 다에 있는 키만 저장하고 본문에만 있는 `<img>`는 지운다. **이 글이 이미 가진 키가 아닌 `cms/`·`seed/` 키는 400 `INVALID_UPLOAD`**(12번 문구). 썸네일 `thumbnailKey`와 배너 `imageKey`도 같다: 새 이미지(`temp/`)이거나 그 글·배너가 지금 쓰는 키여야 한다. 다른 글의 이미지를 가리키면 삭제할 때 그 파일까지 지워지기 때문이다(2026-12-16).
@@ -66,7 +67,7 @@
   - web·admin이 같은 규칙을 쓰도록 `packages/db`의 `getCohortBadges`(`services/cms`) 한 곳에서 만든다. 목록은 카드들의 `cohortId`를 모아 한 번에 조회한다(2026-12-16 PM 결정).
   - 인터뷰의 기수나 그 과정을 찾을 수 없으면 `cohortBadge`는 `null`이다(2026-12-16 PM 결정).
   - 기수 선택 목록은 04번 `GET /api/cohorts`(전체 관리자, 모든 기수)를 그대로 쓴다. 기수는 삭제하지 않으므로 연결이 끊기지 않는다.
-- **뉴스 → "NEW" 뱃지만.** 서버 시각 기준 `createdAt`부터 30일(`NEWS_NEW_BADGE_DAYS`)이 지나지 않았으면 `isNew: true`. 판단은 서버가 하고(00번 "시간"), 화면은 값을 그대로 그린다. 인터뷰는 항상 `false`.
+- **뉴스 → "NEW" 뱃지만.** 서버 시각 기준 **`publishedAt`(처음 게시한 시각)부터 30일**(`NEWS_NEW_BADGE_DAYS`)이 지나지 않았으면 `isNew: true`. 게시한 적 없는 뉴스(관리자 응답)는 `true`, 인터뷰는 항상 `false`(2026-12-22 PM 결정, 기준을 `createdAt`에서 바꿈). 판단은 서버가 하고(00번 "시간"), 화면은 값을 그대로 그린다. web·admin이 `@repo/db/constants`의 `isNewCmsPost` 하나를 같이 쓴다.
 - 뱃지는 카드 타입 `CmsPostCard`에 있으므로 메인 최신 글(WEB-01), 목록·상세(WEB-05·06), 기수 상세 템플릿의 인터뷰 3개(WEB-02, 04번)에 모두 같이 보인다. 관리자 목록(ADM-14)도 기수 뱃지를 보인다.
 
 ## API
@@ -135,7 +136,7 @@ type CmsPostCard = {
   excerpt: string           // 본문 텍스트 앞 100자(태그 제거, 문단 사이 공백, 문자 되돌림, 넘으면 끝에 …, 2026-12-16)
   publishedAt: IsoDateTime
   cohortBadge: string | null  // INTERVIEW만 '<과정 code> <기수 number>'(예: 'FE 16'), NEWS와 기수를 찾을 수 없는 INTERVIEW는 null (2026-12-15, 2026-12-16)
-  isNew: boolean            // NEWS이고 createdAt부터 30일(NEWS_NEW_BADGE_DAYS) 전이면 true, INTERVIEW는 false (2026-12-15)
+  isNew: boolean            // NEWS이고 publishedAt부터 30일(NEWS_NEW_BADGE_DAYS) 전이면 true, INTERVIEW는 false (2026-12-22 PM 결정)
 }
 type CmsPostDetail = CmsPostCard & {
   contentHtml: string       // 표시용 HTML (toDisplayHtml)
@@ -204,6 +205,7 @@ type AdminCmsPostDetail = AdminCmsPostListItem & {
   imageKeys: StorageKey[]
   thumbnailKey: StorageKey | null
   cohortId: Id | null       // 편집 폼의 기수 선택값. NEWS는 null (2026-12-15)
+  isNew: boolean            // 미리보기의 NEW 뱃지. web CmsPostCard와 같은 규칙, 게시한 적 없는 NEWS는 true (2026-12-22 PM 결정)
   hiddenAt: IsoDateTime | null  // 비공개로 바꾼 시각. HIDDEN이 아니거나 기록이 없으면 null (2026-12-21 PM 결정)
 }
 type CmsPostRequest = {
@@ -253,7 +255,7 @@ type UpdateCmsPostRequest = CmsPostRequest  // 전체 교체(유형 변경 포�
 - [ ] 인터뷰를 기수 없이 저장(임시저장 포함)하면 400 `fields.cohortId` "기수를 선택해 주세요." 뉴스에 기수를 보내면 400.
 - [ ] 인터뷰 카드 `cohortBadge`는 `"<과정 code> <기수 number>"`(예: "FE 16"), 뉴스와 기수를 찾을 수 없는 인터뷰는 null.
 - [ ] 카드 `excerpt`는 문단 사이를 띄우고 `&amp;` 같은 문자를 되돌린다(`<h2>제목</h2><p>A &amp; B</p>` → `제목 A & B`).
-- [ ] 뉴스 `isNew`는 `createdAt`이 서버 시각 기준 30일 안이면 true, 30일이 지나면 false. 인터뷰는 항상 false.
+- [ ] 뉴스 `isNew`는 `publishedAt`이 서버 시각 기준 30일 안이면 true, 30일이 지나면 false. 관리자 상세에서 게시한 적 없는 뉴스는 true. 인터뷰는 항상 false.
 - [ ] web 목록 `q`는 같은 `type`의 게시 중인 글 제목에서만 찾는다(대소문자 무시, 정규식 특수문자는 글자로 취급). DRAFT·HIDDEN 글은 제목이 맞아도 나오지 않는다. 51자 이상은 400.
 - [ ] 검색 결과가 없으면 "검색 결과가 없습니다." + "전체 목록 보기"(검색어를 지운 목록).
 - [ ] `<script>`, `onerror=` 등이 포함된 HTML은 저장 시 제거된다.
