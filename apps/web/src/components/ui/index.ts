@@ -2,6 +2,7 @@ export { BackLink } from './back-link';
 export { CohortInfo } from './cohort-info';
 export { ConsentSummary } from './consent-summary';
 export { DemoResetBanner } from './demo-reset-banner';
+export { FaqItem } from './faq-item';
 export { ErrorState } from './error-state';
 export { PageHeading } from './page-heading';
 export { ProfileImage } from './profile-image';

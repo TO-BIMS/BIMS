@@ -1,5 +1,7 @@
 import { Icon } from '@repo/ui';
 
+import { FaqItem } from '@/components/ui';
+
 import { SectionTitle } from './section-title';
 
 export type Faq = { question: string; answer: string };
@@ -32,22 +34,23 @@ export const TemplateFaq = ({ faqs }: { faqs: Faq[] }) => (
     <SectionTitle eyebrow="FAQ" title="자주 묻는 질문" />
     <div className="mt-14 rounded-lg border-1 border-border-default bg-bg-surface px-18 py-8 md:px-28">
       {[...faqs, ...COMMON_FAQS].map((faq) => (
-        <details
+        <FaqItem
           key={faq.question}
-          className="group border-border-default py-20 not-first:border-t-1"
-        >
-          <summary className="flex cursor-pointer items-center gap-12 text-16 leading-[24px] font-bold break-keep text-text-primary">
-            <span aria-hidden className="text-17 text-text-link">
-              Q
-            </span>
-            {faq.question}
-            <Icon
-              type="plus"
-              className="ml-auto size-18 shrink-0 text-text-link transition-transform group-open:rotate-45"
-            />
-          </summary>
-          <p className="mt-12 text-15 leading-[24px] break-keep text-text-body">{faq.answer}</p>
-        </details>
+          className="group border-border-default break-keep not-first:border-t-1"
+          question={
+            <>
+              <span aria-hidden className="text-17 text-text-link">
+                Q
+              </span>
+              {faq.question}
+              <Icon
+                type="plus"
+                className="ml-auto size-18 shrink-0 text-text-link transition-transform duration-400 ease-[ease-in-out] group-open:rotate-45 motion-reduce:transition-none"
+              />
+            </>
+          }
+          answer={faq.answer}
+        />
       ))}
     </div>
   </section>
