@@ -13,10 +13,10 @@ import {
   type SelectOption,
 } from '@repo/ui';
 import { getRemainingMinutes } from '@repo/utils';
-import Link from 'next/link';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
+import { ConsentSummary } from '@/components/ui';
 import { getConsentDocument } from '@/content/legal';
 import { useCourses } from '@/hooks/courses';
 import { useRetryAfter } from '@/hooks/form';
@@ -129,29 +129,7 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
         placeholder="문의 내용을 입력하세요"
       />
       <div className="overflow-hidden rounded-md border-1 border-border-default">
-        <div className="bg-bg-subtle p-20">
-          <p className="text-15 leading-[22px] font-bold text-text-primary">
-            개인정보 수집·이용 동의
-          </p>
-          <ol className="mt-6 list-inside list-decimal text-14 leading-[24px] text-text-body">
-            {consent.summary.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
-          <div className="mt-10 flex items-center gap-6 text-13 leading-[18px]">
-            <Link
-              href="/legal/inquiry"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-text-link underline"
-            >
-              자세히 보기 ↗
-            </Link>
-            <span className="text-text-secondary">
-              v{consent.version} · {consent.effectiveDate.replaceAll('-', '.')} 시행
-            </span>
-          </div>
-        </div>
+        <ConsentSummary document={consent} href="/legal/inquiry" />
         <div className="flex flex-col gap-12 px-20 py-16">
           <CheckboxField
             control={form.control}
@@ -176,7 +154,7 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
           !agreeInquiry || !realEmailConfirmed || createInquiry.isPending || remainingSec > 0
         }
       >
-        문의 접수하기
+        {createInquiry.isPending ? '접수 중…' : '문의 접수하기'}
       </Button>
       <div role="status">
         {isRateLimited && (remainingSec > 0 || !error?.retryAfterSec) && (

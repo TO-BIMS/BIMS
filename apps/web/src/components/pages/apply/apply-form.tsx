@@ -13,12 +13,12 @@ import {
   TrackMark,
 } from '@repo/ui';
 import { getRemainingMinutes } from '@repo/utils';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
+import { ConsentSummary, TrackBox } from '@/components/ui';
 import { getConsentDocument } from '@/content/legal';
 import { useCreateApplication } from '@/hooks/applications';
 import { useRetryAfter } from '@/hooks/form';
@@ -28,8 +28,6 @@ import {
   type ApplicationFormValues,
   type ApplyForm as ApplyFormData,
 } from '@/lib/schema/applications';
-
-import { TrackBox } from './track-box';
 
 const consent = getConsentDocument('APPLICATION');
 
@@ -186,29 +184,7 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
         />
       )}
       <div className="overflow-hidden rounded-md border-1 border-border-default">
-        <div className="bg-bg-subtle p-20">
-          <p className="text-15 leading-[22px] font-bold text-text-primary">
-            개인정보 수집·이용 동의
-          </p>
-          <ol className="mt-6 list-inside list-decimal text-14 leading-[24px] text-text-body">
-            {consent.summary.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
-          <div className="mt-10 flex items-center gap-6 text-13 leading-[18px]">
-            <Link
-              href="/legal/application"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-text-link underline"
-            >
-              자세히 보기 ↗
-            </Link>
-            <span className="text-text-secondary">
-              v{consent.version} · {consent.effectiveDate.replaceAll('-', '.')} 시행
-            </span>
-          </div>
-        </div>
+        <ConsentSummary document={consent} href="/legal/application" />
         <div className="flex flex-col gap-12 px-20 py-16">
           <CheckboxField
             control={control}
@@ -232,7 +208,7 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
           className="w-full"
           disabled={!agreeApplication || !realEmailConfirmed || isBusy || remainingSec > 0}
         >
-          제출하기
+          {isBusy ? '접수 중…' : '제출하기'}
         </Button>
         <div role="status">
           {isRateLimited && (remainingSec > 0 || !error?.retryAfterSec) && (

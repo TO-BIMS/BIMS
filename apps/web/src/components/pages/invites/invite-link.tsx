@@ -1,0 +1,24 @@
+'use client';
+
+import { useState } from 'react';
+
+import { InviteDone } from './invite-done';
+import { InviteForm } from './invite-form';
+
+type InviteLinkProps = { code: string; cohortName: string; nickname: string; qrBaseUrl?: string };
+
+/** 입력 폼을 보여 주다가 연동에 성공하면 이동 없이 완료 화면으로 바꾼다 */
+export const InviteLink = ({ code, cohortName, nickname, qrBaseUrl }: InviteLinkProps) => {
+  const [isLinked, setIsLinked] = useState(false);
+
+  if (isLinked) return <InviteDone cohortName={cohortName} qrBaseUrl={qrBaseUrl} isJustLinked />;
+
+  return (
+    <InviteForm
+      code={code}
+      cohortName={cohortName}
+      nickname={nickname}
+      onLinked={() => setIsLinked(true)}
+    />
+  );
+};

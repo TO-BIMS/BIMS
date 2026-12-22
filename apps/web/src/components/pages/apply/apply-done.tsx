@@ -1,9 +1,8 @@
 import { buttonVariants, CohortBadge, Icon } from '@repo/ui';
 import Link from 'next/link';
 
+import { TrackBox } from '@/components/ui';
 import type { ApplyForm } from '@/lib/schema/applications';
-
-import { TrackBox } from './track-box';
 
 /** WEB-04 접수 완료 */
 export const ApplyDone = ({ course, cohort }: Pick<ApplyForm, 'course' | 'cohort'>) => (

@@ -83,6 +83,20 @@ describe('InquiryForm', () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  it('진행 중에는 문구를 바꾸고, 실패하면 되돌린다', async () => {
+    let fail = () => {};
+    vi.mocked(createInquiry).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new ApiError(500, { code: 'INTERNAL', message: '오류' }));
+      }),
+    );
+    await fillAndSubmit();
+    await vi.waitFor(() => expect(submitButton().textContent).toBe('접수 중…'));
+
+    await act(async () => fail());
+    await vi.waitFor(() => expect(submitButton().textContent).toBe('문의 접수하기'));
+  });
+
   it('칸 오류는 그 칸에 서버 문구를 보여 준다', async () => {
     const message = '이메일 형식이 올바르지 않습니다.';
     vi.mocked(createInquiry).mockRejectedValue(
