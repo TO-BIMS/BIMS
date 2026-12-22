@@ -39,6 +39,7 @@ const cohort = {
   id: 'cohort-fe16',
   courseId: 'course-fe',
   courseName: '프론트엔드 개발자 과정',
+  courseCode: 'FE',
   number: 16,
   name: 'FE 16기',
   status: 'IN_PROGRESS' as const,
@@ -291,9 +292,15 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
       expect.objectContaining({ type: 'SPECIAL', title: '온라인 설명회' }),
       'one',
     );
-    const alert = dialog()?.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain('입력값을 확인해 주세요.');
-    expect(alert?.textContent).toContain('종료 시각은 시작 시각보다 늦어야 합니다.');
+    // 실패가 화면에 반영될 때까지 기다린다
+    await vi.waitFor(() =>
+      expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(
+        '종료 시각은 시작 시각보다 늦어야 합니다.',
+      ),
+    );
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(
+      '입력값을 확인해 주세요.',
+    );
   });
 
   it('연차·병가를 열면 기존 관리자가 골라져 있고 유형은 바꿀 수 없다', async () => {
