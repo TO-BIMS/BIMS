@@ -2,7 +2,7 @@ import { PageContainer } from '@repo/ui';
 
 import { CmsPostEditor } from '@/components/pages/cms';
 
-const Page = async ({ searchParams }: PageProps<'/cms/posts/new'>) => {
+const CmsPostNewPage = async ({ searchParams }: PageProps<'/cms/posts/new'>) => {
   const { type } = await searchParams;
 
   return (
@@ -12,4 +12,4 @@ const Page = async ({ searchParams }: PageProps<'/cms/posts/new'>) => {
   );
 };
 
-export default Page;
+export default CmsPostNewPage;

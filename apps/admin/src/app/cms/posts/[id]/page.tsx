@@ -7,7 +7,7 @@ import { getAdminSession } from '@/lib/auth';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { getAdminCmsPost } from '@/lib/server/cms';
 
-const Page = async ({ params }: PageProps<'/cms/posts/[id]'>) => {
+const CmsPostEditPage = async ({ params }: PageProps<'/cms/posts/[id]'>) => {
   const { id } = await params;
 
   const queryClient = new QueryClient();
@@ -30,4 +30,4 @@ const Page = async ({ params }: PageProps<'/cms/posts/[id]'>) => {
   );
 };
 
-export default Page;
+export default CmsPostEditPage;

@@ -9,7 +9,7 @@ import { cmsPostKeys } from '@/lib/query/query-key';
 import { adminCmsPostListQuerySchema } from '@/lib/schema/cms';
 import { listAdminCmsPosts } from '@/lib/server/cms';
 
-const Page = async ({ searchParams }: PageProps<'/cms/posts'>) => {
+const CmsPostListPage = async ({ searchParams }: PageProps<'/cms/posts'>) => {
   // 주소의 조건이 잘못됐으면 뉴스 전체 목록을 보여 준다
   const parsed = adminCmsPostListQuerySchema.safeParse(await searchParams);
   const conditions = parsed.data ?? adminCmsPostListQuerySchema.parse({});
@@ -47,4 +47,4 @@ const Page = async ({ searchParams }: PageProps<'/cms/posts'>) => {
   );
 };
 
-export default Page;
+export default CmsPostListPage;
