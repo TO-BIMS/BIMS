@@ -217,6 +217,7 @@ const form = useForm<InquiryFormValues>({
   - **버튼 순서**(2026-12-23 PM 결정): web과 admin의 모달, 등록·수정 화면 모두 확인(실행) 버튼은 왼쪽, 취소·닫기 버튼은 가장 오른쪽에 둔다(예: 저장 · 취소, 승인 · 반려 · 취소). 수정 모달의 "삭제"처럼 따로 떼어 둔 버튼은 왼쪽 끝에 둔다.
   - **확인창의 첫 초점**(#389): 입력칸이 없는 확인창은 첫 버튼에 초점이 가서 Enter로 바로 삭제·발송될 수 있다. 되돌릴 수 없는 동작의 확인창은 취소에 첫 초점을 둔다. admin은 `ModalCancelButton`, web 게시판은 `ConfirmDialog`를 쓴다.
 
+  - `Logo`: 서비스 로고. `brand`는 `camp`(기본, web·qr)와 `bims`(admin)다(#391).
   - `TrackMark`: 과정 코드 표시(FE·BE·AI가 아니면 회색).
 
 ### 3.8 분석 이벤트
