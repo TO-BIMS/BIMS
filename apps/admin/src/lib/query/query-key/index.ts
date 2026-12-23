@@ -1,5 +1,6 @@
 export { adminUserKeys } from './admin-users';
 export { attendanceKeys } from './attendance';
+export { bannerKeys } from './banners';
 export { cmsPostKeys } from './cms';
 export { cohortKeys } from './cohorts';
 export { courseKeys } from './courses';
