@@ -56,7 +56,7 @@
 | (없음) | 대시보드 `/` | 전체 | |
 | CMS | Hero 배너 `/cms/banners` | `CMS` | |
 | CMS | 뉴스 · 인터뷰 `/cms/posts` | `CMS` | `/cms/posts/new`, `/cms/posts/[id]`, `/cms/preview`도 같음 |
-| CMS | 게시판 관리 `/cms/board` | `BOARD` | |
+| CMS | 게시판 관리 `/cms/board` | `BOARD` | `/cms/board/posts/[id]`(본문 화면, 2026-12-23)도 같음 |
 | CMS | 회원 관리 `/cms/members` | `MEMBERS` | |
 | 과정 · 기수 | 과정 `/courses` | `COURSES` | |
 | 과정 · 기수 | 기수 `/cohorts` | 전체 | `/cohorts/[id]`는 전체, `/cohorts/new`·`/cohorts/[id]/edit`는 `COHORTS_EDIT` |
