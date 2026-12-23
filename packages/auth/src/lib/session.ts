@@ -1,6 +1,7 @@
 import { apiErrors } from '@repo/api';
 import { memberUsers, toObjectId } from '@repo/db';
 import { isBannedMember } from '@repo/db/constants';
+import { cache } from 'react';
 
 import { auth, type MemberSession } from './auth';
 
@@ -8,9 +9,10 @@ import { auth, type MemberSession } from './auth';
 // 실패하면 ApiError를 던지고, createRouteHandler(@repo/api)가 00번 실패 응답으로 바꾼다.
 // Route Handler에서: const session = await requireActiveMember(request.headers);
 
-/** 회원 세션. 없으면 null */
-export const getMemberSession = async (headers: Headers): Promise<MemberSession | null> =>
-  auth.api.getSession({ headers });
+/** 회원 세션. 없으면 null. layout과 page가 함께 불러도 요청 하나에 한 번만 조회한다 */
+export const getMemberSession = cache(async (headers: Headers): Promise<MemberSession | null> =>
+  auth.api.getSession({ headers }),
+);
 
 /** 회원 세션이 없으면 401 UNAUTHENTICATED */
 export const requireMember = async (headers: Headers): Promise<MemberSession> => {
