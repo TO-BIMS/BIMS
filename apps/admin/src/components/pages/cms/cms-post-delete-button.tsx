@@ -2,6 +2,7 @@
 
 import { Button, ModalTemplate, Notice, useModal } from '@repo/ui';
 
+import { ModalCancelButton } from '@/components/ui';
 import { useDeleteCmsPost } from '@/hooks/cms';
 
 export const CmsPostDeleteButton = ({
@@ -22,9 +23,6 @@ export const CmsPostDeleteButton = ({
       description="삭제한 글은 되돌릴 수 없습니다."
       actions={
         <>
-          <Button variant="outline" onClick={close} disabled={isPending}>
-            취소
-          </Button>
           <Button
             variant="danger"
             onClick={() =>
@@ -39,6 +37,7 @@ export const CmsPostDeleteButton = ({
           >
             삭제
           </Button>
+          <ModalCancelButton onClick={close} disabled={isPending} />
         </>
       }
     >

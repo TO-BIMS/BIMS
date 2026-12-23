@@ -29,7 +29,7 @@ export const NicknameForm = ({ nickname }: { nickname: string }) => {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)}>
-      {/* 안내·오류 문구는 줄 전체를 쓰고 입력칸만 버튼(120)과 간격(14)만큼 줄인다 */}
+      {/* 안내·오류 문구는 줄 전체를 쓰고 입력칸만 버튼(120)과 간격(14)만큼 줄인다. top-31 = 라벨 줄 23 + 간격 8 */}
       <div className="relative [&_input]:w-[calc(100%-134px)]">
         <TextField
           control={control}
@@ -43,7 +43,7 @@ export const NicknameForm = ({ nickname }: { nickname: string }) => {
         <Button
           type="submit"
           disabled={isUnchanged || updateMe.isPending}
-          className="absolute top-30 right-0 w-120 px-0"
+          className="absolute top-31 right-0 w-120 px-0"
         >
           {updateMe.isPending ? '저장 중…' : '닉네임 저장'}
         </Button>

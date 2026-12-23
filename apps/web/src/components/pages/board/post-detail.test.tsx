@@ -88,6 +88,14 @@ afterEach(() => {
 });
 
 describe('PostDetail 글 삭제', () => {
+  it('확인창의 첫 초점은 취소에 둔다(Enter로 바로 지워지지 않게)', () => {
+    act(() => root.render(<PostDetail postId={myPost.id} />));
+    act(() => buttonIn(container.querySelector('article')!, '삭제').click());
+    const dialog = document.querySelector('dialog')!;
+    expect(buttonIn(dialog, '취소').hasAttribute('autofocus')).toBe(true);
+    expect(buttonIn(dialog, '삭제').hasAttribute('autofocus')).toBe(false);
+  });
+
   it('삭제에 성공하면 목록으로 이동한다', async () => {
     mocks.deleteResult = () => Promise.resolve();
     await deletePost();

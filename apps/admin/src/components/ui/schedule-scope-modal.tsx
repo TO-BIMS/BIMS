@@ -39,15 +39,15 @@ export const ScheduleScopeModal = ({
       title={`반복 일정 ${action}`}
       actions={
         <>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            취소
-          </Button>
           <Button
             variant={action === '삭제' ? 'danger' : 'primary'}
             onClick={handleSubmit(({ scope }) => onConfirm(scope))}
             disabled={isPending}
           >
             {action}
+          </Button>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            취소
           </Button>
         </>
       }

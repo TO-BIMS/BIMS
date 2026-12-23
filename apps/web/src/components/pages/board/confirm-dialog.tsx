@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, ModalTemplate } from '@repo/ui';
+import { Button, buttonVariants, ModalTemplate } from '@repo/ui';
 
 type ConfirmDialogProps = {
   message: string;
@@ -14,12 +14,18 @@ export const ConfirmDialog = ({ message, onConfirm, onCancel }: ConfirmDialogPro
     title={message}
     actions={
       <>
-        <Button variant="outline" onClick={onCancel}>
-          취소
-        </Button>
         <Button variant="danger" onClick={onConfirm}>
           삭제
         </Button>
+        {/* 첫 버튼(삭제)에 초점이 가면 Enter로 지워지므로 취소에 준다. React autoFocus는 dialog에 안 먹고 Button은 ref를 안 받는다 */}
+        <button
+          type="button"
+          ref={(button) => button?.setAttribute('autofocus', '')}
+          className={buttonVariants({ variant: 'outline' })}
+          onClick={onCancel}
+        >
+          취소
+        </button>
       </>
     }
   />

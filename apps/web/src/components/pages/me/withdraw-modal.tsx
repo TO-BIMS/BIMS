@@ -50,12 +50,12 @@ export const WithdrawModal = ({ isPending, onClose, onSubmit }: WithdrawModalPro
       description="정말 탈퇴할까요? 글·댓글은 '탈퇴한 사용자'로 남고, 첨부 이미지와 프로필 이미지는 삭제됩니다. 탈퇴 후에는 되돌릴 수 없습니다."
       actions={
         <>
-          <Button variant="outline" onClick={onClose}>
-            취소
-          </Button>
           {/* 버튼 줄은 모달 틀에 있어 form 속성으로 아래 폼을 제출한다 */}
           <Button type="submit" form={FORM_ID} variant="danger" disabled={isPending}>
             {isPending ? '탈퇴 중…' : '탈퇴하기'}
+          </Button>
+          <Button variant="outline" onClick={onClose}>
+            취소
           </Button>
         </>
       }

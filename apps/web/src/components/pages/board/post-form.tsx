@@ -163,6 +163,9 @@ export const PostForm = ({
       <FieldError message={errorMessage} />
 
       <div className="flex justify-end gap-8 border-t-1 border-border-divider pt-20">
+        <Button type="submit" disabled={isSubmitting || uploadImage.isPending}>
+          {submitText}
+        </Button>
         <Button
           variant="outline"
           onClick={() => {
@@ -170,9 +173,6 @@ export const PostForm = ({
           }}
         >
           취소
-        </Button>
-        <Button type="submit" disabled={isSubmitting || uploadImage.isPending}>
-          {submitText}
         </Button>
       </div>
     </form>

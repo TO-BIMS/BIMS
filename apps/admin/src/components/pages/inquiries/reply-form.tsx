@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, ModalTemplate, Notice, TextareaField, useModal } from '@repo/ui';
 import { useForm } from 'react-hook-form';
 
+import { ModalCancelButton } from '@/components/ui';
 import { useReplyInquiry } from '@/hooks/inquiries';
 import { replyInquiryRequestSchema, type ReplyInquiryRequest } from '@/lib/schema/inquiries';
 
@@ -23,15 +24,13 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
       description={`${email}로 답변 메일이 발송돼요.`}
       actions={
         <>
-          <Button variant="outline" onClick={close} disabled={isPending}>
-            취소
-          </Button>
           <Button
             onClick={handleSubmit((values) => mutate(values, { onSettled: close }))}
             disabled={isPending}
           >
             보내기
           </Button>
+          <ModalCancelButton onClick={close} disabled={isPending} />
         </>
       }
     />
