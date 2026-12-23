@@ -5,6 +5,7 @@ import { useSetPostHidden } from '@/hooks/board';
 import type { AdminPostListItem } from '@/lib/schema/board';
 import { formatKstDateTime } from '@/lib/utils/date';
 
+import { AuthorBanButton } from './author-ban-button';
 import { BoardVisibilityBadge } from './board-visibility-badge';
 import { PostDeleteButton } from './post-delete-button';
 
@@ -34,6 +35,7 @@ export const PostDetailModal = ({ post, onClose }: PostDetailModalProps) => {
             {post.hiddenAt ? '숨김 해제' : '숨김'}
           </Button>
           <PostDeleteButton postId={post.id} />
+          <AuthorBanButton author={post.author} />
           <Button variant="outline" className="ml-auto" onClick={onClose}>
             닫기
           </Button>

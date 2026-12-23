@@ -1,11 +1,11 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
-import { BoardFilters, BoardTabs, PostsView } from '@/components/pages/board';
+import { BoardFilters, BoardTabs, CommentsView, PostsView } from '@/components/pages/board';
 import { requirePageAccess } from '@/lib/auth';
-import { postKeys } from '@/lib/query/query-key';
+import { commentKeys, postKeys } from '@/lib/query/query-key';
 import { adminPostListQuerySchema } from '@/lib/schema/board';
-import { listAdminPosts } from '@/lib/server/board';
+import { listAdminComments, listAdminPosts } from '@/lib/server/board';
 
 const CmsBoardPage = async ({ searchParams }: PageProps<'/cms/board'>) => {
   const params = await searchParams;
@@ -26,6 +26,13 @@ const CmsBoardPage = async ({ searchParams }: PageProps<'/cms/board'>) => {
     });
   }
 
+  if (access && tab === 'comments') {
+    await queryClient.prefetchQuery({
+      queryKey: commentKeys.list(query),
+      queryFn: () => listAdminComments(query),
+    });
+  }
+
   return (
     <PageContainer variant="admin" className="flex flex-col gap-24">
       <div>
@@ -42,6 +49,7 @@ const CmsBoardPage = async ({ searchParams }: PageProps<'/cms/board'>) => {
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>
         {tab === 'posts' && <PostsView query={query} />}
+        {tab === 'comments' && <CommentsView query={query} />}
       </HydrationBoundary>
     </PageContainer>
   );

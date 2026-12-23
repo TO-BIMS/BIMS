@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { hidePost, unhidePost } from '@/api/board';
-import { postKeys } from '@/lib/query/query-key';
+import { boardKeys } from '@/lib/query/query-key';
 
 export const useSetPostHidden = (postId: string) => {
   const queryClient = useQueryClient();
@@ -9,6 +9,6 @@ export const useSetPostHidden = (postId: string) => {
   return useMutation({
     mutationFn: (hidden: boolean) => (hidden ? hidePost(postId) : unhidePost(postId)),
     // 다른 관리자가 먼저 지워 404가 나도 최신 목록을 보여 준다
-    onSettled: () => queryClient.invalidateQueries({ queryKey: postKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: boardKeys.all }),
   });
 };

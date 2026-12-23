@@ -7,7 +7,9 @@ export {
 export { adminBoardReportSchema, type AdminBoardReport } from './admin-board-report-schema';
 export {
   adminCommentListItemSchema,
+  adminCommentPageSchema,
   type AdminCommentListItem,
+  type AdminCommentPage,
 } from './admin-comment-list-item-schema';
 export {
   adminCommentListQuerySchema,
