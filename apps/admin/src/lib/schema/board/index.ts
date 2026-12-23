@@ -14,5 +14,10 @@ export {
   type AdminCommentListQuery,
 } from './admin-comment-list-query-schema';
 export { adminPostDetailSchema, type AdminPostDetail } from './admin-post-detail-schema';
-export { adminPostListItemSchema, type AdminPostListItem } from './admin-post-list-item-schema';
+export {
+  adminPostListItemSchema,
+  adminPostPageSchema,
+  type AdminPostListItem,
+  type AdminPostPage,
+} from './admin-post-list-item-schema';
 export { adminPostListQuerySchema, type AdminPostListQuery } from './admin-post-list-query-schema';

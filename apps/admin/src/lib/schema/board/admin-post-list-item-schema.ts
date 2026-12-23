@@ -1,4 +1,4 @@
-import { idSchema, isoDateTimeSchema } from '@repo/db/schemas';
+import { idSchema, isoDateTimeSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { adminBoardAuthorSchema } from './admin-board-author-schema';
@@ -15,3 +15,7 @@ export const adminPostListItemSchema = z.object({
 });
 
 export type AdminPostListItem = z.infer<typeof adminPostListItemSchema>;
+
+export const adminPostPageSchema = pageResponse(adminPostListItemSchema);
+
+export type AdminPostPage = z.infer<typeof adminPostPageSchema>;
