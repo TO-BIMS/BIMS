@@ -98,7 +98,7 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 
 - **시간 판단은 서버 시간으로만** 한다. 클라이언트가 보낸 시각 값을 받거나 쓰지 않는다. DB에는 UTC `Date`로 저장하고, 표시할 때만 `Asia/Seoul`로 바꾼다.
 - **권한 확인은 Route Handler마다** 한다. `proxy.ts`는 1차 관문일 뿐이다.
-- 로그인 확인은 `auth.api.getSession({ headers })`. 토큰을 localStorage나 Authorization 헤더에 두지 않는다.
+- 로그인 확인은 `@/lib/auth`의 헬퍼로 한다: web·qr은 `getMemberSession(headers)`, admin은 `getAdminSession(headers)`(로그인·권한이 꼭 필요하면 00번의 `require*`). `auth.api.getSession`을 직접 부르지 않는다. 직접 부르면 한 요청에서 회원 세션을 여러 번 조회한다(2026-12-23 PM 결정, #377). 토큰을 localStorage나 Authorization 헤더에 두지 않는다.
 - admin 코드에서 회원 쿠키(`web.*`, 배포 환경에서는 `__Secure-web.*`)를 쓰지 않는다. admin은 별도 Better Auth 인스턴스(`cookiePrefix: "admin"`).
 - **회원(users)과 수강생(students)은 다른 데이터**다. 수강생은 신청 승인으로 생기고, 초대 코드 연동으로 회원과 연결된다.
 - 수강생의 전화번호·성별은 **수강생용 API로 조회·수정할 수 없다.** 입력은 계정 연동 POST에서 한 번뿐이다.
@@ -256,7 +256,7 @@ src/lib/query/
 // src/app/board/[id]/page.tsx (서버 컴포넌트)
 const Page = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getMemberSession(await headers());
   const queryClient = new QueryClient();
   await queryClient.prefetchQuery({
     queryKey: postKeys.detail(id),
@@ -274,7 +274,7 @@ export default Page;
 - **page.tsx**에서 그 화면의 데이터를 prefetch하고 `HydrationBoundary`로 클라이언트 컴포넌트를 감싼다. 여러 page가 같이 쓰는 데이터(예: 현재 사용자, 기수 기본 정보)는 그 구간의 **중첩 layout.tsx**에서 한 번만 prefetch한다.
 - `queryFn`은 **`src/lib/server/<관심사>/`의 서버 함수를 직접** 부른다. 자기 앱의 `/api/...`를 HTTP로 다시 부르지 않고, 브라우저용 `src/api/` 요청 함수도 쓰지 않는다. 서버 함수가 Route Handler와 같은 응답 모양을 돌려주므로 화면 쪽 훅을 그대로 쓴다.
 - `queryKey`는 `src/lib/query/query-key`의 키 팩토리를 쓴다. 클라이언트 훅의 쿼리 옵션과 같은 키여야 캐시를 이어받는다. 키 배열을 직접 쓰지 않는다.
-- 로그인이 필요한 데이터는 `auth.api.getSession({ headers: await headers() })`로 세션을 읽고, Route Handler와 같은 권한 확인 함수를 쓴다. 권한이 없으면 prefetch하지 않는다(클라이언트 훅이 401·403을 처리).
+- 로그인이 필요한 데이터는 `getMemberSession(await headers())`(admin은 `getAdminSession`)로 세션을 읽고, Route Handler와 같은 권한 확인 함수를 쓴다. 권한이 없으면 prefetch하지 않는다(클라이언트 훅이 401·403을 처리).
 - 클라이언트 컴포넌트는 지금처럼 `useQuery` 훅을 쓴다. QueryProvider의 `staleTime: 60 * 1000`을 낮추지 않는다(낮추면 하이드레이션 직후 다시 요청한다).
 - 서버용 QueryClient 헬퍼나 공용 prefetch 래퍼는 만들지 않는다. page·layout마다 `new QueryClient()`를 쓴다.
 

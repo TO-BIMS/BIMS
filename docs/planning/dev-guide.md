@@ -915,7 +915,7 @@ packages/tailwind-config/
 **핵심 규칙**
 
 - **web과 qr은 로그인을 공유**하고, admin은 관리자 전용 로그인을 따로 써요.
-- 로그인 확인은 `auth.api.getSession({ headers })` 하나로 해요.
+- 로그인 확인은 web·qr은 `getMemberSession(headers)`, admin은 `getAdminSession(headers)`로 해요. `auth.api.getSession`을 직접 부르면 같은 세션을 여러 번 조회하게 돼요.
 - 토큰을 `localStorage`에 저장하거나 `Authorization` 헤더로 보내지 않아요.
 
 </div>
