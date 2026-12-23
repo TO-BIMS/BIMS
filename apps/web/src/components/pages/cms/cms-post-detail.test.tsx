@@ -9,17 +9,11 @@ import { cmsHandlers } from '@/mocks/handlers/cms';
 
 import { CmsPostDetail } from './cms-post-detail';
 
-// 게시된 글은 그리고, 없는 글(404)·종류가 다른 글은 notFound()로 보내는지 확인한다. 데이터는 MSW 핸들러가 준다
-const notFound = vi.fn();
-
-vi.mock('next/navigation', () => ({ notFound: () => notFound() }));
-
+// 게시된 글은 그리고, 조회가 실패하면 오류 문구를 보여 주는지 확인한다. 데이터는 MSW 핸들러가 준다
+// 없는 글·종류가 다른 글의 404는 page가 서버에서 처리한다
 const server = setupServer(...cmsHandlers);
 let container: HTMLDivElement;
 let root: Root;
-
-const idOf = (type: string, status: string) =>
-  mockCmsPosts.find((post) => post.type === type && post.status === status)!.id;
 
 const renderDetail = async (type: CmsPostType, postId: string) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -39,7 +33,6 @@ beforeAll(() => {
 });
 beforeEach(() => {
   resetCmsDb();
-  notFound.mockClear();
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -56,7 +49,6 @@ describe('CmsPostDetail', () => {
     await renderDetail('NEWS', post.id);
     await vi.waitFor(() => expect(container.querySelector('h1')?.textContent).toBe(post.title));
     expect(container.querySelector('article h2')).not.toBeNull();
-    expect(notFound).not.toHaveBeenCalled();
   });
 
   it('30일 안의 뉴스는 NEW를 그리고, 지난 뉴스는 그리지 않는다', async () => {
@@ -78,9 +70,12 @@ describe('CmsPostDetail', () => {
     expect(hasNewBadge()).toBe(false);
   });
 
-  it('DRAFT 뉴스(404)는 notFound()', async () => {
-    await renderDetail('NEWS', idOf('NEWS', 'DRAFT'));
-    await vi.waitFor(() => expect(notFound).toHaveBeenCalled());
+  it('조회가 실패하면(DRAFT 뉴스 404) 다시 시도 화면을 그린다', async () => {
+    const draft = mockCmsPosts.find((item) => item.type === 'NEWS' && item.status === 'DRAFT')!;
+    await renderDetail('NEWS', draft.id);
+    await vi.waitFor(() =>
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain('다시 시도'),
+    );
   });
 
   it('게시된 후기는 제목과 기수 뱃지를 그린다', async () => {
@@ -90,16 +85,5 @@ describe('CmsPostDetail', () => {
     await renderDetail('INTERVIEW', post.id);
     await vi.waitFor(() => expect(container.querySelector('h1')?.textContent).toBe(post.title));
     expect(container.querySelector('article span')?.textContent).toMatch(/^(FE|BE|AI) \d+$/);
-    expect(notFound).not.toHaveBeenCalled();
-  });
-
-  it('뉴스 id를 후기 상세로 열면 notFound()', async () => {
-    await renderDetail('INTERVIEW', idOf('NEWS', 'PUBLISHED'));
-    await vi.waitFor(() => expect(notFound).toHaveBeenCalled());
-  });
-
-  it('후기 id를 뉴스 상세로 열면 notFound()', async () => {
-    await renderDetail('NEWS', idOf('INTERVIEW', 'PUBLISHED'));
-    await vi.waitFor(() => expect(notFound).toHaveBeenCalled());
   });
 });

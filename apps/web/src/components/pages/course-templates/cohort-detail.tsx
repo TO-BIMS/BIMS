@@ -1,8 +1,5 @@
 'use client';
 
-import { notFound } from 'next/navigation';
-
-import { isNotFoundError } from '@/api/core';
 import { ErrorState } from '@/components/ui';
 import { useCohortPage, useCourse } from '@/hooks/courses';
 
@@ -18,7 +15,6 @@ export const CohortDetail = ({ slug, cohortNo }: CohortDetailProps) => {
 
   if (!cohort) {
     if (!error) return null;
-    if (isNotFoundError(error)) notFound();
     return <ErrorState message={error.message} onRetry={() => refetch()} />;
   }
 

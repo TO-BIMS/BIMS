@@ -10,7 +10,7 @@ import { CohortDetail } from './cohort-detail';
 
 // 모집 상태별 버튼·문구, 강사 수별 배치, 기수 선택 이동을 확인한다. 데이터는 쿼리 캐시에 미리 넣는다
 const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), notFound: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/lib/analytics', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   trackEvent: vi.fn(),

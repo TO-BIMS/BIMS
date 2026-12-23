@@ -30,7 +30,6 @@ const myPost: PostDetailData = {
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
-  notFound: vi.fn(),
 }));
 
 vi.mock('@/hooks/auth', () => ({ useCurrentUser: () => mocks.user }));
