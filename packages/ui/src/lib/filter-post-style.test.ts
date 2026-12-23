@@ -1,4 +1,4 @@
-import { filterPostStyle } from '@repo/ui';
+import { filterPostStyle } from './filter-post-style';
 
 describe('filterPostStyle', () => {
   it('에디터 선택지에 있는 서식은 남긴다', () => {

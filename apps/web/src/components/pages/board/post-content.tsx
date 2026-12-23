@@ -1,9 +1,8 @@
 'use client';
 
 import { cn, richTextContentClass } from '@repo/ui';
+import { sanitizePostHtml } from '@repo/ui/html';
 import { useMemo } from 'react';
-
-import { sanitizePostHtml } from '@/lib/utils/html';
 
 // 서버가 지운 이미지 자리에 넣는 <span class="deleted-image">(docs/specs/12)를 디자인의 점선 상자로 그린다
 const deletedImageClass =
