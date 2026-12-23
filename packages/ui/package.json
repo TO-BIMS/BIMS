@@ -5,7 +5,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./html": "./src/html/index.ts"
   },
   "scripts": {
     "icons": "node scripts/build-icons.mjs",
@@ -25,6 +26,7 @@
     "@tiptap/starter-kit": "^3.35.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "isomorphic-dompurify": "^4.10.0",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {

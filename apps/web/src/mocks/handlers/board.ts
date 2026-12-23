@@ -1,4 +1,5 @@
 import { idParam, okSchema } from '@repo/db/schemas';
+import { sanitizePostHtml } from '@repo/ui/html';
 import { http, HttpResponse } from 'msw';
 
 import { POSTS_PER_PAGE } from '@/lib/constants';
@@ -14,7 +15,6 @@ import {
   updatePostRequestSchema,
   type BoardAuthor,
 } from '@/lib/schema/board';
-import { sanitizePostHtml } from '@/lib/utils/html';
 import { getTotalPages, paginate } from '@/lib/utils/pagination';
 import {
   boardDb,

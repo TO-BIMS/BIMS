@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, FieldError, RichTextEditor, TextField } from '@repo/ui';
+import { Button, FieldError, isBoardImageSrc, RichTextEditor, TextField } from '@repo/ui';
 import { collectImageKeys } from '@repo/utils';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -19,7 +19,7 @@ import {
   POST_TITLE_MAX,
 } from '@/lib/constants';
 import { postFormSchema, type CreatePostRequest, type PostFormValues } from '@/lib/schema/board';
-import { isBoardImageSrc, validateMemberImage } from '@/lib/utils/image';
+import { validateMemberImage } from '@/lib/utils/image';
 
 // SPEC: 10 게시판 에디터는 굵게·기울임·목록·링크·이미지와 글꼴·글자 크기·글자 색·배경색·정렬을 연다(2026-12-13 확정).
 const BOARD_EDITOR_FEATURES = {

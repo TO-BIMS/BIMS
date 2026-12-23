@@ -52,6 +52,7 @@ export {
 } from './components/rich-text-editor';
 export { cn } from './lib/cn';
 export { filterPostStyle } from './lib/filter-post-style';
+export { isBoardImageSrc } from './lib/is-board-image-src';
 export {
   findStyleOptionValue,
   normalizeStyleValue,

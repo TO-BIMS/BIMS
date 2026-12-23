@@ -557,9 +557,6 @@ importers:
       axios:
         specifier: ^1.22.0
         version: 1.22.0(debug@4.4.3)
-      isomorphic-dompurify:
-        specifier: ^4.10.0
-        version: 4.10.0
       next:
         specifier: ^16.5.0
         version: 16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -967,6 +964,9 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      isomorphic-dompurify:
+        specifier: ^4.10.0
+        version: 4.10.0
       tailwind-merge:
         specifier: ^3.7.3
         version: 3.7.3

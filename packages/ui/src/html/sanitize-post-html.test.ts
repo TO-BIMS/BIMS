@@ -1,3 +1,5 @@
+import DOMPurify from 'isomorphic-dompurify';
+
 import { sanitizePostHtml } from './sanitize-post-html';
 
 const R2 = 'https://cdn-dev.bims.kr';
@@ -47,5 +49,11 @@ describe('html utils', () => {
     expect(clean).toBe(
       '<p><span class="deleted-image">삭제된 이미지입니다</span><span>a</span></p>',
     );
+  });
+
+  it('규칙을 전역에 남기지 않아 다른 sanitize(뉴스)의 이미지를 지우지 않는다', () => {
+    sanitizePostHtml('<p>글</p>');
+    const cmsImage = '<img src="https://cdn-dev.bims.kr/cms/a.webp">';
+    expect(DOMPurify.sanitize(cmsImage)).toBe(cmsImage);
   });
 });
