@@ -137,6 +137,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 
 ```ts
 // 회원: packages/auth에 구현, apps/web·apps/qr의 src/lib/auth/index.ts에서 다시 export
+getMemberSession(headers)         // 회원 세션, 없으면 null. React cache로 요청 하나에 한 번만 조회 (2026-12-23 PM 결정, #377)
 requireMember(headers)            // 회원 세션 없으면 401 UNAUTHENTICATED
 requireActiveMember(headers)      // + 밴 중이면 403 BANNED. 판정은 @repo/db/constants의 isBannedMember(만료된 밴은 통과)
 requireLinkedStudent(headers)     // + 연동된 수강생(students.userId) 없으면 403 (06번 작업 때 추가)
