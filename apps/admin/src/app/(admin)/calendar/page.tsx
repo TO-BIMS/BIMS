@@ -50,11 +50,7 @@ const CalendarPage = async ({ searchParams }: PageProps<'/calendar'>) => {
   }
 
   return (
-    <PageContainer
-      variant="admin"
-      bgClassName="min-h-screen bg-bg-page"
-      className="flex flex-col gap-24"
-    >
+    <PageContainer variant="admin" className="flex flex-col gap-24">
       <header className="flex items-center justify-between">
         <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">캘린더</h1>
         {canEdit && (

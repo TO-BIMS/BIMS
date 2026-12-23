@@ -19,11 +19,7 @@ type DashboardPageProps = {
 };
 
 export const DashboardPage = ({ role, today }: DashboardPageProps) => (
-  <PageContainer
-    variant="admin"
-    bgClassName="min-h-screen bg-bg-page"
-    className="flex flex-col gap-24"
-  >
+  <PageContainer variant="admin" className="flex flex-col gap-24">
     <header className="flex items-center justify-between">
       <h1 className="font-heading text-24 font-bold text-text-primary">대시보드</h1>
       <p className="text-14 text-text-secondary">{formatDotDateWithWeekday(today)}</p>

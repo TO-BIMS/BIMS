@@ -1,1 +1,1 @@
-export { signIn } from './auth';
+export { signIn, signOut } from './auth';

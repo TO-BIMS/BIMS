@@ -163,7 +163,7 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
           모습이에요.
         </p>
         {/* 두 미리보기는 크기를 고정하므로 창이 좁으면 이 줄만 옆으로 민다 */}
-        <div className="flex items-start gap-24 overflow-x-auto">
+        <div className="relative flex items-start gap-24 overflow-x-auto">
           <BannerImageField
             control={control}
             name="imageFile"

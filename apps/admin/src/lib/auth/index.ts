@@ -4,6 +4,7 @@ import { apiErrors } from '@repo/api';
 import type { AdminRole } from '@repo/db/constants';
 import { headers as getHeaders } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 
 import { canAccess, type AdminAccess } from '@/lib/server/role-permissions';
 
@@ -20,9 +21,10 @@ export { ADMIN_ROLES, type AdminRole } from './permissions';
 
 export type AdminContext = { session: AdminSession; role: AdminRole };
 
-/** 관리자 세션. 없으면 null */
-export const getAdminSession = async (headers: Headers): Promise<AdminSession | null> =>
-  auth.api.getSession({ headers });
+/** 관리자 세션. 없으면 null. layout과 page가 함께 불러도 요청 하나에 한 번만 조회한다 */
+export const getAdminSession = cache(async (headers: Headers): Promise<AdminSession | null> =>
+  auth.api.getSession({ headers }),
+);
 
 /**
  * 관리자 세션이 없으면 401 UNAUTHENTICATED, 역할에 access 권한이 없으면 403 FORBIDDEN.

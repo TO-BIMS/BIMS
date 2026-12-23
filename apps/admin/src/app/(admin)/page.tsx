@@ -7,12 +7,7 @@ import { getAdminSession, hasAdminRole } from '@/lib/auth';
 import { dashboardKeys } from '@/lib/query/query-key';
 import { listAuditLogs } from '@/lib/server/audit';
 import { getWeekBlock } from '@/lib/server/cohort-detail';
-import {
-  getCohortsBlock,
-  getPendingBlock,
-  getStudentsBlock,
-  getTodayBlock,
-} from '@/lib/server/dashboard';
+import { getCohortsBlock, getStudentsBlock, getTodayBlock } from '@/lib/server/dashboard';
 
 // SPEC: 15 대시보드는 홈(/)에 둔다 (PM 결정)
 const HomePage = async () => {
@@ -22,14 +17,10 @@ const HomePage = async () => {
   const role = hasAdminRole(sessionRole) ? sessionRole : undefined;
   const queryClient = new QueryClient();
 
-  // 블록마다 Route Handler와 같은 역할일 때만 미리 채운다 (15번 API 권한 표)
+  // 처리 대기는 메뉴도 쓰므로 공통 레이아웃이 미리 채운다. 블록마다 Route Handler와 같은 역할일 때만 미리 채운다 (15번 API 권한 표)
   if (role) {
     await Promise.all([
       queryClient.prefetchQuery({ queryKey: dashboardKeys.today(), queryFn: getTodayBlock }),
-      queryClient.prefetchQuery({
-        queryKey: dashboardKeys.pending(),
-        queryFn: () => getPendingBlock(role),
-      }),
       queryClient.prefetchQuery({
         queryKey: dashboardKeys.cohorts(),
         queryFn: () => getCohortsBlock(role),

@@ -77,11 +77,7 @@ const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
   };
 
   return (
-    <PageContainer
-      variant="admin"
-      bgClassName="min-h-screen bg-bg-page"
-      className="flex flex-col gap-24"
-    >
+    <PageContainer variant="admin" className="flex flex-col gap-24">
       <HydrationBoundary state={dehydrate(queryClient)}>
         <AttendanceHeader />
         <AttendanceFilters {...query} today={today} />

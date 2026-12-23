@@ -14,3 +14,12 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Bims: Story = { args: { brand: 'bims' } };
+
+export const BimsWhite: Story = {
+  args: { brand: 'bims-white' },
+  decorators: (StoryComponent) => (
+    <div className="bg-bg-sidebar p-20">
+      <StoryComponent />
+    </div>
+  ),
+};

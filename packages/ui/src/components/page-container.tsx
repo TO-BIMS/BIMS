@@ -18,7 +18,7 @@ const outerStyles = cva('', {
 // 안쪽 div: 본문 최대 너비. width는 common에서만 쓴다
 const innerStyles = cva('', {
   variants: {
-    variant: { common: 'mx-auto w-full max-w-568', admin: '' },
+    variant: { common: 'mx-auto w-full max-w-568', admin: 'mx-auto w-full max-w-1200' },
     width: { 1200: '', 896: '', 760: '' },
   },
   compoundVariants: [
