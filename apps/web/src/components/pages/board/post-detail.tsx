@@ -2,9 +2,8 @@
 
 import { Button, buttonVariants, FieldError, useModal } from '@repo/ui';
 import Link from 'next/link';
-import { notFound, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
-import { isNotFoundError } from '@/api/core';
 import { BackLink, ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
 import { useDeletePost, usePost, useReportPost } from '@/hooks/board';
@@ -59,11 +58,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   ));
 
   if (isPending) return <LoadingState message="게시글을 불러오는 중입니다…" />;
-  if (isError) {
-    // 없거나 숨김·삭제된 글: app/board/[id]/not-found.tsx를 보여 준다
-    if (isNotFoundError(error)) notFound();
-    return <ErrorState message={error.message} onRetry={() => refetch()} />;
-  }
+  if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
 
   // 수정·삭제는 작성자이면서 활성 회원일 때만 (docs/specs/10 "작성자(활성)")
   const canManage = canWrite && post.isMine;

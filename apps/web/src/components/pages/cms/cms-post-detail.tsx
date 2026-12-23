@@ -3,9 +3,7 @@
 import type { CmsPostType } from '@repo/db/constants';
 import { buttonVariants, CmsPostArticle } from '@repo/ui';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 
-import { isNotFoundError } from '@/api/core';
 import { BackLink, ErrorState } from '@/components/ui';
 import { useCmsPost } from '@/hooks/cms';
 import { CMS_POST_PAGES } from '@/lib/constants';
@@ -23,13 +21,7 @@ export const CmsPostDetail = ({ type, postId }: CmsPostDetailProps) => {
   const { path } = CMS_POST_PAGES[type];
 
   if (isPending) return <CmsPostLoading type={type} />;
-  if (isError) {
-    // 없거나 DRAFT·HIDDEN 글: 각 주소의 not-found.tsx를 보여 준다
-    if (isNotFoundError(error)) notFound();
-    return <ErrorState message={error.message} onRetry={() => refetch()} />;
-  }
-  // 상세 API는 type을 거르지 않으므로 다른 종류의 글 id로 들어오면 없는 글로 본다
-  if (post.type !== type) notFound();
+  if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
 
   return (
     <div className="mx-auto w-full max-w-976">

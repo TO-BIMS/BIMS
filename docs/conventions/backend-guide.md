@@ -248,7 +248,7 @@ export const GET = createRouteHandler({
 | --- | --- | --- |
 | 시간 | 판단은 서버 시각으로만. 클라이언트가 보낸 시각을 받지 않는다(QR 스캔 요청은 strict). DB는 UTC `Date`, 날짜·요일·"오늘" 계산은 `Asia/Seoul` | 00번 "시간" |
 | 권한 | Route Handler마다 확인. 화면 숨김을 믿지 않는다 | `AGENTS.md` 절대 규칙 |
-| 인증 | `auth.api.getSession({ headers })`. 토큰을 헤더·localStorage에 두지 않는다. admin은 회원 쿠키를 읽지 않는다 | 02·03번 |
+| 인증 | `@/lib/auth`의 `getMemberSession(headers)`(admin은 `getAdminSession`)과 `require*` 헬퍼. `auth.api.getSession`을 직접 부르지 않는다(2026-12-23 PM 결정). 토큰을 헤더·localStorage에 두지 않는다. admin은 회원 쿠키를 읽지 않는다 | 02·03번 |
 | 개인정보 | 응답 스키마에 없는 필드는 내보내지 않는다. 수강생 전화번호·성별은 수강생용 API로 조회·수정할 수 없다. 로그·Sentry·GA4에 이름·이메일·전화번호를 넣지 않는다 | 00·07·16번 |
 | 데모 | `isDemo` 계정은 비밀번호·이메일 변경, 탈퇴, 역할 변경, 비활성화 금지 → 403 `DEMO_ACCOUNT_LOCKED` | 02·17번 |
 | HTML | 사용자·관리자 HTML은 서버에서 sanitize 후 저장. 저장은 `toStorageHtml`(이미지 URL → 키), 응답은 `toDisplayHtml` | 10·12번 |
