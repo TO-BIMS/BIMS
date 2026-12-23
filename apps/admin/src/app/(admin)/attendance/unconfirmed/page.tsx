@@ -38,11 +38,7 @@ const UnconfirmedAttendancePage = async ({
   }
 
   return (
-    <PageContainer
-      variant="admin"
-      bgClassName="min-h-screen bg-bg-page"
-      className="flex flex-col gap-24"
-    >
+    <PageContainer variant="admin" className="flex flex-col gap-24">
       <header>
         <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
           미확인 출결

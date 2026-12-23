@@ -1,17 +1,19 @@
+import bimsWhiteLogo from '../assets/images/to-bims-logo-white.svg';
 import bimsLogo from '../assets/images/to-bims-logo.svg';
 import campLogo from '../assets/images/to-camp-logo.svg';
 
 const LOGOS = {
   camp: { image: campLogo, name: 'T/O Camp' },
   bims: { image: bimsLogo, name: 'T/O BIMS' },
+  'bims-white': { image: bimsWhiteLogo, name: 'T/O BIMS' },
 };
 
 export type LogoProps = {
-  /** camp: web·qr, bims: admin */
+  /** camp: web·qr, bims: admin, bims-white: admin의 어두운 배경 */
   brand?: keyof typeof LOGOS;
 };
 
-/** 서비스 로고 (WEB-00·QR-01·ADM-01). 스크린리더는 이름으로 읽는다 */
+/** 서비스 로고 (WEB-00·QR-01·ADM-00·01). 스크린리더는 이름으로 읽는다 */
 export const Logo = ({ brand = 'camp' }: LogoProps) => {
   const { image, name } = LOGOS[brand];
 

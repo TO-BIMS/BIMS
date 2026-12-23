@@ -1,1 +1,1 @@
-export { adminUserOptionsQueryOptions } from './admin-user-query-options';
+export { adminMeQueryOptions, adminUserOptionsQueryOptions } from './admin-user-query-options';

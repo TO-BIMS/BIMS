@@ -1,3 +1,5 @@
+export { AdminSidebar } from './admin-sidebar';
+export { AdminTopbar } from './admin-topbar';
 export { AttendanceEditModal } from './attendance-edit-modal';
 export { CohortChip } from './cohort-chip';
 export { DemoResetBanner } from './demo-reset-banner';

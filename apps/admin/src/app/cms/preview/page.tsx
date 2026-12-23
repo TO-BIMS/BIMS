@@ -3,9 +3,11 @@ import { PageContainer } from '@repo/ui';
 import { CmsPostPreview } from '@/components/pages/cms';
 
 const CmsPostPreviewPage = () => (
-  <PageContainer variant="admin">
-    <CmsPostPreview />
-  </PageContainer>
+  <main>
+    <PageContainer variant="admin">
+      <CmsPostPreview />
+    </PageContainer>
+  </main>
 );
 
 export default CmsPostPreviewPage;

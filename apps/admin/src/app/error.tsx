@@ -19,13 +19,15 @@ const ErrorPage = ({ error, retry }: ErrorPageProps) => {
   }, [error]);
 
   return (
-    <PageContainer variant="admin">
-      {/* 서버 오류의 원래 문구는 production에서 가려지므로 00번 INTERNAL 문구를 쓴다 */}
-      <ErrorState
-        message="일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
-        onRetry={retry}
-      />
-    </PageContainer>
+    <main>
+      <PageContainer variant="admin">
+        {/* 서버 오류의 원래 문구는 production에서 가려지므로 00번 INTERNAL 문구를 쓴다 */}
+        <ErrorState
+          message="일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+          onRetry={retry}
+        />
+      </PageContainer>
+    </main>
   );
 };
 
