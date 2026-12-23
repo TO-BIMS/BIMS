@@ -110,6 +110,8 @@ describe('BannersView (09번, ADM-13)', () => {
     vi.mocked(deleteBanner).mockResolvedValue({ ok: true });
     await renderView([BANNER]);
     await clickButton(container, '삭제');
+    // Enter로 바로 지워지지 않게 첫 초점은 취소에 둔다
+    expect(document.querySelector('dialog [autofocus]')?.textContent).toBe('취소');
     expect(deleteBanner).not.toHaveBeenCalled();
     await clickButton(document.querySelector('dialog')!, '삭제');
     expect(deleteBanner).toHaveBeenCalledWith('banner-1');

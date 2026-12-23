@@ -16,15 +16,15 @@ export const LoginRequiredDialog = ({ onClose, message, returnTo }: LoginRequire
     title={message}
     actions={
       <>
-        <Button variant="outline" onClick={onClose}>
-          닫기
-        </Button>
         <Link
           href={`/login?returnTo=${encodeURIComponent(returnTo)}`}
           className={buttonVariants({})}
         >
           로그인
         </Link>
+        <Button variant="outline" onClick={onClose}>
+          닫기
+        </Button>
       </>
     }
   />

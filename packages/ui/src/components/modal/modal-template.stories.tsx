@@ -11,10 +11,10 @@ const ModalStory = (props: ModalTemplateProps) => {
       {...props}
       actions={
         <>
+          <Button onClick={close}>확인</Button>
           <Button variant="outline" onClick={close}>
             취소
           </Button>
-          <Button onClick={close}>확인</Button>
         </>
       }
     />

@@ -211,11 +211,11 @@ export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleMo
               삭제
             </Button>
           )}
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            취소
-          </Button>
           <Button onClick={save} disabled={isPending}>
             {isEdit ? '저장' : '등록'}
+          </Button>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            취소
           </Button>
         </>
       }

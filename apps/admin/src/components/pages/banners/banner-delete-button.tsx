@@ -2,6 +2,7 @@
 
 import { Button, ModalTemplate, Notice, useModal } from '@repo/ui';
 
+import { ModalCancelButton } from '@/components/ui';
 import { useDeleteBanner } from '@/hooks/banners';
 
 export const BannerDeleteButton = ({ bannerId }: { bannerId: string }) => {
@@ -13,9 +14,6 @@ export const BannerDeleteButton = ({ bannerId }: { bannerId: string }) => {
       description="삭제한 배너는 되돌릴 수 없습니다."
       actions={
         <>
-          <Button variant="outline" onClick={close} disabled={isPending}>
-            취소
-          </Button>
           <Button
             variant="danger"
             onClick={() => mutate(bannerId, { onSuccess: close })}
@@ -23,6 +21,7 @@ export const BannerDeleteButton = ({ bannerId }: { bannerId: string }) => {
           >
             삭제
           </Button>
+          <ModalCancelButton onClick={close} disabled={isPending} />
         </>
       }
     >

@@ -250,12 +250,12 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
 
       {saveError && <Notice tone="error" title={saveError.message} />}
       <div className="flex justify-end gap-8">
-        <Link href="/cms/banners" className={buttonVariants({ variant: 'outline' })}>
-          취소
-        </Link>
         <Button onClick={handleSubmit(save, checkImages)} disabled={isSaving}>
           저장
         </Button>
+        <Link href="/cms/banners" className={buttonVariants({ variant: 'outline' })}>
+          취소
+        </Link>
       </div>
     </div>
   );
