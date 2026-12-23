@@ -10,15 +10,14 @@ const LoginPage = async () => {
   if (await getAdminSession(await headers())) redirect('/');
 
   return (
-    <main>
-      <PageContainer
-        variant="admin"
-        // 38 = 맨 위 데모 배너 높이
-        bgClassName="flex min-h-[calc(100dvh-38px)] items-center justify-center bg-bg-sidebar"
-      >
-        <LoginForm />
-      </PageContainer>
-    </main>
+    <PageContainer
+      variant="admin"
+      className="flex justify-center"
+      // 38 = 맨 위 데모 배너 높이
+      bgClassName="flex min-h-[calc(100dvh-38px)] items-center bg-bg-sidebar"
+    >
+      <LoginForm />
+    </PageContainer>
   );
 };
 

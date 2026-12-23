@@ -16,25 +16,28 @@ export const AdminTopbar = () => {
     signOut.mutate(undefined, { onSuccess: () => window.location.assign('/login') });
 
   return (
-    <header className="flex h-64 items-center justify-end gap-16 border-b-1 border-border-default bg-bg-surface px-32">
-      <FieldError message={signOut.error ? getLoginErrorMessage(signOut.error) : undefined} />
-      {me && (
-        <>
-          <Badge tone="brand">{me.role}</Badge>
-          <div className="flex items-center gap-8 text-14 leading-[20px] font-bold text-text-primary">
-            <span
-              aria-hidden
-              className="flex size-32 items-center justify-center rounded-full bg-action-dark text-13 text-text-inverse"
-            >
-              {me.name.charAt(0)}
-            </span>
-            {me.name}
-          </div>
-        </>
-      )}
-      <Button variant="outline" disabled={signOut.isPending} onClick={handleSignOut}>
-        {signOut.isPending ? '로그아웃 중…' : '로그아웃'}
-      </Button>
+    <header className="sticky top-0 z-20 border-b-1 border-border-default bg-bg-surface px-32">
+      {/* 본문(PageContainer admin)과 같은 최대 너비 */}
+      <div className="mx-auto flex h-64 max-w-1200 items-center justify-end gap-16">
+        <FieldError message={signOut.error ? getLoginErrorMessage(signOut.error) : undefined} />
+        {me && (
+          <>
+            <Badge tone="brand">{me.role}</Badge>
+            <div className="flex items-center gap-8 text-14 leading-[20px] font-bold text-text-primary">
+              <span
+                aria-hidden
+                className="flex size-32 items-center justify-center rounded-full bg-action-dark text-13 text-text-inverse"
+              >
+                {me.name.charAt(0)}
+              </span>
+              {me.name}
+            </div>
+          </>
+        )}
+        <Button variant="outline" disabled={signOut.isPending} onClick={handleSignOut}>
+          {signOut.isPending ? '로그아웃 중…' : '로그아웃'}
+        </Button>
+      </div>
     </header>
   );
 };

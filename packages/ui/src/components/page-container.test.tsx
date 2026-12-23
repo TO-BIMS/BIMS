@@ -23,12 +23,10 @@ describe('PageContainer', () => {
     expect(render({ width: 760 }).inner).not.toContain('md:max-w-1200');
   });
 
-  it('admin은 상하 40·좌우 32이고 최대 너비와 md: 클래스가 없다', () => {
+  it('admin은 상하 40·좌우 32, 본문 최대 너비 1200이고 md: 클래스가 없다', () => {
     const { outer, inner } = render({ variant: 'admin', width: 896 });
     expect(outer).toEqual(['px-32', 'py-40']);
-    expect(
-      [...outer, ...inner].filter((name) => name.includes('max-w') || name.startsWith('md:')),
-    ).toEqual([]);
+    expect(inner).toEqual(['mx-auto', 'w-full', 'max-w-1200']);
   });
 
   it('bgClassName은 바깥 div, className은 안쪽 div에 붙는다', () => {

@@ -33,7 +33,7 @@ const AdminLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
         <AdminSidebar />
         <div className="min-w-0 flex-1">
           <AdminTopbar />
-          <main>{children}</main>
+          {children}
         </div>
       </div>
     </HydrationBoundary>
