@@ -1,14 +1,26 @@
 'use client';
 
 import { shouldRetryQuery } from '@repo/utils';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useState, type ReactNode } from 'react';
+
+import { ApiError } from '@/api/core';
 
 export const QueryProvider = ({ children }: { children: ReactNode }) => {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({
+          onError: (error, query) => {
+            // 03번: proxy는 쿠키만 봐서 만료된 세션을 통과시키므로 여기서 로그인 화면으로 보낸다.
+            // 이미 보고 있던 화면의 재조회는 보내지 않는다(작성 중인 내용이 사라진다)
+            const isFirstLoad = query.state.data === undefined;
+            if (isFirstLoad && error instanceof ApiError && error.status === 401) {
+              window.location.assign('/login');
+            }
+          },
+        }),
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000,
