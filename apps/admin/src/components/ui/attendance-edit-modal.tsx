@@ -80,12 +80,12 @@ export const AttendanceEditModal = ({
       title={title}
       actions={
         <>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            취소
-          </Button>
           {/* 버튼 줄은 ModalTemplate에 있어 form 속성으로 아래 폼을 제출한다 */}
           <Button type="submit" form={FORM_ID} disabled={isPending}>
             {isPending ? '저장 중…' : '저장'}
+          </Button>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            취소
           </Button>
         </>
       }
