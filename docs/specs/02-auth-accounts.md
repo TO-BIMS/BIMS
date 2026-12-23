@@ -18,7 +18,7 @@
 - 두 인스턴스는 `BETTER_AUTH_SECRET`이 다르다(web·qr 공용 값 1개, admin 별도). 배포에서는 GitHub secret `BETTER_AUTH_SECRET`(web·qr)과 `BETTER_AUTH_SECRET_ADMIN`(admin)으로 나눠 등록하고, 앱에는 둘 다 `BETTER_AUTH_SECRET` 이름으로 들어간다.
 - Preview(`*.vercel.app` 랜덤 URL)에는 `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN`, `AUTH_COOKIE_PREFIX`가 없다. `baseURL`은 요청 주소로 추론되게 두고, 쿠키 도메인이 없으면 `crossSubDomainCookies`를 끈다(host-only).
 - Better Auth 핸들러: web `src/app/api/auth/[...all]/route.ts`, admin 동일 경로. qr은 핸들러를 두지 않고 `packages/auth`의 `auth.api.getSession`으로 세션만 읽는다(확정).
-- 두 인스턴스 모두 cookieCache를 쓰지 않는다(1차). 밴·탈퇴·역할 변경이 다음 요청부터 바로 반영돼야 하기 때문.
+- 두 인스턴스 모두 cookieCache를 쓰지 않는다(1차). 밴·탈퇴·역할 변경이 다음 요청부터 바로 반영돼야 하기 때문. 회원 세션 조회(`getMemberSession`)를 감싼 React `cache`는 요청이 끝나면 사라지므로 이 규칙에 어긋나지 않는다(2026-12-23 PM 결정, #377).
 - 관리자 인스턴스는 컬렉션 이름을 `admin_user`, `admin_session`, `admin_account`, `admin_verification`으로 분리한다(Better Auth `user.modelName` 등). rateLimit 컬렉션도 `admin_rate_limit`로 분리.
 - 이메일 인증(`requireEmailVerification`)은 끈다. 소셜 로그인 없음. 로그인 화면은 web에 있다.
 
