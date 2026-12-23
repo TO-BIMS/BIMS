@@ -41,7 +41,7 @@ export type { FieldSize } from './lib/field-control-class';
 export { DemoBanner, type DemoBannerProps } from './components/demo-banner';
 export { Footer, type FooterProps } from './components/footer';
 export { Icon, type IconProps } from './components/icon';
-export { Logo } from './components/logo';
+export { Logo, type LogoProps } from './components/logo';
 export { Pagination, type PaginationProps } from './components/pagination';
 export { SearchForm, type SearchFormProps } from './components/search-form';
 export {

@@ -45,7 +45,7 @@ export const LoginForm = () => {
   return (
     <section className="w-548 rounded-[20px] bg-bg-surface px-44 py-48">
       <div className="flex justify-center">
-        <Logo />
+        <Logo brand="bims" />
       </div>
       <h1 className="mt-24 text-center font-ibm-plex text-24 leading-[36px] font-bold text-text-primary">
         관리자 로그인
