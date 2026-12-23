@@ -17,6 +17,7 @@ export const ICON_TYPES = [
   'close-small',
   'close',
   'document',
+  'drag-handle',
   'highlighter',
   'image-placeholder-simple',
   'image-placeholder',
