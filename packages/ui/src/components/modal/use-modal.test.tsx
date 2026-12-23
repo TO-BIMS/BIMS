@@ -115,3 +115,33 @@ describe('ModalTemplate 이름 연결', () => {
     expect(dialog.hasAttribute('aria-describedby')).toBe(false);
   });
 });
+
+describe('useModal 겹쳐 열기', () => {
+  const NestedPage = () => {
+    const inner = useModal(() => <ModalTemplate title="안쪽" actions={null} />);
+    const outer = useModal(() => (
+      <ModalTemplate title="바깥" actions={null}>
+        <button onClick={inner.open}>안쪽 열기</button>
+        {inner.modal}
+      </ModalTemplate>
+    ));
+    return (
+      <>
+        <button onClick={outer.open}>열기</button>
+        {outer.modal}
+      </>
+    );
+  };
+
+  it('안쪽 창을 Esc로 닫으면 바깥 창은 남는다', () => {
+    act(() => root.render(<NestedPage />));
+    const outerDialog = openModal();
+    act(() => outerDialog.querySelector('button')!.click());
+    const dialogs = document.querySelectorAll('dialog');
+    expect(dialogs).toHaveLength(2);
+    act(() => {
+      dialogs[1]!.dispatchEvent(new Event('close'));
+    });
+    expect([...document.querySelectorAll('dialog')]).toEqual([outerDialog]);
+  });
+});

@@ -26,8 +26,10 @@ export const ModalDialog = ({ onClose, children }: ModalDialogProps) => {
   return createPortal(
     <dialog
       ref={dialogRef}
-      // Esc로 닫히면 부모 상태도 맞춘다
-      onClose={onClose}
+      // Esc로 닫히면 부모 상태도 맞춘다. 안에서 연 다른 창의 close도 React가 여기로 올려 보내므로 이 창의 것만 받는다
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       // 바깥(배경)을 누르면 닫는다. 입력칸에서 드래그하다 배경에서 떼도 click이 dialog에 오므로 누른 곳도 본다
       onMouseDown={(event) => {
         pressedOnBackdropRef.current = event.target === event.currentTarget;
