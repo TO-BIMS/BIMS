@@ -67,7 +67,7 @@
 | CMS | 게시판 관리 `/cms/board` | `BOARD` | `/cms/board/detail/[id]`(상세 페이지)·`/cms/board/reports/[id]`(신고 검토, 2026-12-24)도 같음 |
 | CMS | 회원 관리 `/cms/members` | `MEMBERS` | |
 | 과정 · 기수 | 과정 `/courses` | `COURSES` | |
-| 과정 · 기수 | 기수 `/cohorts` | 전체 | `/cohorts/[id]`는 전체, `/cohorts/new`·`/cohorts/[id]/edit`는 `COHORTS_EDIT` |
+| 과정 · 기수 | 기수 `/cohorts` | 전체 | `/cohorts/[id]`는 전체, `/cohorts/new`·`/cohorts/[id]/edit`는 `COHORTS_EDIT`, 팀 등록·수정(`/cohorts/[id]/team-projects/[teamProjectId]/teams/new`·`…/teams/[teamId]/edit`)은 `ASSIGNMENTS`(2026-12-25) |
 | 신청 · 선발 | 신청 목록 `/applications` | `APPLICATIONS` | `/applications/[id]`도 같음 |
 | 수강생 | 수강생 목록 `/students` | `STUDENTS_VIEW` | `/students/[id]`도 같음 |
 | 출결 | 출결 현황 `/attendance` | `ATTENDANCE` | |
