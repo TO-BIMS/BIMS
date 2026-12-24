@@ -1,9 +1,9 @@
+import { RatioProgress } from '@/components/ui';
 import type { CohortMonitor } from '@/lib/schema/cohort-detail';
 import { toKstDate } from '@/lib/utils/date';
 
 import { CohortCard } from './cohort-card';
 import { CohortCardSection } from './cohort-card-section';
-import { RatioProgress } from './ratio-progress';
 import { RecruitmentMetrics } from './recruitment-metrics';
 import { WaitingApplications } from './waiting-applications';
 

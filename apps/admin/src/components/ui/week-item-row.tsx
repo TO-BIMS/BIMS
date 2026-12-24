@@ -14,9 +14,14 @@ const TYPE_LABELS = {
   TEAM_PROJECT: '팀 프로젝트',
 } as const;
 
-type WeekItemRowProps = { item: WeekItem; isToday: boolean };
+type WeekItemRowProps = {
+  item: WeekItem;
+  isToday: boolean;
+  /** 기수 하나만 보는 화면은 기수 이름을 뺀다 */
+  showCohort?: boolean;
+};
 
-export const WeekItemRow = ({ item, isToday }: WeekItemRowProps) => (
+export const WeekItemRow = ({ item, isToday, showCohort = true }: WeekItemRowProps) => (
   <li className="flex items-center gap-12 text-14">
     <span className={cn('w-72 shrink-0', isToday ? 'font-bold text-text-link' : 'text-text-body')}>
       {formatMonthDayWithWeekday(item.date)}
@@ -26,6 +31,6 @@ export const WeekItemRow = ({ item, isToday }: WeekItemRowProps) => (
       <span className="text-text-primary">{item.title}</span>
       {item.canceledAt !== null && <Badge tone="error">휴강</Badge>}
     </span>
-    <Badge>{item.cohortName ?? '전체'}</Badge>
+    {showCohort && <Badge>{item.cohortName ?? '전체'}</Badge>}
   </li>
 );

@@ -2,14 +2,14 @@
 
 import { Button, useModal } from '@repo/ui';
 
-import { ScheduleModal } from '@/components/ui';
+import { ScheduleModal } from './schedule-modal';
 
 type CalendarCreateButtonProps = {
   /** null이면 전체 일정으로 등록 */
   cohortId: string | null;
   today: string;
   /** 과정만 고르고 기수를 고르지 않은 동안은 비활성 (04번) */
-  disabled: boolean;
+  disabled?: boolean;
 };
 
 export const CalendarCreateButton = ({ cohortId, today, disabled }: CalendarCreateButtonProps) => {

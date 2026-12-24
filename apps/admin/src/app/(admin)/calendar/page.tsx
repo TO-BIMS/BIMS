@@ -3,8 +3,8 @@ import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { headers } from 'next/headers';
 
-import { CalendarCreateButton, CalendarFilters } from '@/components/pages/calendar';
-import { ScheduleCalendar } from '@/components/ui';
+import { CalendarFilters } from '@/components/pages/calendar';
+import { CalendarCreateButton, ScheduleCalendar } from '@/components/ui';
 import { getAdminSession, hasAdminRole } from '@/lib/auth';
 import { cohortKeys, courseKeys, scheduleKeys } from '@/lib/query/query-key';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';

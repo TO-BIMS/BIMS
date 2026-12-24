@@ -1,11 +1,9 @@
 'use client';
 
-import { ErrorState } from '@/components/ui';
+import { BlockLoading, DashboardCard, ErrorState } from '@/components/ui';
 import { useStudentsBlock } from '@/hooks/dashboard';
 
-import { BlockLoading } from './block-loading';
 import { CardLinkButton } from './card-link-button';
-import { DashboardCard } from './dashboard-card';
 import { StudentStat } from './student-stat';
 
 export const StudentsBlock = () => {

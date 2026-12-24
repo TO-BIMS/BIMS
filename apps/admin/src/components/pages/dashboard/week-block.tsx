@@ -2,14 +2,11 @@
 
 import type { IsoDate } from '@repo/db/schemas';
 
-import { ErrorState } from '@/components/ui';
+import { BlockLoading, DashboardCard, ErrorState, WeekItemRow } from '@/components/ui';
 import { useWeekBlock } from '@/hooks/dashboard';
 import { formatMonthDayWithWeekday } from '@/lib/utils/date';
 
-import { BlockLoading } from './block-loading';
 import { CardLinkButton } from './card-link-button';
-import { DashboardCard } from './dashboard-card';
-import { WeekItemRow } from './week-item-row';
 
 export const WeekBlock = ({ today }: { today: IsoDate }) => {
   const { data, isPending, isError, error, refetch } = useWeekBlock();

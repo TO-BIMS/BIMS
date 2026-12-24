@@ -1,17 +1,9 @@
-import type { CohortStatus } from '@repo/db/constants';
-import { Badge, Button, buttonVariants, type BadgeProps } from '@repo/ui';
+import { buttonVariants } from '@repo/ui';
 import Link from 'next/link';
 
-import { CohortChip } from '@/components/ui';
-import { COHORT_STATUS_SHORT_LABELS } from '@/lib/constants';
+import { CohortChip, CohortEditButton, CohortStatusBadge } from '@/components/ui';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';
 import { formatDotDate, toKstDate } from '@/lib/utils/date';
-
-const STATUS_TONES: Record<CohortStatus, BadgeProps['tone']> = {
-  RECRUITING: 'brand',
-  IN_PROGRESS: 'success',
-  ENDED: 'neutral',
-};
 
 type CohortTableProps = {
   cohorts: AdminCohortListItem[];
@@ -52,25 +44,12 @@ export const CohortTable = ({ cohorts, canEdit, isSuperAdmin }: CohortTableProps
             <td className="px-12 py-12">{cohort.applicationCount ?? '-'}</td>
             <td className="px-12 py-12">{formatDotDate(toKstDate(cohort.createdAt))}</td>
             <td className="px-12 py-12">
-              <Badge tone={STATUS_TONES[cohort.status]} size="table">
-                {COHORT_STATUS_SHORT_LABELS[cohort.status]}
-              </Badge>
+              <CohortStatusBadge status={cohort.status} size="table" />
             </td>
             <td className="py-12 pr-20 pl-12">
               <div className="flex gap-8">
-                {canEdit && (cohort.status !== 'ENDED' || isSuperAdmin) && (
-                  <Link
-                    href={`/cohorts/${cohort.id}/edit`}
-                    className={buttonVariants({ variant: 'secondary', size: 'table' })}
-                  >
-                    기수 수정
-                  </Link>
-                )}
-                {/* SPEC: 04 PM 결정(2026-12-24) 종료된 기수는 super_admin만 수정한다 */}
-                {canEdit && cohort.status === 'ENDED' && !isSuperAdmin && (
-                  <Button variant="secondary" size="table" disabled>
-                    기수 수정
-                  </Button>
+                {canEdit && (
+                  <CohortEditButton cohort={cohort} isSuperAdmin={isSuperAdmin} size="table" />
                 )}
                 <Link
                   href={`/cohorts/${cohort.id}`}

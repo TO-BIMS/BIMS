@@ -1,12 +1,10 @@
+import { LearningMetrics, RatioProgress, RiskList } from '@/components/ui';
 import type { CohortMonitor } from '@/lib/schema/cohort-detail';
 import type { OperationSettings } from '@/lib/schema/settings';
 import { getRiskCriteriaText } from '@/lib/utils/dashboard';
 
 import { CohortCard } from './cohort-card';
 import { CohortCardSection } from './cohort-card-section';
-import { LearningMetrics } from './learning-metrics';
-import { RatioProgress } from './ratio-progress';
-import { RiskList } from './risk-list';
 
 type InProgressCohortCardProps = {
   monitor: CohortMonitor;
