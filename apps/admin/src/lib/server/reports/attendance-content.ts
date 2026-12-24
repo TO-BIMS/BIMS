@@ -7,8 +7,12 @@ import { averageAttendanceRate, getRiskReasons, summarizeAttendance } from '@/li
 
 import { formatPercent, type ReportContent, type ReportTable } from './report-data';
 
-/** 수강생 한 명의 수업별 최종 결과. statuses는 classes와 같은 순서 */
-export type AttendanceReportStudent = { name: string; statuses: AttendanceFinalStatus[] };
+/** 수강생 한 명의 수업별 최종 결과. statuses는 classes와 같은 순서이고, 하차한 수강생은 하차 전 수업까지라 더 짧다 */
+export type AttendanceReportStudent = {
+  name: string;
+  dropped: boolean;
+  statuses: AttendanceFinalStatus[];
+};
 type AttendanceInput = { classes: { startAt: Date }[]; students: AttendanceReportStudent[] };
 
 const SYMBOLS: Record<AttendanceFinalStatus, string> = {
@@ -54,8 +58,9 @@ const toMonthTable = (month: string, { classes, students }: AttendanceInput): Re
       ...COUNT_HEADERS.map((header) => ({ header, width: 7 })),
     ],
     rows: students.map(({ name, statuses }) => {
-      const monthStatuses = indexes.map((index) => statuses[index]!);
-      return [name, ...monthStatuses.map((status) => SYMBOLS[status]), ...toCounts(monthStatuses)];
+      const symbols = indexes.map((index) => (statuses[index] ? SYMBOLS[statuses[index]] : ''));
+      const monthStatuses = statuses.filter((_, index) => indexes.includes(index));
+      return [name, ...symbols, ...toCounts(monthStatuses)];
     }),
     footnote: '○ 출석  △ 지각  ▽ 조퇴  × 결석  ◎ 공결  ? 미확인',
   };
@@ -77,15 +82,15 @@ export const buildMonthlyAttendance = (input: AttendanceInput): ReportContent =>
   };
 };
 
-/** 개인별 출석률: 기준 미달은 보고 기간 안의 수업만으로 판정 */
+/** 개인별 출석률: 기준 미달은 보고 기간 안의 수업만으로 판정하고 하차한 수강생은 뺀다 */
 export const buildAttendanceRate = (
   input: AttendanceInput,
   settings: OperationSettings,
 ): ReportContent => {
   let riskCount = 0;
-  const rows = input.students.map(({ name, statuses }) => {
+  const rows = input.students.map(({ name, dropped, statuses }) => {
     const { classDays, attendanceRate } = summarizeAttendance(statuses);
-    const reasons = getRiskReasons(statuses, settings);
+    const reasons = dropped ? [] : getRiskReasons(statuses, settings);
     if (reasons.length > 0) riskCount += 1;
     const risk = reasons.map((reason) => RISK_LABELS[reason]).join(', ') || '-';
     return [name, classDays, ...toCounts(statuses), attendanceRate ?? '-', risk];

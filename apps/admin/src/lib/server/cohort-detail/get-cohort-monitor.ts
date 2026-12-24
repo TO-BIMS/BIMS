@@ -22,7 +22,7 @@ const nextMonth = (month: string) => {
   return new Date(Date.UTC(year, value, 1)).toISOString().slice(0, 7);
 };
 
-/** 개강한 달부터 이번 달(종료 기수는 수료한 달)까지. 수업이 없는 달은 null */
+/** 개강한 달부터 이번 달(종료 기수는 수료한 달)까지. 수업이 없는 달은 null. 하차한 수강생도 하차 전 수업까지 넣는다 */
 const toMonthlyAttendance = (
   cohort: CohortRecord,
   { pastClasses, students }: CohortAttendance,
@@ -30,10 +30,9 @@ const toMonthlyAttendance = (
 ) => {
   const last = toMonth(cohort.status === 'ENDED' ? cohort.endDate : now);
   const classMonths = pastClasses.map((item) => toMonth(item.startAt));
-  const active = students.filter((student) => student.status !== 'DROPPED');
   const months: { month: string; rate: number | null }[] = [];
   for (let month = toMonth(cohort.startDate); month <= last; month = nextMonth(month)) {
-    const rates = active.map(
+    const rates = students.map(
       ({ statuses }) =>
         summarizeAttendance(statuses.filter((_, index) => classMonths[index] === month))
           .attendanceRate,

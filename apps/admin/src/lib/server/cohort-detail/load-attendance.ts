@@ -6,9 +6,9 @@ import { kstDateToUtc, utcToKstDate } from '@repo/utils';
 
 import type { AttendanceRecord, ClassSchedule } from '@/lib/server/attendance';
 import type { CohortRecord } from '@/lib/server/cohorts';
-import { computeFinalStatus } from '@/lib/utils/attendance';
+import { computeFinalStatus, isBeforeDrop, isPreStartDrop } from '@/lib/utils/attendance';
 
-type StudentRow = Pick<StudentDoc, 'cohortId' | 'name' | 'status' | 'userId'> & {
+type StudentRow = Pick<StudentDoc, 'cohortId' | 'name' | 'status' | 'userId' | 'drop'> & {
   _id: StudentDoc['cohortId'];
 };
 export type CohortAttendance = {
@@ -16,7 +16,7 @@ export type CohortAttendance = {
   classes: ClassSchedule[];
   /** 그중 어제까지의 수업 */
   pastClasses: ClassSchedule[];
-  /** 이름순. statuses는 pastClasses와 같은 순서이고, DROPPED는 비어 있다 */
+  /** 이름순. statuses는 pastClasses와 같은 순서이고, 하차한 수강생은 하차 전 수업까지, 개강 전 취소는 비어 있다 */
   students: (StudentRow & { statuses: (AttendanceFinalStatus | null)[] })[];
 };
 
@@ -34,7 +34,7 @@ export const loadAttendance = async (
     )
       .sort({ startAt: 1, _id: 1 })
       .lean<ClassSchedule[]>(),
-    Student.find({ cohortId }, { cohortId: 1, name: 1, status: 1, userId: 1 })
+    Student.find({ cohortId }, { cohortId: 1, name: 1, status: 1, userId: 1, drop: 1 })
       .sort({ name: 1, _id: 1 })
       .lean<StudentRow[]>(),
   ]);
@@ -58,10 +58,11 @@ export const loadAttendance = async (
         .filter((student) => String(student.cohortId) === id)
         .map((student) => ({
           ...student,
-          statuses:
-            student.status === 'DROPPED'
-              ? []
-              : pastClasses.map((item) =>
+          statuses: isPreStartDrop(student)
+            ? []
+            : pastClasses
+                .filter((item) => isBeforeDrop(student, item.startAt))
+                .map((item) =>
                   computeFinalStatus(recordOf.get(`${item._id}:${student._id}`) ?? null, item, now),
                 ),
         })),

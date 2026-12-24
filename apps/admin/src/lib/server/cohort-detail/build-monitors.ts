@@ -118,7 +118,7 @@ export const buildMonitors = async (
     const id = String(cohort._id);
     const data = attendance.get(id)!;
     const students = data.students.filter((student) => student.status !== 'DROPPED');
-    const rates = students.map(({ statuses }) => summarizeAttendance(statuses).attendanceRate);
+    const rateOf = ({ statuses }: Students[number]) => summarizeAttendance(statuses).attendanceRate;
     const studentIds = new Set(students.map((student) => String(student._id)));
     const started = cohort.status !== 'RECRUITING';
     return {
@@ -128,12 +128,15 @@ export const buildMonitors = async (
       learning: started
         ? {
             progressRate: toProgressRate(data, now),
-            attendanceRate: averageAttendanceRate(rates),
+            // 하차한 수강생도 하차 전 수업까지 넣는다. 나머지 항목은 뺀다 (19번, 2026-12-24)
+            attendanceRate: averageAttendanceRate(data.students.map(rateOf)),
             projectProgress: getProjectProgress(coursework, id),
             ...getAssignmentStats(coursework, id, studentIds),
           }
         : null,
-      completion: started ? toCompletion(students, rates, settings.attendanceRateMin) : null,
+      completion: started
+        ? toCompletion(students, students.map(rateOf), settings.attendanceRateMin)
+        : null,
       linking:
         cohort.status === 'ENDED'
           ? null
