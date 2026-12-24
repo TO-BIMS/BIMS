@@ -4,7 +4,12 @@ export {
   adminBoardReportListQuerySchema,
   type AdminBoardReportListQuery,
 } from './admin-board-report-list-query-schema';
-export { adminBoardReportSchema, type AdminBoardReport } from './admin-board-report-schema';
+export {
+  adminBoardReportPageSchema,
+  adminBoardReportSchema,
+  type AdminBoardReport,
+  type AdminBoardReportPage,
+} from './admin-board-report-schema';
 export {
   adminCommentListItemSchema,
   adminCommentPageSchema,

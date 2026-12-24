@@ -1,5 +1,5 @@
 import { BOARD_REPORT_STATUSES, BOARD_REPORT_TARGET_TYPES } from '@repo/db/constants';
-import { adminRefSchema, idSchema, isoDateTimeSchema } from '@repo/db/schemas';
+import { adminRefSchema, idSchema, isoDateTimeSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { adminBoardAuthorSchema } from './admin-board-author-schema';
@@ -26,3 +26,7 @@ export const adminBoardReportSchema = z.object({
 });
 
 export type AdminBoardReport = z.infer<typeof adminBoardReportSchema>;
+
+export const adminBoardReportPageSchema = pageResponse(adminBoardReportSchema);
+
+export type AdminBoardReportPage = z.infer<typeof adminBoardReportPageSchema>;

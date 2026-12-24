@@ -1,12 +1,26 @@
 'use client';
 
 import { Button, ModalTemplate, Notice, useModal } from '@repo/ui';
+import { useRouter } from 'next/navigation';
 
 import { ModalCancelButton } from '@/components/ui';
 import { useDeleteComment } from '@/hooks/board';
 
-export const CommentDeleteButton = ({ commentId }: { commentId: string }) => {
-  const { mutate, isPending, error, reset } = useDeleteComment(commentId);
+type CommentDeleteButtonProps = { commentId: string; listHref: string };
+
+export const CommentDeleteButton = ({ commentId, listHref }: CommentDeleteButtonProps) => {
+  const router = useRouter();
+  const { mutateAsync, isPending, error, reset } = useDeleteComment(commentId);
+
+  const handleDelete = async () => {
+    try {
+      // 지우면 댓글 목록이 새로 와서 이 버튼이 사라진다. mutate의 onSuccess는 그때 실행되지 않아 mutateAsync를 쓴다
+      await mutateAsync();
+      router.replace(listHref);
+    } catch {
+      // 실패한 이유는 확인창의 Notice가 보여 준다
+    }
+  };
 
   const { open, modal } = useModal((close) => (
     <ModalTemplate
@@ -14,11 +28,7 @@ export const CommentDeleteButton = ({ commentId }: { commentId: string }) => {
       description="삭제한 댓글은 되돌릴 수 없습니다."
       actions={
         <>
-          <Button
-            variant="danger"
-            onClick={() => mutate(undefined, { onSuccess: close })}
-            disabled={isPending}
-          >
+          <Button variant="danger" onClick={handleDelete} disabled={isPending}>
             삭제
           </Button>
           <ModalCancelButton onClick={close} disabled={isPending} />

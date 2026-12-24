@@ -1,7 +1,7 @@
 import type { Ok } from '@repo/db/schemas';
 
 import { axiosInstance } from '@/api/core';
-import type { AdminPostListQuery, AdminPostPage } from '@/lib/schema/board';
+import type { AdminPostDetail, AdminPostListQuery, AdminPostPage } from '@/lib/schema/board';
 
 /** GET /api/board/posts?visibility=&q=&page= (10번 admin, 최신순) */
 export const getPosts = async (query: AdminPostListQuery): Promise<AdminPostPage> => {
@@ -9,6 +9,12 @@ export const getPosts = async (query: AdminPostListQuery): Promise<AdminPostPage
     params: query,
   });
   return response.data;
+};
+
+/** GET /api/board/posts/[id] (10번 admin 본문 화면, 숨김 포함) */
+export const getPost = async (postId: string): Promise<AdminPostDetail> => {
+  const response = await axiosInstance.get<{ data: AdminPostDetail }>(`/board/posts/${postId}`);
+  return response.data.data;
 };
 
 /** POST /api/board/posts/[id]/hide (10번 admin) */
