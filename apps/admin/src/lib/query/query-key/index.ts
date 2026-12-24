@@ -7,4 +7,5 @@ export { cohortKeys } from './cohorts';
 export { courseKeys } from './courses';
 export { dashboardKeys } from './dashboard';
 export { inquiryKeys } from './inquiries';
+export { rolePermissionKeys } from './role-permissions';
 export { scheduleKeys } from './schedules';

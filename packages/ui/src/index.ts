@@ -5,6 +5,7 @@ export {
   CheckboxGroupField,
   type CheckboxGroupFieldProps,
 } from './components/checkbox-group-field';
+export { CheckboxInput, type CheckboxInputProps } from './components/checkbox-input';
 export { CmsPostArticle, type CmsPostArticleProps } from './components/cms-post-article';
 export { CmsPostThumbnail, type CmsPostThumbnailProps } from './components/cms-post-thumbnail';
 export { CohortBadge } from './components/cohort-badge';
