@@ -1,20 +1,13 @@
 import 'server-only';
 
-import { ApiError, apiErrors } from '@repo/api';
+import { ApiError } from '@repo/api';
 import { BoardComment, BoardPost, BoardReport, connectDB } from '@repo/db';
 
 import { setCommentHidden } from './admin-comments';
 import { setPostHidden } from './admin-posts';
-import { toAdminReports, type ReportRecord } from './admin-reports';
+import { findReport, getAdminReport } from './admin-reports';
 
 const alreadyHandled = () => new ApiError(409, 'ALREADY_HANDLED', '이미 처리한 신고입니다.');
-
-const findReport = async (id: string) => {
-  await connectDB();
-  const report = await BoardReport.findById(id).lean<ReportRecord>();
-  if (!report) throw apiErrors.notFound();
-  return report;
-};
 
 /** 승인: 대상을 숨기고, 같은 대상의 대기 신고도 함께 승인한다 (10번 "신고"). 한 트랜잭션으로 한다 */
 export const approveReport = async (id: string, adminId: string) => {
@@ -42,8 +35,7 @@ export const approveReport = async (id: string, adminId: string) => {
       await setCommentHidden(String(targetId), adminId, true, session);
     }
   });
-  const [data] = await toAdminReports([await findReport(id)]);
-  return data!;
+  return getAdminReport(id);
 };
 
 /** 반려: 그 신고만 바꾼다. 글·댓글과 다른 신고는 그대로 */
@@ -54,6 +46,5 @@ export const rejectReport = async (id: string, adminId: string) => {
     { $set: { status: 'REJECTED', handledBy: adminId, handledAt: new Date() } },
   );
   if (result.modifiedCount === 0) throw alreadyHandled();
-  const [data] = await toAdminReports([await findReport(id)]);
-  return data!;
+  return getAdminReport(id);
 };

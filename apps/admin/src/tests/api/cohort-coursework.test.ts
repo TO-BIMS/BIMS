@@ -152,7 +152,9 @@ beforeEach(() => {
     session: { user: { id: String(ADMIN) } },
     role: 'admin',
   } as never);
-  vi.mocked(Cohort.findById).mockReturnValue(query({ _id: COHORT, name: 'FE 16기' }));
+  vi.mocked(Cohort.findById).mockReturnValue(
+    query({ _id: COHORT, name: 'FE 16기', endDate: kstDateToUtc('2027-04-30') }),
+  );
   vi.mocked(Assignment.findById).mockReturnValue(query(assignment));
   vi.mocked(Student.find).mockReturnValue(query([student(11), student(12)]));
   vi.mocked(Student.findOne).mockReturnValue(query(student(11)));

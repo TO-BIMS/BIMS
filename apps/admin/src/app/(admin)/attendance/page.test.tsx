@@ -52,6 +52,8 @@ const createCohort = (id: string, courseId: string, status: 'IN_PROGRESS' | 'END
   capacity: 30,
   studentCount: 18,
   applicationCount: null,
+  acceptedCount: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
 });
 
 const schedule: AttendanceOptions['schedules'][number] = {

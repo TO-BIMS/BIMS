@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { Cohort, connectDB } from '@repo/db';
+import { getCohortStatus } from '@repo/utils';
 
 import type { AdminContext } from '@/lib/auth';
 import type { CohortsBlock } from '@/lib/schema/dashboard';
@@ -23,7 +24,10 @@ export const getCohortsBlock = async (role: AdminContext['role']): Promise<Cohor
       : [],
     getOperationSettings(),
   ]);
-  const cohorts = [...inProgress, ...recruiting];
+  // 수료일이 지난 기수는 저장된 상태와 상관없이 종료라 뺀다 (04번 "자동 종료")
+  const cohorts = [...inProgress, ...recruiting].filter(
+    (cohort) => getCohortStatus(cohort, now) !== 'ENDED',
+  );
   const attendance = await loadAttendance(cohorts, now);
   const monitors = await buildMonitors(cohorts, attendance, {
     canViewApplications,

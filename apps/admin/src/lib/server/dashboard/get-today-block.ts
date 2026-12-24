@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { Cohort, connectDB } from '@repo/db';
-import { utcToKstDate } from '@repo/utils';
+import { getCohortStatus, utcToKstDate } from '@repo/utils';
 
 import type { TodayBlock, TodayCohort } from '@/lib/schema/dashboard';
 import { buildTodayCohorts } from '@/lib/server/cohort-detail';
@@ -30,6 +30,8 @@ export const getTodayBlock = async (): Promise<TodayBlock> => {
   const records = await Cohort.find({ status: 'IN_PROGRESS' })
     .sort({ startDate: 1, _id: 1 })
     .lean<CohortRecord[]>();
-  const cohorts = await buildTodayCohorts(records, now);
+  // 수료일이 지난 기수는 저장된 상태와 상관없이 종료라 뺀다 (04번 "자동 종료")
+  const inProgress = records.filter((cohort) => getCohortStatus(cohort, now) !== 'ENDED');
+  const cohorts = await buildTodayCohorts(inProgress, now);
   return { date: utcToKstDate(now), summary: toSummary(cohorts), cohorts };
 };

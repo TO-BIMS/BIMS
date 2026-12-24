@@ -9,8 +9,9 @@ import {
   IMAGE_RATIO_TOLERANCE_PERCENT,
   INSTRUCTOR_IMAGE_RATIOS,
 } from '@repo/db/constants';
-import { isWithinRatio, kstDateToUtc, utcToKstDate } from '@repo/utils';
+import { getCohortStatus, isWithinRatio, kstDateToUtc, utcToKstDate } from '@repo/utils';
 
+import type { AdminContext } from '@/lib/auth';
 import type { CohortRequest, UpdateCohortRequest } from '@/lib/schema/cohorts';
 import { checkUpload, moveUpload, removeObjects } from '@/lib/storage';
 import { buildClassSchedules } from '@/lib/utils/schedules';
@@ -21,6 +22,24 @@ type CohortFields = UpdateCohortRequest;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const numberTaken = () => new ApiError(409, 'COHORT_NUMBER_TAKEN', '이미 있는 기수 번호입니다.');
+
+/** 종료된 기수(existing은 findCohort의 결과)의 수정과, 저장하면 종료가 되는 요청은 super_admin만 */
+// SPEC: 04 PM 결정(2026-12-24) 수료일을 지난 날짜로 저장하는 것도 종료로 본다
+const checkEndPermission = (
+  role: AdminContext['role'],
+  body: CohortFields,
+  existing?: CohortRecord,
+) => {
+  if (role === 'super_admin') return;
+  const saved = { status: body.status, endDate: kstDateToUtc(body.endDate) };
+  if (existing?.status === 'ENDED' || getCohortStatus(saved, new Date()) === 'ENDED') {
+    throw new ApiError(
+      403,
+      'FORBIDDEN',
+      '기수 종료와 종료된 기수의 수정은 super_admin만 할 수 있습니다.',
+    );
+  }
+};
 
 /** 담당자: 새로 고른 계정만 활성·역할을 확인한다. 이미 저장돼 있던 담당자는 통과(04번) */
 const checkStaff = async (body: CohortFields, existing?: CohortRecord) => {
@@ -113,7 +132,8 @@ const toCohortSet = (
 const isDuplicateKey = (error: unknown) => (error as { code?: number }).code === 11000;
 
 /** 기수 생성: 기수, 출결 QR(08번), 자동 수업 일정을 한 트랜잭션으로 만든다 */
-export const createCohort = async (body: CohortRequest) => {
+export const createCohort = async (body: CohortRequest, role: AdminContext['role']) => {
+  checkEndPermission(role, body);
   const mongoose = await connectDB();
   if (!(await Course.exists({ _id: body.courseId }))) {
     throw apiErrors.validation({ courseId: '존재하지 않는 과정입니다.' });
@@ -155,8 +175,13 @@ const classPlanChanged = (body: CohortFields, cohort: CohortRecord) =>
   body.classTime.days.join() !== cohort.classTime.days.join();
 
 /** 기수 수정(전체 교체). 기간·요일·시간이 바뀌면 내일부터의 AUTO 수업만 다시 만든다 */
-export const updateCohort = async (id: string, body: UpdateCohortRequest) => {
+export const updateCohort = async (
+  id: string,
+  body: UpdateCohortRequest,
+  role: AdminContext['role'],
+) => {
   const cohort = await findCohort(id);
+  checkEndPermission(role, body, cohort);
   const optionsChanged =
     body.options.portfolio !== cohort.options.portfolio ||
     body.options.essay !== cohort.options.essay;

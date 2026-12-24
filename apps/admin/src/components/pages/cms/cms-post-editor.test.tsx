@@ -28,6 +28,8 @@ const COHORT: AdminCohortListItem = {
   capacity: 30,
   studentCount: 20,
   applicationCount: 40,
+  acceptedCount: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
 };
 
 const INTERVIEW: AdminCmsPostDetail = {

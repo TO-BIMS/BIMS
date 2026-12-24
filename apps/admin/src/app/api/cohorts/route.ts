@@ -22,14 +22,14 @@ export const GET = createRouteHandler({
   },
 });
 
-// POST /api/cohorts (04번 admin): COHORTS_EDIT 권한. 출결 QR과 자동 수업 일정도 함께 만든다
+// POST /api/cohorts (04번 admin): COHORTS_EDIT 권한, 종료 상태로 만들기는 super_admin만. 출결 QR과 자동 수업 일정도 함께 만든다
 export const POST = createRouteHandler({
   body: cohortRequestSchema,
   response: dataResponse(adminCohortDetailSchema),
   status: 201,
   handler: async ({ request, body }) => {
     const admin = await requireAdmin(request.headers, 'COHORTS_EDIT');
-    const cohort = await createCohort(body);
+    const cohort = await createCohort(body, admin.role);
     await recordAudit(admin, {
       action: 'COHORT',
       targetId: String(cohort._id),
