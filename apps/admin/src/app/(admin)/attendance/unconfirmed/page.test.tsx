@@ -11,10 +11,11 @@ import UnconfirmedAttendancePage from './page';
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
-const role = vi.hoisted(() => ({ current: 'manager' }));
-vi.mock('@/lib/auth', async () => ({
-  hasAdminRole: (await import('@/lib/auth/has-admin-role')).hasAdminRole,
-  getAdminSession: () => ({ user: { role: role.current } }),
+const access = vi.hoisted(() => ({ canViewStudent: false }));
+vi.mock('@/lib/auth', () => ({ requirePageAccess: async () => ({ role: 'manager' }) }));
+vi.mock('@/lib/server/role-permissions', () => ({
+  canAccess: async (_role: string, permission: string) =>
+    permission === 'STUDENTS_VIEW' && access.canViewStudent,
 }));
 vi.mock('@/api/cohorts');
 vi.mock('@/api/attendance');
@@ -100,7 +101,7 @@ beforeEach(() => {
     createItem('권시우', 'BE 8기', '2026-12-09', 'NO_CHECK_OUT'),
   ]);
   push.mockClear();
-  role.current = 'manager';
+  access.canViewStudent = false;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -158,17 +159,15 @@ describe('미확인 출결 페이지 (08번, ADM-12)', () => {
     expect(push).toHaveBeenCalledWith('/attendance/unconfirmed?courseId=BE&reason=NO_CHECK_IN');
   });
 
-  it('super_admin·admin에게만 수강생 상세로 가는 "수강생 정보"가 보인다', async () => {
+  it('STUDENTS_VIEW 권한이 있을 때만 수강생 상세로 가는 "수강생 정보"가 보인다', async () => {
     await renderPage();
     expect(container.querySelector('a[href^="/students/"]')).toBeNull();
 
-    for (const current of ['super_admin', 'admin']) {
-      role.current = current;
-      await renderPage();
-      const link = container.querySelector('a[aria-label="장도현 수강생 정보"]');
-      expect(link?.getAttribute('href')).toBe('/students/장도현');
-      expect(link?.textContent).toBe('수강생 정보');
-    }
+    access.canViewStudent = true;
+    await renderPage();
+    const link = container.querySelector('a[aria-label="장도현 수강생 정보"]');
+    expect(link?.getAttribute('href')).toBe('/students/장도현');
+    expect(link?.textContent).toBe('수강생 정보');
     // 이름은 링크가 아니다
     expect(container.querySelector('tbody th a')).toBeNull();
   });

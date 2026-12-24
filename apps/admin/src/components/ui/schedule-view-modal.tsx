@@ -19,7 +19,7 @@ const formatPeriod = ({ startAt, endAt }: Schedule) => {
   return `${formatDotDateWithWeekday(date)} ${formatKstTime(startAt)} ~ ${formatKstTime(endAt)}`;
 };
 
-/** manager가 일정을 누르면 글로만 보여 준다(담당 팀원 결정, 04번 "읽기 전용") */
+/** SCHEDULES_EDIT 권한이 없는 관리자가 일정을 누르면 글로만 보여 준다(담당 팀원 결정, 04번 "읽기 전용") */
 export const ScheduleViewModal = ({ schedule, onClose }: ScheduleViewModalProps) => {
   // 누를 수 있는 일정(id 있음)만 열리므로 저장된 유형이다
   const type = scheduleTypeSchema.parse(schedule.type);

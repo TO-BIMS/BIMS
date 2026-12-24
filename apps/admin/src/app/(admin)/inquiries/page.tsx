@@ -1,38 +1,35 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import { headers } from 'next/headers';
 
 import { InquiriesView, InquiryFilters } from '@/components/pages/inquiries';
-import { getAdminSession } from '@/lib/auth';
+import { requirePageAccess } from '@/lib/auth';
 import { courseKeys, inquiryKeys } from '@/lib/query/query-key';
 import { inquiryListQuerySchema, type AdminInquiryPage } from '@/lib/schema/inquiries';
 import { listAdminCourses } from '@/lib/server/courses';
 import { findInquiry, listInquiries, toDetail } from '@/lib/server/inquiries';
 
 const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
+  await requirePageAccess('INQUIRIES');
   // 주소의 조건이 잘못됐으면 전체 목록을 보여 준다
   const parsed = inquiryListQuerySchema.safeParse(await searchParams);
   const query = parsed.data ?? inquiryListQuerySchema.parse({});
 
   // 키는 useInquiries·useCourses와 같아야 캐시를 이어받는다
   const queryClient = new QueryClient();
-  const session = await getAdminSession(await headers());
-  if (session) {
-    await Promise.all([
-      queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
-      queryClient.prefetchQuery({
-        queryKey: inquiryKeys.list(query),
-        queryFn: () => listInquiries(query),
-      }),
-    ]);
-    const list = queryClient.getQueryData<AdminInquiryPage>(inquiryKeys.list(query));
-    const firstId = list?.data[0]?.id;
-    if (firstId) {
-      await queryClient.prefetchQuery({
-        queryKey: inquiryKeys.detail(firstId),
-        queryFn: async () => toDetail(await findInquiry(firstId)),
-      });
-    }
+  await Promise.all([
+    queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
+    queryClient.prefetchQuery({
+      queryKey: inquiryKeys.list(query),
+      queryFn: () => listInquiries(query),
+    }),
+  ]);
+  const list = queryClient.getQueryData<AdminInquiryPage>(inquiryKeys.list(query));
+  const firstId = list?.data[0]?.id;
+  if (firstId) {
+    await queryClient.prefetchQuery({
+      queryKey: inquiryKeys.detail(firstId),
+      queryFn: async () => toDetail(await findInquiry(firstId)),
+    });
   }
 
   return (

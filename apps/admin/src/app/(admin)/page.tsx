@@ -8,6 +8,7 @@ import { dashboardKeys } from '@/lib/query/query-key';
 import { listAuditLogs } from '@/lib/server/audit';
 import { getWeekBlock } from '@/lib/server/cohort-detail';
 import { getCohortsBlock, getStudentsBlock, getTodayBlock } from '@/lib/server/dashboard';
+import { getPermissionsOf } from '@/lib/server/role-permissions';
 
 // SPEC: 15 대시보드는 홈(/)에 둔다 (PM 결정)
 const HomePage = async () => {
@@ -15,9 +16,10 @@ const HomePage = async () => {
   const session = await getAdminSession(await headers());
   const sessionRole = session?.user.role;
   const role = hasAdminRole(sessionRole) ? sessionRole : undefined;
+  const permissions = role ? await getPermissionsOf(role) : [];
   const queryClient = new QueryClient();
 
-  // 처리 대기는 메뉴도 쓰므로 공통 레이아웃이 미리 채운다. 블록마다 Route Handler와 같은 역할일 때만 미리 채운다 (15번 API 권한 표)
+  // 처리 대기는 메뉴도 쓰므로 공통 레이아웃이 미리 채운다. 블록마다 Route Handler와 같은 권한일 때만 미리 채운다 (15번 API 권한 표)
   if (role) {
     await Promise.all([
       queryClient.prefetchQuery({ queryKey: dashboardKeys.today(), queryFn: getTodayBlock }),
@@ -29,7 +31,7 @@ const HomePage = async () => {
         queryKey: dashboardKeys.week(),
         queryFn: () => getWeekBlock(now),
       }),
-      role !== 'manager' &&
+      permissions.includes('STUDENTS_VIEW') &&
         queryClient.prefetchQuery({
           queryKey: dashboardKeys.students(),
           queryFn: getStudentsBlock,
@@ -44,7 +46,7 @@ const HomePage = async () => {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <DashboardPage role={role} today={utcToKstDate(now)} />
+      <DashboardPage role={role} permissions={permissions} today={utcToKstDate(now)} />
     </HydrationBoundary>
   );
 };

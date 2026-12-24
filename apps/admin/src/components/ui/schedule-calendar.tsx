@@ -28,7 +28,7 @@ type ScheduleCalendarProps = {
   cohortId: string | null;
   /** 서버가 정한 오늘(KST) */
   today: string;
-  /** manager는 일정을 글로만 본다 */
+  /** SCHEDULES_EDIT 권한. 없으면 일정을 글로만 본다 (21번) */
   canEdit: boolean;
   /** 달 이동 왼쪽 자리. ADM-06의 과정·기수 선택 상자 */
   children?: ReactNode;

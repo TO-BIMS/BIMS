@@ -5,7 +5,7 @@ import Page from './page';
 
 // 서버의 첫 목록 조회가 실패해도 페이지가 깨지지 않는지 확인한다
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
-vi.mock('@/lib/auth', () => ({ getAdminSession: vi.fn().mockResolvedValue({ user: {} }) }));
+vi.mock('@/lib/auth', () => ({ requirePageAccess: vi.fn() }));
 vi.mock('@/lib/server/courses', () => ({ listAdminCourses: vi.fn().mockResolvedValue([]) }));
 vi.mock('@/lib/server/inquiries', () => ({
   findInquiry: vi.fn(),

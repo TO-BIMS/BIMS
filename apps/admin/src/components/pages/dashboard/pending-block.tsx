@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminPermission } from '@repo/db/constants';
+
 import { ErrorState } from '@/components/ui';
 import { usePendingBlock } from '@/hooks/dashboard';
 
@@ -7,22 +9,38 @@ import { BlockLoading } from './block-loading';
 import { DashboardCard } from './dashboard-card';
 import { PendingItem } from './pending-item';
 
-export const PendingBlock = () => {
+export const PendingBlock = ({ permissions }: { permissions: AdminPermission[] }) => {
   const { data, isPending, isError, error, refetch } = usePendingBlock();
 
   const renderContent = () => {
     if (isPending) return <BlockLoading />;
     if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
 
+    // 건수뿐이라 응답에는 있고 화면에서만 숨긴다 (21번 "화면")
+    const canViewAttendance = permissions.includes('ATTENDANCE');
+    const canViewInquiries = permissions.includes('INQUIRIES');
+    const canViewBoard = permissions.includes('BOARD');
+    const hasItem =
+      canViewAttendance ||
+      canViewInquiries ||
+      canViewBoard ||
+      data.submitted !== null ||
+      data.reviewing !== null;
+    if (!hasItem) {
+      return <p className="text-14 text-text-secondary">볼 수 있는 항목이 없어요.</p>;
+    }
+
     return (
       <ul>
-        <PendingItem
-          label="미확인 출결"
-          detail={`어제 ${data.unconfirmed.yesterday} · 오늘 ${data.unconfirmed.today}`}
-          count={data.unconfirmed.total}
-          countClassName="text-status-error-fg"
-        />
-        {/* manager는 신청을 볼 수 없어 submitted·reviewing이 null이다 */}
+        {canViewAttendance && (
+          <PendingItem
+            label="미확인 출결"
+            detail={`어제 ${data.unconfirmed.yesterday} · 오늘 ${data.unconfirmed.today}`}
+            count={data.unconfirmed.total}
+            countClassName="text-status-error-fg"
+          />
+        )}
+        {/* APPLICATIONS 권한이 없으면 submitted·reviewing이 null이다 */}
         {data.submitted !== null && (
           <PendingItem
             label="신청 접수"
@@ -39,17 +57,21 @@ export const PendingBlock = () => {
             countClassName="text-status-caution-fg"
           />
         )}
-        <PendingItem
-          label="미처리 문의"
-          detail={`24시간 지난 문의 ${data.inquiries.over24h}건`}
-          count={data.inquiries.total}
-        />
-        <PendingItem
-          label="게시판 신고"
-          detail={`글 ${data.reports.posts} · 댓글 ${data.reports.comments}`}
-          count={data.reports.total}
-          href="/board?tab=reports"
-        />
+        {canViewInquiries && (
+          <PendingItem
+            label="미처리 문의"
+            detail={`24시간 지난 문의 ${data.inquiries.over24h}건`}
+            count={data.inquiries.total}
+          />
+        )}
+        {canViewBoard && (
+          <PendingItem
+            label="게시판 신고"
+            detail={`글 ${data.reports.posts} · 댓글 ${data.reports.comments}`}
+            count={data.reports.total}
+            href="/cms/board?tab=reports"
+          />
+        )}
       </ul>
     );
   };
