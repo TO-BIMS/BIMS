@@ -1,1 +1,1 @@
-export { getCohorts } from './get-cohorts';
+export { createCohort, getCohorts, updateCohort } from './cohorts';
