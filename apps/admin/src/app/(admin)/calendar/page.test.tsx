@@ -55,6 +55,8 @@ const cohort = {
   capacity: 30,
   studentCount: 18,
   applicationCount: null,
+  acceptedCount: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
 };
 
 const course = { id: 'course-fe', code: 'FE', name: '프론트엔드 개발자 과정' } as AdminCourse;

@@ -85,6 +85,7 @@ const cohortDoc = (overrides: Record<string, unknown> = {}) => ({
   classManagerIds: [],
   adminIds: [],
   options: { portfolio: 'OFF', essay: 'OFF' },
+  createdAt: new Date('2026-10-01T00:00:00Z'),
   ...overrides,
 });
 const fields = {
@@ -121,6 +122,8 @@ const asRole = (role: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // 수료일(12-25) 전으로 고정한다. 지나면 자동 종료라 admin이 수정할 수 없다
+  vi.useFakeTimers({ now: KST('2026-12-21', '12:00'), toFake: ['Date'] });
   asRole('admin');
   mockImages({ 'temp/a.webp': WIDE });
   vi.mocked(getMongoDb).mockReturnValue({ collection: () => ({ countDocuments }) } as never);
@@ -131,7 +134,7 @@ beforeEach(() => {
   vi.mocked(Course.exists).mockResolvedValue({ _id: COURSE_ID } as never);
   vi.mocked(Cohort.exists).mockResolvedValue(null);
   vi.mocked(Cohort.findById).mockReturnValue(lean(cohortDoc()) as never);
-  vi.mocked(Application.aggregate).mockResolvedValue([{ _id: COHORT_ID, count: 3 }]);
+  vi.mocked(Application.aggregate).mockResolvedValue([{ _id: COHORT_ID, count: 3, accepted: 2 }]);
   vi.mocked(Student.aggregate).mockResolvedValue([]);
   vi.mocked(Schedule.findOne).mockReturnValue({
     session: () => lean({ recurrenceId: 'rrrrrrrrrrrrrrrrrrrrrrrr' }),
@@ -143,7 +146,7 @@ afterEach(() => {
 });
 
 describe('GET /api/cohorts', () => {
-  it('manager도 조회할 수 있고 신청 수는 null', async () => {
+  it('manager도 조회할 수 있고 신청 수는 null, 합격 수와 생성 시각은 온다', async () => {
     asRole('manager');
     vi.mocked(Cohort.find).mockReturnValue({ sort: () => lean([cohortDoc()]) } as never);
 
@@ -153,10 +156,25 @@ describe('GET /api/cohorts', () => {
       courseName: '프론트엔드',
       courseCode: 'FE',
       applicationCount: null,
+      acceptedCount: 2,
+      createdAt: '2026-10-01T00:00:00.000Z',
       startDate: '2026-12-21',
     });
-    expect(Application.aggregate).not.toHaveBeenCalled();
     expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers));
+  });
+
+  it('수료일 다음 날 0시(KST)부터 목록과 상세 모두 ENDED', async () => {
+    const saved = cohortDoc({ status: 'IN_PROGRESS' });
+    vi.mocked(Cohort.find).mockReturnValue({ sort: () => lean([saved]) } as never);
+    vi.mocked(Cohort.findById).mockReturnValue(lean(saved) as never);
+    const statuses = async () => [
+      (await read(await list(send('GET', '/api/cohorts'), noParams))).data?.[0]?.status,
+      (await read(await getOne(send('GET', '/'), ctx))).data?.status,
+    ];
+    vi.setSystemTime(KST('2026-12-25', '23:59'));
+    expect(await statuses()).toEqual(['IN_PROGRESS', 'IN_PROGRESS']);
+    vi.setSystemTime(KST('2026-12-26'));
+    expect(await statuses()).toEqual(['ENDED', 'ENDED']);
   });
 
   it('상세는 담당자 이름과 공개 주소를 붙인다', async () => {
@@ -219,6 +237,52 @@ describe('POST /api/cohorts', () => {
       targetId: COHORT_ID,
       summary: 'FE 16기 기수 생성',
     });
+  });
+});
+
+describe('기수 종료 권한 (04번)', () => {
+  const PAST = { startDate: '2026-12-01', endDate: '2026-12-20' };
+  const running = { status: 'IN_PROGRESS' };
+  const create = (changes: object) =>
+    POST(send('POST', '/api/cohorts', { courseId: COURSE_ID, ...fields, ...changes }), noParams);
+  const update = (saved: Record<string, unknown>, changes: object) => {
+    vi.mocked(Cohort.findById).mockReturnValue(lean(cohortDoc(saved)) as never);
+    return PATCH(send('PATCH', '/', { ...fields, ...running, ...changes }), ctx);
+  };
+  const cases: [string, number, () => Promise<Response>][] = [
+    ['종료로 변경', 200, () => update(running, { status: 'ENDED' })],
+    ['지난 수료일로 변경', 200, () => update(running, PAST)],
+    ['조기 종료한 기수 되돌리기', 200, () => update({ status: 'ENDED' }, {})],
+    [
+      '자동 종료된 기수의 수료일 연장',
+      200,
+      () => update({ ...running, endDate: KST('2026-12-20') }, {}),
+    ],
+    ['종료 상태로 등록', 201, () => create({ status: 'ENDED' })],
+    ['지난 수료일로 등록', 201, () => create({ ...running, ...PAST })],
+  ];
+
+  it.each(cases)('%s: admin은 403이고 아무것도 바꾸지 않는다', async (_, _status, run) => {
+    const response = await run();
+    expect(response.status).toBe(403);
+    expect((await read(response)).error).toMatchObject({
+      code: 'FORBIDDEN',
+      message: '기수 종료와 종료된 기수의 수정은 super_admin만 할 수 있습니다.',
+    });
+    expect(checkUpload).not.toHaveBeenCalled();
+    expect(Cohort.create).not.toHaveBeenCalled();
+    expect(Cohort.updateOne).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
+  });
+
+  it.each(cases)('%s: super_admin은 %i', async (_, status, run) => {
+    asRole('super_admin');
+    expect((await run()).status).toBe(status);
+  });
+
+  it('admin도 종료 전에는 수료일을 미루거나 오늘로 바꿀 수 있다', async () => {
+    expect((await update(running, { endDate: '2027-01-29' })).status).toBe(200);
+    expect((await update(running, { endDate: '2026-12-21' })).status).toBe(200);
   });
 });
 
@@ -318,8 +382,6 @@ describe('PATCH /api/cohorts/[id]', () => {
   });
 
   it('수업 시간을 바꾸면 내일(KST)부터의 AUTO만 지우고 다시 만든다', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-21T03:00:00Z')); // KST 12-21(월) 12:00
     const classTime = { ...fields.classTime, start: '10:00' };
 
     expect((await update({ ...kept, classTime })).status).toBe(200);

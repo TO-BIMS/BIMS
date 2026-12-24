@@ -2,7 +2,7 @@ import 'server-only';
 
 import { apiErrors } from '@repo/api';
 import { Application, Cohort, connectDB, Course, Student, type CohortDoc } from '@repo/db';
-import { getRecruitState, utcToKstDate } from '@repo/utils';
+import { getCohortStatus, getRecruitState, utcToKstDate } from '@repo/utils';
 
 import type { AdminContext } from '@/lib/auth';
 import type { AdminCohortDetail, AdminCohortListItem } from '@/lib/schema/cohorts';
@@ -18,9 +18,8 @@ export type CohortRecord = CohortDoc & {
   options: NonNullable<CohortDoc['options']>;
 };
 
-type CountRow = { _id: ObjectId; count: number };
-const COUNT_BY_COHORT = { $group: { _id: '$cohortId', count: { $sum: 1 } } };
-const toCountMap = (rows: CountRow[]) => new Map(rows.map((row) => [String(row._id), row.count]));
+type StudentCount = { _id: ObjectId; count: number };
+type ApplicationCount = StudentCount & { accepted: number };
 
 /** 기수 문서 → 목록 응답 모양. 신청 관리 권한이 없으면 신청 수는 null (04번·21번) */
 const toListItems = async (
@@ -34,17 +33,24 @@ const toListItems = async (
       { _id: { $in: cohorts.map((cohort) => cohort.courseId) } },
       { name: 1, code: 1 },
     ).lean(),
-    Student.aggregate<CountRow>([
+    Student.aggregate<StudentCount>([
       { $match: { cohortId: { $in: ids }, status: { $ne: 'DROPPED' } } },
-      COUNT_BY_COHORT,
+      { $group: { _id: '$cohortId', count: { $sum: 1 } } },
     ]),
-    canViewApplications
-      ? Application.aggregate<CountRow>([{ $match: { cohortId: { $in: ids } } }, COUNT_BY_COHORT])
-      : null,
+    Application.aggregate<ApplicationCount>([
+      { $match: { cohortId: { $in: ids } } },
+      {
+        $group: {
+          _id: '$cohortId',
+          count: { $sum: 1 },
+          accepted: { $sum: { $cond: [{ $eq: ['$status', 'ACCEPTED'] }, 1, 0] } },
+        },
+      },
+    ]),
   ]);
   const coursesById = new Map(courses.map((course) => [String(course._id), course]));
-  const studentCounts = toCountMap(students);
-  const applicationCounts = applications ? toCountMap(applications) : null;
+  const studentCounts = new Map(students.map((row) => [String(row._id), row.count]));
+  const applicationCounts = new Map(applications.map((row) => [String(row._id), row]));
   const now = new Date();
   return cohorts.map((cohort) => {
     const id = String(cohort._id);
@@ -56,7 +62,7 @@ const toListItems = async (
       courseCode: course?.code ?? '',
       number: cohort.number,
       name: cohort.name,
-      status: cohort.status,
+      status: getCohortStatus(cohort, now),
       recruitState: getRecruitState(cohort, now),
       recruitStartAt: cohort.recruitStartAt.toISOString(),
       recruitEndAt: cohort.recruitEndAt.toISOString(),
@@ -64,7 +70,9 @@ const toListItems = async (
       endDate: utcToKstDate(cohort.endDate),
       capacity: cohort.capacity,
       studentCount: studentCounts.get(id) ?? 0,
-      applicationCount: applicationCounts ? (applicationCounts.get(id) ?? 0) : null,
+      applicationCount: canViewApplications ? (applicationCounts.get(id)?.count ?? 0) : null,
+      acceptedCount: applicationCounts.get(id)?.accepted ?? 0,
+      createdAt: cohort.createdAt.toISOString(),
     };
   });
 };
@@ -81,11 +89,12 @@ export const listAdminCohorts = async (
   return toListItems(cohorts, role);
 };
 
+/** status는 저장된 값이 아니라 수료일로 계산한 값이다 (04번 "자동 종료") */
 export const findCohort = async (id: string) => {
   await connectDB();
   const cohort = await Cohort.findById(id).lean<CohortRecord>();
   if (!cohort) throw apiErrors.notFound();
-  return cohort;
+  return { ...cohort, status: getCohortStatus(cohort, new Date()) };
 };
 
 export const toCohortDetail = async (

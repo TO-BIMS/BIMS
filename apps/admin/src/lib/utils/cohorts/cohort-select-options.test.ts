@@ -22,6 +22,8 @@ const createCohort = (
   capacity: 30,
   studentCount: 18,
   applicationCount: null,
+  acceptedCount: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
 });
 
 const cohorts = [

@@ -428,6 +428,10 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
     expect(ended.learning).not.toBeNull();
     expect(ended.recruitment).not.toBeNull();
     expect(ended.monthlyAttendance!.map(({ month }) => month)).toEqual(['2026-11', '2026-12']);
+
+    // 저장된 상태가 진행이어도 수료일이 지났으면 종료와 같다 (04번 "자동 종료")
+    mockCohort(cohort({ status: 'IN_PROGRESS', endDate: kstDateToUtc('2026-12-10') }));
+    expect(await monitor()).toEqual(ended);
   });
 });
 
@@ -518,6 +522,8 @@ describe('GET /api/cohorts/[id]/students (19번)', () => {
 
   it('종료 기수는 기준에 못 미쳐도 isRisk가 false', async () => {
     mockCohort(cohort({ status: 'ENDED' }));
+    expect((await students())[0]).toMatchObject({ attendanceRate: 66.7, isRisk: false });
+    mockCohort(cohort({ endDate: kstDateToUtc('2026-12-16') }));
     expect((await students())[0]).toMatchObject({ attendanceRate: 66.7, isRisk: false });
   });
 });

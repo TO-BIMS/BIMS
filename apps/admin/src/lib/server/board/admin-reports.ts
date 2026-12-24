@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { buildPageMeta } from '@repo/api';
+import { apiErrors, buildPageMeta } from '@repo/api';
 import {
   BoardComment,
   BoardPost,
@@ -18,7 +18,7 @@ import { findAdminNames } from '@/lib/server/admin-users';
 import { loadAdminBoardAuthors } from './admin-board-authors';
 
 type ObjectId = BoardReportDoc['targetId'];
-export type ReportRecord = BoardReportDoc & { _id: ObjectId };
+type ReportRecord = BoardReportDoc & { _id: ObjectId };
 type PostRecord = BoardPostDoc & { _id: ObjectId };
 type CommentRecord = BoardCommentDoc & { _id: ObjectId };
 type ListQuery = z.infer<typeof adminBoardReportListQuerySchema>;
@@ -30,7 +30,7 @@ const targetStateOf = (target: PostRecord | CommentRecord, post: PostRecord) => 
 };
 
 /** 신고 문서 → 응답 모양. 글·댓글·회원·처리자를 한 번에 조회한다 */
-export const toAdminReports = async (reports: ReportRecord[]) => {
+const toAdminReports = async (reports: ReportRecord[]) => {
   const commentIds = reports.filter((r) => r.targetType === 'COMMENT').map((r) => r.targetId);
   const [posts, comments, adminNames] = await Promise.all([
     BoardPost.find({ _id: { $in: reports.map((r) => r.postId) } }, { contentHtml: 0 }).lean<
@@ -84,4 +84,17 @@ export const listAdminReports = async ({ page, limit, status, targetType }: List
     BoardReport.countDocuments(filter),
   ]);
   return { data: await toAdminReports(reports), page: buildPageMeta({ page, limit, total }) };
+};
+
+export const findReport = async (id: string) => {
+  await connectDB();
+  const report = await BoardReport.findById(id).lean<ReportRecord>();
+  if (!report) throw apiErrors.notFound();
+  return report;
+};
+
+/** 신고 한 건 (10번 admin, 신고 검토 페이지) */
+export const getAdminReport = async (id: string) => {
+  const [report] = await toAdminReports([await findReport(id)]);
+  return report!;
 };

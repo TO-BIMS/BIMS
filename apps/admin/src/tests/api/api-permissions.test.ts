@@ -47,6 +47,7 @@ const API_PERMISSIONS: Record<string, Record<string, unknown>> = {
   'board/posts/[id]/hide': { POST: 'BOARD' },
   'board/posts/[id]/unhide': { POST: 'BOARD' },
   'board/reports': { GET: 'BOARD' },
+  'board/reports/[id]': { GET: 'BOARD' },
   'board/reports/[id]/approve': { POST: 'BOARD' },
   'board/reports/[id]/reject': { POST: 'BOARD' },
   'cms-posts': { GET: 'CMS', POST: 'CMS' },

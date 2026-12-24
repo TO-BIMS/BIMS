@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as listComments } from '@/app/api/board/comments/route';
 import { POST as approve } from '@/app/api/board/reports/[id]/approve/route';
 import { POST as reject } from '@/app/api/board/reports/[id]/reject/route';
+import { GET as getReport } from '@/app/api/board/reports/[id]/route';
 import { GET as listReports } from '@/app/api/board/reports/route';
 import { requireAdmin } from '@/lib/auth';
 import { adminBoardReportSchema, adminCommentListItemSchema } from '@/lib/schema/board';
@@ -228,6 +229,26 @@ describe('POST /api/board/reports/[id]/approve · /reject', () => {
     vi.mocked(BoardPost.find).mockReturnValue(query([post]));
     vi.mocked(BoardComment.find).mockReturnValue(query([comment]));
     admins.find.mockReturnValue({ toArray: async () => [{ _id: ADMIN, name: '관리자' }] });
+  });
+
+  it('한 건 조회: 목록과 같은 모양, 없는 신고 → 404, 권한 없음 → 403', async () => {
+    mockReport('COMMENT');
+    const get = () => getReport(req('http://localhost'), reportCtx);
+    const { data } = dataResponse(adminBoardReportSchema.strict()).parse(
+      await (await get()).json(),
+    );
+    expect(data).toMatchObject({
+      id: REPORT_ID,
+      status: 'PENDING',
+      comment: { id: COMMENT_ID, content: '댓글' },
+      reporter: { email: 'r@example.com' },
+    });
+    vi.mocked(BoardReport.findById).mockReset().mockReturnValue(query(null));
+    expect((await get()).status).toBe(404);
+    vi.mocked(BoardReport.findById).mockClear();
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    expect((await get()).status).toBe(403);
+    expect(BoardReport.findById).not.toHaveBeenCalled();
   });
 
   it.each([

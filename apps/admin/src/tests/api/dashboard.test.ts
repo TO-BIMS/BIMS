@@ -261,6 +261,35 @@ describe('GET /api/dashboard/cohorts', () => {
   });
 });
 
+describe('수료일이 지난 기수 (04번 "자동 종료")', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('수료일 당일까지 보이고 다음 날 0시(KST)부터 오늘 수업과 기수 카드에서 빠진다', async () => {
+    const saved = [{ status: 'IN_PROGRESS', endDate: new Date('2026-12-24T00:00:00+09:00') }];
+    const inProgress = { sort: () => inProgress, lean: async () => saved };
+    const recruiting = { sort: () => recruiting, lean: async () => [] };
+    vi.mocked(Cohort.find).mockImplementation(
+      (filter) =>
+        ((filter as unknown as Filter).status === 'IN_PROGRESS' ? inProgress : recruiting) as never,
+    );
+    vi.mocked(buildTodayCohorts).mockResolvedValue([]);
+    vi.mocked(buildMonitors).mockResolvedValue([]);
+    const shown = async (now: string) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+      await call(getToday);
+      await call(getCohorts);
+      return [
+        vi.mocked(buildTodayCohorts).mock.lastCall![0],
+        vi.mocked(buildMonitors).mock.lastCall![0],
+      ];
+    };
+    expect(await shown('2026-12-24T23:59:59+09:00')).toEqual([saved, saved]);
+    expect(await shown('2026-12-25T00:00:00+09:00')).toEqual([[], []]);
+  });
+});
+
 describe('권한', () => {
   it('system은 super_admin만, 최신 5건', async () => {
     vi.mocked(listAuditLogs).mockResolvedValue({ data: [] } as never);
