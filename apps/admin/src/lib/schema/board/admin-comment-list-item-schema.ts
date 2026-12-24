@@ -1,4 +1,4 @@
-import { idSchema } from '@repo/db/schemas';
+import { idSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { adminBoardCommentSchema } from './admin-board-comment-schema';
@@ -9,3 +9,7 @@ export const adminCommentListItemSchema = adminBoardCommentSchema.extend({
 });
 
 export type AdminCommentListItem = z.infer<typeof adminCommentListItemSchema>;
+
+export const adminCommentPageSchema = pageResponse(adminCommentListItemSchema);
+
+export type AdminCommentPage = z.infer<typeof adminCommentPageSchema>;

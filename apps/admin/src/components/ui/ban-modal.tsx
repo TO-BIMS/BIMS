@@ -1,0 +1,106 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Button,
+  DateField,
+  FieldError,
+  ModalTemplate,
+  RadioGroupField,
+  TextareaField,
+} from '@repo/ui';
+import { useForm, useWatch } from 'react-hook-form';
+
+import { ApiError } from '@/api/core';
+import { useBanMember } from '@/hooks/members';
+import { banFormSchema, type BanFormValues } from '@/lib/schema/members';
+
+const FORM_ID = 'ban-form';
+
+const PERIOD_OPTIONS = [
+  { value: 'UNLIMITED', label: '해제 시까지' },
+  { value: 'DATE', label: '날짜 지정' },
+];
+
+type BanModalProps = { memberId: string; nickname: string; onClose: () => void };
+
+/** 회원 밴 모달. 게시판 관리(ADM-16)와 회원 관리(ADM-17)가 함께 쓴다 (10번). useModal의 내용으로 쓴다 */
+export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
+  const { mutate, isPending, error } = useBanMember(memberId);
+  const { control, handleSubmit, setError } = useForm<BanFormValues>({
+    resolver: zodResolver(banFormSchema),
+    mode: 'onBlur',
+    defaultValues: { reason: '', period: 'UNLIMITED', expiresAt: '' },
+  });
+  const period = useWatch({ control, name: 'period' });
+
+  const dateError = error instanceof ApiError ? error.fields?.expiresAt : undefined;
+
+  const save = (values: BanFormValues) =>
+    mutate(
+      {
+        reason: values.reason,
+        expiresAt: values.period === 'DATE' ? values.expiresAt : undefined,
+      },
+      {
+        onSuccess: onClose,
+        onError: (banError) => {
+          // 지난 날짜인지는 서버만 알 수 있다
+          if (banError instanceof ApiError && banError.fields?.expiresAt) {
+            setError('expiresAt', { message: banError.fields.expiresAt });
+          }
+        },
+      },
+    );
+
+  return (
+    <ModalTemplate
+      className="w-520"
+      title="작성자 밴"
+      actions={
+        <>
+          <Button type="submit" form={FORM_ID} variant="danger" disabled={isPending}>
+            {isPending ? '처리 중…' : '밴'}
+          </Button>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            취소
+          </Button>
+        </>
+      }
+    >
+      <p className="text-15 leading-[22px] text-text-body">
+        <strong className="text-text-primary">{nickname}</strong>회원의 글 · 댓글 작성을 막아요.
+      </p>
+      <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
+        <TextareaField
+          control={control}
+          name="reason"
+          label="사유"
+          required
+          maxLength={200}
+          placeholder="사유를 입력하세요"
+        />
+        <RadioGroupField
+          control={control}
+          name="period"
+          label="만료일"
+          required
+          options={PERIOD_OPTIONS}
+        />
+        <DateField
+          control={control}
+          name="expiresAt"
+          label="날짜"
+          // 숫자를 이어서 치면 연도가 6자리까지 들어가므로 4자리로 막는다
+          max="9999-12-31"
+          disabled={period === 'UNLIMITED'}
+        />
+        {/* 날짜 오류는 날짜 칸에 붙으므로 그 밖의 실패만 여기에 보여 준다 */}
+        {!dateError && <FieldError message={error?.message} />}
+      </form>
+      <p className="text-13 leading-[18px] text-text-secondary">
+        밴한 회원은 커뮤니티 글 · 댓글을 쓸 수 없고, 회원 관리에서 해제할 수 있어요.
+      </p>
+    </ModalTemplate>
+  );
+};
