@@ -27,7 +27,8 @@ const buttonStyles = cva(
         outline: `border-1 border-border-default bg-bg-surface text-text-primary hover:bg-bg-subtle ${outlineDisabled}`,
         secondary: `border-1 border-action-secondary bg-bg-surface text-text-link hover:bg-bg-brand-subtle ${outlineDisabled}`,
         danger: `bg-status-error-fg text-text-inverse hover:opacity-90 ${solidDisabled}`,
-        dangerOutline: `border-1 border-border-default bg-bg-surface text-status-error-fg hover:bg-bg-subtle ${outlineDisabled}`,
+        // SPEC: PM 결정(2026-12-25) 삭제 버튼은 테두리도 빨간색
+        dangerOutline: `border-1 border-status-error-fg bg-bg-surface text-status-error-fg hover:bg-bg-subtle ${outlineDisabled}`,
         link: `text-text-link ${linkBase}`,
         linkDanger: `text-status-error-fg ${linkBase}`,
       },

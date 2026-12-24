@@ -19,6 +19,8 @@ export {
 } from './cohort-monitor-detail-schema';
 export { cohortMonitorSchema, type CohortMonitor } from './cohort-monitor-schema';
 export { cohortStudentSchema, type CohortStudent } from './cohort-student-schema';
+export { teamFormSchema, type TeamFormValues } from './team-form-schema';
+export { teamProjectFormSchema } from './team-project-form-schema';
 export {
   teamProjectRequestSchema,
   teamProjectSchema,

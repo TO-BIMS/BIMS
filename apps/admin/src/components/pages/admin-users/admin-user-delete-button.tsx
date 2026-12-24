@@ -47,8 +47,7 @@ export const AdminUserDeleteButton = ({ user, disabled, onNotice }: AdminUserDel
       <Button
         variant="dangerOutline"
         size="table"
-        // SPEC: ADM-21 PM 결정(2026-12-24) 이 화면의 삭제 버튼만 테두리도 빨간색
-        className="w-88 border-status-error-fg"
+        className="w-88"
         disabled={disabled || isPending}
         onClick={open}
       >

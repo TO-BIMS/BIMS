@@ -1,9 +1,13 @@
 import { ApiError } from '@repo/api';
 
-import { CohortAssignments, CohortDetailTabs } from '@/components/pages/cohort-detail';
+import {
+  CohortAssignments,
+  CohortDetailTabs,
+  CohortTeamProjects,
+} from '@/components/pages/cohort-detail';
 import { CalendarCreateButton } from '@/components/ui';
 import { requirePageAccess } from '@/lib/auth';
-import { listCohortStudents, listSubmissions } from '@/lib/server/cohort-detail';
+import { listCohortStudents, listSubmissions, listTeamProjects } from '@/lib/server/cohort-detail';
 import { findCohort } from '@/lib/server/cohorts';
 import { canAccess } from '@/lib/server/role-permissions';
 import { listSchedules } from '@/lib/server/schedules';
@@ -29,6 +33,7 @@ vi.mock('@/lib/server/cohort-detail', () => ({
   listCohortStudents: vi.fn(async () => []),
   listAssignments: vi.fn(async () => [{ id: '과제1' }, { id: '과제2' }]),
   listSubmissions: vi.fn(async () => []),
+  listTeamProjects: vi.fn(async () => []),
 }));
 vi.mock('@/lib/server/cohorts', () => ({
   findCohort: vi.fn(async () => ({})),
@@ -79,6 +84,17 @@ describe('기수 상세 페이지 /cohorts/[id] (ADM-22)', () => {
       canEdit: true,
     });
     expect(vi.mocked(listSubmissions).mock.calls).toEqual([['과제2']]);
+    expect(listCohortStudents).not.toHaveBeenCalled();
+  });
+
+  it('?tab=team-projects면 팀 프로젝트이고, 차수를 미리 채우며 ASSIGNMENTS 권한을 넘긴다', async () => {
+    vi.mocked(canAccess).mockImplementation(async (_, access) => access === 'ASSIGNMENTS');
+    const page = await open(ID, 'team-projects');
+    const children = page.props.children.props.children as { type: unknown; props: object }[];
+    expect(children.find(({ type }) => type === CohortTeamProjects)!.props).toMatchObject({
+      canEdit: true,
+    });
+    expect(listTeamProjects).toHaveBeenCalledWith(ID);
     expect(listCohortStudents).not.toHaveBeenCalled();
   });
 

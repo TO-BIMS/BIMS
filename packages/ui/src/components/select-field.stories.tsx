@@ -69,3 +69,24 @@ export const Disabled: Story = {
     </FieldStoryForm>
   ),
 };
+
+/** 라벨을 숨기고(스크린리더에는 읽힘), 고를 수 없는 선택지를 흐리게 보여 준다 (ADM-22 팀원) */
+export const HiddenLabelWithDisabledOption: Story = {
+  render: () => (
+    <FieldStoryForm>
+      {(control) => (
+        <SelectField
+          control={control}
+          name="value"
+          label="팀원 1 수강생"
+          hideLabel
+          placeholder="수강생 선택"
+          options={[
+            { value: '1', label: '강예린' },
+            { value: '2', label: '심은우 (3팀)', disabled: true },
+          ]}
+        />
+      )}
+    </FieldStoryForm>
+  ),
+};

@@ -26,6 +26,22 @@ describe('SelectField', () => {
     expect(getValue()).toBeNull();
   });
 
+  it('라벨을 숨겨도 이름이 있고, disabled 선택지는 고를 수 없다', () => {
+    const { container } = renderField((control) => (
+      <SelectField
+        control={control}
+        name="value"
+        label="수강생"
+        hideLabel
+        options={[...options, { value: 'TAKEN', label: '심은우 (3팀)', disabled: true }]}
+      />
+    ));
+    const select = container.querySelector('select')!;
+    expect(byLabel(container, '수강생')).toBe(select);
+    expect(container.querySelector('label')!.className).toBe('sr-only');
+    expect([...select.options].map((option) => option.disabled)).toEqual([false, false, true]);
+  });
+
   it('에러가 있으면 aria-invalid와 문구를 보여 준다', () => {
     const { container } = renderField(
       (control) => (

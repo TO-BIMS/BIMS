@@ -5,7 +5,12 @@ import { fieldControlClass, type FieldSize } from '../lib/field-control-class';
 import { ControlLabel } from './control-label';
 import { Icon } from './icon';
 
-export type SelectOption = { value: string; label: string };
+export type SelectOption = {
+  value: string;
+  label: string;
+  /** 보여 주되 고를 수 없는 선택지 */
+  disabled?: boolean;
+};
 
 export type SelectProps = {
   options: readonly SelectOption[];
@@ -49,7 +54,12 @@ export const Select = ({
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            className="disabled:text-text-muted"
+          >
             {option.label}
           </option>
         ))}

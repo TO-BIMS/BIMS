@@ -22,7 +22,7 @@ export type NumberFieldProps<T extends FieldValues> = {
   size?: FieldSize;
 };
 
-/** 라벨·숫자 입력·에러·안내 문구를 한 번에 그리는 공용 필드. 값은 number, 비우면 undefined */
+/** 라벨·숫자 입력·에러·안내 문구를 한 번에 그리는 공용 필드. 값은 number, 비우면 null */
 export const NumberField = <T extends FieldValues>({
   control,
   name,
@@ -56,7 +56,8 @@ export const NumberField = <T extends FieldValues>({
           {...field}
           value={field.value ?? ''}
           onChange={(event) =>
-            field.onChange(event.target.value === '' ? undefined : event.target.valueAsNumber)
+            // undefined를 주면 RHF가 기본값을 다시 보여 줘 칸을 비울 수 없다
+            field.onChange(event.target.value === '' ? null : event.target.valueAsNumber)
           }
         />
         {suffix && <span className="shrink-0 text-15 text-text-body">{suffix}</span>}

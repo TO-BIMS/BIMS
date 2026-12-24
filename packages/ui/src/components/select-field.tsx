@@ -11,6 +11,8 @@ export type SelectFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
+  /** 라벨을 화면에서 숨긴다(스크린리더에는 읽힘). 여러 줄로 반복되는 입력에 쓴다 */
+  hideLabel?: boolean;
   options: readonly SelectOption[];
   /** 맨 위 빈 선택지 문구. 빈 선택지를 고르면 값은 null */
   placeholder?: string;
@@ -25,6 +27,7 @@ export const SelectField = <T extends FieldValues>({
   control,
   name,
   label,
+  hideLabel,
   description,
   required,
   disabled,
@@ -39,7 +42,7 @@ export const SelectField = <T extends FieldValues>({
 
   return (
     <div className="flex flex-col gap-8">
-      <FieldLabel htmlFor={id} label={label} required={required} />
+      <FieldLabel htmlFor={id} label={label} required={required} hidden={hideLabel} />
       <Select
         {...selectProps}
         id={id}

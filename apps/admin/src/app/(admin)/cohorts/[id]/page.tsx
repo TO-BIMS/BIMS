@@ -12,6 +12,7 @@ import {
   CohortDetailTabs,
   CohortMonitoring,
   CohortStudentList,
+  CohortTeamProjects,
 } from '@/components/pages/cohort-detail';
 import { CalendarCreateButton, ScheduleCalendar } from '@/components/ui';
 import { requirePageAccess } from '@/lib/auth';
@@ -22,6 +23,7 @@ import {
   listAssignments,
   listCohortStudents,
   listSubmissions,
+  listTeamProjects,
 } from '@/lib/server/cohort-detail';
 import { findCohort, listAdminCohorts, toCohortDetail } from '@/lib/server/cohorts';
 import { listAdminCourses } from '@/lib/server/courses';
@@ -38,7 +40,10 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
     throw error;
   });
   const { tab: tabParam } = await searchParams;
-  const tab = tabParam === 'calendar' || tabParam === 'assignments' ? tabParam : 'students';
+  const tab =
+    tabParam === 'calendar' || tabParam === 'assignments' || tabParam === 'team-projects'
+      ? tabParam
+      : 'students';
   const today = utcToKstDate(new Date());
 
   // 키는 화면의 훅과 같아야 캐시를 이어받는다
@@ -67,6 +72,13 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
           queryKey: cohortDetailKeys.submissions(latest.id),
           queryFn: () => listSubmissions(latest.id),
         });
+      }),
+    );
+  } else if (tab === 'team-projects') {
+    prefetches.push(
+      queryClient.prefetchQuery({
+        queryKey: cohortDetailKeys.teamProjects(id),
+        queryFn: () => listTeamProjects(id),
       }),
     );
   } else {
@@ -101,9 +113,13 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
         />
         <CohortBasicInfo cohort={cohort} />
         <CohortMonitoring cohortId={id} today={today} />
-        {tab === 'assignments' ? (
+        {tab === 'assignments' && (
           <CohortAssignments cohortId={id} cohortName={cohort.name} canEdit={canEditAssignments} />
-        ) : (
+        )}
+        {tab === 'team-projects' && (
+          <CohortTeamProjects cohortId={id} cohortName={cohort.name} canEdit={canEditAssignments} />
+        )}
+        {(tab === 'students' || tab === 'calendar') && (
           <CohortDetailTabs
             cohortId={id}
             tab={tab}

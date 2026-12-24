@@ -21,6 +21,7 @@ export const ICON_TYPES = [
   'dashboard',
   'document',
   'drag-handle',
+  'external-link',
   'file-download',
   'file-text',
   'highlighter',
