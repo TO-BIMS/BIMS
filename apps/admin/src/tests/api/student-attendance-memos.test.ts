@@ -131,25 +131,49 @@ describe('수강생 출결 (07번)', () => {
     ]);
   });
 
-  it('하차한 수강생: 요약 null, 하차한 날의 수업까지만 조회', async () => {
-    const droppedAt = new Date(Date.now() - 5 * DAY_MS);
-    vi.mocked(Student.findById).mockReturnValue(
-      lean(
-        student({
-          status: 'DROPPED',
-          drop: { type: 'DROP_OUT', reason: 'x', droppedBy: ADMIN_ID, droppedAt },
-        }),
-      ) as never,
+  it('하차한 수강생: 하차 전에 시작한 수업만 요약과 기록에 나온다. 개강 전 취소는 요약만 null', async () => {
+    const schedules = [
+      classAt('a40000000000000000000004', 4),
+      classAt('a50000000000000000000005', 5),
+      classAt('a60000000000000000000006', 6),
+      classAt('a70000000000000000000007', 7),
+    ];
+    const late = (scheduleId: string) => ({
+      scheduleId,
+      finalStatus: 'LATE',
+      source: 'ADMIN',
+      history: [],
+    });
+    vi.mocked(Schedule.find).mockReturnValue({ sort: () => lean(schedules) } as never);
+    vi.mocked(Attendance.find).mockReturnValue(
+      lean([late(schedules[1]!._id), late(schedules[2]!._id)]) as never,
     );
-    vi.mocked(Schedule.find).mockReturnValue({ sort: () => lean([]) } as never);
-    vi.mocked(Attendance.find).mockReturnValue(lean([]) as never);
-    const body = await read(await getAttendance());
-    expect(body.data.summary).toBeNull();
-    const until = vi.mocked(Schedule.find).mock.calls[0]![0] as unknown as {
-      startAt: { $lte: Date };
+    const readAs = async (overrides: Record<string, unknown>) => {
+      // 5일 전 수업이 시작한 시각에 하차: 그 수업은 세지 않는다
+      const drop = { type: 'DROP_OUT', reason: 'x', droppedAt: schedules[1]!.startAt };
+      vi.mocked(Student.findById).mockReturnValue(
+        lean(student({ status: 'DROPPED', drop: { ...drop, ...overrides } })) as never,
+      );
+      const { summary, records } = (await read(await getAttendance())).data;
+      return { summary, ids: records.data.map((r: { scheduleId: string }) => r.scheduleId) };
     };
-    expect(until.startAt.$lte.getTime()).toBeLessThan(Date.now() - 3 * DAY_MS);
-    expect(until.startAt.$lte.getTime()).toBeGreaterThan(droppedAt.getTime());
+    const ids = schedules.map((schedule) => schedule._id);
+
+    expect(await readAs({})).toEqual({
+      summary: expect.objectContaining({
+        classDays: 2,
+        late: 1,
+        unconfirmed: 1,
+        attendanceRate: 50,
+      }),
+      ids: ids.slice(2),
+    });
+    const justAfter = new Date(schedules[1]!.startAt.getTime() + 1);
+    expect(await readAs({ droppedAt: justAfter })).toEqual({
+      summary: expect.objectContaining({ classDays: 3, late: 2, unconfirmed: 1 }),
+      ids: ids.slice(1),
+    });
+    expect(await readAs({ type: 'PRE_START' })).toEqual({ summary: null, ids: ids.slice(2) });
   });
 });
 
