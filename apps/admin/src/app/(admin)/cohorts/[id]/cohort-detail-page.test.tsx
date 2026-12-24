@@ -1,9 +1,9 @@
 import { ApiError } from '@repo/api';
 
-import { CohortDetailTabs } from '@/components/pages/cohort-detail';
+import { CohortAssignments, CohortDetailTabs } from '@/components/pages/cohort-detail';
 import { CalendarCreateButton } from '@/components/ui';
 import { requirePageAccess } from '@/lib/auth';
-import { listCohortStudents } from '@/lib/server/cohort-detail';
+import { listCohortStudents, listSubmissions } from '@/lib/server/cohort-detail';
 import { findCohort } from '@/lib/server/cohorts';
 import { canAccess } from '@/lib/server/role-permissions';
 import { listSchedules } from '@/lib/server/schedules';
@@ -27,6 +27,8 @@ vi.mock('@/lib/server/schedules', () => ({ listSchedules: vi.fn(async () => []) 
 vi.mock('@/lib/server/cohort-detail', () => ({
   getCohortMonitor: vi.fn(async () => ({})),
   listCohortStudents: vi.fn(async () => []),
+  listAssignments: vi.fn(async () => [{ id: '과제1' }, { id: '과제2' }]),
+  listSubmissions: vi.fn(async () => []),
 }));
 vi.mock('@/lib/server/cohorts', () => ({
   findCohort: vi.fn(async () => ({})),
@@ -67,6 +69,17 @@ describe('기수 상세 페이지 /cohorts/[id] (ADM-22)', () => {
     vi.mocked(canAccess).mockImplementation(async (_, access) => access === 'SCHEDULES_EDIT');
     expect(await openTabs('calendar')).toMatchObject({ action: { type: CalendarCreateButton } });
     expect(await openTabs('students')).toMatchObject({ action: false });
+  });
+
+  it('?tab=assignments면 수업 과제이고, 최근 차수의 제출까지 미리 채우며 ASSIGNMENTS 권한을 넘긴다', async () => {
+    vi.mocked(canAccess).mockImplementation(async (_, access) => access === 'ASSIGNMENTS');
+    const page = await open(ID, 'assignments');
+    const children = page.props.children.props.children as { type: unknown; props: object }[];
+    expect(children.find(({ type }) => type === CohortAssignments)!.props).toMatchObject({
+      canEdit: true,
+    });
+    expect(vi.mocked(listSubmissions).mock.calls).toEqual([['과제2']]);
+    expect(listCohortStudents).not.toHaveBeenCalled();
   });
 
   it('없는 기수와 잘못된 주소는 404다', async () => {

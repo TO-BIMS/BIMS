@@ -1,3 +1,4 @@
+export { assignmentsQueryOptions, submissionsQueryOptions } from './assignment-query-options';
 export {
   cohortMonitorQueryOptions,
   cohortStudentsQueryOptions,

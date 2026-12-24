@@ -11,6 +11,7 @@ export { DashboardCard } from './dashboard-card';
 export { DdayBadge } from './dday-badge';
 export { DemoResetBanner } from './demo-reset-banner';
 export { ErrorState } from './error-state';
+export { ErrorToast } from './error-toast';
 export { LearningMetrics } from './learning-metrics';
 export { MetricRow } from './metric-row';
 export { ModalCancelButton } from './modal-cancel-button';

@@ -1,2 +1,9 @@
+export { useAssignments } from './use-assignments';
 export { useCohortMonitor } from './use-cohort-monitor';
 export { useCohortStudents } from './use-cohort-students';
+export { useCreateAssignment } from './use-create-assignment';
+export { useDeleteAssignment } from './use-delete-assignment';
+export { useSubmissionFileUrl } from './use-submission-file-url';
+export { useSubmissions } from './use-submissions';
+export { useUpdateAssignment } from './use-update-assignment';
+export { useUpdateSubmission } from './use-update-submission';

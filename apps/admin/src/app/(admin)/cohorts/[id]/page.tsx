@@ -6,6 +6,7 @@ import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query
 import { notFound } from 'next/navigation';
 
 import {
+  CohortAssignments,
   CohortBasicInfo,
   CohortDetailHeader,
   CohortDetailTabs,
@@ -15,7 +16,13 @@ import {
 import { CalendarCreateButton, ScheduleCalendar } from '@/components/ui';
 import { requirePageAccess } from '@/lib/auth';
 import { cohortDetailKeys, cohortKeys, courseKeys, scheduleKeys } from '@/lib/query/query-key';
-import { getCohortMonitor, listCohortStudents } from '@/lib/server/cohort-detail';
+import type { Assignment } from '@/lib/schema/cohort-detail';
+import {
+  getCohortMonitor,
+  listAssignments,
+  listCohortStudents,
+  listSubmissions,
+} from '@/lib/server/cohort-detail';
 import { findCohort, listAdminCohorts, toCohortDetail } from '@/lib/server/cohorts';
 import { listAdminCourses } from '@/lib/server/courses';
 import { canAccess } from '@/lib/server/role-permissions';
@@ -30,7 +37,8 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   });
-  const tab = (await searchParams).tab === 'calendar' ? 'calendar' : 'students';
+  const { tab: tabParam } = await searchParams;
+  const tab = tabParam === 'calendar' || tabParam === 'assignments' ? tabParam : 'students';
   const today = utcToKstDate(new Date());
 
   // 키는 화면의 훅과 같아야 캐시를 이어받는다
@@ -48,6 +56,19 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
         queryFn: () => listCohortStudents(id),
       }),
     );
+  } else if (tab === 'assignments') {
+    const queryKey = cohortDetailKeys.assignments(id);
+    prefetches.push(
+      queryClient.prefetchQuery({ queryKey, queryFn: () => listAssignments(id) }).then(async () => {
+        // 처음 보이는 가장 최근 차수의 제출 표까지 채운다
+        const latest = queryClient.getQueryData<Assignment[]>(queryKey)?.at(-1);
+        if (!latest) return;
+        await queryClient.prefetchQuery({
+          queryKey: cohortDetailKeys.submissions(latest.id),
+          queryFn: () => listSubmissions(latest.id),
+        });
+      }),
+    );
   } else {
     const query = { cohortId: id, ...getMonthRange(today.slice(0, 7)) };
     prefetches.push(
@@ -62,10 +83,11 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
       queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
     );
   }
-  const [cohort, canEditCohort, canEditSchedules] = await Promise.all([
+  const [cohort, canEditCohort, canEditSchedules, canEditAssignments] = await Promise.all([
     toCohortDetail(record, role),
     canAccess(role, 'COHORTS_EDIT'),
     canAccess(role, 'SCHEDULES_EDIT'),
+    canAccess(role, 'ASSIGNMENTS'),
     ...prefetches,
   ]);
 
@@ -79,17 +101,20 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
         />
         <CohortBasicInfo cohort={cohort} />
         <CohortMonitoring cohortId={id} today={today} />
-        <CohortDetailTabs
-          cohortId={id}
-          tab={tab}
-          action={
-            tab === 'calendar' &&
-            canEditSchedules && <CalendarCreateButton cohortId={id} today={today} />
-          }
-        />
-        {tab === 'students' ? (
-          <CohortStudentList cohortId={id} />
+        {tab === 'assignments' ? (
+          <CohortAssignments cohortId={id} cohortName={cohort.name} canEdit={canEditAssignments} />
         ) : (
+          <CohortDetailTabs
+            cohortId={id}
+            tab={tab}
+            action={
+              tab === 'calendar' &&
+              canEditSchedules && <CalendarCreateButton cohortId={id} today={today} size="md" />
+            }
+          />
+        )}
+        {tab === 'students' && <CohortStudentList cohortId={id} />}
+        {tab === 'calendar' && (
           <ScheduleCalendar cohortId={id} today={today} canEdit={canEditSchedules} />
         )}
       </HydrationBoundary>
