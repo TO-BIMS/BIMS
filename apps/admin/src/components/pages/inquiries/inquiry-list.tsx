@@ -31,7 +31,7 @@ export const InquiryList = ({ inquiries, selectedId, onSelect }: InquiryListProp
               {formatDotDate(toKstDate(inquiry.createdAt))}
             </span>
           </span>
-          <Badge tone={STATUS_TONES[inquiry.status]} size="md">
+          <Badge tone={STATUS_TONES[inquiry.status]} size="table">
             {INQUIRY_STATUS_LABELS[inquiry.status]}
           </Badge>
         </button>

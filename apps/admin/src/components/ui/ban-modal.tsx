@@ -56,11 +56,11 @@ export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
   return (
     <ModalTemplate
       className="w-520"
-      title="작성자 밴"
+      title="회원 차단"
       actions={
         <>
           <Button type="submit" form={FORM_ID} variant="danger" disabled={isPending}>
-            {isPending ? '처리 중…' : '밴'}
+            {isPending ? '처리 중…' : '회원 차단'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
             취소
@@ -99,7 +99,7 @@ export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
         {!dateError && <FieldError message={error?.message} />}
       </form>
       <p className="text-13 leading-[18px] text-text-secondary">
-        밴한 회원은 커뮤니티 글 · 댓글을 쓸 수 없고, 회원 관리에서 해제할 수 있어요.
+        차단한 회원은 커뮤니티 글 · 댓글을 쓸 수 없고, 회원 관리에서 해제할 수 있어요.
       </p>
     </ModalTemplate>
   );

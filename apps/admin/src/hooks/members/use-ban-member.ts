@@ -9,7 +9,7 @@ export const useBanMember = (memberId: string) => {
 
   return useMutation({
     mutationFn: (request: BanRequest) => banMember(memberId, request),
-    // 밴한 작성자에게는 "작성자 밴"을 숨기므로 목록의 작성자 상태를 새로 받는다
+    // 밴한 작성자에게는 "회원 차단"을 숨기므로 목록의 작성자 상태를 새로 받는다
     onSettled: () => queryClient.invalidateQueries({ queryKey: boardKeys.all }),
   });
 };

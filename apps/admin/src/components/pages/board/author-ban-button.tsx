@@ -19,7 +19,7 @@ export const AuthorBanButton = ({ author }: { author: AdminBoardAuthor }) => {
     <>
       {canBan && (
         <Button variant="dangerOutline" onClick={open}>
-          작성자 밴
+          회원 차단
         </Button>
       )}
       {/* 다른 관리자가 먼저 밴해 버튼이 사라져도 안내 문구가 남도록 모달은 그대로 둔다 */}

@@ -12,17 +12,16 @@ type ReportTableProps = {
 };
 
 export const ReportTable = ({ reports, onReview }: ReportTableProps) => (
-  <div className="overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
-    <table className="w-full table-fixed text-left text-14 text-text-body">
+  <div className="overflow-x-auto rounded-lg border-1 border-border-default bg-bg-surface">
+    <table className="w-full min-w-1080 table-fixed text-left text-14 text-text-body">
       <thead className="bg-bg-subtle text-13 text-text-secondary">
         <tr>
-          <th className="w-280 px-12 py-12">신고 대상</th>
-          <th className="px-12 py-12">작성자</th>
-          <th className="px-12 py-12">신고자</th>
-          <th className="w-280 px-12 py-12">신고 사유</th>
-          <th className="px-12 py-12">신고 시각</th>
-          <th className="px-12 py-12">상태</th>
-          <th className="px-12 py-12">관리</th>
+          <th className="px-12 py-12">신고 대상</th>
+          <th className="w-[11%] px-12 py-12">작성자</th>
+          <th className="w-[11%] px-12 py-12">신고자</th>
+          <th className="w-[11%] px-12 py-12">신고 시각</th>
+          <th className="w-[11%] px-12 py-12">상태</th>
+          <th className="w-[11%] px-12 py-12">관리</th>
         </tr>
       </thead>
       <tbody>
@@ -40,18 +39,12 @@ export const ReportTable = ({ reports, onReview }: ReportTableProps) => (
             <td className="truncate px-12 py-12">
               {report.reporter.withdrawn ? WITHDRAWN_MEMBER_LABEL : report.reporter.nickname}
             </td>
-            <td className="truncate px-12 py-12">{report.reason}</td>
             <td className="px-12 py-12">{formatDotDate(toKstDate(report.createdAt))}</td>
             <td className="px-12 py-12">
               <ReportStatusBadge status={report.status} />
             </td>
             <td className="px-12 py-12">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="whitespace-nowrap"
-                onClick={() => onReview(report)}
-              >
+              <Button variant="secondary" size="table" onClick={() => onReview(report)}>
                 검토하기
               </Button>
             </td>

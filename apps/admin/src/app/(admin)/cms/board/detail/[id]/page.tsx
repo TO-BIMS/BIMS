@@ -38,8 +38,8 @@ const CmsBoardDetailPage = async ({
   return (
     <PageContainer variant="admin" className="flex flex-col gap-24">
       <div className="flex flex-col items-start gap-8">
-        <Link href={listHref} className={buttonVariants({ variant: 'link', className: 'text-13' })}>
-          <Icon type="chevron-left" className="size-14" />
+        <Link href={listHref} className={buttonVariants({ variant: 'link', className: 'text-15' })}>
+          <Icon type="chevron-left" className="size-16" />
           목록으로
         </Link>
         <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">

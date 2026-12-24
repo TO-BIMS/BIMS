@@ -56,7 +56,7 @@ afterEach(() => {
 describe('BanModal: 만료일 보내기 (10번)', () => {
   it('"해제 시까지"면 만료일을 보내지 않는다', async () => {
     await fill('reason', '광고 글 반복');
-    await act(async () => buttonOf('밴')!.click());
+    await act(async () => buttonOf('회원 차단')!.click());
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
 
     expect(banMember).toHaveBeenCalledWith(MEMBER_ID, {
@@ -69,7 +69,7 @@ describe('BanModal: 만료일 보내기 (10번)', () => {
     await fill('reason', '광고 글 반복');
     await chooseDate();
     await fill('expiresAt', '2099-12-31');
-    await act(async () => buttonOf('밴')!.click());
+    await act(async () => buttonOf('회원 차단')!.click());
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
 
     expect(banMember).toHaveBeenCalledWith(MEMBER_ID, {
@@ -81,7 +81,7 @@ describe('BanModal: 만료일 보내기 (10번)', () => {
   it('"날짜 지정"에서 날짜를 비우면 안내하고 보내지 않는다', async () => {
     await fill('reason', '광고 글 반복');
     await chooseDate();
-    await act(async () => buttonOf('밴')!.click());
+    await act(async () => buttonOf('회원 차단')!.click());
 
     await vi.waitFor(() =>
       expect(container.textContent).toContain('오늘 이후 날짜를 선택해 주세요.'),

@@ -22,7 +22,7 @@ export const AttendanceTable = ({ rows, newStudentIds, canEdit, onEdit }: Attend
           <th className="w-[12%]">퇴실 결과</th>
           <th className="w-[12%]">최종 결과</th>
           <th className="w-[14%]">출처</th>
-          <th className="w-[9%]">
+          <th className="w-104">
             <span className="sr-only">수정</span>
           </th>
         </tr>

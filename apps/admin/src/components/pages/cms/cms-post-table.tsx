@@ -36,15 +36,15 @@ export const CmsPostTable = ({ posts }: { posts: AdminCmsPostListItem[] }) => (
               </div>
             </td>
             <td className="px-20 py-12">
-              <CmsPostStatusBadge status={post.status} />
+              <CmsPostStatusBadge status={post.status} size="table" />
             </td>
             <td className="px-20 py-12">{formatDotDate(toKstDate(post.updatedAt))}</td>
             <td className="px-20 py-12">{post.author.name}</td>
             <td className="px-20 py-12">
-              <div className="flex gap-12">
+              <div className="flex gap-8">
                 <Link
                   href={`/cms/posts/${post.id}`}
-                  className={buttonVariants({ variant: 'link' })}
+                  className={buttonVariants({ variant: 'secondary', size: 'table' })}
                 >
                   수정
                 </Link>

@@ -33,9 +33,6 @@ export const CommentDetailCard = ({ comment, postTitle, listHref }: CommentDetai
           <BoardVisibilityBadge hiddenAt={comment.hiddenAt} />
         </dd>
       </dl>
-      <p className="rounded-md border-l-4 border-border-default bg-bg-subtle px-18 py-16 text-14 leading-[22px] wrap-break-word whitespace-pre-wrap text-text-body">
-        {comment.content}
-      </p>
       <div className="flex gap-12">
         <Button onClick={() => mutate(!comment.hiddenAt)} disabled={isPending}>
           {comment.hiddenAt ? '숨김 해제' : '숨김'}

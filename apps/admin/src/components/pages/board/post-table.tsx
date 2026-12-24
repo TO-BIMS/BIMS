@@ -19,11 +19,11 @@ export const PostTable = ({ posts }: { posts: AdminPostListItem[] }) => {
       <table className="w-full table-fixed text-left text-14 text-text-body">
         <thead className="bg-bg-subtle text-13 text-text-secondary">
           <tr>
-            <th className="w-1/2 px-12 py-12">제목</th>
+            <th className="px-12 py-12">제목</th>
             <th className="w-[15%] px-12 py-12">작성자</th>
             <th className="w-[15%] px-12 py-12">작성일</th>
-            <th className="w-[10%] px-12 py-12">상태</th>
-            <th className="w-[10%] px-12 py-12">관리</th>
+            <th className="w-104 px-12 py-12">상태</th>
+            <th className="w-104 px-12 py-12">관리</th>
           </tr>
         </thead>
         <tbody>
@@ -35,18 +35,14 @@ export const PostTable = ({ posts }: { posts: AdminPostListItem[] }) => {
               </td>
               <td className="px-12 py-12">{formatDotDate(toKstDate(post.createdAt))}</td>
               <td className="px-12 py-12">
-                <BoardVisibilityBadge hiddenAt={post.hiddenAt} />
+                <BoardVisibilityBadge hiddenAt={post.hiddenAt} size="table" />
               </td>
               <td className="px-12 py-12">
                 <Link
                   href={createBoardDetailHref(searchParams, post.id)}
-                  className={buttonVariants({
-                    variant: 'secondary',
-                    size: 'sm',
-                    className: 'whitespace-nowrap',
-                  })}
+                  className={buttonVariants({ variant: 'secondary', size: 'table' })}
                 >
-                  상세보기
+                  상세 보기
                 </Link>
               </td>
             </tr>

@@ -1,6 +1,5 @@
-import { buttonVariants, PageContainer } from '@repo/ui';
+import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 
 import { CmsPostFilters, CmsPostsView } from '@/components/pages/cms';
 import { requirePageAccess } from '@/lib/auth';
@@ -24,17 +23,9 @@ const CmsPostListPage = async ({ searchParams }: PageProps<'/cms/posts'>) => {
 
   return (
     <PageContainer variant="admin" className="flex flex-col gap-24">
-      <div className="flex items-center justify-between">
-        <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
-          뉴스 · 인터뷰
-        </h1>
-        <Link
-          href={`/cms/posts/new?type=${query.type}`}
-          className={buttonVariants({ variant: 'primary' })}
-        >
-          글쓰기
-        </Link>
-      </div>
+      <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
+        뉴스 · 인터뷰
+      </h1>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <CmsPostFilters />
         <CmsPostsView key={JSON.stringify(query)} query={query} />

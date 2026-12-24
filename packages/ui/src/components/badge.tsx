@@ -5,7 +5,7 @@ import { cn } from '../lib/cn';
 
 const badgeStyles = cva('inline-flex shrink-0 items-center font-bold whitespace-nowrap', {
   variants: {
-    // 테두리 색. 선은 md에서만 그린다(outline은 항상, dark·과정 색은 투명이라 보이지 않는다)
+    // 테두리 색. 선은 md·table에서만 그린다(outline은 항상, dark·과정 색은 투명이라 보이지 않는다)
     tone: {
       brand: 'border-action-secondary bg-bg-brand text-text-link',
       neutral: 'border-border-default bg-bg-page text-text-body',
@@ -24,6 +24,8 @@ const badgeStyles = cva('inline-flex shrink-0 items-center font-bold whitespace-
     size: {
       sm: 'h-24 rounded-[4px] px-9 text-12',
       md: 'h-28 rounded-sm border-1 px-10 text-13',
+      // 목록 표의 상태. 글자 수와 상관없이 너비가 같다
+      table: 'h-28 w-72 justify-center rounded-sm border-1 text-13',
     },
   },
   defaultVariants: { tone: 'neutral', size: 'sm' },
