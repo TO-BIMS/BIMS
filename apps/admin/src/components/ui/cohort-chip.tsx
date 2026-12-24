@@ -6,8 +6,10 @@ const COURSE_TONES = new Map<string, BadgeProps['tone']>([
   ['AI', 'ai'],
 ]);
 
-type CohortChipProps = { courseCode: string; label: string };
+type CohortChipProps = { courseCode: string; label: string; size?: BadgeProps['size'] };
 
-export const CohortChip = ({ courseCode, label }: CohortChipProps) => (
-  <Badge tone={COURSE_TONES.get(courseCode)}>{label}</Badge>
+export const CohortChip = ({ courseCode, label, size }: CohortChipProps) => (
+  <Badge tone={COURSE_TONES.get(courseCode)} size={size}>
+    {label}
+  </Badge>
 );
