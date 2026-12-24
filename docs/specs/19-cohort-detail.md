@@ -47,7 +47,7 @@
 | 지원 내역 | O | O | O |
 
 - **지원 내역은 수업 중·종료 기수에서도 보인다.** 마케팅과 통계에 쓰기 위해서다.
-- 계산 규칙(MUST, 15번과 공용. 대상 수강생은 `status != DROPPED`)
+- 계산 규칙(MUST, 15번과 공용. 대상 수강생은 `status != DROPPED`. 단 월별·누적 출석률에는 하차한 수강생을 하차 시점까지 넣는다. 07번 "하차한 수강생의 출결", 2026-12-24 PM 결정)
   - **이번 주 일정** (2026-12-17 PM 결정): 15번 "주요 일정" 가운데 이 기수의 일정과 전체 일정(공휴일·행사 등)만. 매일 수업과 관리자 연차·병가(`LEAVE`)는 뺀다. 문구와 직접 휴강한 수업의 "휴강" 뱃지는 대시보드와 같다.
   - **당일 출결**: 15번 `TodayBlock`의 기수 한 줄과 같다.
   - **월별 출석률**: 개강한 달부터 이번 달(종료 기수는 수료한 달)까지. 그 달 수강생별 출석률(14번 `calcAttendanceRate`)의 평균, 소수점 첫째 자리까지. **평균은 수강생별로 반올림한 값을 더해 낸다**(보고서 14번과 같은 공용 함수, 누적 출석률도 같다, 2026-12-17 PM 결정). 이번 달은 어제까지로 계산한다. 수업일수가 0인 달은 `null`.
@@ -151,8 +151,8 @@ type CohortStudent = {
   name: string
   status: StudentStatus     // DROPPED 포함
   linked: boolean
-  attendanceRate: number | null  // 누적. DROPPED는 null
-  lateCount: number         // 누적. DROPPED는 0
+  attendanceRate: number | null  // 누적. 하차는 하차 시점까지, 개강 전 취소는 null (2026-12-24)
+  lateCount: number         // 누적. 하차는 하차 시점까지, 개강 전 취소는 0 (2026-12-24)
   isRisk: boolean           // 진행 중 기수만 판정. 모집·종료 기수와 DROPPED는 false (2026-12-17 PM 결정)
 }
 
