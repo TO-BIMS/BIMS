@@ -18,7 +18,7 @@
 - 두 인스턴스는 `BETTER_AUTH_SECRET`이 다르다(web·qr 공용 값 1개, admin 별도). 배포에서는 GitHub secret `BETTER_AUTH_SECRET`(web·qr)과 `BETTER_AUTH_SECRET_ADMIN`(admin)으로 나눠 등록하고, 앱에는 둘 다 `BETTER_AUTH_SECRET` 이름으로 들어간다.
 - Preview(`*.vercel.app` 랜덤 URL)에는 `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN`, `AUTH_COOKIE_PREFIX`가 없다. `baseURL`은 요청 주소로 추론되게 두고, 쿠키 도메인이 없으면 `crossSubDomainCookies`를 끈다(host-only).
 - Better Auth 핸들러: web `src/app/api/auth/[...all]/route.ts`, admin 동일 경로. qr은 핸들러를 두지 않고 `packages/auth`의 세션 헬퍼(00번)로 세션만 읽는다(확정).
-- 두 인스턴스 모두 cookieCache를 쓰지 않는다(1차). 밴·탈퇴·역할 변경이 다음 요청부터 바로 반영돼야 하기 때문. 회원 세션 조회(`getMemberSession`)를 감싼 React `cache`는 요청이 끝나면 사라지므로 이 규칙에 어긋나지 않는다(2026-12-23 PM 결정, #377).
+- 두 인스턴스 모두 cookieCache를 쓰지 않는다(1차). 차단·탈퇴·역할 변경이 다음 요청부터 바로 반영돼야 하기 때문. 회원 세션 조회(`getMemberSession`)를 감싼 React `cache`는 요청이 끝나면 사라지므로 이 규칙에 어긋나지 않는다(2026-12-23 PM 결정, #377).
 - 관리자 인스턴스는 컬렉션 이름을 `admin_user`, `admin_session`, `admin_account`, `admin_verification`으로 분리한다(Better Auth `user.modelName` 등). rateLimit 컬렉션도 `admin_rate_limit`로 분리.
 - 이메일 인증(`requireEmailVerification`)은 끈다. 소셜 로그인 없음. 로그인 화면은 web에 있다.
 
@@ -79,7 +79,7 @@
 데모 계정(관리자 3개, 공개 회원 `demo-student`·`member`)은 접속 정보를 공개하므로, 누가 로그인해도 계정을 망가뜨릴 수 없게 **서버에서** 막는다. 우리 API뿐 아니라 Better Auth 기본 경로를 직접 호출해도 막혀야 한다.
 
 - MUST: `isDemo` 계정은 비밀번호 변경·이메일 변경·삭제(탈퇴)가 불가하다 → 403 `DEMO_ACCOUNT_LOCKED` "데모 계정은 변경하거나 삭제할 수 없습니다."
-- MUST: 데모 super_admin을 포함해 누구도 다른 `isDemo` 계정의 역할 변경·비활성화(밴)·비밀번호 설정·정보 수정·삭제를 할 수 없다(403). 방문자가 만든 관리자 계정(`isDemo: false`)은 관리할 수 있다.
+- MUST: 데모 super_admin을 포함해 누구도 다른 `isDemo` 계정의 역할 변경·비활성화(차단)·비밀번호 설정·정보 수정·삭제를 할 수 없다(403). 방문자가 만든 관리자 계정(`isDemo: false`)은 관리할 수 있다.
 - MUST: `isDemo` 값을 바꾸는 API는 만들지 않는다. 값은 시드(`pnpm seed`, 24시간 초기화)만 쓴다. `POST /api/admin-users`로 만든 계정은 항상 `isDemo: false`.
 - 구현: 두 인스턴스의 `hooks.before`에서 막는다. 본인 경로 판정 `isDemoSelfLockedRequest`와 403 에러 `demoAccountLocked`는 `@repo/auth/demo-guard` 진입점 하나를 회원·관리자가 같이 쓴다(`packages/auth/src/lib/demo-guard.ts`). 관리자만 쓰는 대상 경로 판정 `demoLockedTargetId`는 `apps/admin/src/lib/auth/demo-guard.ts`에 둔다(2026-12-13). admin은 이 진입점만 import하고 회원 인스턴스는 불러오지 않는다.
 

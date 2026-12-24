@@ -28,7 +28,7 @@
 | `BOARD` | 게시판 관리 | O | O | ADM-16 |
 | `MEMBERS` | 회원 관리 | O | O | ADM-17 |
 | `COURSES` | 과정 관리 | O | | ADM-04 |
-| `COHORTS_EDIT` | 기수 등록 · 수정 | O | | ADM-05의 등록·수정 |
+| `COHORTS_EDIT` | 기수 등록 · 수정 | O | | ADM-05의 등록·수정. 조기 종료와 종료된 기수의 수정은 super_admin만(04번, 2026-12-24) |
 | `ASSIGNMENTS` | 과제 · 팀 프로젝트 기록 | O | | ADM-22의 등록·수정·삭제 |
 | `SCHEDULES_EDIT` | 일정 등록 · 수정 · 삭제 | O | | ADM-06의 등록·수정·삭제 |
 | `APPLICATIONS` | 신청 관리 (조회, 합격, 불합격) | O | | ADM-07, 08 |

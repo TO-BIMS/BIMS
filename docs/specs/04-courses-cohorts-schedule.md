@@ -114,8 +114,14 @@
 
 ### 기수 상태 (2026-12-13 확정)
 
-- 기수 `status`(`RECRUITING`·`IN_PROGRESS`·`ENDED`)는 **관리자가 기수 수정에서 바꾼다**. 날짜로 자동 전환하지 않는다.
-- "진행 중 기수"(08번 출결 기수 선택, 15번 대시보드)는 `status = IN_PROGRESS`인 기수다.
+- 기수 `status`(`RECRUITING`·`IN_PROGRESS`·`ENDED`)의 모집·진행은 **관리자가 기수 수정에서 바꾼다**.
+- **종료 (2026-12-24 PM 결정, "날짜로 자동 전환하지 않는다"를 바꿈)**
+  - **자동 종료**: 수료일(`endDate`)이 지나면(수료일 다음 날 0시 KST부터) 저장된 값과 상관없이 `ENDED`다. 예약 작업을 두지 않고 조회할 때 서버 시각으로 계산한다(00번 "예약 작업 없음"). 계산은 함수 하나로 하고, 응답의 `status`는 항상 계산한 값이다.
+  - **조기 종료**: 수료일 전에 `ENDED`로 바꾸는 것은 super_admin만 할 수 있다. 다른 역할의 화면에서는 운영 상태의 "종료"를 고를 수 없다.
+  - **종료된 기수의 수정**(되돌리기 포함)도 super_admin만 할 수 있다. 다른 역할에게 "기수 수정" 버튼은 비활성이다. 되돌리려면 운영 상태를 "진행"으로 바꾸고, 수료일이 지났으면 수료일도 미룬다.
+  - 종료 전에는 `COHORTS_EDIT` 권한이 있으면 수료일 연장을 포함해 나머지 정보를 모두 수정할 수 있다.
+  - 서버: super_admin이 아닌데 지금 기수가 종료 상태이거나, 저장한 결과가 종료 상태(수료일을 지난 날짜로 바꾸는 경우 포함)가 되면 403 `FORBIDDEN` "기수 종료와 종료된 기수의 수정은 super_admin만 할 수 있습니다." 기수 등록도 같다.
+- "진행 중 기수"(08번 출결 기수 선택, 15번 대시보드)는 위에서 계산한 상태가 `IN_PROGRESS`인 기수다. DB를 조회할 때도 수료일이 지난 기수를 뺀다.
 - 모집 상태(`recruitState`)는 `status`와 별개로 모집 기간과 서버 시각으로 계산한다.
 - 정원(`capacity`)은 표시용이다. 승인 수를 막지 않는다(관리자가 판단).
 
@@ -257,7 +263,7 @@ type AdminCohortListItem = {
   courseName: string
   number: number
   name: string
-  status: CohortStatus
+  status: CohortStatus      // 계산한 값(위 "기수 상태")
   recruitState: RecruitState
   recruitStartAt: IsoDateTime
   recruitEndAt: IsoDateTime
@@ -265,6 +271,8 @@ type AdminCohortListItem = {
   endDate: IsoDate
   capacity: number
   studentCount: number      // DROPPED 제외
+  acceptedCount: number     // 합격(ACCEPTED) 신청 수. 목록의 "정원" 칸. APPLICATIONS 권한이 없어도 보낸다 (2026-12-24 PM 결정)
+  createdAt: IsoDateTime    // 목록의 "생성 일자" 칸 (2026-12-24 PM 결정)
   applicationCount: number | null  // APPLICATIONS 권한이 없으면 null (21번)
 }
 type AdminCohortDetail = AdminCohortListItem & {
@@ -358,7 +366,10 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 
 - 앱: web(공개 `/api/courses/...`), admin(`/api/courses`, `/api/cohorts`, `/api/schedules`).
 - **이 명세 API 표의 BE(web·admin, `/api/admin-users/options` 포함)는 모두 dev에 있다(#182, #183, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. 캘린더에서 `id: null`인 항목은 서버가 조회할 때 만든 것이라 눌러도 모달을 열지 않는다.
-- admin 기수 화면 경로(2026-12-16 PM 결정): 목록 `/cohorts`, 등록 `/cohorts/new`, 상세 `/cohorts/[id]`(19번), 수정 `/cohorts/[id]/edit`. 등록·수정 화면은 admin+만. 목록의 행을 누르면 상세로 가고, 수정은 상세의 "기수 수정" 버튼으로 들어간다.
+- admin 기수 화면 경로(2026-12-16 PM 결정): 목록 `/cohorts`, 등록 `/cohorts/new`, 상세 `/cohorts/[id]`(19번), 수정 `/cohorts/[id]/edit`. 등록·수정 화면은 admin+만. 상세와 수정은 목록의 "상세 보기"·"기수 수정" 버튼으로 들어가고, 상세에도 "기수 수정" 버튼이 있다(2026-12-24 PM 결정).
+- 기수 목록 칸 (2026-12-24 PM 결정): 기수명, 과정, 정원(`acceptedCount/capacity`), 접수(`applicationCount`, null이면 "-"), 생성 일자, 운영 상태, 관리("기수 수정"·"상세 보기"). `COHORTS_EDIT` 권한이 없으면 "기수 수정"을 두지 않는다. 모집 기간·수업 기간·수업 시간·모집 옵션은 목록에 두지 않는다.
+- 기수 등록·수정 화면의 버튼 (2026-12-24 PM 결정): 오른쪽 아래에 "등록"(수정 화면은 "저장")·"취소", 제목 줄 오른쪽에 "상세 페이지 미리보기". 등록 화면의 미리보기는 저장된 기수가 없어 비활성이다.
+- 과정 목록 칸 순서 (2026-12-24 PM 결정): 과정 이름, 기수 수, 과정 주소, 페이지 템플릿, 공개 상태, 관리.
 - 모집 상태(`recruitState`)처럼 서버가 계산해 주는 값은 응답 필드를 그대로 그린다. FE에서 다시 계산하지 않는다(MSW 핸들러도 응답 필드로 고정 값을 준다).
 
 ## 완료 기준
@@ -369,6 +380,8 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 - [ ] 관리자가 입력한 slug(예: `frontend`)로 `/courses/frontend/1`이 열리고, 같은 slug 재사용은 409, 형식 위반과 enum 밖 `templateKey`는 400.
 - [ ] slug를 `fe` → `frontend`로 바꾸면 `/courses/frontend/16`이 열리고 `/courses/fe/16`은 404. 기수 문서는 바뀌지 않는다.
 - [ ] 첫 신청 후 모집 옵션 변경 시도는 409.
+- [ ] 수료일 다음 날부터 기수 목록·상세·대시보드·출결의 기본 기수에서 그 기수가 종료로 보인다(저장된 `status`가 진행이어도).
+- [ ] admin이 진행 중 기수의 수료일을 미룰 수 있다. admin이 종료로 바꾸거나, 수료일을 지난 날짜로 바꾸거나, 종료된 기수를 수정하면 403. super_admin은 모두 된다.
 - [ ] manager는 과정 목록·기수·캘린더 조회(GET)만 되고, 과정·기수·일정 등록·수정·삭제는 403. manager의 기수 목록에서 `applicationCount`는 null.
 - [ ] 주요 일정(`cohortId` 없음)에 일반 수업은 없고 직접 휴강 처리한 수업은 있다. 기수 캘린더에는 수업이 모두 있다.
 - [ ] 6개월짜리 교육 기간은 주요 일정에서 개강일과 수료일 두 칸에만 보이고, 기수 캘린더에는 없다.

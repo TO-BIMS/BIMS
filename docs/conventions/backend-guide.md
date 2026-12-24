@@ -113,7 +113,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `apps/web/src/lib/public-form` | 공개 POST 보호(`publicFormGuard`) | 금지 |
 | `apps/<앱>/src/lib/schema/<관심사>/` | 그 앱만 쓰는 요청·응답 스키마 | 가능 |
 
-- **여러 앱이 쓰는 서버 로직의 판단**: DB를 읽거나 쓰면 `packages/db/src/services/<관심사>/`, 순수 계산이면 `@repo/utils` 또는 `@repo/db/constants`. 예: `getMemberBadges`(web 게시판·`/api/me`, admin 회원 관리)와 회원 조회 헬퍼 `memberUsers()`·`findMemberUsers(ids)`·`toObjectId(id)`·타입 `MemberUserDoc`은 `packages/db/src/services/members/`(web이 `mongoose`·`mongodb`를 직접 의존하지 않게, #74). 밴 판정 `isBannedMember(user, now)`는 순수 함수라 `@repo/db/constants`(`member-ban.ts`)에 두고 `@repo/auth`가 다시 export한다(#74). `calcAttendanceRate`는 지금 admin(14·15번)만 쓰므로 `apps/admin/src/lib/server/attendance/`에 두고, 다른 앱이 쓰게 되면 옮긴다.
+- **여러 앱이 쓰는 서버 로직의 판단**: DB를 읽거나 쓰면 `packages/db/src/services/<관심사>/`, 순수 계산이면 `@repo/utils` 또는 `@repo/db/constants`. 예: `getMemberBadges`(web 게시판·`/api/me`, admin 회원 관리)와 회원 조회 헬퍼 `memberUsers()`·`findMemberUsers(ids)`·`toObjectId(id)`·타입 `MemberUserDoc`은 `packages/db/src/services/members/`(web이 `mongoose`·`mongodb`를 직접 의존하지 않게, #74). 차단 판정 `isBannedMember(user, now)`는 순수 함수라 `@repo/db/constants`(`member-ban.ts`)에 두고 `@repo/auth`가 다시 export한다(#74). `calcAttendanceRate`는 지금 admin(14·15번)만 쓰므로 `apps/admin/src/lib/server/attendance/`에 두고, 다른 앱이 쓰게 되면 옮긴다.
 - Route Handler 파일에 DB 조회 로직을 길게 쓰지 않는다. 같은 조회를 두 엔드포인트가 쓰면 서버 로직 파일로 뺀다.
 - `src/app/api/` 아래에는 `route.ts`만 둔다. 헬퍼 파일을 두면 Next.js 라우트와 섞인다.
 
@@ -225,7 +225,7 @@ export const GET = createRouteHandler({
 
 ### 4.4 시간이 지나면 바뀌는 값
 
-예약 작업(cron)은 데모 초기화(17번) 하나뿐이다(00번). 모집 상태, 밴 만료, 출결 미확인(`computeFinalStatus`), 초대 코드 만료는 저장된 상태값을 믿지 말고 **조회할 때 서버 시각으로 계산**한다. 날짜 필드(`IsoDate`)의 저장·변환은 00번 "시간"의 `kstDateToUtc`·`utcToKstDate`만 쓴다.
+예약 작업(cron)은 데모 초기화(17번) 하나뿐이다(00번). 모집 상태, 차단 만료, 출결 미확인(`computeFinalStatus`), 초대 코드 만료는 저장된 상태값을 믿지 말고 **조회할 때 서버 시각으로 계산**한다. 날짜 필드(`IsoDate`)의 저장·변환은 00번 "시간"의 `kstDateToUtc`·`utcToKstDate`만 쓴다.
 
 ### 4.5 N+1 피하기
 
@@ -256,7 +256,7 @@ export const GET = createRouteHandler({
 | 메일 | `lib/email/notify.ts`만 쓴다. 하루 80통 상한, 결과는 `EmailResult`로 응답 | 13번 |
 | 상수 | TypeScript `enum` 금지. 값 목록은 `as const` 배열(또는 객체) 상수와 `z.enum(상수)`, Mongoose `enum: 상수` (2026-12-16 PM 결정) | `AGENTS.md` 코드 스타일 |
 | 로그 | `console.log` 금지(CI 실패). 예외는 개발 모드 초대 링크 로그 한 곳 | `AGENTS.md` |
-| 뱃지 | `getMemberBadges` 하나로만 계산. 인증 수강생만, 밴 중·탈퇴·비연동은 `[]`, DROP 기수 제외 | 10번 |
+| 뱃지 | `getMemberBadges` 하나로만 계산. 인증 수강생만, 차단 중·탈퇴·비연동은 `[]`, DROP 기수 제외 | 10번 |
 | 출석률 | `calcAttendanceRate` 하나로만 계산. 수업일수 0이면 `null` | 14번 |
 
 ---
@@ -314,7 +314,7 @@ BE 기능을 다 만들면 PR을 올리기 전에 **실제 서버에 더미 요�
 | 엔드포인트 | 요청 | 기대(명세) | 실제 | 스키마 | FE 함수 | MSW |
 | --- | --- | --- | --- | --- | --- | --- |
 | GET /api/board/posts | page=1, 비로그인 | 200 Page<PostListItem> | 200 | 통과 | getPosts 일치 | 일치 |
-| POST /api/board/posts | 밴 회원 | 403 BANNED | 403 BANNED | 통과 | createPost 일치 | 일치 |
+| POST /api/board/posts | 차단 회원 | 403 BANNED | 403 BANNED | 통과 | createPost 일치 | 일치 |
 ```
 
 **어긋나면**:
