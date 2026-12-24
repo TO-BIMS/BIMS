@@ -8,6 +8,7 @@ import CalendarPage from '@/app/(admin)/calendar/page';
 import BannerEditPage from '@/app/(admin)/cms/banners/[id]/edit/page';
 import BannerNewPage from '@/app/(admin)/cms/banners/new/page';
 import BannersPage from '@/app/(admin)/cms/banners/page';
+import MembersPage from '@/app/(admin)/cms/members/page';
 import PostEditPage from '@/app/(admin)/cms/posts/[id]/page';
 import PostNewPage from '@/app/(admin)/cms/posts/new/page';
 import PostsPage from '@/app/(admin)/cms/posts/page';
@@ -52,6 +53,7 @@ const PAGES = [
   ['/cms/posts', 'CMS', () => PostsPage(props)],
   ['/cms/posts/new', 'CMS', () => PostNewPage(props)],
   ['/cms/posts/[id]', 'CMS', () => PostEditPage(props)],
+  ['/cms/members', 'MEMBERS', () => MembersPage(props)],
   ['/cms/preview', 'CMS', () => PreviewPage()],
   ['/attendance', 'ATTENDANCE', () => AttendancePage(props)],
   ['/attendance/unconfirmed', 'ATTENDANCE', () => UnconfirmedPage(props)],

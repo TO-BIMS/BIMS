@@ -69,7 +69,7 @@ export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
       }
     >
       <p className="text-15 leading-[22px] text-text-body">
-        <strong className="text-text-primary">{nickname}</strong>회원의 글 · 댓글 작성을 막아요.
+        <strong className="text-text-primary">{nickname}</strong> 회원의 글 · 댓글 작성을 막아요.
       </p>
       <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
         <TextareaField
