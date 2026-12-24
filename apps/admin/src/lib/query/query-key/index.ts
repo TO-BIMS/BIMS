@@ -3,6 +3,7 @@ export { attendanceKeys } from './attendance';
 export { bannerKeys } from './banners';
 export { boardKeys, commentKeys, postKeys, reportKeys } from './board';
 export { cmsPostKeys } from './cms';
+export { cohortDetailKeys } from './cohort-detail';
 export { cohortKeys } from './cohorts';
 export { courseKeys } from './courses';
 export { dashboardKeys } from './dashboard';

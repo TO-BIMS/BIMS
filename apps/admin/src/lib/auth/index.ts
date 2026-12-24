@@ -47,9 +47,9 @@ export const requireAdmin = async (
 
 /**
  * page.tsx용. 세션이 없으면 로그인 화면으로, 권한이 없으면 대시보드로 보낸다 (03번·21번).
- * 데이터를 미리 가져오기 전에 부른다. 대시보드는 권한이 없을 때 가는 곳이라 쓰지 않는다
+ * access를 생략하면 모든 관리자 허용. 데이터를 미리 가져오기 전에 부른다. 대시보드는 권한이 없을 때 가는 곳이라 쓰지 않는다
  */
-export const requirePageAccess = async (access: AdminAccess): Promise<AdminContext> => {
+export const requirePageAccess = async (access?: AdminAccess): Promise<AdminContext> => {
   const session = await getAdminSession(await getHeaders());
   if (!session) redirect('/login');
   const { role } = session.user;

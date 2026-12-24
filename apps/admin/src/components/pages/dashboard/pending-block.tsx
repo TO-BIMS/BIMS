@@ -2,11 +2,9 @@
 
 import type { AdminPermission } from '@repo/db/constants';
 
-import { ErrorState } from '@/components/ui';
+import { BlockLoading, DashboardCard, ErrorState } from '@/components/ui';
 import { usePendingBlock } from '@/hooks/dashboard';
 
-import { BlockLoading } from './block-loading';
-import { DashboardCard } from './dashboard-card';
 import { PendingItem } from './pending-item';
 
 export const PendingBlock = ({ permissions }: { permissions: AdminPermission[] }) => {

@@ -1,6 +1,5 @@
+import { MetricRow } from '@/components/ui';
 import type { CohortMonitor } from '@/lib/schema/cohort-detail';
-
-import { MetricRow } from './metric-row';
 
 type RecruitmentMetricsProps = { recruitment: NonNullable<CohortMonitor['recruitment']> };
 
