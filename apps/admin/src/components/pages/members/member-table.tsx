@@ -12,8 +12,8 @@ type MemberTableProps = {
 };
 
 export const MemberTable = ({ members, onManage }: MemberTableProps) => (
-  <div className="overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
-    <table className="w-full table-fixed text-left text-14 text-text-body">
+  <div className="overflow-x-auto rounded-lg border-1 border-border-default bg-bg-surface">
+    <table className="w-full min-w-1080 table-fixed text-left text-14 text-text-body">
       <thead className="bg-bg-subtle text-13 text-text-secondary">
         <tr>
           <th className="w-1/4 px-12 py-12">닉네임</th>
@@ -22,7 +22,7 @@ export const MemberTable = ({ members, onManage }: MemberTableProps) => (
           <th className="px-12 py-12">차단 일</th>
           <th className="px-12 py-12">차단 만료</th>
           <th className="px-12 py-12">상태</th>
-          <th className="w-104 px-12 py-12">관리</th>
+          <th className="px-12 py-12">관리</th>
         </tr>
       </thead>
       <tbody>
