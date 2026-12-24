@@ -7,4 +7,5 @@ export * from './cohorts';
 export * from './inquiries';
 export * from './reports';
 export * from './students';
+export * from './role-permissions';
 export * from './schedules';
