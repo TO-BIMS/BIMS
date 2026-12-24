@@ -1,3 +1,4 @@
+export { assignmentFormSchema } from './assignment-form-schema';
 export {
   assignmentRequestSchema,
   assignmentSchema,

@@ -1,3 +1,4 @@
+export { CohortAssignments } from './cohort-assignments';
 export { CohortBasicInfo } from './cohort-basic-info';
 export { CohortDetailHeader } from './cohort-detail-header';
 export { CohortDetailTabs } from './cohort-detail-tabs';
