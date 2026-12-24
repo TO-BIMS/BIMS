@@ -19,6 +19,8 @@ import {
   type AssignmentRequest,
 } from '@/lib/schema/cohort-detail';
 
+import { AutoNumber } from './auto-number';
+
 const FORM_ID = 'assignment-form';
 
 type AssignmentModalProps = {
@@ -82,12 +84,7 @@ export const AssignmentModal = ({
       }
     >
       <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
-        <div className="flex flex-col gap-8 text-15 leading-[22px] font-bold text-text-primary">
-          <p>
-            차수 <span className="text-13 font-normal text-text-secondary">(자동)</span>
-          </p>
-          <p className="rounded-[10px] bg-bg-page px-16 py-14 text-text-body">{round}차</p>
-        </div>
+        <AutoNumber label="차수" value={`${round}차`} />
         <TextField
           control={control}
           name="title"

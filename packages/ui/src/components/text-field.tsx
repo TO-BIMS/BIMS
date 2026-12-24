@@ -10,6 +10,8 @@ export type TextFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
+  /** 라벨을 화면에서 숨긴다(스크린리더에는 읽힘). 여러 줄로 반복되는 입력에 쓴다 */
+  hideLabel?: boolean;
   /** 입력 아래에 항상 보이는 안내 문구 */
   description?: string;
   /** 라벨 옆 "(필수)" 표시 */
@@ -29,6 +31,7 @@ export const TextField = <T extends FieldValues>({
   control,
   name,
   label,
+  hideLabel,
   description,
   required,
   type = 'text',
@@ -48,8 +51,9 @@ export const TextField = <T extends FieldValues>({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex items-end justify-between gap-8">
-        <FieldLabel htmlFor={id} label={label} required={required} />
+      {/* 라벨을 숨기면 빈 줄의 간격도 남기지 않는다 */}
+      <div className={hideLabel ? 'contents' : 'flex items-end justify-between gap-8'}>
+        <FieldLabel htmlFor={id} label={label} required={required} hidden={hideLabel} />
         {showCount && (
           <span className="shrink-0 text-13 leading-[18px] text-text-secondary tabular-nums">
             {String(field.value ?? '').length}/{inputProps.maxLength}

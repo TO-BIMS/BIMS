@@ -23,4 +23,5 @@ export const COHORT_DETAIL_TAB_LABELS = {
   students: '수강생 목록',
   calendar: '기수 캘린더',
   assignments: '수업 과제',
+  'team-projects': '팀 프로젝트',
 };

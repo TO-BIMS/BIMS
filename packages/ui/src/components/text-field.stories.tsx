@@ -107,3 +107,20 @@ export const WithCount: Story = {
     </FieldStoryForm>
   ),
 };
+
+/** 라벨을 숨긴 필드. 스크린리더에는 읽힌다 (ADM-22 팀원 역할) */
+export const HiddenLabel: Story = {
+  render: () => (
+    <FieldStoryForm>
+      {(control) => (
+        <TextField
+          control={control}
+          name="value"
+          label="팀원 1 역할"
+          hideLabel
+          placeholder="역할 (예: 팀장)"
+        />
+      )}
+    </FieldStoryForm>
+  ),
+};

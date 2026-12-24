@@ -1,5 +1,6 @@
 export { buildMonitors } from './build-monitors';
 export { getCohortMonitor } from './get-cohort-monitor';
+export { getTeamFormData } from './get-team-form-data';
 export { listCohortStudents } from './list-cohort-students';
 export {
   createAssignment,

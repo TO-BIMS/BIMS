@@ -104,7 +104,11 @@ export const PostDetail = ({ postId }: { postId: string }) => {
               >
                 수정
               </Link>
-              <Button variant="outline" onClick={deleteModal.open} disabled={deletePost.isPending}>
+              <Button
+                variant="dangerOutline"
+                onClick={deleteModal.open}
+                disabled={deletePost.isPending}
+              >
                 삭제
               </Button>
             </div>

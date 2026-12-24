@@ -3,3 +3,4 @@ export {
   cohortMonitorQueryOptions,
   cohortStudentsQueryOptions,
 } from './cohort-detail-query-options';
+export { teamProjectsQueryOptions } from './team-project-query-options';

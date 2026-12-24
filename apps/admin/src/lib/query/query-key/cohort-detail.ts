@@ -5,4 +5,5 @@ export const cohortDetailKeys = {
   assignments: (cohortId: string) => [...cohortDetailKeys.all, 'assignments', cohortId] as const,
   submissions: (assignmentId: string) =>
     [...cohortDetailKeys.all, 'submissions', assignmentId] as const,
+  teamProjects: (cohortId: string) => [...cohortDetailKeys.all, 'team-projects', cohortId] as const,
 };
