@@ -16,7 +16,7 @@ export const PostDetailCard = ({ post, listHref }: PostDetailCardProps) => {
   const { mutate, isPending, error } = useSetPostHidden(post.id);
 
   return (
-    <section className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-bg-surface px-32 py-28">
+    <section className="flex flex-col gap-24 rounded-[20px] border-1 border-border-default bg-bg-surface p-32">
       <dl className="grid grid-cols-[92px_1fr] gap-16 text-15 leading-[22px]">
         <dt className="text-text-secondary">제목</dt>
         <dd className="break-all text-text-primary">{post.title}</dd>

@@ -4,11 +4,11 @@ import { buttonVariants } from '@repo/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-import { WITHDRAWN_MEMBER_LABEL } from '@/lib/constants';
 import type { AdminCommentListItem } from '@/lib/schema/board';
 import { createBoardDetailHref } from '@/lib/utils/board';
 import { formatDotDate, toKstDate } from '@/lib/utils/date';
 
+import { BoardAuthorName } from './board-author-name';
 import { BoardVisibilityBadge } from './board-visibility-badge';
 
 export const CommentTable = ({ comments }: { comments: AdminCommentListItem[] }) => {
@@ -33,7 +33,7 @@ export const CommentTable = ({ comments }: { comments: AdminCommentListItem[] })
                 {comment.content}
               </td>
               <td className="truncate px-12 py-12">
-                {comment.author.withdrawn ? WITHDRAWN_MEMBER_LABEL : comment.author.nickname}
+                <BoardAuthorName author={comment.author} />
               </td>
               <td className="px-12 py-12">{formatDotDate(toKstDate(comment.createdAt))}</td>
               <td className="px-12 py-12">

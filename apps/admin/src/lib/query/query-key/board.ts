@@ -19,4 +19,5 @@ export const commentKeys = {
 
 export const reportKeys = {
   list: (query: AdminBoardReportListQuery) => [...boardKeys.all, 'reports', query] as const,
+  detail: (reportId: string) => [...boardKeys.all, 'reports', reportId] as const,
 };
