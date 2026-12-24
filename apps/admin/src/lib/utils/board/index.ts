@@ -1,2 +1,1 @@
-export { createBoardDetailHref } from './create-board-detail-href';
-export { createBoardHref } from './create-board-href';
+export { createBoardDetailHref, createBoardHref, createBoardReportHref } from './create-board-href';

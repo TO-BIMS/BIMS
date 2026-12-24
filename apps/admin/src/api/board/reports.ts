@@ -15,6 +15,14 @@ export const getReports = async (
   return response.data;
 };
 
+/** GET /api/board/reports/[id] (10번 admin 신고 검토 페이지) */
+export const getReport = async (reportId: string): Promise<AdminBoardReport> => {
+  const response = await axiosInstance.get<{ data: AdminBoardReport }>(
+    `/board/reports/${reportId}`,
+  );
+  return response.data.data;
+};
+
 /** POST /api/board/reports/[id]/approve (10번 admin) */
 export const approveReport = async (reportId: string): Promise<AdminBoardReport> => {
   const response = await axiosInstance.post<{ data: AdminBoardReport }>(
