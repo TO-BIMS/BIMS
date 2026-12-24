@@ -38,7 +38,7 @@ export const PostContentView = ({ postId, commentId, listHref }: PostContentView
       )}
       {commentId && !comment && <Notice tone="error" title="삭제된 댓글입니다." />}
       <article className={CARD_CLASS}>
-        <h2 className="font-ibm-plex text-30 leading-[44px] font-bold wrap-break-word break-keep text-text-primary">
+        <h2 className="font-ibm-plex text-26 leading-[36px] font-bold wrap-break-word break-keep text-text-primary">
           {post.title}
         </h2>
         <div className="mt-12 flex flex-wrap items-center gap-10 text-14 leading-[18px]">

@@ -76,8 +76,7 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
     publishPost.isPending ||
     hidePost.isPending;
   const saveError = createPost.error ?? updatePost.error ?? publishPost.error ?? hidePost.error;
-  // 새 글은 임시저장 글과 같은 버튼(임시저장·게시)을 쓴다
-  const status = post?.status ?? 'DRAFT';
+  const listHref = `/cms/posts?type=${type}`;
   const { control, getValues, handleSubmit, setError } = useForm<CmsPostFormValues>({
     resolver: zodResolver(cmsPostFormSchema),
     mode: 'onBlur',
@@ -183,62 +182,52 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
     <div className="flex flex-col gap-24">
       <div className="flex items-center justify-between">
         <div className="flex flex-col items-start gap-8">
+          <Link
+            href={listHref}
+            className={buttonVariants({
+              variant: 'link',
+              className: 'text-15',
+            })}
+          >
+            <Icon type="chevron-left" className="size-16" />
+            뉴스 · 인터뷰
+          </Link>
           <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
             {CMS_POST_TYPE_LABELS[type]} 편집
           </h1>
-          <Link
-            href={`/cms/posts?type=${type}`}
-            className={buttonVariants({
-              variant: 'link',
-              className: 'text-13',
-            })}
-          >
-            <Icon type="chevron-left" className="size-14" />
-            뉴스 · 인터뷰
-          </Link>
         </div>
         <div className="flex gap-8">
           {post && (
             <CmsPostDeleteButton
               postId={post.id}
-              variant="dangerOutline"
-              onDeleted={() => router.replace(`/cms/posts?type=${type}`)}
+              size="lg"
+              onDeleted={() => router.replace(listHref)}
             />
           )}
           <Button variant="secondary" onClick={openPreview}>
             미리보기
           </Button>
-          {status === 'DRAFT' && (
-            <>
-              <Button
-                variant="outline"
-                disabled={isSaving}
-                onClick={handleSubmit((values) => save(values, false))}
-              >
-                임시저장
-              </Button>
-              <Button disabled={isSaving} onClick={handleSubmit((values) => save(values, true))}>
-                게시
-              </Button>
-            </>
+          {!post && (
+            <Button
+              variant="outline"
+              disabled={isSaving}
+              onClick={handleSubmit((values) => save(values, false))}
+            >
+              임시저장
+            </Button>
           )}
-          {status === 'PUBLISHED' && (
+          {post?.status === 'PUBLISHED' && (
             <Button variant="outline" disabled={isSaving} onClick={() => hidePost.mutate()}>
               비공개 처리
             </Button>
           )}
-          {status === 'HIDDEN' && (
+          {post && post.status !== 'PUBLISHED' && (
             <Button
               variant="outline"
               disabled={isSaving}
               onClick={handleSubmit((values) => save(values, true))}
             >
-              다시 게시
-            </Button>
-          )}
-          {status !== 'DRAFT' && (
-            <Button disabled={isSaving} onClick={handleSubmit((values) => save(values, false))}>
-              저장
+              {post.status === 'HIDDEN' ? '다시 게시' : '게시'}
             </Button>
           )}
         </div>
@@ -294,6 +283,17 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
           />
         </div>
       </section>
+      {/* 아래 버튼을 누른 사람도 오류를 볼 수 있게 위와 같은 안내를 한 번 더 둔다 */}
+      {saveError && <Notice tone="error" title={saveError.message} />}
+      {/* SPEC: 09 새 글은 "등록"(바로 게시), 수정은 "저장"(상태 유지), 오른쪽 아래에 확인·취소 순서 */}
+      <div className="flex justify-end gap-8">
+        <Button disabled={isSaving} onClick={handleSubmit((values) => save(values, !post))}>
+          {post ? '저장' : '등록'}
+        </Button>
+        <Link href={listHref} className={buttonVariants({ variant: 'outline' })}>
+          취소
+        </Link>
+      </div>
     </div>
   );
 };

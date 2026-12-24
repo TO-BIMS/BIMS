@@ -46,13 +46,13 @@ export const BannerItem = ({ banner, position }: { banner: AdminBanner; position
           </p>
         )}
       </div>
-      <Badge tone={banner.isActive ? 'brand' : 'neutral'}>
+      <Badge tone={banner.isActive ? 'brand' : 'neutral'} size="table">
         {banner.isActive ? '활성' : '비활성'}
       </Badge>
-      <div className="flex gap-12">
+      <div className="flex gap-8">
         <Link
           href={`/cms/banners/${banner.id}/edit`}
-          className={buttonVariants({ variant: 'link' })}
+          className={buttonVariants({ variant: 'secondary', size: 'table' })}
         >
           수정
         </Link>

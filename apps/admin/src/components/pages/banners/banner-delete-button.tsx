@@ -37,7 +37,7 @@ export const BannerDeleteButton = ({ bannerId }: { bannerId: string }) => {
 
   return (
     <>
-      <Button variant="link" onClick={handleOpen}>
+      <Button variant="dangerOutline" size="table" onClick={handleOpen}>
         삭제
       </Button>
       {modal}

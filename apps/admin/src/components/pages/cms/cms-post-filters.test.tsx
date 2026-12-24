@@ -53,4 +53,10 @@ describe('CmsPostFilters (09번, ADM-14)', () => {
       '/cms/posts?type=INTERVIEW&status=DRAFT',
     ]);
   });
+
+  it('글쓰기는 지금 보는 유형의 새 글로 간다', () => {
+    const link = [...container.querySelectorAll('a')].at(-1);
+    expect(link?.textContent).toBe('글쓰기');
+    expect(link?.getAttribute('href')).toBe('/cms/posts/new?type=INTERVIEW');
+  });
 });

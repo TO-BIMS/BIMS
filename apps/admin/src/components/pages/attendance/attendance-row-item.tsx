@@ -36,13 +36,13 @@ export const AttendanceRowItem = ({ row, isNew, canEdit, onEdit }: AttendanceRow
       {row.entryResult ? (
         <AttendanceStatusBadge status={row.entryResult} />
       ) : (
-        <Badge size="md">기록 없음</Badge>
+        <Badge size="table">기록 없음</Badge>
       )}
     </td>
     <td>{row.checkOutAt ? formatKstTime(row.checkOutAt) : '-'}</td>
     <td>
       {row.exitResult === 'CHECKED_OUT' && (
-        <Badge tone="present" size="md">
+        <Badge tone="present" size="table">
           퇴실
         </Badge>
       )}
@@ -59,7 +59,8 @@ export const AttendanceRowItem = ({ row, isNew, canEdit, onEdit }: AttendanceRow
     </td>
     <td className="pr-20 text-right">
       <Button
-        variant="link"
+        variant="secondary"
+        size="table"
         aria-label={`${row.studentName} 출결 수정`}
         disabled={!canEdit}
         onClick={onEdit}

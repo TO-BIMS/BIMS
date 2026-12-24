@@ -6,7 +6,8 @@ import { cn } from '../lib/cn';
 const solidDisabled = 'disabled:bg-bg-disabled disabled:text-text-secondary';
 const outlineDisabled =
   'disabled:border-border-default disabled:bg-bg-subtle disabled:text-text-disabled';
-const linkBase = 'h-auto p-0 text-14 leading-[18px] hover:underline disabled:text-text-disabled';
+const linkBase =
+  'h-auto w-auto p-0 text-14 leading-[18px] hover:underline disabled:text-text-disabled';
 
 const buttonStyles = cva(
   'inline-flex items-center justify-center gap-6 rounded-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-brand disabled:pointer-events-none',
@@ -18,6 +19,8 @@ const buttonStyles = cva(
         lg: 'h-46 px-20 text-15',
         md: 'h-40 px-16 text-14',
         sm: 'h-34 px-12 text-13',
+        // 목록 표의 버튼. 글자 수와 상관없이 너비가 같다
+        table: 'h-34 w-80 text-13 whitespace-nowrap',
       },
       variant: {
         primary: `bg-action-primary text-text-inverse hover:bg-action-primary-hover ${solidDisabled}`,

@@ -12,7 +12,7 @@ const VARIANTS = [
   'link',
   'linkDanger',
 ] as const;
-const SIZES = ['xl', 'lg', 'md', 'sm'] as const;
+const SIZES = ['xl', 'lg', 'md', 'sm', 'table'] as const;
 
 const meta = {
   title: 'Components/Button',
@@ -35,7 +35,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Basic: Story = {};
 
-/** 모양 7개 × 크기 4개. link 모양은 크기와 상관없이 14px 글자만 나온다 */
+/** 모양 7개 × 크기 5개. link 모양은 크기와 상관없이 14px 글자만 나온다 */
 export const VariantsAndSizes: Story = {
   render: () => (
     <div className="flex flex-col gap-16">

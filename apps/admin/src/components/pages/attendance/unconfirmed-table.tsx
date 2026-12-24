@@ -1,4 +1,4 @@
-import { Button, buttonVariants, cn, Icon } from '@repo/ui';
+import { Button, buttonVariants, cn } from '@repo/ui';
 import Link from 'next/link';
 
 import { UNCONFIRMED_REASON_LABELS } from '@/lib/constants';
@@ -45,9 +45,10 @@ export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: Unconfirm
               {UNCONFIRMED_REASON_LABELS[item.reason]}
             </td>
             <td>
-              <div className="flex items-center gap-16">
+              <div className="flex items-center gap-8">
                 <Button
-                  variant="link"
+                  variant="secondary"
+                  size="table"
                   aria-label={`${item.studentName} ${formatDotDate(item.date)} 출결 확정`}
                   onClick={() => onConfirm(item)}
                 >
@@ -57,10 +58,9 @@ export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: Unconfirm
                   <Link
                     href={`/students/${item.studentId}`}
                     aria-label={`${item.studentName} 수강생 정보`}
-                    className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                    className={buttonVariants({ variant: 'secondary', size: 'table' })}
                   >
                     수강생 정보
-                    <Icon type="chevron-right" className="size-14" />
                   </Link>
                 )}
               </div>

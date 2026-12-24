@@ -32,7 +32,7 @@ export const Basic: Story = {};
 export const TonesAndSizes: Story = {
   render: () => (
     <div className="flex flex-col gap-16">
-      {(['md', 'sm'] as const).map((size) => (
+      {(['md', 'sm', 'table'] as const).map((size) => (
         <div key={size} className="flex flex-wrap items-center gap-8">
           {TONES.map((tone) => (
             <Badge key={tone} tone={tone} size={size}>

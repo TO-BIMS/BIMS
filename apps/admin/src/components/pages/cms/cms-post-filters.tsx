@@ -1,7 +1,7 @@
 'use client';
 
 import { CMS_POST_TYPES } from '@repo/db/constants';
-import { FilterTabs, SearchForm, Select } from '@repo/ui';
+import { buttonVariants, FilterTabs, SearchForm, Select } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -48,7 +48,7 @@ export const CmsPostFilters = () => {
           onChange={(value) => router.push(createHref('status', value))}
         />
       </div>
-      <div className="ml-auto w-300">
+      <div className="w-300">
         <SearchForm
           key={q}
           defaultValue={q}
@@ -56,6 +56,12 @@ export const CmsPostFilters = () => {
           onSearch={(value) => router.push(createHref('q', value))}
         />
       </div>
+      <Link
+        href={`/cms/posts/new?type=${type}`}
+        className={buttonVariants({ className: 'ml-auto' })}
+      >
+        글쓰기
+      </Link>
     </div>
   );
 };

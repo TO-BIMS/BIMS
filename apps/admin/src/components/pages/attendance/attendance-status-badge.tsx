@@ -14,7 +14,7 @@ const STATUS_TONES = {
 
 /** 입실·퇴실·최종 결과 칸이 함께 쓰는 뱃지 */
 export const AttendanceStatusBadge = ({ status }: { status: AttendanceFinalStatus }) => (
-  <Badge tone={STATUS_TONES[status]} size="md">
+  <Badge tone={STATUS_TONES[status]} size="table">
     {ATTENDANCE_STATUS_LABELS[status]}
   </Badge>
 );

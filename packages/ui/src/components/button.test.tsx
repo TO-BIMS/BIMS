@@ -15,6 +15,13 @@ describe('buttonVariants', () => {
     }
   });
 
+  it('목록용 크기는 너비가 고정이고 좌우 여백이 없다', () => {
+    const classes = buttonVariants({ variant: 'secondary', size: 'table' });
+    expect(classes.split(' ')).toContain('w-80');
+    expect(classes).not.toContain('px-');
+    expect(buttonVariants({ variant: 'link', size: 'table' }).split(' ')).not.toContain('w-80');
+  });
+
   it('className으로 준 값이 기본값을 이긴다', () => {
     const classes = buttonVariants({ className: 'h-60' }).split(' ');
     expect(classes).toContain('h-60');

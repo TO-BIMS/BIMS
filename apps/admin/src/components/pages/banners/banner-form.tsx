@@ -144,9 +144,9 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
       <div className="flex flex-col items-start gap-8">
         <Link
           href="/cms/banners"
-          className={buttonVariants({ variant: 'link', className: 'text-13' })}
+          className={buttonVariants({ variant: 'link', className: 'text-15' })}
         >
-          <Icon type="chevron-left" className="size-14" />
+          <Icon type="chevron-left" className="size-16" />
           Hero 배너
         </Link>
         <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">

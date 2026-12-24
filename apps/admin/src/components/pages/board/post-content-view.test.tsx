@@ -148,9 +148,9 @@ describe('PostContentView: 게시글·댓글 상세 페이지 (10번)', () => {
     expect(deleteComment).toHaveBeenCalledWith(comment.id);
   });
 
-  it('"작성자 밴"은 MEMBERS 권한이 있을 때만 보인다', async () => {
+  it('"회원 차단"은 MEMBERS 권한이 있을 때만 보인다', async () => {
     render();
-    await vi.waitFor(() => expect(container.textContent).toContain('작성자 밴'));
+    await vi.waitFor(() => expect(container.textContent).toContain('회원 차단'));
 
     act(() => root.unmount());
     root = createRoot(container);
@@ -158,16 +158,16 @@ describe('PostContentView: 게시글·댓글 상세 페이지 (10번)', () => {
     render();
     await act(async () => {});
     expect(getAdminMe).toHaveBeenCalledTimes(2);
-    expect(container.textContent).not.toContain('작성자 밴');
+    expect(container.textContent).not.toContain('회원 차단');
   });
 
   it('다른 관리자가 먼저 밴해 실패하면 버튼은 사라져도 모달에 안내가 남는다', async () => {
     render();
-    await vi.waitFor(() => expect(container.textContent).toContain('작성자 밴'));
+    await vi.waitFor(() => expect(container.textContent).toContain('회원 차단'));
     vi.mocked(banMember).mockRejectedValue(new Error('이미 이용이 제한된 회원입니다.'));
     vi.mocked(getPost).mockResolvedValue({ ...post, author: { ...author, status: 'BANNED' } });
 
-    await clickButton(container, '작성자 밴');
+    await clickButton(container, '회원 차단');
     const dialog = document.querySelector('dialog')!;
     const reason = dialog.querySelector('textarea')!;
     await act(async () => {
@@ -178,8 +178,8 @@ describe('PostContentView: 게시글·댓글 상세 페이지 (10번)', () => {
       );
       reason.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await clickButton(dialog, '밴');
-    await vi.waitFor(() => expect(container.textContent).not.toContain('작성자 밴'));
+    await clickButton(dialog, '회원 차단');
+    await vi.waitFor(() => expect(container.textContent).not.toContain('회원 차단'));
     expect(document.querySelector('dialog')?.textContent).toContain(
       '이미 이용이 제한된 회원입니다.',
     );
