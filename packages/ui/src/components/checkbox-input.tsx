@@ -15,7 +15,7 @@ export const CheckboxInput = ({ small, ...inputProps }: CheckboxInputProps) => (
       type="checkbox"
       {...inputProps}
       className={cn(
-        'peer size-full appearance-none border-[1.5px] border-border-strong bg-bg-surface checked:border-action-primary checked:bg-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary disabled:bg-bg-subtle disabled:checked:bg-action-primary disabled:checked:opacity-50 aria-invalid:border-status-error-fg',
+        'peer size-full appearance-none border-[1.5px] border-border-strong bg-bg-surface checked:border-action-primary checked:bg-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary enabled:cursor-pointer disabled:bg-bg-subtle disabled:checked:bg-action-primary disabled:checked:opacity-50 aria-invalid:border-status-error-fg',
         small ? 'rounded-[4px]' : 'rounded-[6px]',
       )}
     />
