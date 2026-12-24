@@ -17,7 +17,12 @@ import { auth } from '@/lib/auth/auth';
 vi.mock('server-only', () => ({}));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
+// 진짜 redirect처럼 던져서 뒤 코드가 실행되지 않게 한다
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`이동 ${url}`);
+  }),
+}));
 vi.mock('@/lib/auth/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
 vi.mock('@/lib/server/students', () => ({
   addStudentMemo: vi.fn(),
@@ -197,14 +202,15 @@ describe('GET /api/admin-users/me의 permissions', () => {
 });
 
 describe('requirePageAccess', () => {
-  it('로그인했지만 권한이 없으면 대시보드로, 비로그인이면 이동하지 않고 null', async () => {
+  it('세션이 없으면 로그인 화면으로, 권한이 없으면 대시보드로 보낸다', async () => {
     loginAs(null);
-    expect(await requirePageAccess('CMS')).toBeNull();
+    await expect(requirePageAccess('CMS')).rejects.toThrow('이동 /login');
+    loginAs('manager');
+    await expect(requirePageAccess('CMS')).rejects.toThrow('이동 /');
+    expect(redirect).toHaveBeenLastCalledWith('/');
+    vi.mocked(redirect).mockClear();
     loginAs('admin');
     expect(await requirePageAccess('CMS')).toMatchObject({ role: 'admin' });
     expect(redirect).not.toHaveBeenCalled();
-    loginAs('manager');
-    await requirePageAccess('CMS');
-    expect(redirect).toHaveBeenCalledExactlyOnceWith('/');
   });
 });

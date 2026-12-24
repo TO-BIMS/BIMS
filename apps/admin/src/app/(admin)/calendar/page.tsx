@@ -10,6 +10,7 @@ import { cohortKeys, courseKeys, scheduleKeys } from '@/lib/query/query-key';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';
 import { listAdminCohorts } from '@/lib/server/cohorts';
 import { listAdminCourses } from '@/lib/server/courses';
+import { canAccess } from '@/lib/server/role-permissions';
 import { listSchedules } from '@/lib/server/schedules';
 import { getMonthRange } from '@/lib/utils/schedules';
 
@@ -18,8 +19,8 @@ const CalendarPage = async ({ searchParams }: PageProps<'/calendar'>) => {
   const today = utcToKstDate(new Date());
   const session = await getAdminSession(await headers());
   const role = session?.user.role;
-  // manager는 조회만 한다 (04번, 21번 SCHEDULES_EDIT 기본값)
-  const canEdit = hasAdminRole(role, ['super_admin', 'admin']);
+  // 조회는 모든 관리자, 등록·수정·삭제는 SCHEDULES_EDIT (21번)
+  const canEdit = hasAdminRole(role) && (await canAccess(role, 'SCHEDULES_EDIT'));
 
   // 키는 화면의 훅과 같아야 캐시를 이어받는다
   const queryClient = new QueryClient();
@@ -66,7 +67,7 @@ const CalendarPage = async ({ searchParams }: PageProps<'/calendar'>) => {
         title={
           canEdit
             ? '출석 · 지각 · 조퇴 · 퇴실 판정은 이 일정의 시작 · 종료 시각을 기준으로 동작해요.'
-            : '조회만 가능해요 (manager)'
+            : '조회만 가능해요'
         }
       />
       <HydrationBoundary state={dehydrate(queryClient)}>

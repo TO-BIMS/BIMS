@@ -1,11 +1,16 @@
 import { PageContainer } from '@repo/ui';
 
 import { CmsPostPreview } from '@/components/pages/cms';
+import { requirePageAccess } from '@/lib/auth';
 
-const CmsPostPreviewPage = () => (
-  <PageContainer variant="admin">
-    <CmsPostPreview />
-  </PageContainer>
-);
+const CmsPostPreviewPage = async () => {
+  await requirePageAccess('CMS');
+
+  return (
+    <PageContainer variant="admin">
+      <CmsPostPreview />
+    </PageContainer>
+  );
+};
 
 export default CmsPostPreviewPage;

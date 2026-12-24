@@ -13,12 +13,16 @@ import type { Schedule } from '@/lib/schema/schedules';
 import CalendarPage from './page';
 
 const push = vi.hoisted(() => vi.fn());
-const role = vi.hoisted(() => ({ current: 'super_admin' }));
+const access = vi.hoisted(() => ({ canEdit: true }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('@/lib/auth', async () => ({
   hasAdminRole: (await import('@/lib/auth/has-admin-role')).hasAdminRole,
-  getAdminSession: () => ({ user: { role: role.current } }),
+  getAdminSession: () => ({ user: { role: 'manager' } }),
+}));
+vi.mock('@/lib/server/role-permissions', () => ({
+  canAccess: async (_role: string, permission: string) =>
+    permission === 'SCHEDULES_EDIT' && access.canEdit,
 }));
 vi.mock('@/api/admin-users');
 vi.mock('@/api/cohorts');
@@ -158,7 +162,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // KST 2026-12-16 10:00
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T01:00:00.000Z') });
-  role.current = 'super_admin';
+  access.canEdit = true;
   vi.mocked(getCohorts).mockResolvedValue([cohort]);
   vi.mocked(getCourses).mockResolvedValue([course]);
   vi.mocked(getSchedules).mockImplementation(async (query) =>
@@ -314,10 +318,11 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
     expect(dialog()?.textContent).not.toContain('제목');
   });
 
-  it('manager는 등록 버튼이 없고 일정을 글로만 본다', async () => {
-    role.current = 'manager';
+  it('SCHEDULES_EDIT 권한이 없으면 등록 버튼이 없고 일정을 글로만 본다', async () => {
+    access.canEdit = false;
     await renderPage();
-    expect(container.textContent).toContain('조회만 가능해요 (manager)');
+    expect(container.textContent).toContain('조회만 가능해요');
+    expect(container.textContent).not.toContain('manager');
     expect(findButton('일정 등록')).toBeUndefined();
     await click('연차·병가 · 데모 관리자');
     expect(dialog()?.querySelector('h2')?.textContent).toBe('일정 보기전체');

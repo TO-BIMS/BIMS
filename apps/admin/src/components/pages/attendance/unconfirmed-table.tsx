@@ -12,7 +12,7 @@ const REASON_COLORS = {
 
 type UnconfirmedTableProps = {
   items: UnconfirmedItem[];
-  /** 수강생 상세(ADM-10)는 super_admin·admin만 본다 */
+  /** STUDENTS_VIEW 권한. 없으면 수강생 상세(ADM-10)로 가는 버튼을 숨긴다 (21번) */
   canViewStudent: boolean;
   onConfirm: (item: UnconfirmedItem) => void;
 };

@@ -2,14 +2,13 @@ import { isoDateSchema } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import { headers } from 'next/headers';
 
 import {
   AttendanceFilters,
   AttendanceHeader,
   AttendanceResult,
 } from '@/components/pages/attendance';
-import { getAdminSession, hasAdminRole } from '@/lib/auth';
+import { requirePageAccess } from '@/lib/auth';
 import { attendanceKeys, cohortKeys } from '@/lib/query/query-key';
 import type { AttendanceOptions } from '@/lib/schema/attendance';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';
@@ -22,6 +21,7 @@ import { listAdminCohorts } from '@/lib/server/cohorts';
 import { pickSchedule } from '@/lib/utils/attendance';
 
 const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
+  const { role } = await requirePageAccess('ATTENDANCE');
   const params = await searchParams;
   const today = utcToKstDate(new Date());
   // 주소의 날짜가 잘못됐거나 미래면 오늘을 보여 준다
@@ -31,20 +31,16 @@ const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
 
   // 키는 화면의 훅과 같아야 캐시를 이어받는다
   const queryClient = new QueryClient();
-  const session = await getAdminSession(await headers());
-  const role = session?.user.role;
-  if (hasAdminRole(role)) {
-    await Promise.all([
-      queryClient.prefetchQuery({
-        queryKey: cohortKeys.list(),
-        queryFn: () => listAdminCohorts(undefined, role),
-      }),
-      queryClient.prefetchQuery({
-        queryKey: attendanceKeys.unconfirmed(),
-        queryFn: () => listUnconfirmed(),
-      }),
-    ]);
-  }
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: cohortKeys.list(),
+      queryFn: () => listAdminCohorts(undefined, role),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: attendanceKeys.unconfirmed(),
+      queryFn: () => listUnconfirmed(),
+    }),
+  ]);
 
   // 처음 들어오면 개강일이 가장 늦은 진행 중 기수를 고른다(목록이 개강일 내림차순)
   const cohorts = queryClient.getQueryData<AdminCohortListItem[]>(cohortKeys.list()) ?? [];

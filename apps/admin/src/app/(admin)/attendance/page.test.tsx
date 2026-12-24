@@ -17,8 +17,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('@/lib/auth', () => ({
-  getAdminSession: () => ({ user: { role: 'manager' } }),
-  hasAdminRole: () => true,
+  requirePageAccess: async () => ({ role: 'manager' }),
 }));
 vi.mock('@/api/cohorts');
 vi.mock('@/api/attendance');
