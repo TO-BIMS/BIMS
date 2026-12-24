@@ -8,7 +8,7 @@ export const cohortStudentSchema = z.object({
   name: z.string(),
   status: z.enum(STUDENT_STATUSES),
   linked: z.boolean(),
-  /** 누적. DROPPED는 null */
+  /** 누적. 하차한 수강생은 하차 전 수업까지. 셀 수업이 없으면 null */
   attendanceRate: z.number().nullable(),
   lateCount: z.int().min(0),
   isRisk: z.boolean(),

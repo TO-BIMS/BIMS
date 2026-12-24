@@ -1,12 +1,10 @@
 'use client';
 
-import { ErrorState } from '@/components/ui';
+import { BlockLoading, DashboardCard, ErrorState } from '@/components/ui';
 import { useSystemBlock } from '@/hooks/dashboard';
 import { formatKstMonthDayTime } from '@/lib/utils/date';
 
-import { BlockLoading } from './block-loading';
 import { CardLinkButton } from './card-link-button';
-import { DashboardCard } from './dashboard-card';
 
 export const SystemBlock = () => {
   const { data, isPending, isError, error, refetch } = useSystemBlock();

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { apiErrors } from '@repo/api';
 import { Attendance, Cohort, connectDB, Course, Schedule, Student } from '@repo/db';
+import type { StudentStatus } from '@repo/db/constants';
 import { kstDateToUtc, utcToKstDate } from '@repo/utils';
 import type { Types } from 'mongoose';
 
@@ -9,9 +10,13 @@ import { REPORT_TITLES } from '@/lib/constants';
 import type { ReportPreviewRequest } from '@/lib/schema/reports';
 import type { OperationSettings } from '@/lib/schema/settings';
 import type { AttendanceRecord, ClassSchedule } from '@/lib/server/attendance';
-import { computeFinalStatus } from '@/lib/utils/attendance';
+import { computeFinalStatus, isBeforeDrop, isPreStartDrop } from '@/lib/utils/attendance';
 
-import { buildAttendanceRate, buildMonthlyAttendance } from './attendance-content';
+import {
+  buildAttendanceRate,
+  buildMonthlyAttendance,
+  type AttendanceReportStudent,
+} from './attendance-content';
 import type { ReportContent, ReportData } from './report-data';
 import { buildDropouts, buildRoster, type ReportStudent } from './student-content';
 
@@ -19,7 +24,12 @@ type StudentRow = ReportStudent & { _id: Types.ObjectId };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 보고 기간의 수업(휴강 제외, 어제까지)과 수강생별 최종 결과. DROP은 빼고 휴학은 표시한다 */
+const NAME_SUFFIXES: Partial<Record<StudentStatus, string>> = {
+  ON_LEAVE: ' (휴학)',
+  DROPPED: ' (하차)',
+};
+
+/** 보고 기간의 수업(휴강 제외, 어제까지)과 수강생별 최종 결과. 휴학·하차는 이름 옆에 표시한다 */
 const loadAttendance = async (
   { cohortId, from, to }: ReportPreviewRequest,
   students: StudentRow[],
@@ -46,15 +56,22 @@ const loadAttendance = async (
   const recordOf = new Map(
     records.map((record) => [`${record.scheduleId}:${record.studentId}`, record]),
   );
-  const active = students.filter((student) => student.status !== 'DROPPED');
-  const rows = active.map((student) => ({
-    name: student.status === 'ON_LEAVE' ? `${student.name} (휴학)` : student.name,
-    statuses: classes.map(
-      (item) =>
-        computeFinalStatus(recordOf.get(`${item._id}:${student._id}`) ?? null, item, now) ??
-        'UNCONFIRMED',
-    ),
-  }));
+  const rows: AttendanceReportStudent[] = [];
+  for (const student of students) {
+    const dropped = student.status === 'DROPPED';
+    const counted = classes.filter((item) => isBeforeDrop(student, item.startAt));
+    // 개강 전 취소와 보고 기간 안에 센 수업이 없는 하차자는 뺀다 (14번, 2026-12-24)
+    if (isPreStartDrop(student) || (dropped && counted.length === 0)) continue;
+    rows.push({
+      name: `${student.name}${NAME_SUFFIXES[student.status] ?? ''}`,
+      dropped,
+      statuses: counted.map(
+        (item) =>
+          computeFinalStatus(recordOf.get(`${item._id}:${student._id}`) ?? null, item, now) ??
+          'UNCONFIRMED',
+      ),
+    });
+  }
   return { classes, students: rows };
 };
 

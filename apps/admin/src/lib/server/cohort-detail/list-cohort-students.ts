@@ -7,7 +7,7 @@ import { getRiskReasons, summarizeAttendance } from '@/lib/utils/attendance';
 
 import { loadAttendance } from './load-attendance';
 
-/** GET /api/cohorts/[id]/students (19번). 이름순, DROPPED 포함. DROPPED는 출결이 비어 null·0·false가 된다 */
+/** GET /api/cohorts/[id]/students (19번). 이름순, DROPPED 포함. 하차한 수강생의 출결은 하차 전 수업까지 */
 export const listCohortStudents = async (id: string): Promise<CohortStudent[]> => {
   const cohort = await findCohort(id);
   const [settings, attendance] = await Promise.all([
@@ -25,8 +25,11 @@ export const listCohortStudents = async (id: string): Promise<CohortStudent[]> =
         linked: Boolean(userId),
         attendanceRate,
         lateCount: late,
-        // SPEC: 19 PM 결정(2026-12-17) 위험 신호는 진행 중 기수만 판정한다
-        isRisk: cohort.status === 'IN_PROGRESS' && getRiskReasons(statuses, settings).length > 0,
+        // SPEC: 19 PM 결정(2026-12-17) 위험 신호는 진행 중 기수만 판정하고 하차한 수강생은 뺀다
+        isRisk:
+          cohort.status === 'IN_PROGRESS' &&
+          status !== 'DROPPED' &&
+          getRiskReasons(statuses, settings).length > 0,
       };
     });
 };

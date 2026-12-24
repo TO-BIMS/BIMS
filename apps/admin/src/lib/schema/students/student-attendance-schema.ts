@@ -42,7 +42,7 @@ export const studentAttendanceRecordSchema = z.object({
 
 /** 07번 `StudentAttendance` (GET /api/students/[id]/attendance) */
 export const studentAttendanceSchema = z.object({
-  /** 하차한 수강생이면 null */
+  /** 개강 전 취소(PRE_START)면 null. 하차한 수강생은 하차 전 수업까지 */
   summary: z
     .object({
       /** 14번 계산식. 수업일수가 0이면 null */

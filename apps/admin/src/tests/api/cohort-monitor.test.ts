@@ -94,6 +94,10 @@ const student = (n: number, overrides: Row = {}) => ({
   userId: null,
   ...overrides,
 });
+const drop = (droppedAt: string, type = 'DROP_OUT') => ({
+  status: 'DROPPED',
+  drop: { type, reason: 'x', droppedAt: at(droppedAt) },
+});
 const classOn = (date: string, start = '09:00', end = '18:00') => ({
   _id: `${date}-${start}`,
   cohortId: COHORT_ID,
@@ -258,7 +262,7 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
         classOn(date),
       ),
     );
-    mockStudents([student(1), student(2), student(3, { status: 'DROPPED' })]);
+    mockStudents([student(1), student(2), student(3, drop('2026-11-01T10:00:00', 'PRE_START'))]);
     mockRows(Attendance, [
       decided('2026-10-01', 1, 'PRESENT'),
       decided('2026-10-01', 2, 'PRESENT'),
@@ -285,6 +289,41 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
         reasons: ['LOW_RATE'],
       },
     ]);
+  });
+
+  it('하차한 수강생: 하차 전 출결만 평균에 들어가고, 끝난 달의 출석률은 하차해도 그대로', async () => {
+    mockCohort(cohort({ startDate: kstDateToUtc('2026-11-01') }));
+    mockClasses([
+      classOn('2026-11-30'),
+      classOn('2026-12-14'),
+      classOn('2026-12-15'),
+      classOn('2026-12-16'),
+    ]);
+    mockRows(Attendance, [
+      decided('2026-11-30', 1, 'PRESENT'),
+      decided('2026-12-14', 1, 'PRESENT'),
+      decided('2026-12-15', 1, 'PRESENT'),
+      decided('2026-12-16', 1, 'PRESENT'),
+      decided('2026-12-14', 2, 'PRESENT'),
+    ]);
+    mockStudents([student(1), student(2)]);
+    const before = await monitor();
+    expect(before.monthlyAttendance).toEqual([
+      { month: '2026-11', rate: 50 },
+      { month: '2026-12', rate: 66.7 },
+    ]);
+    expect(before.completion).toEqual({ met: 1, total: 2, completed: 0 });
+
+    mockStudents([student(1), student(2, drop('2026-12-14T17:00:00'))]);
+    const after = await monitor();
+    expect(after.monthlyAttendance).toEqual([
+      { month: '2026-11', rate: 50 },
+      { month: '2026-12', rate: 100 },
+    ]);
+    expect(after.learning!.attendanceRate).toBe(75); // 100, 50
+    expect(after.risks).toEqual([]);
+    expect(after.completion).toEqual({ met: 1, total: 1, completed: 0 });
+    expect(after.linking).toEqual({ linked: 0, total: 1 });
   });
 
   it('당일 출결: 확정값이 먼저, 조퇴 확정은 입실 결과로, 결석 확정은 세지 않는다', async () => {
@@ -488,7 +527,8 @@ describe('GET /api/cohorts/[id]/students (19번)', () => {
     mockClasses(['2026-12-14', '2026-12-15', '2026-12-16'].map((date) => classOn(date)));
     mockStudents([
       student(1, { userId: 'u', email: 'a@example.com', phone: '01012341234' }),
-      student(2, { status: 'DROPPED' }),
+      student(2, drop('2026-12-15T13:00:00')),
+      student(3, drop('2026-12-15T13:00:00', 'PRE_START')),
     ]);
     mockRows(Attendance, [
       decided('2026-12-14', 1, 'LATE'),
@@ -497,7 +537,7 @@ describe('GET /api/cohorts/[id]/students (19번)', () => {
     ]);
   });
 
-  it('하차한 수강생은 null·0·false이고 이메일·전화번호가 없다', async () => {
+  it('하차한 수강생은 하차 전 수업까지, 개강 전 취소는 null·0. 이메일·전화번호가 없다', async () => {
     expect(await students()).toEqual([
       {
         id: studentId(1),
@@ -513,11 +553,43 @@ describe('GET /api/cohorts/[id]/students (19번)', () => {
         name: '수강생2',
         status: 'DROPPED',
         linked: false,
+        attendanceRate: 50, // 12-14 지각, 12-15 미확인
+        lateCount: 1,
+        isRisk: false,
+      },
+      {
+        id: studentId(3),
+        name: '수강생3',
+        status: 'DROPPED',
+        linked: false,
         attendanceRate: null,
         lateCount: 0,
         isRisk: false,
       },
     ]);
+  });
+
+  it('하차한 날은 하차 전에 시작한 수업만 세고, 뒤에 수업이 늘어도 값이 그대로', async () => {
+    const until = [
+      classOn('2026-12-14'),
+      classOn('2026-12-15'),
+      classOn('2026-12-16', '09:00', '12:00'),
+    ];
+    mockStudents([student(1, drop('2026-12-16T13:00:00'))]);
+    mockRows(Attendance, [
+      decided('2026-12-14', 1, 'LATE'),
+      decided('2026-12-15', 1, 'LATE'),
+      decided('2026-12-16', 1, 'PRESENT'),
+    ]);
+    mockClasses(until);
+    const before = await students();
+    expect(before[0]).toMatchObject({ attendanceRate: 100, lateCount: 2 });
+    mockClasses([...until, classOn('2026-12-16', '13:00', '18:00'), classOn('2026-12-17')]);
+    vi.setSystemTime(at('2026-12-20T10:00:00'));
+    expect(await students()).toEqual(before);
+    // 복귀하면 drop 기록이 남아 있어도 전체 기간을 센다
+    mockStudents([student(1, { ...drop('2026-12-16T13:00:00'), status: 'ENROLLED' })]);
+    expect((await students())[0]).toMatchObject({ attendanceRate: 60, lateCount: 2 });
   });
 
   it('종료 기수는 기준에 못 미쳐도 isRisk가 false', async () => {

@@ -1,10 +1,8 @@
 'use client';
 
-import { ErrorState } from '@/components/ui';
+import { BlockLoading, DashboardCard, ErrorState } from '@/components/ui';
 import { useCohortsBlock, useTodayBlock } from '@/hooks/dashboard';
 
-import { BlockLoading } from './block-loading';
-import { DashboardCard } from './dashboard-card';
 import { InProgressCohortCard } from './in-progress-cohort-card';
 import { RecruitingCohortCard } from './recruiting-cohort-card';
 

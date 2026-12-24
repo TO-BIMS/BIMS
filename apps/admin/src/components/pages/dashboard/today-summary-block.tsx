@@ -1,11 +1,9 @@
 'use client';
 
-import { ErrorState } from '@/components/ui';
+import { BlockLoading, DashboardCard, ErrorState } from '@/components/ui';
 import { useTodayBlock } from '@/hooks/dashboard';
 import { formatDotDateWithWeekday } from '@/lib/utils/date';
 
-import { BlockLoading } from './block-loading';
-import { DashboardCard } from './dashboard-card';
 import { TodayCohortTable } from './today-cohort-table';
 import { TodaySummaryTotal } from './today-summary-total';
 

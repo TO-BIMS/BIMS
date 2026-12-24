@@ -8,14 +8,18 @@ import { kstDateToUtc, utcToKstDate } from '@repo/utils';
 import type { StudentAttendance, StudentAttendanceRecord } from '@/lib/schema/students';
 import { findAdminNames } from '@/lib/server/admin-users';
 import type { AttendanceRecord, ClassSchedule } from '@/lib/server/attendance';
-import { computeFinalStatus, summarizeAttendance } from '@/lib/utils/attendance';
+import {
+  computeFinalStatus,
+  isBeforeDrop,
+  isPreStartDrop,
+  summarizeAttendance,
+} from '@/lib/utils/attendance';
 
 import { findStudent } from './students';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const toIso = (date?: Date | null) => (date ? date.toISOString() : null);
 
-/** GET /api/students/[id]/attendance (07번). 휴강 제외, 이미 시작한 수업, 최근순 */
+/** GET /api/students/[id]/attendance (07번). 휴강 제외, 이미 시작한 수업, 최근순. 하차한 수강생은 하차 전에 시작한 수업까지 */
 export const getStudentAttendance = async (
   id: string,
   { page, limit }: { page: number; limit: number },
@@ -23,19 +27,14 @@ export const getStudentAttendance = async (
   const student = await findStudent(id);
   const now = new Date();
   const todayStart = kstDateToUtc(utcToKstDate(now));
-  // SPEC: 07 PM 결정(2026-12-17) 하차한 수강생은 하차한 날(KST)의 수업까지
-  const dropped = student.status === 'DROPPED' && student.drop;
-  const dropDayEnd = dropped
-    ? kstDateToUtc(utcToKstDate(student.drop!.droppedAt)).getTime() + DAY_MS - 1
-    : Infinity;
-  const until = new Date(Math.min(now.getTime(), dropDayEnd));
 
-  const schedules = await Schedule.find(
-    { cohortId: student.cohortId, type: 'CLASS', canceledAt: null, startAt: { $lte: until } },
+  const started = await Schedule.find(
+    { cohortId: student.cohortId, type: 'CLASS', canceledAt: null, startAt: { $lte: now } },
     { title: 1, startAt: 1, endAt: 1 },
   )
     .sort({ startAt: -1, _id: -1 })
     .lean<ClassSchedule[]>();
+  const schedules = started.filter((item) => isBeforeDrop(student, item.startAt));
   const records = await Attendance.find({
     studentId: student._id,
     scheduleId: { $in: schedules.map((schedule) => schedule._id) },
@@ -80,7 +79,7 @@ export const getStudentAttendance = async (
 
   return {
     // 기수 상세(19번)와 같은 기간: 개강일부터 어제까지
-    summary: dropped
+    summary: isPreStartDrop(student)
       ? null
       : summarizeAttendance(
           schedules.filter((schedule) => schedule.startAt < todayStart).map(statusOf),

@@ -97,7 +97,7 @@ beforeEach(() => {
           userId: 'u',
           drop: { type: 'DROP_OUT', reason: 'x', droppedAt: kstDateToUtc('2026-12-02') },
         }),
-        dropped('하차자', 'DROP_OUT', '2026-12-05'),
+        dropped('하차자', 'DROP_OUT', '2026-12-02'),
         dropped('이전하차', 'DROP_OUT', '2026-11-01'),
         dropped('취소자', 'PRE_START', '2026-10-01'),
       ]),
@@ -112,6 +112,7 @@ beforeEach(() => {
       record('가나다', '2026-12-02', 'LATE'),
       record('라마바', '2026-11-30', 'PRESENT'),
       record('복귀자', '2026-11-30', 'EARLY_LEAVE'),
+      record('하차자', '2026-11-30', 'LATE'),
     ]) as never,
   );
   vi.mocked(ReportExport.create).mockResolvedValue({} as never);
@@ -132,18 +133,19 @@ describe('보고서 내용 (14번)', () => {
     ]);
   });
 
-  it('개인별 출석률: DROP 제외, 휴학 표시, 미확인 = 결석, 기준 미달', async () => {
+  it('개인별 출석률: 휴학·하차 표시, 미확인 = 결석, 하차자는 하차 전 수업까지이고 기준 미달에서 뺀다', async () => {
     const data = await build({});
     expect(data.tables[0]!.rows).toEqual([
       ['가나다', 3, 1, 1, 0, 0, 1, 0, 100, '-'],
       ['라마바 (휴학)', 3, 1, 0, 0, 0, 0, 2, 33.3, '출석률'],
       ['복귀자', 3, 0, 0, 1, 0, 0, 2, 33.3, '출석률'],
+      ['하차자 (하차)', 2, 0, 1, 0, 0, 0, 1, 50, '-'],
     ]);
     expect(data.tables[0]!.footnote).toBe('보고 기간 안의 수업으로 판정');
     expect(metricsOf(data)).toEqual({
-      '대상 인원': '3명',
+      '대상 인원': '4명',
       수업일수: '3일',
-      '평균 출석률': '55.5%',
+      '평균 출석률': '54.2%',
       '기준 미달 인원': '2명',
     });
   });
@@ -160,7 +162,10 @@ describe('보고서 내용 (14번)', () => {
       '2',
     ]);
     expect(data.tables[1]!.rows[0]).toEqual(['가나다', '◎', '△', 0, 1, 0, 0, 1, 0]);
-    expect(metricsOf(data)['미확인 건수']).toBe('4건');
+    // 12-02 0시에 하차: 12-01은 미확인, 12-02는 빈칸이고 미확인으로 세지 않는다
+    expect(data.tables[1]!.rows[3]).toEqual(['하차자 (하차)', '?', '', 0, 0, 0, 0, 0, 1]);
+    expect(data.tables[1]!.rows).toHaveLength(4);
+    expect(metricsOf(data)['미확인 건수']).toBe('5건');
   });
 
   it('수업일수 0이면 출석률 "-"이고 기준 미달이 아니다', async () => {
@@ -181,7 +186,7 @@ describe('보고서 내용 (14번)', () => {
       하차율: '20.0%',
     });
     expect(data.tables[0]!.rows).toEqual([['하차자 사유', 1]]);
-    expect(data.tables[1]!.rows).toEqual([['하차자', '2026-12-05', '하차', '하차자 사유']]);
+    expect(data.tables[1]!.rows).toEqual([['하차자', '2026-12-02', '하차', '하차자 사유']]);
     expect(data.tables[2]!).toMatchObject({
       title: '개강 전 취소 (기수 전체)',
       rows: [['취소자', '2026-10-01', '취소자 사유']],
