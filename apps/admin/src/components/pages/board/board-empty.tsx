@@ -1,12 +1,16 @@
 import { buttonVariants, EmptyState } from '@repo/ui';
 import Link from 'next/link';
 
-import { BOARD_TAB_LABELS } from '@/lib/constants';
+const EMPTY_TITLES = {
+  posts: '아직 작성된 게시글이 없어요.',
+  comments: '아직 작성된 댓글이 없어요.',
+  reports: '아직 들어온 신고가 없어요.',
+} as const;
 
-type BoardEmptyProps = { tab: 'posts' | 'comments'; isFiltered: boolean };
+type BoardEmptyProps = { tab: keyof typeof EMPTY_TITLES; isFiltered: boolean };
 
 export const BoardEmpty = ({ tab, isFiltered }: BoardEmptyProps) => {
-  if (!isFiltered) return <EmptyState title={`아직 작성된 ${BOARD_TAB_LABELS[tab]}이 없어요.`} />;
+  if (!isFiltered) return <EmptyState title={EMPTY_TITLES[tab]} />;
 
   return (
     <EmptyState

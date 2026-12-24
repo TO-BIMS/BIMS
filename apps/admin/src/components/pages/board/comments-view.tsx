@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { ErrorState } from '@/components/ui';
 import { useComments } from '@/hooks/board';
 import type { AdminCommentListQuery } from '@/lib/schema/board';
+import { createBoardHref } from '@/lib/utils/board';
 
 import { BoardEmpty } from './board-empty';
 import { CommentTable } from './comment-table';
@@ -24,12 +25,6 @@ export const CommentsView = ({ query }: { query: AdminCommentListQuery }) => {
     return <BoardEmpty tab="comments" isFiltered={isFiltered} />;
   }
 
-  const getHref = (page: number) => {
-    const params = new URLSearchParams(searchParams);
-    params.set('page', String(page));
-    return `/cms/board?${params}`;
-  };
-
   return (
     <div className="flex flex-col gap-20">
       <CommentTable comments={data.data} />
@@ -37,7 +32,7 @@ export const CommentsView = ({ query }: { query: AdminCommentListQuery }) => {
         linkComponent={Link}
         currentPage={data.page.page}
         totalPages={data.page.totalPages}
-        getHref={getHref}
+        getHref={(page) => createBoardHref(searchParams, 'page', String(page))}
       />
     </div>
   );
