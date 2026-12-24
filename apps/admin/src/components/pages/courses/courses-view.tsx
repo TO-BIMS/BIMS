@@ -41,9 +41,6 @@ export const CoursesView = () => {
           </tbody>
         </table>
       </div>
-      <p className="mt-24 text-13 leading-[18px] text-text-secondary">
-        기수가 있는 과정은 삭제할 수 없어요. 비공개로 바꿔 주세요.
-      </p>
     </div>
   );
 };
