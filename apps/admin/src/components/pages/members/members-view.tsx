@@ -1,0 +1,55 @@
+'use client';
+
+import { Pagination, useModal } from '@repo/ui';
+import Link from 'next/link';
+import { useState } from 'react';
+
+import { BanModal, ErrorState } from '@/components/ui';
+import { useMembers } from '@/hooks/members';
+import type { MemberListItem, MemberListQuery } from '@/lib/schema/members';
+import { createMemberHref } from '@/lib/utils/members';
+
+import { MemberEmpty } from './member-empty';
+import { MemberTable } from './member-table';
+import { MemberUnbanModal } from './member-unban-modal';
+
+export const MembersView = ({ query }: { query: MemberListQuery }) => {
+  const { data, isPending, isLoadingError, error, refetch } = useMembers(query);
+  // 실패한 뒤 새로 받은 상태로 모달이 바뀌지 않도록 버튼을 누른 때의 회원을 그대로 쓴다
+  const [selected, setSelected] = useState<MemberListItem | null>(null);
+  // 회원이 목록에서 빠져도 안내 문구가 남도록 모달을 표의 줄이 아니라 여기에 둔다
+  const { open, modal } = useModal((close) => {
+    if (!selected) return null;
+    if (selected.status === 'BANNED') return <MemberUnbanModal member={selected} onClose={close} />;
+    return <BanModal memberId={selected.id} nickname={selected.nickname} onClose={close} />;
+  });
+
+  if (isPending) return <p className="text-15 text-text-secondary">회원을 불러오는 중입니다…</p>;
+  if (isLoadingError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
+
+  const handleManage = (member: MemberListItem) => {
+    setSelected(member);
+    open();
+  };
+  // 없는 쪽을 열었으면 다른 쪽에 회원이 남아 있다
+  const isFiltered = Boolean(query.status) || Boolean(query.q) || data.page.total > 0;
+
+  return (
+    <>
+      {data.data.length === 0 ? (
+        <MemberEmpty isFiltered={isFiltered} />
+      ) : (
+        <div className="flex flex-col gap-20">
+          <MemberTable members={data.data} onManage={handleManage} />
+          <Pagination
+            linkComponent={Link}
+            currentPage={data.page.page}
+            totalPages={data.page.totalPages}
+            getHref={(page) => createMemberHref(query, 'page', String(page))}
+          />
+        </div>
+      )}
+      {modal}
+    </>
+  );
+};

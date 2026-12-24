@@ -1,5 +1,5 @@
 import { MEMBER_STATUSES } from '@repo/db/constants';
-import { idSchema, isoDateTimeSchema } from '@repo/db/schemas';
+import { idSchema, isoDateTimeSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
 /** 10번 `MemberListItem` (GET /api/members → Page) */
@@ -22,3 +22,8 @@ export const memberListItemSchema = z.object({
 });
 
 export type MemberListItem = z.infer<typeof memberListItemSchema>;
+
+/** GET /api/members 응답 */
+export const memberPageSchema = pageResponse(memberListItemSchema);
+
+export type MemberPage = z.infer<typeof memberPageSchema>;
