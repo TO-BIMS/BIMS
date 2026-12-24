@@ -100,7 +100,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
             <div className="flex shrink-0 gap-8">
               <Link
                 href={`/board/${post.id}/edit`}
-                className={buttonVariants({ variant: 'outline' })}
+                className={buttonVariants({ variant: 'secondary' })}
               >
                 수정
               </Link>
