@@ -219,14 +219,14 @@ src/mocks/
   handlers.ts                  // 관심사별 핸들러를 모아 내보냄
   handlers/<관심사>.ts         // 예: board.ts → boardHandlers (http.get('/api/board/posts', ...))
   data/<관심사>/<이름>.ts      // 예: data/board/posts.ts → 메모리 가짜 데이터
-  utils/<이름>.ts              // 핸들러 공통 헬퍼: 에러 응답, 로그인·밴 검사, Zod 실패 → fields, 가짜 id 등
+  utils/<이름>.ts              // 핸들러 공통 헬퍼: 에러 응답, 로그인·차단 검사, Zod 실패 → fields, 가짜 id 등
 ```
 
 - 핸들러는 **명세 API 표의 경로·메서드 그대로** 가로챈다. 요청은 같은 요청 스키마로 검사하고, 응답은 같은 응답 스키마 모양(`{ data }`, `{ data, page }`, `{ error }`)과 명세의 에러 코드·문구로 돌려준다(00번 "API 스키마").
 - 가짜 데이터는 스키마 타입(`z.infer`)으로 작성한다. 목업 전용 원본 타입을 새로 설계하지 않는다. 다만 저장 모양은 응답 스키마 타입에서 **응답할 때 계산하는 필드를 빼고(`Omit`) 서버 내부 필드를 더한(`&`) 타입**으로 만들 수 있다(예: `PostDetail`에서 `author`·`isMine`·`commentCount`를 빼고 `authorId`·`hidden`·`deleted`를 더함). 01번 데이터 모델에 있는 필드만 더한다.
 - MSW는 브라우저 요청만 가로챈다. MSW로 개발하는 동안 데이터 조회는 클라이언트(TanStack Query)에서 하고, 서버 컴포넌트에서 API를 미리 부르지(prefetch) 않는다. 실제 API가 dev에 있으면 아래 "서버 prefetch"를 따른다.
 - 생성·수정·삭제는 메모리 데이터에 반영해 화면 흐름을 확인할 수 있게 한다(새로고침하면 처음 상태로 돌아가도 된다).
-- 로그인 상태·밴 같은 화면 분기는 `GET /api/me` 핸들러가 돌려주는 값으로 바꿔 본다(가짜 현재 사용자도 `data/me/`에 `Me` 타입으로 둔다).
+- 로그인 상태·차단 같은 화면 분기는 `GET /api/me` 핸들러가 돌려주는 값으로 바꿔 본다(가짜 현재 사용자도 `data/me/`에 `Me` 타입으로 둔다).
 
 ### TanStack Query 코드 위치 (MUST, 모든 앱 공통)
 

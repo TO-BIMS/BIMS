@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` | Zod 검증 실패 (`fields`에 필드별 메시지: 최상위 필드 이름마다 첫 메시지 하나. `tags[2]` 오류는 `fields.tags`. 경로 없는 오류는 `fields` 없이). 변환은 `@repo/utils`의 `zodErrorToFields(issues)` 하나로 한다(zod를 import하지 않고 `{ path, message }[]`를 받음, 서버 `@repo/api`와 MSW 핸들러 공용, 2026-12-13) |
 | 401 | `UNAUTHENTICATED` | 로그인 필요 |
-| 403 | `FORBIDDEN` | 권한 없음 (역할 부족, 밴 상태 등) |
+| 403 | `FORBIDDEN` | 권한 없음 (역할 부족, 차단 상태 등) |
 | 404 | `NOT_FOUND` | 대상 없음 |
 | 409 | `CONFLICT` | 중복·상태 충돌 (예: 이미 신청, 이미 사용된 코드) |
 | 410 | `EXPIRED` | 만료·무효 (재발급된 QR, 초대 코드) |
@@ -90,7 +90,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 | --- | --- | --- |
 | 비로그인 | 401 `UNAUTHENTICATED` | "로그인이 필요합니다." |
 | 역할 부족 | 403 `FORBIDDEN` | "권한이 없습니다." |
-| 밴된 회원의 쓰기 | 403 `BANNED` | "커뮤니티 이용이 제한된 계정입니다." |
+| 차단된 회원의 쓰기 | 403 `BANNED` | "커뮤니티 이용이 제한된 계정입니다." |
 | 데모 계정 보호 | 403 `DEMO_ACCOUNT_LOCKED` | "데모 계정은 변경하거나 삭제할 수 없습니다." |
 | 대상 없음 | 404 `NOT_FOUND` | 기능 명세 문구, 없으면 "대상을 찾을 수 없습니다." |
 | 검증 실패 | 400 `VALIDATION_ERROR` | "입력값을 확인해 주세요." + `fields` |
@@ -131,7 +131,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 - 저장: UTC `Date`. 표시: `Asia/Seoul`. 날짜 계산(오늘, 월별)은 `Asia/Seoul` 기준으로 경계를 잡는다.
 - 응답에는 ISO 8601 문자열(UTC)로 내보낸다. 카운트다운 등은 응답의 만료 시각으로 계산한다.
 - **날짜만 다루는 값(`IsoDate`)의 저장 (2026-12-13 확정)**: 기수 `startDate`·`endDate`처럼 DB 타입이 `Date`인 날짜 필드는 **그 날짜의 KST 00:00을 UTC로 바꾼 값**으로 저장한다(예: `'2026-12-01'` → `2026-11-30T15:00:00.000Z`). 응답에서는 다시 KST 날짜 문자열로 바꾼다. 변환은 `@repo/utils`의 `kstDateToUtc(isoDate)`·`utcToKstDate(date)` 두 함수로만 한다.
-- 날짜까지 유효한 값(밴 `expiresAt` 입력 등)은 그 날짜 KST 23:59:59.999를 UTC로 바꿔 저장한다.
+- 날짜까지 유효한 값(차단 `expiresAt` 입력 등)은 그 날짜 KST 23:59:59.999를 UTC로 바꿔 저장한다.
 
 ## 인증·권한 헬퍼
 
@@ -139,7 +139,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 // 회원: packages/auth에 구현, apps/web·apps/qr의 src/lib/auth/index.ts에서 다시 export
 getMemberSession(headers)         // 회원 세션, 없으면 null. React cache로 요청 하나에 한 번만 조회 (2026-12-23 PM 결정, #377)
 requireMember(headers)            // 회원 세션 없으면 401 UNAUTHENTICATED
-requireActiveMember(headers)      // + 밴 중이면 403 BANNED. 판정은 @repo/db/constants의 isBannedMember(만료된 밴은 통과)
+requireActiveMember(headers)      // + 차단 중이면 403 BANNED. 판정은 @repo/db/constants의 isBannedMember(만료된 차단은 통과)
 requireLinkedStudent(headers)     // + 연동된 수강생(students.userId) 없으면 403 (06번 작업 때 추가)
 // 관리자: apps/admin/src/lib/auth/index.ts
 requireAdmin(headers, access?)    // 관리자 세션 + 권한 확인(21번). access 생략 시 모든 관리자 허용
@@ -211,7 +211,7 @@ BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 - **검색어 `q`**: trim 후 1~50자(넘으면 400). 정규식 특수문자를 escape하고 대소문자 무시 부분 일치(`$regex` + `i`). 빈 문자열은 없는 것으로 본다. 관리자 목록과 사용자 목록 검색(09번 후기·뉴스, 10번 커뮤니티, 2026-12-14)이 같은 규칙을 쓴다(공용 스키마 `optionalQueryText`가 trim·빈 값·50자 상한을 모두 맡는다. 51자 이상이면 400 `VALIDATION_ERROR`).
 - **추측 불가 문자열**: 초대 코드·QR 토큰은 `crypto`로 만든 base62 24자. 충돌하면 다시 만든다(unique 인덱스 오류 시 최대 3회).
 - **동시 요청**: 같은 대상에 대한 중복 요청(QR 두 번 탭, 승인 버튼 두 번)은 unique 인덱스와 상태 조건부 업데이트(`findOneAndUpdate({ _id, status: { $in: ['SUBMITTED', 'REVIEWING'] } }, ...)`)로 막는다. 조건이 맞지 않으면 명세의 409를 돌려준다.
-- **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 Vercel Cron만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 밴 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
+- **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 Vercel Cron만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 차단 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
 - **감사 로그**: 관리자 API의 쓰기가 성공하면 `recordAudit`로 기록을 하나 남긴다(20번, 2026-12-15 PM 결정).
 - **트랜잭션**: 여러 문서를 함께 바꾸는 처리(신청 승인, 계정 연동, 하차, 회원 탈퇴)는 Mongoose 세션 트랜잭션으로 묶는다. 메일 발송·R2 작업은 커밋 뒤에 실행한다.
 - **요청 출처 검사**: 회원·관리자 쿠키는 `SameSite=Lax`(Better Auth 기본)로 다른 사이트의 POST에 실리지 않는다. 1차에는 우리 Route Handler에 별도 Origin 검사를 두지 않는다.

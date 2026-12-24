@@ -16,7 +16,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `name` | string | **닉네임**(게시판 노출). Better Auth 기본 필드를 닉네임으로 사용. 2~12자, unique(대소문자 구분 없음), 탈퇴 시 `withdrawn-<userId>` |
 | `image` | string? | 프로필 이미지 키 (`profile/<uuid>.webp`, 공개 버킷) |
 | `status` | `'ACTIVE' \| 'BANNED'` | 기본 ACTIVE |
-| `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 밴 정보. 탈퇴 시 삭제(10번, 2026-12-16 PM 결정) |
+| `ban` | `{ reason, bannedBy, bannedAt, expiresAt? }`? | 차단 정보. 탈퇴 시 삭제(10번, 2026-12-16 PM 결정) |
 | `withdrawnAt` | Date? | 탈퇴 시각. 탈퇴 시 로그인 불가 처리 |
 | `consents` | `Consent[]` | 가입 동의 기록 (16번 명세) |
 | `isDemo` | boolean | 기본 false. 공개 데모 회원 계정(`demo-student`, `member`)만 true. 비밀번호·이메일 변경·탈퇴 불가(02·10번). 값은 시드만 쓴다 |
@@ -84,7 +84,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `capacity` | number | 정원 |
 | `recruitStartAt`, `recruitEndAt` | Date | 모집 기간 |
 | `startDate`, `endDate` | Date | 교육 기간 |
-| `status` | `'RECRUITING' \| 'IN_PROGRESS' \| 'ENDED'` | 운영 상태 (관리자가 변경) |
+| `status` | `'RECRUITING' \| 'IN_PROGRESS' \| 'ENDED'` | 운영 상태 (관리자가 변경). 수료일이 지나면 저장된 값과 상관없이 종료로 계산한다(04번, 2026-12-24) |
 | `classTime` | `{ days: ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN')[], start: 'HH:mm', end: 'HH:mm' }` | 상세 페이지 표시용 수업 시간 (KST). 출결 판정은 `schedules` 기준 |
 | `instructors` | `{ name: string, imageKey: string, order: number }[]` | 강사진. 이미지는 R2 `cms/instructors/`. 이름·경력이 들어 있는 통이미지이고 대체 텍스트는 `{name} 강사님의 프로필 이미지`(2026-12-21 PM 결정) |
 | `classManagerIds` | ObjectId[] | 담당 클래스 매니저(`admin_user`, role manager). 기본 빈 배열 (04번, 2026-12-15) |
@@ -257,7 +257,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `hiddenAt`, `hiddenBy` | Date?, ObjectId? | 관리자 숨김 |
 | `deletedAt` | Date? | 삭제(soft) |
 
-작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다(뱃지 부여 대상은 10번 "기수 뱃지": 인증 수강생만, 밴 중·탈퇴는 제외).
+작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다(뱃지 부여 대상은 10번 "기수 뱃지": 인증 수강생만, 차단 중·탈퇴는 제외).
 
 ### board_reports (2026-12-16 PM 결정)
 

@@ -138,7 +138,7 @@ const form = useForm<InquiryFormValues>({
 | code | 화면 동작 (자세한 문구·모양은 화면설계서) |
 | --- | --- |
 | `UNAUTHENTICATED` | 로그인 안내 |
-| `BANNED` | 밴 안내(10번), 쓰기 버튼 막기 |
+| `BANNED` | 차단 안내(10번), 쓰기 버튼 막기 |
 | `FORBIDDEN` | 권한 없음 안내 |
 | `NOT_FOUND` | 404 화면 또는 "삭제되었거나 존재하지 않는" 안내 |
 | `VALIDATION_ERROR` | 폼 필드 에러(3.3) |
@@ -178,7 +178,7 @@ const form = useForm<InquiryFormValues>({
 ### 3.5 시간·날짜
 
 - 서버 시각(`IsoDateTime`)은 UTC 문자열로 온다. 표시는 항상 `Asia/Seoul`로 바꾼다(`src/lib/utils/date/`, 여러 앱이 쓰면 `@repo/utils`).
-- 남은 시간(밴 만료, 초대 만료, 다음 초기화)은 응답의 만료 시각으로 계산한다. 판정(지각, 모집 중 여부)은 화면에서 하지 않고 서버 응답 값(`recruitState`, `result` 등)을 쓴다.
+- 남은 시간(차단 만료, 초대 만료, 다음 초기화)은 응답의 만료 시각으로 계산한다. 판정(지각, 모집 중 여부)은 화면에서 하지 않고 서버 응답 값(`recruitState`, `result` 등)을 쓴다.
 - 요청에 현재 시각을 넣어 보내지 않는다(00번 "시간").
 
 ### 3.6 HTML·이미지
@@ -192,7 +192,7 @@ const form = useForm<InquiryFormValues>({
 - 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). `@repo/ui`의 `Pagination`을 쓰고, 화면용 페이지네이션을 새로 만들거나 복사하지 않는다.
 - 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
 - 여러 화면에 반복되는 요소는 `@repo/ui`에 있는 것을 쓰고 앱에 새로 만들지 않는다(2026-12-20 PM 결정, #222).
-  - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다.
+  - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 목록 표의 상태는 너비가 고정된 `table`(72×28)을 쓴다(2026-12-24 PM 결정). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다.
   - `FilterTabs`: 주소로 이동하는 알약 탭. `count`는 빨간 원 안 흰 숫자이고 0이면 숨긴다. Next 앱은 `linkComponent`에 `Link`를 넘긴다.
   - `Notice`: 화면 안 안내 상자. `EmptyState`: 빈 목록 카드(목록이 비면 `document`, 검색 결과가 없으면 `search`).
   - `useModal` + `ModalTemplate`: 확인·입력 창(2026-12-21 PM 결정, #282). `useModal`은 열기·닫기만 맡고, 크기와 모양은 내용인 `ModalTemplate`이 정한다. 기본 너비는 480이고 `className="w-624"`처럼 바꾼다. `title`에 뱃지를 함께 넣을 수 있다. 닫으면 내용이 사라져 다시 열 때 입력값이 비어 있다.
@@ -253,7 +253,7 @@ const form = useForm<InquiryFormValues>({
 | 본문 여백 | `<main>`은 앱마다 최상위 `app/layout.tsx`에 하나만 두고(page·하위 layout·컴포넌트에서 쓰지 않는다) **여백을 주지 않는다**. 상하·좌우 여백과 본문 너비는 화면이 `@repo/ui`의 `PageContainer`로 정한다(2026-12-21·22 PM 결정. 감싸는 곳은 AGENTS.md "페이지 본문 감싸기"). `variant="common"`(기본, web·qr·about)은 상하 60·좌우 16(md부터 80·20)이고 본문 최대 너비는 568, md부터 `width` 1200(기본)·896·760 중 하나다. `variant="admin"`은 상하 40·좌우 32이고 본문 최대 너비는 1200(가운데 정렬, 2026-12-23 PM 결정)이며 `width`를 쓰지 않는다(admin 값에는 `md:`를 넣지 않는다). `bgClassName`은 여백을 맡은 바깥 div에 붙어 배경을 화면 끝까지 칠하고(예: 기수 상세 `bg-bg-sidebar`, admin 대시보드·출결 `bg-bg-page`), `className`은 안쪽 본문 div에 붙는다(구역 간격 `flex flex-col gap-*` 등). 하위 layout으로 묶인 화면 안에서 더 좁은 너비가 필요하면 안쪽에 `mx-auto md:max-w-896`처럼 준다(게시판 글쓰기·수정). 최소 너비는 web·qr·about 380px, admin 1200px이고(2026-12-21 PM 결정), 앱마다 최상위 `app/layout.tsx`의 `<body>`에 `min-w-380`(admin은 `min-w-1200`)을 한 번만 준다(page·하위 layout·컴포넌트에는 쓰지 않는다). 더 좁은 화면은 가로로 스크롤한다. md(800px) 미만에서는 좌우 여백 16을 더해 최대 600px로 가운데에 모으고, 600px보다 좁아지면 380px까지 화면을 따라 줄어든다(2026-12-21 PM 결정). 343 같은 고정 너비는 쓰지 않는다. 배경 그림·고정 높이 줄·세로 여백이 본문과 다른 구역(web 메인 배너·CONTACT, 기수 상세 Hero·신청 구역, 기수 선택 줄)은 `PageContainer` 밖에 두고 구역마다 안쪽 여백을 주며, 음수 여백(`-mx-*`·`-my-*`)으로 바깥 여백을 지우지 않는다. 공통 헤더·푸터는 md 미만에서 내용도 화면 너비를 그대로 쓴다. | 2026-12-20·21·22 PM 결정 |
 | admin 화면 | **admin은 모바일을 지원하지 않는다(MUST).** 최소 너비는 1200px 고정이고(최상위 `app/layout.tsx`의 `<body>`에 `min-w-1200`), 모바일 배치는 2차 기능이라 1차에서 만들지 않는다. `apps/admin`에서는 `sm:`·`md:`·`lg:`(`max-md:` 포함) 브레이크포인트 클래스를 쓰지 않고 PC 값만 쓴다(`grid-cols-1 md:grid-cols-3` → `grid-cols-3`). `md:`는 부모 너비가 아니라 브라우저 화면 너비를 보므로, `min-w-1200`이 있어도 좁은 화면에서는 모바일 배치가 나온다. 시안의 admin Mobile 화면은 쓰지 않는다. web과 함께 쓰는 `@repo/ui` 컴포넌트 안의 `md:`는 그대로 둔다 | 2026-12-21 PM 결정 |
 | 색 | 화면·컴포넌트는 의미 토큰(Semantic, 예: `status-error-fg`·`text-secondary`·`bg-subtle`)만 쓴다. `red-500` 같은 원시색(Primitives)은 의미 토큰 정의 안에서만 쓰고, hex를 직접 쓰지 않는다. 필요한 의미 토큰이 없으면 같은 이름 규칙으로 `@repo/tailwind-config`의 `tokens/figma-tokens.json`에 추가하고 `tokens.css`를 다시 만든다(Draft Variables는 고치지 않는다). 오류 빨강은 `status-error-fg`(글자·아이콘·위험 버튼·진한 테두리), `status-error-bg`(옅은 배경), `status-error-border`(옅은 테두리) 세 개뿐이다 | 2026-12-20 PM 결정 |
-| 버튼 | `@repo/ui`의 `Button`·`buttonVariants`만 쓴다. 크기는 4개: `xl` 높이 52·글자 16·좌우 여백 24, `lg`(기본) 46·15·20, `md` 40·14·16, `sm` 34·13·12. 모양은 `primary`·`secondary`·`outline`·`danger`·`dangerOutline`과 글자만 있는 `link`·`linkDanger`이고, 비활성은 모양이 아니라 `disabled` 상태다. 이 밖의 높이·여백을 화면에서 만들지 않는다 | 2026-12-20 PM 결정 |
+| 버튼 | `@repo/ui`의 `Button`·`buttonVariants`만 쓴다. 크기는 `xl` 높이 52·글자 16·좌우 여백 24, `lg`(기본) 46·15·20, `md` 40·14·16, `sm` 34·13·12, 목록 표 전용 `table`(80×34 고정, 2026-12-24 PM 결정). 모양은 `primary`·`secondary`·`outline`·`danger`·`dangerOutline`과 글자만 있는 `link`·`linkDanger`이고, 비활성은 모양이 아니라 `disabled` 상태다. 이 밖의 높이·여백을 화면에서 만들지 않는다 | 2026-12-20 PM 결정 |
 | 함수 | 화살표 함수, named export, 폴더별 barrel | code-style.md |
 | 로그 | `console.log` 금지 | `AGENTS.md` |
 | 목업 | BE가 있으면 BE 코드(Route Handler·스키마)에 맞춰 만들고 MSW를 새로 만들지 않는다. BE가 없을 때만 MSW. 외부 목업 서버 금지 | 00번 "FE 구현 기준" |
