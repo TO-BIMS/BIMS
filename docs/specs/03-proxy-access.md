@@ -56,7 +56,7 @@
 - **왼쪽 메뉴(사이드바)에는 들어갈 수 있는 화면만 보인다 (2026-12-22 PM 결정).** 권한이 없는 항목은 비활성으로 두지 않고 아예 그리지 않는다. 묶음 안의 항목이 모두 빠지면 묶음 제목도 그리지 않는다. 화면 안의 버튼과 링크도 같다.
 - **아직 화면이 없는 메뉴도 아래 표대로 보여 준다 (2026-12-23 PM 결정).** 화면이 생기기 전까지는 공통 404가 나오고, 404 화면에는 사이드바가 없다.
 - **메뉴 옆 숫자 (2026-12-23 PM 결정)**: 대시보드의 `GET /api/dashboard/pending`(15번) 값을 쓴다. 신청 목록은 `submitted.total`, 미확인 출결은 `unconfirmed.total`, 문의는 `inquiries.total`이다. 0이거나 null이거나 조회에 실패하면 숫자만 숨긴다.
-- **공통 레이아웃은 라우트 그룹 `apps/admin/src/app/(admin)/layout.tsx`에 둔다 (2026-12-23 PM 결정, #394).** 사이드바가 있는 화면은 `(admin)` 안에, `/login`, `/cms/preview`, `/cms/board/posts/[id]`는 그룹 밖에 만든다. 주소는 바뀌지 않는다.
+- **공통 레이아웃은 라우트 그룹 `apps/admin/src/app/(admin)/layout.tsx`에 둔다 (2026-12-23 PM 결정, #394).** 사이드바가 있는 화면은 `(admin)` 안에, `/login`, `/cms/preview`는 그룹 밖에 만든다. 주소는 바뀌지 않는다.
 - 메뉴 숨김은 편의일 뿐이다. 화면의 `redirect('/')`와 API의 `requireAdmin`은 메뉴와 관계없이 MUST 넣는다.
 
 | 메뉴 묶음 | 메뉴 항목 | 필요한 권한(21번) | 메뉴에 없는 하위 화면 |
@@ -64,7 +64,7 @@
 | (없음) | 대시보드 `/` | 전체 | |
 | CMS | Hero 배너 `/cms/banners` | `CMS` | |
 | CMS | 뉴스 · 인터뷰 `/cms/posts` | `CMS` | `/cms/posts/new`, `/cms/posts/[id]`, `/cms/preview`도 같음 |
-| CMS | 게시판 관리 `/cms/board` | `BOARD` | `/cms/board/posts/[id]`(본문 화면, 2026-12-23)도 같음 |
+| CMS | 게시판 관리 `/cms/board` | `BOARD` | `/cms/board/detail/[id]`(상세 페이지, 2026-12-24)도 같음 |
 | CMS | 회원 관리 `/cms/members` | `MEMBERS` | |
 | 과정 · 기수 | 과정 `/courses` | `COURSES` | |
 | 과정 · 기수 | 기수 `/cohorts` | 전체 | `/cohorts/[id]`는 전체, `/cohorts/new`·`/cohorts/[id]/edit`는 `COHORTS_EDIT` |

@@ -235,7 +235,7 @@ const form = useForm<InquiryFormValues>({
 | qr | 회원 | web과 같다. BE가 있으면 실서버, 없으면 MSW(2026-12-14 PM 결정) |
 | about | 없음 | 정적 |
 
-- admin 메뉴·버튼의 노출은 `GET /api/admin-users/me`의 `role`로 정한다. 권한 판정은 서버가 하므로, 숨김은 편의일 뿐이다.
+- admin 메뉴·버튼의 노출은 `GET /api/admin-users/me`의 `permissions`로 정한다(super_admin 전용만 `role`, 21번). 권한 판정은 서버가 하므로, 숨김은 편의일 뿐이다.
 
 ---
 
