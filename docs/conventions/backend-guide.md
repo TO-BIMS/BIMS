@@ -174,6 +174,9 @@ export const GET = createRouteHandler({
 6. 부수 작업: 메일 발송, R2 이동·삭제(실패가 본 작업을 되돌리지 않는 것은 저장 뒤에)
 7. 응답: 응답 스키마 모양의 객체를 돌려준다
 
+- **한 요청 안에서 여러 번 읽는 값은 React `cache`로 감싼다** (2026-12-26, #439): layout·page·서버 함수가 각각 부르는 조회(예: `getAdminSession`, `getRolePermissions`, `getOperationSettings`, `findCohort`)가 대상이다. 서버 컴포넌트를 그리는 동안에만 값을 함께 쓰므로 다음 요청은 새로 읽는다. 인자가 배열·객체면 같은 참조일 때만 줄어든다. 여러 요청이 함께 쓰는 캐시는 만들지 않는다.
+- **파일을 옮기기 전에 DB에 먼저 연결한다** (2026-12-26, #439): `connectDB()`를 이미지 이동(`temp/` → 정식 경로)보다 먼저 부른다. DB에 연결하지 못했을 때 이미지만 남지 않게 한다.
+
 ### 3.3 에러
 
 - 공통 8개는 `apiErrors.*`(unauthenticated, forbidden, banned, demoAccountLocked, notFound, validation, rateLimited, internal)

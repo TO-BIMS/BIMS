@@ -281,7 +281,7 @@ export default Page;
 ### 커스텀 훅 위치 (MUST, 모든 앱 공통)
 
 - **서버 데이터는 TanStack Query 커스텀 훅으로만 다룬다 (MUST, 2026-12-16 PM 결정)**: 조회는 `useQuery`, 생성·수정·삭제·업로드는 `useMutation`을 감싼 `src/hooks/<관심사>/`의 커스텀 훅을 만들어 쓴다. 컴포넌트·이벤트 핸들러에서 `src/api/` 요청 함수나 axios를 직접 부르지 않고, `useEffect` + `useState`로 서버 데이터를 불러오거나 들고 있지 않는다. 로딩·에러·재시도·캐시 무효화는 훅(TanStack Query)에 맡긴다. 예외는 서버 컴포넌트의 prefetch(위 "서버 prefetch")뿐이다.
-- **변경(mutation)도 조회 훅과 똑같이 커스텀 훅으로 만든다 (MUST, 2026-12-17 PM 결정)**: `useMutation`과 `useQueryClient`는 `src/hooks/<관심사>/`의 훅 안에서만 부르고, 성공 뒤 쿼리 무효화도 그 훅 안에서 한다. 컴포넌트는 훅이 돌려준 `mutate`·`mutateAsync`·`isPending`만 쓴다. **컴포넌트에서 `useQueryClient`로 queryClient를 불러오거나 `useMutation`으로 mutation을 직접 만들지 않는다.**
+- **변경(mutation)도 조회 훅과 똑같이 커스텀 훅으로 만든다 (MUST, 2026-12-17 PM 결정)**: `useMutation`과 `useQueryClient`는 `src/hooks/<관심사>/`의 훅 안에서만 부르고, 성공 뒤 쿼리 무효화도 그 훅 안에서 한다. 컴포넌트는 훅이 돌려준 `mutate`·`mutateAsync`와 상태 값(`isPending`·`isSuccess`·`error` 등)만 쓴다. 저장 버튼을 막는 조건과 수정 폼의 값(`values`)은 `docs/conventions/frontend-guide.md` 3.2·3.3을 따른다 (MUST, 2026-12-26 PM 결정). **컴포넌트에서 `useQueryClient`로 queryClient를 불러오거나 `useMutation`으로 mutation을 직접 만들지 않는다.**
 
 - 모든 커스텀 훅은 `apps/<앱>/src/hooks/`에 둔다. 컴포넌트 파일 안이나 다른 폴더에 훅을 정의하지 않는다(그 컴포넌트에서만 쓰는 간단한 상태 묶음도 훅으로 뺄 때는 이 경로).
 - TanStack Query 훅(조회 `useQuery`, 변경 `useMutation`)은 **도메인(관심사) 폴더**로 묶는다: `src/hooks/<관심사>/<훅>.ts`. 같은 관심사의 조회·생성·수정·삭제 훅은 한 폴더에 모은다.
