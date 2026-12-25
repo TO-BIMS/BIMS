@@ -91,6 +91,7 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
   // 이번에 올린 본문 이미지 키 (저장할 때 본문에 남은 것만 imageKeys로 보낸다)
   const uploadedKeys = useRef<string[]>([]);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [editorKey, setEditorKey] = useState(0);
   const isSaving =
     uploadThumbnail.isPending ||
     createPost.isPending ||
@@ -192,6 +193,8 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
         // reset에도 resetOptions가 적용되므로 keepDirtyValues를 끈다
         reset(toFormValues(type, saved), { keepDirtyValues: false });
         uploadedKeys.current = [];
+        // 실행 취소로 옮겨진 temp/ 주소가 되살아나지 않게 에디터를 새로 만들어 기록을 비운다
+        setEditorKey((key) => key + 1);
         if (publish) publishPost.mutate();
       },
     });
@@ -288,6 +291,7 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
             render={({ field, fieldState }) => (
               <>
                 <RichTextEditor
+                  key={editorKey}
                   value={field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
