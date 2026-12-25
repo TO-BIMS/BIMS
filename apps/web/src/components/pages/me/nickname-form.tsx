@@ -11,16 +11,24 @@ import { updateMeRequestSchema, type UpdateMeRequest } from '@/lib/schema/me';
 /** WEB-13 닉네임 수정 */
 export const NicknameForm = ({ nickname }: { nickname: string }) => {
   const updateMe = useUpdateMe();
-  const { control, handleSubmit, setError } = useForm<UpdateMeRequest>({
+  const { control, getValues, handleSubmit, reset, setError } = useForm<UpdateMeRequest>({
     resolver: zodResolver(updateMeRequestSchema),
     mode: 'onBlur',
-    defaultValues: { nickname },
+    // 새 회원 정보가 오면 따라 바꾸고, 고치던 닉네임은 남긴다
+    values: { nickname },
+    resetOptions: { keepDirtyValues: true },
   });
   // 서버가 앞뒤 공백을 지우고 저장하므로 공백만 다르면 바뀐 것이 아니다
   const isUnchanged = useWatch({ control, name: 'nickname' })?.trim() === nickname;
 
   const onSubmit = (values: UpdateMeRequest) =>
     updateMe.mutate(values, {
+      onSuccess: (me) => {
+        // 저장하는 동안 다시 입력했으면 지우지 않는다
+        if (getValues('nickname')?.trim() !== values.nickname) return;
+        // reset에도 resetOptions가 적용되므로 keepDirtyValues를 끈다
+        reset({ nickname: me.nickname }, { keepDirtyValues: false });
+      },
       onError: (error) => {
         const fields = error instanceof ApiError ? error.fields : undefined;
         setError('nickname', { message: fields?.nickname ?? error.message });

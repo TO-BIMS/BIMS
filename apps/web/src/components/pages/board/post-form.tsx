@@ -36,7 +36,8 @@ const BOARD_EDITOR_FEATURES = {
 };
 
 type PostFormProps = {
-  defaultValues?: PostFormValues;
+  /** 수정할 때 기존 글. 새 글을 받으면 폼도 따라 바뀐다 */
+  values?: PostFormValues;
   /** 수정할 때 기존 글의 imageKeys. 본문에 남은 것만 다시 보낸다 */
   initialImageKeys?: string[];
   submitLabel: string;
@@ -48,7 +49,7 @@ type PostFormProps = {
 
 /** 작성·수정 공용 폼 (제목 + Tiptap 본문, 이미지는 본문 안에 최대 5장, R2 presigned 업로드) */
 export const PostForm = ({
-  defaultValues = { title: '', contentHtml: '' },
+  values = { title: '', contentHtml: '' },
   initialImageKeys = [],
   submitLabel,
   isSubmitting,
@@ -63,7 +64,9 @@ export const PostForm = ({
   } = useForm<PostFormValues>({
     resolver: zodResolver(postFormSchema),
     mode: 'onBlur',
-    defaultValues,
+    // 예전 글로 먼저 그린 뒤 새 글이 오면, 직접 고치지 않은 칸만 새 내용으로 바꾼다
+    values,
+    resetOptions: { keepDirtyValues: true },
   });
   // 바꾼 내용이 있으면 링크 이동·새로고침·취소 전에 확인한다
   const confirmLeave = useUnsavedChanges(isDirty);
@@ -101,10 +104,10 @@ export const PostForm = ({
 
   return (
     <form
-      onSubmit={handleSubmit((values) =>
+      onSubmit={handleSubmit((submitted) =>
         onSubmit({
-          ...values,
-          imageKeys: collectImageKeys(values.contentHtml, [
+          ...submitted,
+          imageKeys: collectImageKeys(submitted.contentHtml, [
             ...initialImageKeys,
             ...uploadedKeys.current,
           ]),
