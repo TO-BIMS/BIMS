@@ -178,6 +178,55 @@ describe('닉네임', () => {
     expect(button('닉네임 저장')!.disabled).toBe(true);
   });
 
+  const receive = async (nickname: string) => {
+    await act(async () => queryClient.setQueryData(meKeys.all, { ...me, nickname }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  };
+
+  it('새 회원 정보가 오면 입력칸도 바뀌고 버튼은 막혀 있다', async () => {
+    await render();
+    await receive('다른곳');
+    expect(field('nickname').value).toBe('다른곳');
+    expect(button('닉네임 저장')!.disabled).toBe(true);
+  });
+
+  it('고치던 닉네임은 새 회원 정보가 와도 남는다', async () => {
+    await render();
+    await fill('nickname', '입력중');
+    await receive('다른곳');
+    expect(field('nickname').value).toBe('입력중');
+    expect(button('닉네임 저장')!.disabled).toBe(false);
+  });
+
+  it('저장한 뒤에도 새 회원 정보를 따라간다', async () => {
+    vi.mocked(updateMe).mockResolvedValue({ ...me, nickname: '새이름' });
+    await render();
+    await fill('nickname', ' 새이름 ');
+    await click('닉네임 저장');
+    await vi.waitFor(() => expect(status()).toBe('닉네임을 저장했어요.'));
+    expect(field('nickname').value).toBe('새이름');
+
+    await receive('다른곳');
+    expect(field('nickname').value).toBe('다른곳');
+  });
+
+  it('저장하는 동안 다시 입력한 닉네임은 지우지 않는다', async () => {
+    let finish = (_: Me) => {};
+    vi.mocked(updateMe).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await render();
+    await fill('nickname', '새이름');
+    await click('닉네임 저장');
+    await vi.waitFor(() => expect(updateMe).toHaveBeenCalled());
+    await fill('nickname', '또다른');
+    await act(async () => finish({ ...me, nickname: '새이름' }));
+    await vi.waitFor(() => expect(button('닉네임 저장')?.disabled).toBe(false));
+    expect(field('nickname').value).toBe('또다른');
+  });
+
   it('중복이면 서버 문구를 입력칸 아래에 보여 준다', async () => {
     const message = '이미 사용 중인 닉네임입니다.';
     vi.mocked(updateMe).mockRejectedValue(apiError(409, 'NICKNAME_TAKEN', message));

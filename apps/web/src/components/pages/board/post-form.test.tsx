@@ -69,7 +69,7 @@ describe('PostForm 본문 한도', () => {
     await act(async () => {
       root.render(
         <PostForm
-          defaultValues={{ title: '긴 글', contentHtml: `<p>${longText}</p>` }}
+          values={{ title: '긴 글', contentHtml: `<p>${longText}</p>` }}
           submitLabel="수정하기"
           isSubmitting={false}
           onSubmit={vi.fn()}
@@ -92,4 +92,30 @@ describe('PostForm 본문 한도', () => {
       expect(container.textContent).toContain('2,500 / 2,000');
     });
   });
+});
+
+it('글쓰기: 저장 상태가 바뀌어 다시 그려도 쓰던 제목이 남는다', async () => {
+  const draw = (isSubmitting: boolean) =>
+    act(async () =>
+      root.render(
+        <PostForm
+          submitLabel="등록"
+          isSubmitting={isSubmitting}
+          onSubmit={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      ),
+    );
+  await draw(false);
+  const title = container.querySelector<HTMLInputElement>('[name="title"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+      title,
+      '쓰던 글',
+    );
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await draw(true);
+  await draw(false);
+  expect(title.value).toBe('쓰던 글');
 });

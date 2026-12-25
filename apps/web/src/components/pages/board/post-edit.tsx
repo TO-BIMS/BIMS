@@ -29,7 +29,7 @@ export const PostEdit = ({ postId }: { postId: string }) => {
         className="mb-18 md:mb-28"
       />
       <PostForm
-        defaultValues={{ title: post.title, contentHtml: post.contentHtml }}
+        values={{ title: post.title, contentHtml: post.contentHtml }}
         initialImageKeys={post.imageKeys}
         submitLabel="수정하기"
         isSubmitting={editPost.isPending}
