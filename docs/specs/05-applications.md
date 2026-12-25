@@ -58,7 +58,8 @@
 | --- | --- | --- | --- |
 | GET | `/api/applications` | admin+ | `?cohortId=&status=&q=` 목록 |
 | GET | `/api/applications/[id]` | admin+ | 상세(자소서 포함) |
-| GET | `/api/applications/[id]/portfolio` | admin+ | 비공개 버킷 객체의 짧은 만료(예: 5분) GET presigned URL 반환. 삭제됐으면 410 |
+| GET | `/api/applications/[id]/portfolio` | admin+ | 비공개 버킷 객체의 짧은 만료(예: 5분) GET presigned URL 반환. 삭제됐거나 이미 처리된 신청이면 410 |
+| DELETE | `/api/applications/[id]/portfolio` | admin+ | 처리 직후 자동 삭제에 실패한 포트폴리오를 다시 삭제(2026-12-26) |
 | POST | `/api/applications/[id]/review` | admin+ | 검토 시작(2026-12-15) |
 | POST | `/api/applications/[id]/accept` | admin+ | 승인 |
 | POST | `/api/applications/[id]/reject` | admin+ | 불합격 확정 |
@@ -88,6 +89,10 @@
 
 - MUST: 신청 문서는 삭제하지 않는다(통계: 신청자 수, 합격률).
 - MUST: 처리 전에는 포트폴리오를 언제든 내려받을 수 있다. 처리 후에는 "파일 삭제됨" 표시.
+- MUST: 포트폴리오 삭제는 승인·불합격 뒤 자동으로 한다. **자동 삭제에 실패했을 때만** 신청 상세에 파일 이름, "삭제 요청에 실패했습니다. 다시 시도해 주세요.", "다시 시도" 버튼을 보여 준다(2026-12-26 PM 결정).
+  - 화면은 처리된 신청인데 `portfolio.state`가 `AVAILABLE`이면 실패로 본다. 다운로드 버튼은 그리지 않는다. 목록(ADM-07)은 "파일 삭제됨" 그대로다.
+  - 다시 시도는 남은 파일만 지운다. 신청 상태를 바꾸지 않고 메일도 보내지 않는다. 성공하면 `deletedAt`을 넣고 `deleteError`를 지우며, 감사 로그(`APPLICATION`, "<기수 이름> 신청 포트폴리오 삭제")를 남긴다.
+  - 접수·검토 중인 신청의 파일은 지울 수 없다(409).
 - MUST: 승인·불합격 버튼은 "OOO@…로 발송됩니다" 확인 창을 띄운다.
 - 이미 처리된 신청의 상태를 되돌리는 기능은 없다(확정). 처리하면 메일이 나가고 포트폴리오가 삭제되므로, 화면에서 처리 전 확인창으로 실수를 막는다.
 
@@ -152,7 +157,7 @@ type AdminApplicationDetail = AdminApplicationListItem & {
     size: number
     mime: string
     state: 'AVAILABLE' | 'DELETED'   // 처리 후 DELETED → "파일 삭제됨"
-    deleteError: string | null       // R2 삭제 실패 기록. 있으면 관리자 화면 경고. 값은 "파일 삭제에 실패했습니다."(에러 원문은 내부 정보가 있어 넣지 않는다, 2026-12-17)
+    deleteError: string | null       // R2 삭제 실패 기록. 화면 안내는 위 "규칙"의 문구를 쓴다. 값은 "파일 삭제에 실패했습니다."(에러 원문은 내부 정보가 있어 넣지 않는다, 2026-12-17)
   } | null
   reviewedBy: AdminRef | null
   reviewedAt: IsoDateTime | null
@@ -165,7 +170,8 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 | --- | --- | --- | --- |
 | `GET /api/applications` | `ApplicationListQuery` | `Page<AdminApplicationListItem>` (신청일 내림차순) | 400 |
 | `GET /api/applications/[id]` | | `AdminApplicationDetail` | 404 |
-| `GET /api/applications/[id]/portfolio` | | `{ url: string; expiresAt: IsoDateTime }` (GET presigned, 5분) | 404, 410 `PORTFOLIO_DELETED` "파일이 삭제되었습니다." |
+| `GET /api/applications/[id]/portfolio` | | `{ url: string; expiresAt: IsoDateTime }` (GET presigned, 5분) | 404, 410 `PORTFOLIO_DELETED` "파일이 삭제되었습니다."(이미 처리된 신청은 삭제에 실패했어도 410) |
+| `DELETE /api/applications/[id]/portfolio` | | `AdminApplicationDetail`(또 실패해도 200이고 `state`는 `AVAILABLE`, 이미 삭제됐으면 그대로 200) | 404, 409 `NOT_DECIDED` "아직 처리되지 않은 신청입니다." |
 | `POST /api/applications/[id]/review` | | `AdminApplicationDetail` | 404, 409 `ALREADY_REVIEWING` "이미 검토 중인 신청입니다.", 409 `ALREADY_DECIDED` |
 | `POST /api/applications/[id]/accept` | | `{ studentId: Id; email: EmailResult }` | 404, 409 `ALREADY_DECIDED` "이미 처리된 신청입니다." |
 | `POST /api/applications/[id]/reject` | | `{ email: EmailResult }` | 404, 409 `ALREADY_DECIDED` |
@@ -177,7 +183,7 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 - 앱: web(`/api/apply/[cohortId]`, `/api/applications`), admin(`/api/applications/...`).
 - 신청 목록(ADM-07)에 들어가면 기수 필터의 기본값은 **"모든 기수"**다(`cohortId`를 보내지 않음)(2026-12-18 PM 결정).
 - 상태 뱃지 색은 접수 파랑(brand), 검토 중 노랑(caution), 합격 초록(success), 불합격 회색(neutral)이고 목록과 상세가 같다. 대시보드의 "신청 접수"와 "검토 대기"를 누르면 그 상태로 거른 신청 목록으로 이동한다 (2026-12-26 PM 결정).
-- **이 명세 API 표의 BE(web·admin)는 모두 dev에 있다(#184, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
+- **이 명세 API 표의 BE(web·admin)는 `DELETE /api/applications/[id]/portfolio`(#155에서 추가)를 빼고 모두 dev에 있다(#184, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
 - 포트폴리오 업로드는 12번 `POST /api/uploads/application`을 거친다(dev에 있음).
 
 ## 완료 기준
@@ -187,6 +193,7 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 - [ ] "검토 시작" 후 상태가 검토 중이 되고 메일은 나가지 않는다. 접수·검토 중 모두에서 승인·불합격할 수 있다.
 - [ ] 승인 시 수강생 1명과 초대 코드 1개가 생기고 합격 메일이 발송된다(로컬 개발은 서버 로그에도 링크).
 - [ ] 승인·불합격 후 포트폴리오 다운로드 API는 410, R2 객체도 없다.
+- [ ] 자동 삭제에 실패하면 상세에 안내와 "다시 시도"가 보이고, 성공하면 "파일 삭제됨"으로 바뀐다. 접수·검토 중 신청의 삭제 요청은 409이고 파일이 남아 있다.
 - [ ] 비로그인으로 신청 가능, 로그인 상태에서도 동일.
 - [ ] 10분 안에 6번째 제출하면 429와 `retryAfterSec`가 오고, 화면은 제출 버튼 바로 아래에 남은 분을 보여 주며 그동안 버튼이 비활성이다.
 - [ ] 기수 상세의 수강신청 버튼을 누르면 `trackEvent('enroll_click')`, 접수가 성공하면 `trackEvent('enroll_submit')`를 보낸다(개인정보 값 없음, dev-guide 17장).
