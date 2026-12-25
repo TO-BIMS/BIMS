@@ -51,7 +51,12 @@ export const CohortForm = ({ cohort, isSuperAdmin, webUrl }: CohortFormProps) =>
   const selectedCourseId = useWatch({ control, name: 'courseId' });
   const course = courses.find(({ id }) => id === (cohort?.courseId ?? selectedCourseId));
   // 이미지 업로드는 isSubmitting에 들어 있다
-  const isSaving = formState.isSubmitting || createCohort.isPending || updateCohort.isPending;
+  // 등록에 성공한 뒤 화면이 바뀔 때까지도 막아 두 번 등록되지 않게 한다
+  const isSaving =
+    formState.isSubmitting ||
+    createCohort.isPending ||
+    createCohort.isSuccess ||
+    updateCohort.isPending;
 
   /** 새로 고른 이미지를 올린다. 하나라도 실패하면 그 칸에 오류를 붙이고 undefined */
   const uploadInstructors = async (values: CohortFormValues) => {
@@ -86,7 +91,11 @@ export const CohortForm = ({ cohort, isSuperAdmin, webUrl }: CohortFormProps) =>
     const request = toCohortRequest(values, instructors);
     if (cohort) {
       updateCohort.mutate(request, {
-        onSuccess: () => router.push('/cohorts'),
+        onSuccess: () => {
+          router.push('/cohorts');
+          // 저장 전 값으로 그린 이 화면을 버린다. 없으면 뒤로 가기로 돌아왔을 때 옛 값이 보인다
+          router.refresh();
+        },
         onError: handleError,
       });
       return;

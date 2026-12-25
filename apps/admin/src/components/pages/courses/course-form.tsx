@@ -79,7 +79,9 @@ export const CourseForm = ({ course }: { course?: AdminCourse }) => {
     },
   });
   // 이미지 검사와 업로드는 isSubmitting에 들어 있다
-  const isSaving = isSubmitting || createCourse.isPending || updateCourse.isPending;
+  // 등록에 성공한 뒤 화면이 바뀔 때까지도 막아 두 번 등록되지 않게 한다
+  const isSaving =
+    isSubmitting || createCourse.isPending || createCourse.isSuccess || updateCourse.isPending;
 
   // 수정은 저장된 썸네일이 있어 새로 고르지 않아도 되므로 스키마가 아니라 여기서 본다
   const checkThumbnail = () => {
@@ -111,7 +113,11 @@ export const CourseForm = ({ course }: { course?: AdminCourse }) => {
 
     const isVisible = visibility === 'visible';
     const callbacks = {
-      onSuccess: () => router.push('/courses'),
+      onSuccess: () => {
+        router.push('/courses');
+        // 저장 전 값으로 그린 이 화면을 버린다. 없으면 뒤로 가기로 돌아왔을 때 옛 값이 보인다
+        router.refresh();
+      },
       onError: (error: Error) => {
         const field = getTakenField(error);
         if (field) setError(field, { message: error.message }, { shouldFocus: true });

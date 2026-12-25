@@ -56,9 +56,31 @@ const CMS_EDITOR_FEATURES = {
   image: true,
 };
 
+const toFormValues = (type: CmsPostType, post?: AdminCmsPostDetail): CmsPostFormValues => ({
+  type,
+  title: post?.title ?? '',
+  contentHtml: post?.contentHtml ?? '',
+  cohortId: post?.cohortId ?? null,
+  thumbnailFile: null,
+});
+
 export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminCmsPostDetail }) => {
   const { data: cohorts = [] } = useCohorts();
   const router = useRouter();
+  const {
+    control,
+    getValues,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { isSubmitting },
+  } = useForm<CmsPostFormValues>({
+    resolver: zodResolver(cmsPostFormSchema),
+    mode: 'onBlur',
+    // 예전 글로 먼저 그린 뒤 새 내용이 오면, 직접 고치지 않은 칸만 새 내용으로 바꾼다
+    resetOptions: { keepDirtyValues: true },
+    values: toFormValues(type, post),
+  });
   const createPost = useCreateCmsPost();
   // 새 글은 id가 없지만 훅은 늘 같은 순서로 불러야 해서 빈 값을 넘긴다(새 글에서는 부르지 않음)
   const updatePost = useUpdateCmsPost(post?.id ?? '');
@@ -75,19 +97,12 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
     updatePost.isPending ||
     publishPost.isPending ||
     hidePost.isPending;
+  // 등록에 성공하면 수정 화면으로 옮겨 가는 동안에도 막아 두 번 등록되지 않게 한다
+  const isSubmitDisabled =
+    isSubmitting || isSaving || uploadBodyImage.isPending || createPost.isSuccess;
   const saveError = createPost.error ?? updatePost.error ?? publishPost.error ?? hidePost.error;
+  const submitLabel = post ? '저장' : '등록';
   const listHref = `/cms/posts?type=${type}`;
-  const { control, getValues, handleSubmit, setError } = useForm<CmsPostFormValues>({
-    resolver: zodResolver(cmsPostFormSchema),
-    mode: 'onBlur',
-    defaultValues: {
-      type,
-      title: post?.title ?? '',
-      contentHtml: post?.contentHtml ?? '',
-      cohortId: post?.cohortId ?? null,
-      thumbnailFile: null,
-    },
-  });
 
   const handlePickImage = async (file: File) => {
     setImageError(null);
@@ -172,7 +187,11 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
     }
 
     updatePost.mutate(request, {
-      onSuccess: () => {
+      onSuccess: (saved) => {
+        // 저장한 값도 서버 값으로 바꾼다. 남겨 두면 다음 저장 때 옮겨진 temp/ 주소와 썸네일을 다시 보낸다.
+        // reset에도 resetOptions가 적용되므로 keepDirtyValues를 끈다
+        reset(toFormValues(type, saved), { keepDirtyValues: false });
+        uploadedKeys.current = [];
         if (publish) publishPost.mutate();
       },
     });
@@ -210,21 +229,21 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
           {!post && (
             <Button
               variant="outline"
-              disabled={isSaving}
+              disabled={isSubmitDisabled}
               onClick={handleSubmit((values) => save(values, false))}
             >
               임시저장
             </Button>
           )}
           {post?.status === 'PUBLISHED' && (
-            <Button variant="outline" disabled={isSaving} onClick={() => hidePost.mutate()}>
+            <Button variant="outline" disabled={isSubmitDisabled} onClick={() => hidePost.mutate()}>
               비공개 처리
             </Button>
           )}
           {post && post.status !== 'PUBLISHED' && (
             <Button
               variant="outline"
-              disabled={isSaving}
+              disabled={isSubmitDisabled}
               onClick={handleSubmit((values) => save(values, true))}
             >
               {post.status === 'HIDDEN' ? '다시 게시' : '게시'}
@@ -235,7 +254,11 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
       {post && <CmsPostStatusLine post={post} />}
       {saveError && <Notice tone="error" title={saveError.message} />}
 
-      <section className="flex flex-col gap-24 rounded-lg border-1 border-border-default bg-bg-surface p-24">
+      {/* 저장이 끝나면 폼을 서버 값으로 바꾸므로, 그동안 입력한 내용이 사라지지 않게 막는다 */}
+      <section
+        inert={isSaving}
+        className="flex flex-col gap-24 rounded-lg border-1 border-border-default bg-bg-surface p-24"
+      >
         <TextField control={control} name="title" label="제목" required maxLength={100} />
         {type === 'INTERVIEW' && (
           <SelectField
@@ -287,8 +310,8 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
       {saveError && <Notice tone="error" title={saveError.message} />}
       {/* SPEC: 09 새 글은 "등록"(바로 게시), 수정은 "저장"(상태 유지), 오른쪽 아래에 확인·취소 순서 */}
       <div className="flex justify-end gap-8">
-        <Button disabled={isSaving} onClick={handleSubmit((values) => save(values, !post))}>
-          {post ? '저장' : '등록'}
+        <Button disabled={isSubmitDisabled} onClick={handleSubmit((values) => save(values, !post))}>
+          {uploadBodyImage.isPending ? '이미지 올리는 중…' : submitLabel}
         </Button>
         <Link href={listHref} className={buttonVariants({ variant: 'outline' })}>
           취소

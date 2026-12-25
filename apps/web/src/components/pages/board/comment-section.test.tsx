@@ -10,6 +10,8 @@ import { CommentSection } from './comment-section';
 const mocks = vi.hoisted(() => ({
   respond: () => {},
   author: {} as Partial<BoardComment['author']>,
+  isMine: true,
+  isUserPending: false,
 }));
 
 const myComment: BoardComment = {
@@ -22,12 +24,14 @@ const myComment: BoardComment = {
 };
 
 vi.mock('@/hooks/auth', () => ({
-  useCurrentUser: () => ({ canWrite: true, isLoggedIn: true, isPending: false }),
+  useCurrentUser: () => ({ canWrite: true, isLoggedIn: true, isPending: mocks.isUserPending }),
 }));
 
 vi.mock('@/hooks/board', () => ({
   useComments: () => ({
-    data: [{ ...myComment, author: { ...myComment.author, ...mocks.author } }],
+    data: [
+      { ...myComment, isMine: mocks.isMine, author: { ...myComment.author, ...mocks.author } },
+    ],
     isPending: false,
     isError: false,
     refetch: vi.fn(),
@@ -64,6 +68,8 @@ beforeAll(() => {
 });
 beforeEach(() => {
   mocks.author = {};
+  mocks.isMine = true;
+  mocks.isUserPending = false;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -99,5 +105,17 @@ describe('CommentSection 작성자 프로필', () => {
     const area = container.querySelector('ul')!;
     expect(area.querySelector('img')?.getAttribute('src')).toBe(mocks.author.image);
     expect(area.querySelector('span[aria-hidden]')?.textContent ?? null).toBe(letter);
+  });
+});
+
+describe('CommentSection 신고 버튼', () => {
+  it.each([
+    ['로그인 확인 중에는 보이지 않는다', true, false],
+    ['확인이 끝나면 남의 댓글에 보인다', false, true],
+  ])('%s', (_name, isUserPending, expected) => {
+    mocks.isMine = false;
+    mocks.isUserPending = isUserPending;
+    act(() => root.render(<CommentSection postId="64b0000000000000000000a1" />));
+    expect(Boolean(buttonIn(container.querySelector('ul')!, '신고'))).toBe(expected);
   });
 });

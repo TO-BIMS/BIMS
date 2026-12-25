@@ -21,7 +21,7 @@ import { ReportModal } from './report-modal';
 
 export const PostDetail = ({ postId }: { postId: string }) => {
   const router = useRouter();
-  const { canWrite, isLoggedIn, isBanned } = useCurrentUser();
+  const { canWrite, isLoggedIn, isBanned, isPending: isUserPending } = useCurrentUser();
   const { data: post, isPending, isError, error, refetch } = usePost(postId);
   const deletePost = useDeletePost(postId);
   const reportPost = useReportPost(postId);
@@ -62,8 +62,9 @@ export const PostDetail = ({ postId }: { postId: string }) => {
 
   // 수정·삭제는 작성자이면서 활성 회원일 때만 (docs/specs/10 "작성자(활성)")
   const canManage = canWrite && post.isMine;
-  // 신고는 남의 글만. 밴 회원은 신고할 수 없어 버튼을 숨기고, 비로그인은 눌렀을 때 로그인 안내 (10번 "신고")
-  const canReport = !post.isMine && !isBanned;
+  // 신고는 남의 글만. 밴 회원은 신고할 수 없어 버튼을 숨기고, 비로그인은 눌렀을 때 로그인 안내 (10번 "신고").
+  // 로그인 정보를 받기 전에는 로그인한 사람도 비로그인으로 보여 기다린다
+  const canReport = !isUserPending && !post.isMine && !isBanned;
 
   const handleReportClick = () => {
     if (isLoggedIn) reportModal.open();
