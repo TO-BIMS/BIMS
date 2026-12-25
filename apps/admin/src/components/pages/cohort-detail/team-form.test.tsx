@@ -13,8 +13,8 @@ import {
 
 import { TeamForm } from './team-form';
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock('@/api/cohort-detail', () => ({ createTeam: vi.fn(), updateTeam: vi.fn() }));
 
 const BACK = '/cohorts/기수?tab=team-projects&round=1';
@@ -106,6 +106,7 @@ describe('팀 등록·수정 페이지 (19번)', () => {
     expect(container.querySelector('select')).toBeNull();
     await click('등록');
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith(BACK));
+    expect(refresh).toHaveBeenCalled();
     expect(createTeam).toHaveBeenCalledWith('차수', {
       name: null,
       projectName: null,
@@ -116,6 +117,16 @@ describe('팀 등록·수정 페이지 (19번)', () => {
       memo: null,
       members: [],
     });
+  });
+
+  it('등록에 성공한 뒤 화면이 바뀌기 전에 다시 눌러도 한 번만 보낸다', async () => {
+    vi.mocked(createTeam).mockResolvedValueOnce(first);
+    await show();
+    await click('등록');
+    // 가짜 응답이 바로 끝나므로 성공 상태가 화면에 반영될 때까지 기다린다
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await click('등록');
+    expect(createTeam).toHaveBeenCalledTimes(1);
   });
 
   it('뒤로 가기와 취소도 보던 차수로 간다', async () => {

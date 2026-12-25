@@ -49,7 +49,7 @@ export const TeamForm = ({ cohort, teamProject, students, team }: TeamFormProps)
   const router = useRouter();
   const createTeam = useCreateTeam(cohort.id, teamProject.id);
   const updateTeam = useUpdateTeam(cohort.id, teamProject.id, team?.id ?? '');
-  const { mutate, isPending, error } = team ? updateTeam : createTeam;
+  const { mutate, isPending, isSuccess, error } = team ? updateTeam : createTeam;
   const form = useForm<TeamFormValues>({
     resolver: zodResolver(teamFormSchema),
     mode: 'onBlur',
@@ -88,7 +88,11 @@ export const TeamForm = ({ cohort, teamProject, students, team }: TeamFormProps)
         members: values.members,
       },
       {
-        onSuccess: () => router.push(backHref),
+        onSuccess: () => {
+          router.push(backHref);
+          // 저장 전 값으로 그린 이 화면을 버린다. 없으면 뒤로 가기로 돌아왔을 때 옛 값이 보인다
+          router.refresh();
+        },
         onError: (saveError) => {
           const message = getMembersError(saveError);
           if (message) setError('members', { message });
@@ -187,7 +191,8 @@ export const TeamForm = ({ cohort, teamProject, students, team }: TeamFormProps)
 
       {error && !getMembersError(error) && <Notice tone="error" title={error.message} />}
       <div className="flex justify-end gap-8">
-        <Button type="submit" disabled={isPending}>
+        {/* 성공한 뒤 화면이 바뀔 때까지도 막아 두 번 등록되지 않게 한다 */}
+        <Button type="submit" disabled={isPending || isSuccess}>
           {team ? '저장' : '등록'}
         </Button>
         <Link href={backHref} className={buttonVariants({ variant: 'outline' })}>

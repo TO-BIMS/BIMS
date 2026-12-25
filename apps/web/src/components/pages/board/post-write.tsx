@@ -22,7 +22,8 @@ export const PostWrite = () => {
       />
       <PostForm
         submitLabel="등록하기"
-        isSubmitting={createPost.isPending}
+        // 성공한 뒤 상세로 옮겨 가는 동안에도 막아 두 번 등록되지 않게 한다
+        isSubmitting={createPost.isPending || createPost.isSuccess}
         errorMessage={
           createPost.isError
             ? getSubmitErrorMessage(

@@ -16,9 +16,9 @@ import { validateInstructorImage } from '@/lib/utils/image';
 import { CohortForm } from './cohort-form';
 import { CohortsView } from './cohorts-view';
 
-const nav = vi.hoisted(() => ({ push: vi.fn(), search: '' }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), search: '' }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: nav.push }),
+  useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 vi.mock('@/api/cohorts', () => ({
@@ -277,6 +277,9 @@ describe('기수 등록 (ADM-05)', () => {
       options: { portfolio: 'OFF', essay: 'OFF' },
     });
     expect(nav.push).toHaveBeenCalledWith(`/cohorts?created=${detail.id}`);
+    // 화면이 바뀌기 전에 다시 눌러도 한 번만 보낸다
+    await click('등록');
+    expect(createCohort).toHaveBeenCalledTimes(1);
   });
 
   it('비워 두면 저장하지 않고 칸마다 알려 준다', async () => {
@@ -391,6 +394,7 @@ describe('기수 수정 (ADM-05)', () => {
       },
     ]);
     expect(nav.push).toHaveBeenCalledWith('/cohorts');
+    expect(nav.refresh).toHaveBeenCalled();
   });
 
   it('수업 기간·요일·시간을 바꾸면 확인하고, 취소하면 입력값이 남는다', async () => {

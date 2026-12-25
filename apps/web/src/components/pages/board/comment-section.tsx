@@ -90,7 +90,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
             postId={postId}
             comment={comment}
             canManage={canWrite && comment.isMine}
-            canReport={!comment.isMine && !isBanned}
+            canReport={!isUserPending && !comment.isMine && !isBanned}
             onReport={() => handleReportClick(comment.id)}
             isDeleting={deleteComment.isPending && deleteComment.variables === comment.id}
             onDelete={() => handleDeleteClick(comment.id)}

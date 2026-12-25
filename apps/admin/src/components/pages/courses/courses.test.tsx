@@ -10,8 +10,8 @@ import type { AdminCourse } from '@/lib/schema/courses';
 import { CourseForm } from './course-form';
 import { CoursesView } from './courses-view';
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock('@/api/courses', () => ({
   createCourse: vi.fn(),
   deleteCourse: vi.fn(),
@@ -162,6 +162,10 @@ describe('CourseForm: 과정 등록 (04번, ADM-04)', () => {
       isVisible: false,
       thumbnailKey: 'temp/a.webp',
     });
+    // 화면이 바뀌기 전에 다시 눌러도 한 번만 보낸다
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await clickButton(container, '등록');
+    expect(createCourse).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -182,6 +186,7 @@ describe('CourseForm: 과정 수정 (04번, ADM-04)', () => {
     await fill('name', 'AI 과정');
     await clickButton(container, '저장');
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/courses'));
+    expect(refresh).toHaveBeenCalled();
     expect(updateCourse).toHaveBeenLastCalledWith(course.id, { name: 'AI 과정' });
 
     await pickThumbnail();

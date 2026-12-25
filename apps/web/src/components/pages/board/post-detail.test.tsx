@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   // 신고 버튼 테스트는 글 주인·밴 여부를 바꿔 본다
   isMine: true,
   author: {} as Partial<PostDetailData['author']>,
-  user: { canWrite: true, isLoggedIn: true, isBanned: false },
+  user: { canWrite: true, isLoggedIn: true, isBanned: false, isPending: false },
 }));
 
 const myPost: PostDetailData = {
@@ -77,7 +77,7 @@ beforeEach(() => {
   mocks.push.mockClear();
   mocks.isMine = true;
   mocks.author = {};
-  mocks.user = { canWrite: true, isLoggedIn: true, isBanned: false };
+  mocks.user = { canWrite: true, isLoggedIn: true, isBanned: false, isPending: false };
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -129,7 +129,13 @@ describe('PostDetail 신고 버튼', () => {
 
   it('밴 회원에게는 남의 글이어도 신고 버튼이 없다', () => {
     mocks.isMine = false;
-    mocks.user = { canWrite: false, isLoggedIn: true, isBanned: true };
+    mocks.user = { canWrite: false, isLoggedIn: true, isBanned: true, isPending: false };
+    expect(hasReportButton()).toBe(false);
+  });
+
+  it('로그인 확인 중에는 신고 버튼을 보이지 않는다', () => {
+    mocks.isMine = false;
+    mocks.user = { canWrite: false, isLoggedIn: false, isBanned: false, isPending: true };
     expect(hasReportButton()).toBe(false);
   });
 });

@@ -67,8 +67,9 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
       activeStatus: banner?.isActive === false ? 'inactive' : 'active',
     },
   });
-  // 이미지 검사와 업로드는 isSubmitting에 들어 있다
-  const isSaving = isSubmitting || createBanner.isPending || updateBanner.isPending;
+  // 이미지 검사와 업로드는 isSubmitting에 들어 있다. 등록에 성공한 뒤 화면이 바뀔 때까지도 막는다
+  const isSaving =
+    isSubmitting || createBanner.isPending || createBanner.isSuccess || updateBanner.isPending;
 
   // 저장된 이미지가 있으면 새로 고르지 않아도 되므로 스키마가 아니라 여기서 본다
   const checkImages = () => {
