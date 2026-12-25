@@ -158,6 +158,7 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `expiresAt` | Date | 발급 + 30일 |
 | `usedAt`, `usedBy` | Date?, ObjectId? | |
 | `revokedAt` | Date? | 재발급·DROP 시. 연결 해제는 코드를 바꾸지 않는다(이미 사용된 코드라 계속 "사용됨", 2026-12-16 PM 결정) |
+| `emailFailedAt` | Date? | 승인·재발송의 초대 메일이 가지 않은 시각(`EmailResult`가 `SENT`가 아닐 때). 있으면 60초 재발송 제한을 적용하지 않는다. 코드는 그대로 유효하다 (2026-12-26 PM 결정) |
 
 TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함). 상태는 계산: 사용됨 > 무효 > 만료 > 유효.
 

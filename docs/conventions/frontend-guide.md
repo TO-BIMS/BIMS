@@ -115,7 +115,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
   - 모양: `<T extends FieldValues>`를 받고 props는 `control: Control<T>`, `name: FieldPath<T>`, `label`, 선택 `description`과 그 입력에 필요한 HTML 속성(`type`, `placeholder`, `maxLength`, `autoComplete`)만 둔다. 안에서는 `useController`로 값과 `fieldState.error`를 읽어 에러 문구를 입력 아래에 보여 준다.
   - 접근성: `label`과 입력을 `htmlFor`·`id`로 잇고, 에러가 있으면 `aria-invalid`와 `aria-describedby`(에러 문구 id)를 단다.
   - 공용 필드 안에서 폼마다 다른 규칙(이메일 확인 비교, 글자 수 한도 같은 검증)을 처리하지 않는다. 검증은 폼 스키마(Zod)가 하고, 필드는 받은 에러를 보여 주기만 한다.
-- 이 공용 필드의 제네릭은 AGENTS.md "코드 단순성"의 "새 타입 기교 금지"에서 허용한 유일한 예외다. 다른 곳에 같은 방식의 제네릭을 만들지 않는다.
+- 이 공용 필드의 제네릭은 AGENTS.md "코드 단순성"의 "새 타입 기교 금지"에서 허용한 예외다. 이 밖에는 `@repo/ui`의 `useDraftForm`(3.7)만 허용한다(2026-12-26 PM 결정). 다른 곳에 같은 방식의 제네릭을 만들지 않는다.
 
 ```tsx
 // 사용 예 (문의 폼)
@@ -219,6 +219,7 @@ const form = useForm<InquiryFormValues>({
     - 대상(일정, 글·댓글, 회원, 수업과 수강생, 과제)마다 따로 기억한다. 사용자가 바꾼 칸만 기억하고, 다시 열 때 최신 서버 값 위에 덮는다.
     - 복원한 값이 있으면 모달 위쪽에 "작성하던 내용을 불러왔어요." 안내와 "처음부터 다시 작성" 버튼을 보여 준다. 저장에 성공하면 지우고, 실패하면 남긴다. 오류 문구와 완료 화면은 남기지 않는다.
     - 값은 부모 컴포넌트의 메모리에만 둔다. 페이지를 떠나거나 새로고침하면 사라진다. 다른 사람에 관한 내용이 들어가므로 `localStorage`·`sessionStorage`·전역 변수에 저장하지 않는다.
+    - 쓰는 법(#437): 모달 안에서 `useForm` 대신 `@repo/ui`의 `useDraftForm`을 쓴다. 모달을 여는 부모가 `const drafts = useState<FormDrafts>({});`를 만들어 `drafts`로 넘기고, 대상 id를 `draftKey`로 넘긴다. 모달 맨 위에 `draftNotice`를 두고, 저장에 성공하면 닫기 전에 `discardDraft()`를 부른다. 비밀번호가 있는 폼에는 쓰지 않는다.
   - **처리 중에는 닫지 않기**(2026-12-26, #434): 저장·삭제·발송 요청을 보내는 모달은 `ModalTemplate`에 `isPending`을 넘긴다. 처리하는 동안 Esc와 바깥 클릭으로 닫히지 않으므로 취소 버튼도 함께 비활성으로 둔다. 실패하면 오류를 보여 주고 다시 닫을 수 있게 한다.
   - **버튼 순서**(2026-12-23 PM 결정): web과 admin의 모달, 등록·수정 화면 모두 확인(실행) 버튼은 왼쪽, 취소·닫기 버튼은 가장 오른쪽에 둔다(예: 저장 · 취소, 승인 · 반려 · 취소). 수정 모달의 "삭제"처럼 따로 떼어 둔 버튼은 왼쪽 끝에 둔다.
   - **확인창의 첫 초점**(#389): 입력칸이 없는 확인창은 첫 버튼에 초점이 가서 Enter로 바로 삭제·발송될 수 있다. 되돌릴 수 없는 동작의 확인창은 취소에 첫 초점을 둔다. admin은 `ModalCancelButton`, web 게시판은 `ConfirmDialog`를 쓴다.
