@@ -12,7 +12,7 @@ import {
 import { useCohortMonitor } from '@/hooks/cohort-detail';
 import { getRiskCriteriaText } from '@/lib/utils/dashboard';
 
-import { CompletionLinkingCard } from './completion-linking-card';
+import { CompletionEnrollmentCard } from './completion-enrollment-card';
 import { MonthlyAttendanceChart } from './monthly-attendance-chart';
 import { RecruitmentCard } from './recruitment-card';
 import { TodayAttendanceCard } from './today-attendance-card';
@@ -61,7 +61,7 @@ export const CohortMonitoring = ({ cohortId, today }: CohortMonitoringProps) => 
             <LearningMetrics learning={data.learning} />
           </DashboardCard>
         )}
-        <CompletionLinkingCard completion={data.completion} linking={data.linking} />
+        <CompletionEnrollmentCard completion={data.completion} enrollment={data.enrollment} />
       </div>
       {data.recruitment && <RecruitmentCard recruitment={data.recruitment} />}
     </>

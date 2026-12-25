@@ -1,10 +1,8 @@
-import type { AdminPermission } from '@repo/db/constants';
 import type { EmailResult } from '@repo/db/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { getAdminMe } from '@/api/admin-users';
 import {
   acceptApplication,
   deletePortfolio,
@@ -17,7 +15,6 @@ import type { AdminApplicationDetail } from '@/lib/schema/applications';
 
 import { ApplicationDetail } from './application-detail';
 
-vi.mock('@/api/admin-users', () => ({ getAdminMe: vi.fn() }));
 vi.mock('@/api/applications', () => ({
   acceptApplication: vi.fn(),
   deletePortfolio: vi.fn(),
@@ -50,7 +47,10 @@ const submitted: AdminApplicationDetail = {
   reviewedBy: null,
   reviewedAt: null,
   decidedBy: null,
+  invite: null,
+  confirmedAt: null,
   studentId: null,
+  cancel: null,
 };
 const reviewing: AdminApplicationDetail = {
   ...submitted,
@@ -70,8 +70,6 @@ let root: Root;
 
 const findButton = (text: string) =>
   [...document.querySelectorAll('button')].find((button) => button.textContent === text);
-const mockPermissions = (permissions: AdminPermission[]) =>
-  vi.mocked(getAdminMe).mockResolvedValue({ permissions } as never);
 const click = (text: string) => act(async () => findButton(text)!.click());
 const render = async (application: AdminApplicationDetail) => {
   vi.mocked(getApplication).mockResolvedValue(application);
@@ -94,7 +92,6 @@ beforeAll(() => {
 });
 beforeEach(() => {
   vi.resetAllMocks();
-  mockPermissions(['APPLICATIONS', 'STUDENTS_VIEW']);
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -185,7 +182,6 @@ describe('승인·불합격 (ADM-08)', () => {
   const accepted: AdminApplicationDetail = {
     ...rejected,
     status: 'ACCEPTED',
-    studentId: '64b0000000000000000000e1',
     portfolio: { ...rejected.portfolio!, state: 'DELETED' },
   };
   const actionButtons = () =>
@@ -194,7 +190,7 @@ describe('승인·불합격 (ADM-08)', () => {
   const accept = async (email: EmailResult) => {
     vi.mocked(acceptApplication).mockImplementation(async () => {
       vi.mocked(getApplication).mockResolvedValue(accepted);
-      return { studentId: accepted.studentId!, email };
+      return { email };
     });
     await click('승인 (합격)');
     await click('승인하고 발송');
@@ -265,7 +261,7 @@ describe('승인·불합격 (ADM-08)', () => {
     await render(submitted);
     vi.mocked(acceptApplication).mockImplementation(async () => {
       vi.mocked(getApplication).mockRejectedValue(new Error('네트워크 오류'));
-      return { studentId: accepted.studentId!, email: 'SENT' };
+      return { email: 'SENT' };
     });
     vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 });
     await click('승인 (합격)');
@@ -298,33 +294,16 @@ describe('승인·불합격 (ADM-08)', () => {
   });
 
   it.each([
-    [
-      'FAILED',
-      '승인은 완료됐지만 초대 메일 전송에 실패했습니다. 수강생 상세에서 초대 코드를 재발송해 주세요.',
-    ],
+    ['FAILED', '승인은 완료됐지만 초대 메일 전송에 실패했습니다. 초대 메일을 재발송해 주세요.'],
     [
       'SKIPPED_DAILY_LIMIT',
-      '오늘 발송 한도를 넘어 초대 메일을 보내지 못했습니다. 내일 초대 코드를 재발송해 주세요.',
+      '오늘 발송 한도를 넘어 초대 메일을 보내지 못했습니다. 내일 초대 메일을 재발송해 주세요.',
     ],
     ['SKIPPED_NO_KEY', '이 환경에서는 메일을 보내지 않습니다.'],
-  ] as const)('승인 메일 %s 경고. 이동 버튼은 발송 실패에만 있다', async (email, message) => {
+  ] as const)('승인 메일 %s 경고', async (email, message) => {
     await render(submitted);
     await accept(email);
-    const notice = container.querySelector('[role="status"]')!;
-    expect(notice.querySelector('p')?.textContent).toBe(message);
-    await vi.waitFor(() =>
-      expect(notice.querySelector('a')?.getAttribute('href')).toBe(
-        email === 'FAILED' ? `/students/${accepted.studentId}` : undefined,
-      ),
-    );
-  });
-
-  it('수강생 조회 권한이 없으면 이동 버튼을 숨긴다', async () => {
-    mockPermissions(['APPLICATIONS']);
-    await render(submitted);
-    await accept('FAILED');
-    expect(container.querySelector('[role="status"]')).not.toBeNull();
-    expect(container.querySelector('[role="status"] a')).toBeNull();
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(message);
   });
 
   it.each([

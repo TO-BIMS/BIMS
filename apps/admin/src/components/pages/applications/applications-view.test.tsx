@@ -23,6 +23,7 @@ const application: AdminApplicationListItem = {
   hasEssay: true,
   createdAt: '2026-12-10T15:00:00.000Z',
   decidedAt: null,
+  invite: null,
 };
 
 let container: HTMLDivElement;
@@ -83,7 +84,7 @@ describe('신청 목록 (ADM-07)', () => {
     expect(rows.map((row) => row.slice(4, 6))).toEqual([
       ['접수', '있음'],
       ['검토 중', '있음'],
-      ['합격', '파일 삭제됨'],
+      ['확정 대기', '파일 삭제됨'],
       ['불합격', '파일 삭제됨'],
       ['불합격', '없음'],
     ]);

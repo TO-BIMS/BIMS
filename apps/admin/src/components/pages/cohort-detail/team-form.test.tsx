@@ -23,7 +23,6 @@ const makeStudent = (id: string, name: string, dropped = false): CohortStudent =
   id,
   name,
   status: dropped ? 'DROPPED' : 'ENROLLED',
-  linked: true,
   attendanceRate: null,
   lateCount: 0,
   isRisk: false,

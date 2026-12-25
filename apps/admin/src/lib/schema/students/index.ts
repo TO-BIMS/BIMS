@@ -8,7 +8,6 @@ export {
   type ChangeStudentStatusRequest,
 } from './change-student-status-request-schema';
 export { dropStudentRequestSchema, type DropStudentRequest } from './drop-student-request-schema';
-export { sendInviteResponseSchema, type SendInviteResponse } from './send-invite-response-schema';
 export { studentListQuerySchema, type StudentListQuery } from './student-list-query-schema';
 export {
   updateStudentRequestSchema,

@@ -28,14 +28,13 @@ export const CohortStudentTable = ({ students, risks }: CohortStudentTableProps)
           <tr>
             <th className="py-12 pr-12 pl-20">이름</th>
             <th className="w-112 px-12 py-12">상태</th>
-            <th className="w-112 px-12 py-12">인증</th>
             <th className="w-[20%] px-12 py-12">누적 출석률</th>
             <th className="w-[20%] px-12 py-12">누적 지각</th>
             <th className="w-[15%] py-12 pr-20 pl-12">위험 신호</th>
           </tr>
         </thead>
         <tbody>
-          {students.map(({ id, name, status, linked, attendanceRate, lateCount, isRisk }) => {
+          {students.map(({ id, name, status, attendanceRate, lateCount, isRisk }) => {
             const reasons = reasonsById.get(id) ?? [];
             return (
               <tr key={id} className="border-t border-border-divider">
@@ -45,11 +44,6 @@ export const CohortStudentTable = ({ students, risks }: CohortStudentTableProps)
                 <td className="px-12 py-10">
                   <Badge tone={STATUS_TONES[status]} size="table">
                     {STUDENT_STATUS_LABELS[status]}
-                  </Badge>
-                </td>
-                <td className="px-12 py-10">
-                  <Badge tone={linked ? 'brand' : 'neutral'} size="table">
-                    {linked ? '인증' : '미인증'}
                   </Badge>
                 </td>
                 {/* SPEC: 19 PM 결정(2026-12-24) 출석률이 없으면 지각도 비운다 */}

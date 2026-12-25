@@ -196,9 +196,9 @@ describe('보고서 내용 (14번)', () => {
   it('명단: 전화번호는 기본 마스킹, 빈 값은 "-"', async () => {
     const masked = await build({ type: 'ROSTER' });
     expect(masked.tables[0]!.rows).toEqual([
-      ['가나다', '가나다@example.com', '010-****-1234', '남', '재적', '미인증'],
-      ['라마바 (휴학)', '라마바@example.com', '-', '-', '휴학', '미인증'],
-      ['복귀자', '복귀자@example.com', '010-****-1234', '남', '재적', '인증'],
+      ['가나다', '가나다@example.com', '010-****-1234', '남', '재적'],
+      ['라마바 (휴학)', '라마바@example.com', '-', '-', '휴학'],
+      ['복귀자', '복귀자@example.com', '010-****-1234', '남', '재적'],
     ]);
     const full = await build({ type: 'ROSTER', maskPhone: false });
     expect(full.tables[0]!.rows[0]![2]).toBe('010-1234-1234');

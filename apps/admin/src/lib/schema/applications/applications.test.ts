@@ -1,6 +1,7 @@
 import { ADMIN, AT, ID } from '../test-fixtures';
 import { adminApplicationDetailSchema } from './admin-application-detail-schema';
 import { applicationListQuerySchema } from './application-list-query-schema';
+import { cancelAcceptanceRequestSchema } from './cancel-acceptance-schemas';
 
 const item = {
   id: ID,
@@ -8,11 +9,12 @@ const item = {
   cohortName: 'FE 17기',
   name: '홍길동',
   email: 'a@example.com',
-  status: 'ACCEPTED',
+  status: 'CONFIRMED',
   hasPortfolio: true,
   hasEssay: false,
   createdAt: AT,
   decidedAt: AT,
+  invite: null,
 };
 
 describe('05번 admin', () => {
@@ -31,7 +33,9 @@ describe('05번 admin', () => {
         reviewedBy: ADMIN,
         reviewedAt: AT,
         decidedBy: ADMIN,
+        confirmedAt: AT,
         studentId: ID,
+        cancel: null,
       }).success,
     ).toBe(true);
     expect(
@@ -43,9 +47,22 @@ describe('05번 admin', () => {
         reviewedBy: null,
         reviewedAt: null,
         decidedBy: null,
+        confirmedAt: null,
         studentId: null,
+        cancel: null,
       }).success,
     ).toBe(true);
+  });
+
+  it('CancelAcceptanceRequest: 구분은 필수, 메모는 trim 0~200자', () => {
+    expect(cancelAcceptanceRequestSchema.safeParse({}).success).toBe(false);
+    expect(cancelAcceptanceRequestSchema.parse({ type: 'DECLINED', memo: ' 취업 ' }).memo).toBe(
+      '취업',
+    );
+    const memoOf = (length: number) =>
+      cancelAcceptanceRequestSchema.safeParse({ type: 'NO_RESPONSE', memo: '가'.repeat(length) });
+    expect(memoOf(200).success).toBe(true);
+    expect(memoOf(201).success).toBe(false);
   });
 
   it('ApplicationListQuery: 빈 q는 없는 것으로, status enum', () => {

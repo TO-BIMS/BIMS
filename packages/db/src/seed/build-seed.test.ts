@@ -24,10 +24,10 @@ const [c1, c2, c3, c4, c5, c6, c7] = c.cohorts as [
 ];
 
 describe('buildSeed 개수 (17번 명세)', () => {
-  it('관리자 데모 3, 회원 36', () => {
+  it('관리자 데모 3, 회원 42', () => {
     expect(seed.adminUsers.map((u) => u.role)).toEqual(['super_admin', 'admin', 'manager']);
     expect(seed.adminUsers.every((u) => u.isDemo)).toBe(true);
-    expect(seed.memberUsers).toHaveLength(36);
+    expect(seed.memberUsers).toHaveLength(42);
     expect(seed.memberUsers.filter((u) => u.status === 'BANNED')).toHaveLength(1);
   });
 
@@ -66,20 +66,56 @@ describe('buildSeed 개수 (17번 명세)', () => {
     }
   });
 
-  it('① 신청: SUBMITTED 5, REVIEWING 3, ACCEPTED 2, REJECTED 2', () => {
+  it('신청 96: ① 접수 5·검토 중 3·확정 대기 3·수강 확정 2·합격 취소 1·불합격 2, ③에 만료된 확정 대기 1', () => {
     const apps = c.applications.filter((a) => a.cohortId === c1._id);
-    expect(count(apps, 'status', 'SUBMITTED')).toBe(5);
-    expect(count(apps, 'status', 'REVIEWING')).toBe(3);
-    expect(c.applications).toHaveLength(91);
-    expect(count(apps, 'status', 'ACCEPTED')).toBe(2);
-    expect(count(apps, 'status', 'REJECTED')).toBe(2);
+    expect(c.applications).toHaveLength(96);
+    expect(apps).toHaveLength(16);
+    expect(
+      ['SUBMITTED', 'REVIEWING', 'ACCEPTED', 'CONFIRMED', 'CANCELED', 'REJECTED'].map((status) =>
+        count(apps, 'status', status),
+      ),
+    ).toEqual([5, 3, 3, 2, 1, 2]);
+    expect(apps.find((a) => a.status === 'CANCELED')?.cancel).toMatchObject({
+      type: 'NO_RESPONSE',
+    });
+    expect(
+      count(
+        c.applications.filter((a) => a.cohortId === c3._id),
+        'status',
+        'ACCEPTED',
+      ),
+    ).toBe(1);
     expect(c.applications.some((a) => a.cohortId === c2._id)).toBe(false);
   });
 
-  it('③ 수강생 20 (인증 14, DROP 2), ⑤ COMPLETED 15', () => {
+  it('수강생은 수강 확정 신청마다 1명이고 전화번호·성별이 있으며, 신청 → 승인 → 확정 → 하차 순서다', () => {
+    const confirmed = c.applications.filter((a) => a.status === 'CONFIRMED');
+    expect(confirmed).toHaveLength(61);
+    expect(confirmed.map((a) => String(a.studentId)).sort()).toEqual(
+      c.students.map((s) => String(s._id)).sort(),
+    );
+    const applicationOf = new Map(confirmed.map((a) => [String(a._id), a]));
+    const joinedAt = new Map(seed.memberUsers.map((u) => [String(u._id), u.createdAt]));
+    const cohortOf = new Map(c.cohorts.map((cohort) => [cohort._id, cohort]));
+    for (const student of c.students) {
+      const application = applicationOf.get(String(student.applicationId))!;
+      const confirmedAt = application.confirmedAt as Date;
+      expect(student.phone).toMatch(/^010-\d{4}-\d{4}$/);
+      expect(student.gender).toBeDefined();
+      expect(student.createdAt).toEqual(confirmedAt);
+      expect((application.createdAt as Date) < (application.decidedAt as Date)).toBe(true);
+      expect((application.decidedAt as Date) < confirmedAt).toBe(true);
+      expect(confirmedAt < (cohortOf.get(student.cohortId as never)!.startDate as Date)).toBe(true);
+      if (student.userId) expect(joinedAt.get(String(student.userId))! < confirmedAt).toBe(true);
+      const drop = student.drop as { droppedAt: Date } | undefined;
+      if (drop) expect(confirmedAt < drop.droppedAt).toBe(true);
+    }
+  });
+
+  it('③ 수강생 20 (회원 연결 18, DROP 2), ⑤ COMPLETED 15', () => {
     const c3Students = c.students.filter((s) => s.cohortId === c3._id);
     expect(c3Students).toHaveLength(20);
-    expect(c3Students.filter((s) => s.userId !== null)).toHaveLength(14);
+    expect(c3Students.filter((s) => s.userId !== null)).toHaveLength(18);
     expect(
       c3Students.map((s) => (s.drop as { type: string } | undefined)?.type).filter(Boolean),
     ).toEqual(['DROP_OUT', 'PRE_START']);
@@ -93,13 +129,13 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(c5Students.every((s) => s.status === 'COMPLETED')).toBe(true);
   });
 
-  it('초대 코드: 유효 5, 만료 1, 사용됨 34, 무효 2', () => {
+  it('초대 코드: 확정 대기 유효 3·만료 1, 합격 취소 무효 1, 수강생의 사용됨 46', () => {
     const now = resetAt.getTime();
     const used = c.invite_codes.filter((i) => i.usedAt);
     const unused = c.invite_codes.filter((i) => !i.usedAt && !i.revokedAt);
-    expect(c.invite_codes.filter((i) => i.revokedAt)).toHaveLength(2);
-    expect(used).toHaveLength(34);
-    expect(unused.filter((i) => (i.expiresAt as Date).getTime() > now)).toHaveLength(5);
+    expect(c.invite_codes.filter((i) => i.revokedAt)).toHaveLength(1);
+    expect(used).toHaveLength(46);
+    expect(unused.filter((i) => (i.expiresAt as Date).getTime() > now)).toHaveLength(3);
     expect(unused.filter((i) => (i.expiresAt as Date).getTime() <= now)).toHaveLength(1);
   });
 
@@ -254,11 +290,13 @@ describe('buildSeed 날짜 규칙', () => {
     expect(c.schedules.filter((s) => s.cohortId === null).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('유효 초대 코드는 reset+30d에 만료', () => {
+  it('유효 초대 코드는 승인 시각 + 30d에 만료', () => {
     const valid = c.invite_codes.filter(
       (i) => !i.usedAt && !i.revokedAt && (i.expiresAt as Date) > resetAt,
     );
-    expect(valid.every((i) => (i.expiresAt as Date).getTime() === day(30).getTime())).toBe(true);
+    expect(valid.every((i) => (i.expiresAt as Date).getTime() === day(28, 15).getTime())).toBe(
+      true,
+    );
   });
 });
 
@@ -420,7 +458,7 @@ describe('buildSeed 무결성', () => {
       expectIn(ids.application, d.applicationId);
       if (d.userId) expectIn(ids.member, d.userId);
     });
-    c.invite_codes.forEach((d) => expectIn(ids.student, d.studentId));
+    c.invite_codes.forEach((d) => expectIn(ids.application, d.applicationId));
     c.attendances.forEach((d) => {
       expectIn(ids.schedule, d.scheduleId);
       expectIn(ids.student, d.studentId);

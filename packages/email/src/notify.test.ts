@@ -137,6 +137,28 @@ describe('notify (13번)', () => {
     expect(mail.text).toContain('This is a send-only address.');
   });
 
+  it('합격 메일: 수강 확정 안내와 버튼', async () => {
+    await notify.accepted(accepted);
+    const { text } = send.mock.calls[0]![0];
+    expect(text).toContain('수강을 확정해야 수강생으로 등록됩니다.');
+    expect(text).toContain('수강 확정하기');
+    expect(text).toContain('Confirm my enrollment');
+    expect(text).not.toContain('연동');
+  });
+
+  it('합격 취소 메일: 7.4 ⑤ 제목·문구, 링크 없음', async () => {
+    await notify.acceptanceCanceled({ to: 'a@example.com', name: '홍길동', cohort });
+    const mail = send.mock.calls[0]![0];
+    expect(mail.subject).toBe(
+      '[T/O Camp] FE 16기 합격 취소 안내 / Your acceptance has been canceled',
+    );
+    expect(mail.text).toContain(
+      '수강 확정이 이루어지지 않아 FE 16기 합격이 취소되었음을 안내드립니다.',
+    );
+    expect(mail.text).toContain('Your acceptance to FE Cohort 16 has been canceled'.slice(5));
+    expect(mail.html).not.toContain('/invite/');
+  });
+
   it('문의 답변: 유형을 한국어·영어로 바꿔 넣는다', async () => {
     await notify.inquiryReply({
       to: 'a@example.com',

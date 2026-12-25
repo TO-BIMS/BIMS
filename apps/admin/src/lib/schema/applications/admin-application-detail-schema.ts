@@ -1,3 +1,4 @@
+import { ACCEPTANCE_CANCEL_TYPES } from '@repo/db/constants';
 import { adminRefSchema, idSchema, isoDateTimeSchema } from '@repo/db/schemas';
 import { z } from 'zod';
 
@@ -21,7 +22,18 @@ export const adminApplicationDetailSchema = adminApplicationListItemSchema.exten
   reviewedBy: adminRefSchema.nullable(),
   reviewedAt: isoDateTimeSchema.nullable(),
   decidedBy: adminRefSchema.nullable(),
+  /** 학생이 수강을 확정한 시각 */
+  confirmedAt: isoDateTimeSchema.nullable(),
+  /** CONFIRMED일 때만 */
   studentId: idSchema.nullable(),
+  cancel: z
+    .object({
+      type: z.enum(ACCEPTANCE_CANCEL_TYPES),
+      memo: z.string().nullable(),
+      canceledBy: adminRefSchema,
+      canceledAt: isoDateTimeSchema,
+    })
+    .nullable(),
 });
 
 export type AdminApplicationDetail = z.infer<typeof adminApplicationDetailSchema>;

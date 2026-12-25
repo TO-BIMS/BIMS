@@ -1,30 +1,21 @@
 import 'server-only';
 
-import { randomBytes } from 'node:crypto';
-
 import { ApiError, apiErrors } from '@repo/api';
-import { Application, Cohort, connectDB, Course, InviteCode, Student } from '@repo/db';
-import { INVITE_CODE_EXPIRE_DAYS } from '@repo/db/constants';
+import { Application, connectDB, InviteCode } from '@repo/db';
 import type { ClientSession } from 'mongodb';
 
 import { notify } from '@/lib/email';
+import type { CancelAcceptanceRequest } from '@/lib/schema/applications';
 import { deleteObject } from '@/lib/storage';
 
 import { findApplication, toDetail, type ApplicationRecord } from './applications';
+import { findCohortInfo, newInvite, notPending, reissueInvite, sendInviteMail } from './invites';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_STATUSES = ['SUBMITTED', 'REVIEWING'] as const;
 // SPEC: 05 PM 결정(2026-12-17) 포트폴리오 R2 삭제 실패 기록 문구
 const DELETE_ERROR = '파일 삭제에 실패했습니다.';
 
 const alreadyDecided = () => new ApiError(409, 'ALREADY_DECIDED', '이미 처리된 신청입니다.');
-
-/** 승인·불합격·검토 시작 감사 로그와 메일에 쓰는 기수 이름·과정 코드 */
-const findCohortInfo = async (cohortId: ApplicationRecord['cohortId']) => {
-  const cohort = await Cohort.findById(cohortId, { name: 1, number: 1, courseId: 1 }).lean();
-  const course = await Course.findById(cohort!.courseId, { code: 1 }).lean();
-  return { name: cohort!.name, ref: { courseCode: course!.code, number: cohort!.number } };
-};
 
 /** 검토 시작: 메일 없음 (05번, 2026-12-15) */
 export const reviewApplication = async (id: string, adminId: string) => {
@@ -79,54 +70,68 @@ const decide = async (id: string, set: Record<string, unknown>, session?: Client
   if (result.modifiedCount === 0) throw alreadyDecided();
 };
 
-/** 승인: 수강생 + 초대 코드 + 신청 상태를 한 트랜잭션으로 (05번 MUST) */
+/** 승인: 확정 대기로 바꾸고 초대 코드를 만든다. 수강생은 학생이 수강을 확정할 때 생긴다 (05번 MUST) */
+// SPEC: 05 PM 결정(2026-12-26) 승인할 때 수강생을 만들지 않는다
 export const acceptApplication = async (id: string, adminId: string) => {
-  const baseUrl = process.env.APP_BASE_URL;
-  // SPEC: 05 PM 결정(2026-12-17) APP_BASE_URL이 없으면(Preview) 아무것도 바꾸지 않고 500
-  if (!baseUrl) throw new Error('APP_BASE_URL is not set');
+  const invite = newInvite();
+  const { code, expiresAt } = invite;
   const doc = await findApplication(id);
-  if (!OPEN_STATUSES.some((status) => status === doc.status)) throw alreadyDecided();
 
   const mongoose = await connectDB();
-  const now = new Date();
-  const code = randomBytes(18).toString('base64url');
-  const expiresAt = new Date(now.getTime() + INVITE_CODE_EXPIRE_DAYS * DAY_MS);
-  const studentId = new mongoose.Types.ObjectId();
   await mongoose.connection.transaction(async (session) => {
-    await Student.create(
-      [
-        {
-          _id: studentId,
-          cohortId: doc.cohortId,
-          applicationId: doc._id,
-          name: doc.name,
-          email: doc.email,
-        },
-      ],
-      { session },
-    );
-    await InviteCode.create([{ code, studentId, cohortId: doc.cohortId, expiresAt }], { session });
-    await decide(
-      id,
-      { status: 'ACCEPTED', decidedBy: adminId, decidedAt: now, studentId },
+    await decide(id, { status: 'ACCEPTED', decidedBy: adminId, decidedAt: new Date() }, session);
+    await InviteCode.create([{ code, applicationId: doc._id, cohortId: doc.cohortId, expiresAt }], {
       session,
-    );
+    });
   });
 
   await removePortfolio(doc);
   const cohort = await findCohortInfo(doc.cohortId);
-  const email = await notify.accepted({
+  return { email: await sendInviteMail(invite, doc, cohort), cohortName: cohort.name };
+};
+
+/** 확정 대기 신청의 초대 재발송. 코드가 만료됐어도 된다 */
+export const resendInvite = async (id: string) => {
+  const doc = await findApplication(id);
+  if (doc.status !== 'ACCEPTED') throw notPending();
+  return reissueInvite(doc, doc);
+};
+
+/** 합격 취소: 신청 상태와 쓰지 않은 초대 코드 무효를 한 트랜잭션으로, 그 뒤 메일 (05번) */
+export const cancelAcceptance = async (
+  id: string,
+  { type, memo }: CancelAcceptanceRequest,
+  adminId: string,
+) => {
+  const doc = await findApplication(id);
+  const now = new Date();
+  const mongoose = await connectDB();
+  await mongoose.connection.transaction(async (session) => {
+    // 학생의 수강 확정과 겹치면 먼저 저장된 쪽만 인정한다
+    const result = await Application.updateOne(
+      { _id: id, status: 'ACCEPTED' },
+      {
+        $set: {
+          status: 'CANCELED',
+          cancel: { type, ...(memo ? { memo } : {}), canceledBy: adminId, canceledAt: now },
+        },
+      },
+      { session },
+    );
+    if (result.modifiedCount === 0) throw notPending();
+    await InviteCode.updateMany(
+      { applicationId: id, usedAt: null, revokedAt: null },
+      { $set: { revokedAt: now } },
+      { session },
+    );
+  });
+  const cohort = await findCohortInfo(doc.cohortId);
+  const email = await notify.acceptanceCanceled({
     to: doc.email,
     name: doc.name,
     cohort: cohort.ref,
-    inviteUrl: `${baseUrl}/invite/${code}`,
-    expiresAt,
   });
-  // 메일이 가지 않았으면 60초를 기다리지 않고 재발송할 수 있게 한다 (07번)
-  if (email !== 'SENT') {
-    await InviteCode.updateOne({ code }, { $set: { emailFailedAt: new Date() } });
-  }
-  return { studentId: String(studentId), email, cohortName: cohort.name };
+  return { email, cohortName: cohort.name };
 };
 
 /** 불합격 확정 → 포트폴리오 삭제 → 불합격 메일 */

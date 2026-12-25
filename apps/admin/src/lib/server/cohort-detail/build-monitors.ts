@@ -17,7 +17,7 @@ import { diffIsoDates } from '@/lib/utils/date';
 
 import { getAssignmentStats, getProjectProgress, loadCoursework } from './coursework-stats';
 import type { CohortAttendance } from './load-attendance';
-import { loadApplications, toRecruitment } from './recruitment';
+import { loadApplications, toEnrollment, toRecruitment } from './recruitment';
 
 type Students = CohortAttendance['students'];
 
@@ -110,7 +110,7 @@ export const buildMonitors = async (
       { code: 1, name: 1 },
     ).lean(),
     loadCoursework(cohorts, now),
-    canViewApplications ? loadApplications(cohorts) : null,
+    loadApplications(cohorts),
   ]);
   const courseOf = new Map(courses.map((course) => [String(course._id), course]));
 
@@ -120,6 +120,9 @@ export const buildMonitors = async (
     const students = data.students.filter((student) => student.status !== 'DROPPED');
     const rateOf = ({ statuses }: Students[number]) => summarizeAttendance(statuses).attendanceRate;
     const studentIds = new Set(students.map((student) => String(student._id)));
+    const cohortApplications = applications.filter(
+      (application) => String(application.cohortId) === id,
+    );
     const started = cohort.status !== 'RECRUITING';
     return {
       cohort: toCohortInfo(cohort, courseOf.get(String(cohort.courseId))!, now),
@@ -137,20 +140,10 @@ export const buildMonitors = async (
       completion: started
         ? toCompletion(students, students.map(rateOf), settings.attendanceRateMin)
         : null,
-      linking:
-        cohort.status === 'ENDED'
-          ? null
-          : {
-              linked: students.filter((student) => student.userId).length,
-              total: students.length,
-            },
-      recruitment:
-        applications &&
-        toRecruitment(
-          applications.filter((application) => String(application.cohortId) === id),
-          cohort.capacity,
-          now,
-        ),
+      enrollment: cohort.status === 'ENDED' ? null : toEnrollment(cohortApplications),
+      recruitment: canViewApplications
+        ? toRecruitment(cohortApplications, cohort.capacity, now)
+        : null,
     };
   });
 };

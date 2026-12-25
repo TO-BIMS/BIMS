@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
-import { Cohort, InviteCode, Student } from '@repo/db';
+import { Application, Cohort, InviteCode, Student } from '@repo/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/invites/[code]/link/route';
@@ -11,6 +11,7 @@ const CODE = 'pKQ7k_NaxR9rfllcbFx8iC78';
 const ME = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
 const STUDENT_ID = 'cccccccccccccccccccccccc';
+const APPLICATION_ID = 'ffffffffffffffffffffffff';
 const COHORT_ID = 'dddddddddddddddddddddddd';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('session'));
@@ -20,7 +21,8 @@ vi.mock('@/lib/auth', () => ({ getMemberSession: vi.fn(), requireActiveMember: v
 vi.mock('@repo/db', () => ({
   connectDB: vi.fn(async () => ({ connection: { transaction } })),
   InviteCode: { findOne: vi.fn(), updateOne: vi.fn() },
-  Student: { findById: vi.fn(), exists: vi.fn(), updateOne: vi.fn() },
+  Application: { findById: vi.fn(), updateOne: vi.fn() },
+  Student: { findById: vi.fn(), exists: vi.fn(), create: vi.fn(), updateOne: vi.fn() },
   Cohort: { findById: vi.fn() },
 }));
 
@@ -34,19 +36,37 @@ const read = async (response: Response) =>
 const invite = (overrides: Record<string, unknown> = {}) => ({
   _id: 'eeeeeeeeeeeeeeeeeeeeeeee',
   code: CODE,
-  studentId: STUDENT_ID,
+  applicationId: APPLICATION_ID,
   expiresAt: new Date(Date.now() + DAY_MS),
   ...overrides,
 });
 const student = (overrides: Record<string, unknown> = {}) => ({
   _id: STUDENT_ID,
-  cohortId: COHORT_ID,
   status: 'ENROLLED',
   userId: null,
   ...overrides,
 });
-const mockInvite = (inviteDoc: object, studentDoc: object = student()) => {
+const pending = {
+  _id: APPLICATION_ID,
+  cohortId: COHORT_ID,
+  name: '홍길동',
+  email: 'hong@example.com',
+  status: 'ACCEPTED',
+};
+/** 수강생이 있으면 수강을 확정한 신청, 없으면 확정 대기 신청이다 */
+const mockInvite = (
+  inviteDoc: object,
+  studentDoc: object | null = null,
+  applicationStatus = '',
+) => {
   vi.mocked(InviteCode.findOne).mockReturnValue(lean(inviteDoc) as never);
+  vi.mocked(Application.findById).mockReturnValue(
+    lean({
+      ...pending,
+      ...(studentDoc ? { status: 'CONFIRMED', studentId: STUDENT_ID } : {}),
+      ...(applicationStatus ? { status: applicationStatus } : {}),
+    }) as never,
+  );
   vi.mocked(Student.findById).mockReturnValue(lean(studentDoc) as never);
 };
 const link = (body: unknown = { phone: '010-1234-5678', gender: 'FEMALE', agreeLink: true }) =>
@@ -65,6 +85,9 @@ beforeEach(() => {
   vi.mocked(Cohort.findById).mockReturnValue(lean({ name: 'FE 16기' }) as never);
   vi.mocked(Student.exists).mockResolvedValue(null);
   vi.mocked(InviteCode.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
+  vi.mocked(Application.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
+  vi.mocked(Student.create).mockResolvedValue([{ _id: STUDENT_ID }] as never);
+  vi.mocked(Student.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
   mockInvite(invite());
 });
 
@@ -96,7 +119,13 @@ describe('GET /api/invites/[code]', () => {
     expect((await get()).data?.state).toBe(state);
   });
 
-  it('연동한 본인은 linkedToMe true, 연결 해제 후에는 false', async () => {
+  it.each(['CANCELED', 'REJECTED'])('신청이 %s이면 무효', async (status) => {
+    mockInvite(invite(), null, status);
+    expect((await get()).data?.state).toBe('REVOKED');
+    expect((await link()).status).toBe(410);
+  });
+
+  it('수강을 확정한 본인은 linkedToMe true, 연결 해제 후에는 false', async () => {
     vi.mocked(getMemberSession).mockResolvedValue({ user: { id: ME } } as never);
     mockInvite(invite({ usedAt: new Date(), usedBy: ME }), student({ userId: ME }));
     expect((await get()).data?.linkedToMe).toBe(true);
@@ -117,7 +146,7 @@ describe('GET /api/invites/[code]', () => {
 });
 
 describe('POST /api/invites/[code]/link', () => {
-  it('연동: 전화번호 숫자만·성별·동의 저장, 코드 사용 처리, 응답에는 기수 이름만', async () => {
+  it('수강 확정: 전화번호 숫자만·성별·동의로 수강생을 만들고 신청을 확정으로, 코드 사용 처리, 응답에는 기수 이름만', async () => {
     const response = await link();
 
     expect(response.status).toBe(200);
@@ -132,18 +161,60 @@ describe('POST /api/invites/[code]/link', () => {
       { $set: { usedAt: expect.any(Date), usedBy: ME } },
       { session: 'session' },
     );
-    expect(Student.updateOne).toHaveBeenCalledWith(
-      { _id: STUDENT_ID },
-      {
-        $set: expect.objectContaining({
+    expect(Student.create).toHaveBeenCalledExactlyOnceWith(
+      [
+        {
+          applicationId: APPLICATION_ID,
+          cohortId: COHORT_ID,
+          name: '홍길동',
+          email: 'hong@example.com',
           phone: '01012345678',
           gender: 'FEMALE',
           userId: ME,
+          linkedAt: expect.any(Date),
           linkConsent: expect.objectContaining({ kind: 'LINK' }),
-        }),
+        },
+      ],
+      { session: 'session' },
+    );
+    expect(Application.updateOne).toHaveBeenCalledWith(
+      { _id: APPLICATION_ID, status: 'ACCEPTED' },
+      {
+        $set: { status: 'CONFIRMED', confirmedAt: expect.any(Date), studentId: STUDENT_ID },
       },
       { session: 'session' },
     );
+    expect(Student.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('합격 취소가 먼저 저장되면 410이고 트랜잭션을 되돌려 수강생이 남지 않는다', async () => {
+    vi.mocked(Application.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
+    expect((await read(await link())).error?.code).toBe('INVITE_REVOKED');
+    // 콜백이 던져야 MongoDB가 앞서 만든 수강생과 코드 사용을 되돌린다
+    await expect(transaction.mock.results[0]!.value).rejects.toThrow();
+  });
+
+  it('연결 해제 뒤 다시 연결: 수강생을 새로 만들지 않고 기존 수강생에 계정만 연결한다', async () => {
+    mockInvite(invite(), student());
+    expect((await link()).status).toBe(200);
+    expect(Student.create).not.toHaveBeenCalled();
+    expect(Application.updateOne).not.toHaveBeenCalled();
+    expect(Student.updateOne).toHaveBeenCalledExactlyOnceWith(
+      { _id: STUDENT_ID, userId: null, status: { $ne: 'DROPPED' } },
+      { $set: expect.objectContaining({ phone: '01012345678', gender: 'FEMALE', userId: ME }) },
+      { session: 'session' },
+    );
+    expect(Student.exists).toHaveBeenCalledWith({
+      cohortId: COHORT_ID,
+      userId: ME,
+      _id: { $ne: STUDENT_ID },
+    });
+  });
+
+  it('다시 연결하는 사이 하차했거나 다른 계정이 연결됐으면 410', async () => {
+    mockInvite(invite(), student());
+    vi.mocked(Student.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
+    expect((await read(await link())).error?.code).toBe('INVITE_REVOKED');
   });
 
   it('입력 검증이 코드 상태보다 먼저다 (사용된 코드여도 400)', async () => {
@@ -165,7 +236,7 @@ describe('POST /api/invites/[code]/link', () => {
       'CODE_USED',
     ],
     [
-      '본인이 연동한 코드',
+      '본인이 확정한 코드',
       invite({ usedAt: new Date(), usedBy: ME }),
       student({ userId: ME }),
       409,
@@ -189,15 +260,15 @@ describe('POST /api/invites/[code]/link', () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it('같은 기수의 다른 수강생과 이미 연동돼 있으면 409 COHORT_ALREADY_LINKED', async () => {
+  it('이미 같은 기수의 수강생으로 등록된 계정이면 409 COHORT_ALREADY_LINKED', async () => {
     vi.mocked(Student.exists).mockResolvedValue({ _id: 'x' } as never);
     expect((await read(await link())).error?.code).toBe('COHORT_ALREADY_LINKED');
   });
 
-  it('동시에 먼저 연동된 코드면 409 CODE_USED, 수강생은 바꾸지 않는다', async () => {
+  it('동시에 먼저 확정된 코드면 409 CODE_USED, 수강생을 만들지 않는다', async () => {
     vi.mocked(InviteCode.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
     expect((await read(await link())).error?.code).toBe('CODE_USED');
-    expect(Student.updateOne).not.toHaveBeenCalled();
+    expect(Student.create).not.toHaveBeenCalled();
   });
 
   it('저장 직전에 재발급·하차로 무효가 되면 다시 판정해 410 INVITE_REVOKED', async () => {
@@ -216,6 +287,6 @@ describe('POST /api/invites/[code]/link', () => {
       expect.anything(),
       { session: 'session' },
     );
-    expect(Student.updateOne).not.toHaveBeenCalled();
+    expect(Student.create).not.toHaveBeenCalled();
   });
 });

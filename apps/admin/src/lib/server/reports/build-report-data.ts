@@ -90,10 +90,7 @@ export const buildReportData = async (
   }
   const [course, students] = await Promise.all([
     Course.findById(cohort.courseId, { name: 1 }).lean(),
-    Student.find(
-      { cohortId },
-      { name: 1, email: 1, phone: 1, gender: 1, status: 1, userId: 1, drop: 1 },
-    )
+    Student.find({ cohortId }, { name: 1, email: 1, phone: 1, gender: 1, status: 1, drop: 1 })
       .sort({ name: 1, _id: 1 })
       .lean<StudentRow[]>(),
   ]);

@@ -67,8 +67,20 @@ export type ScheduleType = (typeof SCHEDULE_TYPES)[number];
 export const SCHEDULE_SOURCES = ['AUTO', 'MANUAL'] as const;
 export type ScheduleSource = (typeof SCHEDULE_SOURCES)[number];
 
-export const APPLICATION_STATUSES = ['SUBMITTED', 'REVIEWING', 'ACCEPTED', 'REJECTED'] as const;
+/** ACCEPTED = 확정 대기, CONFIRMED = 수강 확정, CANCELED = 합격 취소 (05번, 2026-12-26) */
+export const APPLICATION_STATUSES = [
+  'SUBMITTED',
+  'REVIEWING',
+  'ACCEPTED',
+  'CONFIRMED',
+  'REJECTED',
+  'CANCELED',
+] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+/** 합격 취소 구분: 본인 거절 / 연락 없음 (05번) */
+export const ACCEPTANCE_CANCEL_TYPES = ['DECLINED', 'NO_RESPONSE'] as const;
+export type AcceptanceCancelType = (typeof ACCEPTANCE_CANCEL_TYPES)[number];
 
 export const STUDENT_STATUSES = ['ENROLLED', 'ON_LEAVE', 'COMPLETED', 'DROPPED'] as const;
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];

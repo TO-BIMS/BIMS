@@ -8,16 +8,17 @@ import {
 } from '../constants/enums';
 import { consentSchema } from './consent';
 
+// 수강을 확정한 사람만 문서가 있다. 확정 대기자는 applications에만 있다 (01번, 2026-12-26)
 const studentSchema = new Schema(
   {
     cohortId: { type: Schema.Types.ObjectId, ref: 'Cohort', required: true, index: true },
     applicationId: { type: Schema.Types.ObjectId, ref: 'Application', required: true },
     name: { type: String, required: true },
     email: { type: String, required: true, lowercase: true, trim: true },
-    /** 계정 연동 시 입력. 수강생 API에 노출 금지 */
+    /** 수강 확정 시 입력. 수강생 API에 노출 금지 */
     phone: { type: String },
     gender: { type: String, enum: STUDENT_GENDERS },
-    /** 연동된 회원(user._id). 미연동이면 null */
+    /** 연결된 회원(user._id). 연결을 해제했거나 탈퇴하면 null */
     userId: { type: Schema.Types.ObjectId, default: null, index: true },
     linkedAt: { type: Date },
     status: { type: String, enum: STUDENT_STATUSES, default: 'ENROLLED' },

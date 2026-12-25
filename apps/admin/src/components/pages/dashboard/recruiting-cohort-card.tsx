@@ -8,7 +8,7 @@ import { RecruitmentMetrics } from './recruitment-metrics';
 import { WaitingApplications } from './waiting-applications';
 
 export const RecruitingCohortCard = ({ monitor }: { monitor: CohortMonitor }) => {
-  const { cohort, recruitment, linking } = monitor;
+  const { cohort, recruitment, enrollment } = monitor;
   const isOpen = cohort.recruitState === 'OPEN';
 
   return (
@@ -24,9 +24,9 @@ export const RecruitingCohortCard = ({ monitor }: { monitor: CohortMonitor }) =>
       <CohortCardSection title="모집 파이프라인">
         {recruitment !== null && <RecruitmentMetrics recruitment={recruitment} />}
       </CohortCardSection>
-      <CohortCardSection title="인증 현황">
-        {linking !== null && (
-          <RatioProgress count={linking.linked} total={linking.total} label="인증 완료" />
+      <CohortCardSection title="수강 확정 현황">
+        {enrollment !== null && (
+          <RatioProgress count={enrollment.confirmed} total={enrollment.total} label="수강 확정" />
         )}
       </CohortCardSection>
     </CohortCard>

@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { recordAudit } from '@/lib/server/audit';
 import { unlinkStudent } from '@/lib/server/students';
 
-// POST /api/students/[id]/unlink (06·07번): STUDENTS_EDIT 권한. 연동된 계정이 없으면 409 NOT_LINKED
+// POST /api/students/[id]/unlink (06·07번): STUDENTS_EDIT 권한. 연결된 계정이 없으면 409 NOT_LINKED
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(okSchema),
@@ -16,7 +16,7 @@ export const POST = createRouteHandler({
     await recordAudit(admin, {
       action: 'STUDENT',
       targetId: params.id,
-      summary: `수강생 1명 연동 해제 (${student.name})`,
+      summary: `수강생 1명 계정 연결 해제 (${student.name})`,
     });
     return { data: { ok: true as const } };
   },

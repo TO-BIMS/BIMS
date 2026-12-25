@@ -28,7 +28,7 @@ describe('15번 대시보드', () => {
           risks: null,
           learning: null,
           completion: null,
-          linking: { linked: 9, total: 15 },
+          enrollment: { confirmed: 9, total: 15 },
           recruitment: {
             received: 36,
             reviewed: 24,

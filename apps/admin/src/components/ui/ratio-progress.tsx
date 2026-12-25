@@ -2,7 +2,7 @@ import { ProgressBar } from './progress-bar';
 
 type RatioProgressProps = { count: number; total: number; label: string; barClassName?: string };
 
-/** 수료 현황·인증 현황: 큰 숫자와 막대. 예: "26 / 28명 수료 기준 충족" */
+/** 수료 현황·수강 확정 현황: 큰 숫자와 막대. 예: "26 / 28명 수료 기준 충족" */
 export const RatioProgress = ({
   count,
   total,

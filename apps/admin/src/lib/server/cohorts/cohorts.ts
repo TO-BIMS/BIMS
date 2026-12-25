@@ -44,7 +44,7 @@ const toListItems = async (
         $group: {
           _id: '$cohortId',
           count: { $sum: 1 },
-          accepted: { $sum: { $cond: [{ $eq: ['$status', 'ACCEPTED'] }, 1, 0] } },
+          accepted: { $sum: { $cond: [{ $in: ['$status', ['ACCEPTED', 'CONFIRMED']] }, 1, 0] } },
         },
       },
     ]),

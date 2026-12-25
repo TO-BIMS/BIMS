@@ -35,10 +35,10 @@ export const getCohortsBlock = async (role: AdminContext['role']): Promise<Cohor
     now,
   });
   return {
-    // 수업 중 카드에는 모집·인증 현황을 넣지 않는다 (15번 "기수 요약 카드 대상")
+    // 수업 중 카드에는 모집·수강 확정 현황을 넣지 않는다 (15번 "기수 요약 카드 대상")
     cohorts: monitors.map((monitor) =>
       monitor.cohort.status === 'IN_PROGRESS'
-        ? { ...monitor, recruitment: null, linking: null }
+        ? { ...monitor, recruitment: null, enrollment: null }
         : monitor,
     ),
     criteria,

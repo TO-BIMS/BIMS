@@ -7,7 +7,7 @@ import { acceptApplicationResponseSchema } from '@/lib/schema/applications';
 import { acceptApplication } from '@/lib/server/applications';
 import { recordAudit } from '@/lib/server/audit';
 
-// POST /api/applications/[id]/accept (05번 admin): APPLICATIONS 권한. 수강생·초대 코드 생성, 합격 메일
+// POST /api/applications/[id]/accept (05번 admin): APPLICATIONS 권한. 확정 대기로 바꾸고 초대 코드 생성, 합격 메일
 export const POST = createRouteHandler({
   params: z.object({ id: idParam }),
   response: dataResponse(acceptApplicationResponseSchema),
