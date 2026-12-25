@@ -1,15 +1,18 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
-import { Application, InviteCode, Student } from '@repo/db';
+import { Application, InviteCode } from '@repo/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as accept } from '@/app/api/applications/[id]/accept/route';
+import { POST as cancel } from '@/app/api/applications/[id]/cancel/route';
+import { POST as invite } from '@/app/api/applications/[id]/invite/route';
 import {
   DELETE as deletePortfolio,
   GET as portfolio,
 } from '@/app/api/applications/[id]/portfolio/route';
 import { POST as reject } from '@/app/api/applications/[id]/reject/route';
 import { POST as review } from '@/app/api/applications/[id]/review/route';
+import { GET as getOne } from '@/app/api/applications/[id]/route';
 import { GET as list } from '@/app/api/applications/route';
 import { requireAdmin } from '@/lib/auth';
 import { notify } from '@/lib/email';
@@ -19,7 +22,6 @@ import { createDownloadUrl, deleteObject } from '@/lib/storage';
 const ID = '0123456789abcdef01234567';
 const COHORT_ID = 'cccccccccccccccccccccccc';
 const ADMIN_ID = 'dddddddddddddddddddddddd';
-const STUDENT_ID = 'eeeeeeeeeeeeeeeeeeeeeeee';
 const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('session'));
 
 vi.mock('server-only', () => ({}));
@@ -29,21 +31,18 @@ vi.mock('@/lib/server/admin-users', () => ({
   findAdminNames: vi.fn(async () => new Map([['dddddddddddddddddddddddd', '데모 관리자']])),
 }));
 vi.mock('@/lib/email', () => ({
-  notify: { accepted: vi.fn(async () => 'SENT'), rejected: vi.fn(async () => 'SENT') },
+  notify: {
+    accepted: vi.fn(async () => 'SENT'),
+    rejected: vi.fn(async () => 'SENT'),
+    acceptanceCanceled: vi.fn(async () => 'SENT'),
+  },
 }));
 vi.mock('@/lib/storage', () => ({
   createDownloadUrl: vi.fn(async () => 'https://r2/presigned'),
   deleteObject: vi.fn(async () => true),
 }));
 vi.mock('@repo/db', () => ({
-  connectDB: vi.fn(async () => ({
-    connection: { transaction },
-    Types: {
-      ObjectId: class {
-        toString = () => 'eeeeeeeeeeeeeeeeeeeeeeee';
-      },
-    },
-  })),
+  connectDB: vi.fn(async () => ({ connection: { transaction } })),
   Application: {
     find: vi.fn(),
     countDocuments: vi.fn(),
@@ -53,12 +52,23 @@ vi.mock('@repo/db', () => ({
   },
   Cohort: { find: vi.fn(), findById: vi.fn() },
   Course: { findById: vi.fn() },
-  Student: { create: vi.fn() },
-  InviteCode: { create: vi.fn(), updateOne: vi.fn() },
+  InviteCode: {
+    find: vi.fn(),
+    findOne: vi.fn(),
+    create: vi.fn(),
+    updateOne: vi.fn(),
+    updateMany: vi.fn(),
+  },
 }));
 
 const { Cohort, Course } = await import('@repo/db');
 const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
+const mockCodes = (codes: unknown[]) => {
+  vi.mocked(InviteCode.find).mockReturnValue({ sort: () => lean(codes) } as never);
+  vi.mocked(InviteCode.findOne).mockReturnValue({
+    sort: () => ({ session: () => lean(codes[0] ?? null) }),
+  } as never);
+};
 const ctx = { params: Promise.resolve({ id: ID }) };
 const post = (route: typeof accept) =>
   route(new Request(`http://localhost/api/applications/${ID}`, { method: 'POST' }), ctx);
@@ -89,7 +99,11 @@ beforeEach(() => {
     role: 'admin',
   } as never);
   vi.mocked(Application.findById).mockReturnValue(lean(application()) as never);
-  vi.mocked(Application.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
+  vi.mocked(Application.updateOne).mockResolvedValue({
+    matchedCount: 1,
+    modifiedCount: 1,
+  } as never);
+  mockCodes([]);
   vi.mocked(Cohort.find).mockReturnValue(lean([{ _id: COHORT_ID, name: 'FE 17기' }]) as never);
   vi.mocked(Cohort.findById).mockReturnValue(
     lean({ name: 'FE 17기', number: 17, courseId: 'x' }) as never,
@@ -130,21 +144,23 @@ describe('신청 관리 API', () => {
     expect((await read(await post(review))).error?.code).toBe('ALREADY_REVIEWING');
   });
 
-  it('검토 중에서 승인: 수강생·초대 코드 30일, 포트폴리오 삭제, 합격 메일에 초대 링크', async () => {
+  it('검토 중에서 승인: 수강생은 만들지 않고 초대 코드 30일, 포트폴리오 삭제, 합격 메일에 초대 링크', async () => {
     vi.mocked(Application.findById).mockReturnValue(
       lean(application({ status: 'REVIEWING' })) as never,
     );
 
     const body = await read(await post(accept));
 
-    expect(body.data).toEqual({ studentId: STUDENT_ID, email: 'SENT' });
-    expect(Student.create).toHaveBeenCalledWith(
-      [expect.objectContaining({ name: '홍길동', email: 'hong@example.com', applicationId: ID })],
+    expect(body.data).toEqual({ email: 'SENT' });
+    expect(Application.updateOne).toHaveBeenCalledWith(
+      { _id: ID, status: { $in: ['SUBMITTED', 'REVIEWING'] } },
+      { $set: { status: 'ACCEPTED', decidedBy: ADMIN_ID, decidedAt: expect.any(Date) } },
       { session: 'session' },
     );
     const [[invite]] = vi.mocked(InviteCode.create).mock.calls[0]! as unknown as [
       [{ code: string; expiresAt: Date }],
     ];
+    expect(invite).toMatchObject({ applicationId: ID, cohortId: COHORT_ID });
     expect(invite.code).toHaveLength(24);
     expect(invite.expiresAt.getTime() - Date.now()).toBeGreaterThan(29 * 24 * 3600_000);
     expect(deleteObject).toHaveBeenCalledWith('applications/a.pdf');
@@ -184,10 +200,11 @@ describe('신청 관리 API', () => {
   });
 
   it('이미 처리된 신청 승인은 409, APP_BASE_URL이 없으면 아무것도 바꾸지 않는다', async () => {
-    vi.mocked(Application.findById).mockReturnValue(
-      lean(application({ status: 'ACCEPTED' })) as never,
-    );
+    vi.mocked(Application.updateOne).mockResolvedValueOnce({ modifiedCount: 0 } as never);
     expect((await read(await post(accept))).error?.code).toBe('ALREADY_DECIDED');
+    expect(InviteCode.create).not.toHaveBeenCalled();
+    expect(notify.accepted).not.toHaveBeenCalled();
+    transaction.mockClear();
 
     vi.stubEnv('APP_BASE_URL', '');
     vi.mocked(Application.findById).mockReturnValue(lean(application()) as never);
@@ -316,5 +333,163 @@ describe('DELETE /api/applications/[id]/portfolio: 자동 삭제에 실패한 �
     vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
     expect((await remove()).status).toBe(403);
     expect(Application.findById).not.toHaveBeenCalled();
+  });
+});
+
+describe('확정 대기 신청: 초대 재발송과 합격 취소 (05번, 2026-12-26)', () => {
+  const DAY_MS = 24 * 3600_000;
+  const code = (overrides: Record<string, unknown> = {}) => ({
+    applicationId: ID,
+    expiresAt: new Date(Date.now() + DAY_MS),
+    createdAt: new Date(Date.now() - DAY_MS),
+    ...overrides,
+  });
+  const cancelWith = (body: unknown) =>
+    cancel(
+      new Request(`http://localhost/api/applications/${ID}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+      ctx,
+    );
+  const mockStatus = (status: string, overrides: Record<string, unknown> = {}) =>
+    vi
+      .mocked(Application.findById)
+      .mockReturnValue(lean(application({ status, ...overrides })) as never);
+  const unusedCodes = { applicationId: ID, usedAt: null, revokedAt: null };
+
+  beforeEach(() => {
+    mockStatus('ACCEPTED');
+    mockCodes([code()]);
+  });
+
+  it('만료된 코드도 재발송된다: 이전 코드 무효 + 새 코드 + 메일, 감사 로그', async () => {
+    mockCodes([code({ expiresAt: new Date(0) })]);
+    const body = await read(await post(invite));
+    expect(body.data).toEqual({ inviteExpiresAt: expect.any(String), email: 'SENT' });
+    expect(InviteCode.updateMany).toHaveBeenCalledWith(
+      unusedCodes,
+      { $set: { revokedAt: expect.any(Date) } },
+      { session: 'session' },
+    );
+    expect(InviteCode.create).toHaveBeenCalledWith(
+      [expect.objectContaining({ applicationId: ID, cohortId: COHORT_ID })],
+      { session: 'session' },
+    );
+    expect(notify.accepted).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'hong@example.com', name: '홍길동' }),
+    );
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'APPLICATION',
+      targetId: ID,
+      summary: 'FE 17기 신청 초대 재발송',
+    });
+  });
+
+  it('재발송 60초 제한은 429, 메일이 가지 않은 코드는 바로 다시 보낸다', async () => {
+    mockCodes([code({ createdAt: new Date() })]);
+    expect((await post(invite)).status).toBe(429);
+    expect(InviteCode.create).not.toHaveBeenCalled();
+    mockCodes([code({ createdAt: new Date(), emailFailedAt: new Date() })]);
+    expect((await post(invite)).status).toBe(200);
+  });
+
+  it('재발송하는 사이 확정·취소되면 409이고 새 코드와 메일이 없다', async () => {
+    vi.mocked(Application.updateOne).mockResolvedValue({ matchedCount: 0 } as never);
+    expect((await read(await post(invite))).error?.code).toBe('NOT_PENDING');
+    expect(InviteCode.create).not.toHaveBeenCalled();
+    expect(notify.accepted).not.toHaveBeenCalled();
+  });
+
+  it('합격 취소: 만료된 확정 대기도 된다. 구분·메모 저장, 코드 무효, 메일, 감사 로그', async () => {
+    mockCodes([code({ expiresAt: new Date(0) })]);
+    const body = await read(await cancelWith({ type: 'NO_RESPONSE', memo: ' 전화 3회 ' }));
+    expect(body.data).toEqual({ email: 'SENT' });
+    expect(Application.updateOne).toHaveBeenCalledExactlyOnceWith(
+      { _id: ID, status: 'ACCEPTED' },
+      {
+        $set: {
+          status: 'CANCELED',
+          cancel: {
+            type: 'NO_RESPONSE',
+            memo: '전화 3회',
+            canceledBy: ADMIN_ID,
+            canceledAt: expect.any(Date),
+          },
+        },
+      },
+      { session: 'session' },
+    );
+    expect(InviteCode.updateMany).toHaveBeenCalledWith(
+      unusedCodes,
+      { $set: { revokedAt: expect.any(Date) } },
+      { session: 'session' },
+    );
+    expect(notify.acceptanceCanceled).toHaveBeenCalledWith({
+      to: 'hong@example.com',
+      name: '홍길동',
+      cohort: { courseCode: 'FE', number: 17 },
+    });
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'APPLICATION',
+      targetId: ID,
+      summary: 'FE 17기 신청 합격 취소',
+    });
+  });
+
+  it('메일이 가지 않아도 취소는 유지하고, 구분이 없으면 400', async () => {
+    vi.mocked(notify.acceptanceCanceled).mockResolvedValueOnce('FAILED');
+    expect((await read(await cancelWith({ type: 'DECLINED' }))).data).toEqual({ email: 'FAILED' });
+    expect((await cancelWith({ memo: '메모' })).status).toBe(400);
+  });
+
+  it('학생이 먼저 확정했으면 취소는 409이고 코드와 메일을 건드리지 않는다', async () => {
+    vi.mocked(Application.updateOne).mockResolvedValue({ modifiedCount: 0 } as never);
+    expect((await read(await cancelWith({ type: 'DECLINED' }))).error).toMatchObject({
+      code: 'NOT_PENDING',
+      message: '확정 대기 중인 신청이 아닙니다.',
+    });
+    expect(InviteCode.updateMany).not.toHaveBeenCalled();
+    expect(notify.acceptanceCanceled).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
+  });
+
+  it('확정 대기가 아니면 재발송은 409', async () => {
+    for (const status of ['REVIEWING', 'CONFIRMED', 'CANCELED', 'REJECTED']) {
+      mockStatus(status);
+      expect((await read(await post(invite))).error?.code).toBe('NOT_PENDING');
+    }
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('상세: 확정 대기는 최신 코드 상태, 취소된 신청은 취소 기록. 코드 문자열은 없다', async () => {
+    const detail = async () =>
+      read(await getOne(new Request(`http://localhost/api/applications/${ID}`), ctx));
+    mockCodes([
+      code({ code: 'secret', emailFailedAt: new Date() }),
+      code({ revokedAt: new Date() }),
+    ]);
+    const pending = await detail();
+    expect(pending.data).toMatchObject({
+      invite: { state: 'VALID', emailFailed: true },
+      confirmedAt: null,
+      cancel: null,
+    });
+    expect(JSON.stringify(pending)).not.toContain('secret');
+
+    mockCodes([]);
+    const canceledAt = new Date('2026-12-26T00:00:00Z');
+    mockStatus('CANCELED', { cancel: { type: 'DECLINED', canceledBy: ADMIN_ID, canceledAt } });
+    expect((await detail()).data).toMatchObject({
+      invite: null,
+      cancel: {
+        type: 'DECLINED',
+        memo: null,
+        canceledBy: { id: ADMIN_ID, name: '데모 관리자' },
+        canceledAt: canceledAt.toISOString(),
+      },
+    });
+    // 확정 대기가 아닌 신청의 코드는 조회하지 않는다
+    expect(InviteCode.find).toHaveBeenLastCalledWith({ applicationId: { $in: [] } });
   });
 });

@@ -7,7 +7,8 @@ import { Resend } from 'resend';
 
 import { countEmailToday } from './count-email-today';
 
-type EmailKind = 'applicationReceived' | 'accepted' | 'rejected' | 'inquiryReply';
+type EmailKind =
+  'applicationReceived' | 'accepted' | 'rejected' | 'acceptanceCanceled' | 'inquiryReply';
 
 type SendEmailInput = { kind: EmailKind; to: string; subject: string; body: ReactElement };
 

@@ -162,11 +162,12 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
     expect((await call(getMonitor)).status).toBe(401);
   });
 
-  it('정원 30명, 신청 36건 → 접수 36, 검토 24, 접수율 120%. 대기는 오래된 순 3건', async () => {
+  it('정원 30명, 신청 36건 → 접수 36, 검토 24, 합격 15, 수강 확정 9/15, 접수율 120%. 대기는 오래된 순 3건', async () => {
     const statuses = [
       ...Array<string>(12).fill('SUBMITTED'),
       ...Array<string>(3).fill('REVIEWING'),
-      ...Array<string>(15).fill('ACCEPTED'),
+      ...Array<string>(6).fill('ACCEPTED'),
+      ...Array<string>(9).fill('CONFIRMED'),
       ...Array<string>(6).fill('REJECTED'),
     ];
     mockRows(
@@ -179,7 +180,8 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
         createdAt: at('2026-12-14T23:59:00'),
       })),
     );
-    const { recruitment } = await monitor();
+    const { recruitment, enrollment } = await monitor();
+    expect(enrollment).toEqual({ confirmed: 9, total: 15 });
     expect(recruitment).toMatchObject({
       received: 36,
       reviewed: 24,
@@ -193,10 +195,25 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
     expect(recruitment!.waiting[0]).toMatchObject({ name: '지원자0', waitingDays: 3 });
   });
 
-  it('manager에게는 신청을 조회하지 않고 recruitment는 null', async () => {
+  it('합격 취소는 검토에만 들어가고 합격과 수강 확정 현황에서 빠진다', async () => {
+    mockRows(Application, [
+      { _id: studentId(1), cohortId: COHORT_ID, status: 'CANCELED', createdAt: new Date() },
+      { _id: studentId(2), cohortId: COHORT_ID, status: 'CONFIRMED', createdAt: new Date() },
+    ]);
+    const { recruitment, enrollment } = await monitor();
+    expect(recruitment).toMatchObject({ received: 2, reviewed: 2, accepted: 1, rejected: 0 });
+    expect(enrollment).toEqual({ confirmed: 1, total: 1 });
+  });
+
+  it('신청 관리 권한이 없으면 recruitment는 null이고 수강 확정 현황은 보인다', async () => {
     mockRole('manager');
-    expect((await monitor()).recruitment).toBeNull();
-    expect(Application.find).not.toHaveBeenCalled();
+    mockRows(Application, [
+      { _id: studentId(1), cohortId: COHORT_ID, status: 'ACCEPTED', createdAt: new Date() },
+      { _id: studentId(2), cohortId: COHORT_ID, status: 'CONFIRMED', createdAt: new Date() },
+    ]);
+    const { recruitment, enrollment } = await monitor();
+    expect(recruitment).toBeNull();
+    expect(enrollment).toEqual({ confirmed: 1, total: 2 });
   });
 
   it('수업 100일 중 18일이 끝났으면 진도율 18%', async () => {
@@ -323,7 +340,6 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
     expect(after.learning!.attendanceRate).toBe(75); // 100, 50
     expect(after.risks).toEqual([]);
     expect(after.completion).toEqual({ met: 1, total: 1, completed: 0 });
-    expect(after.linking).toEqual({ linked: 0, total: 1 });
   });
 
   it('당일 출결: 확정값이 먼저, 조퇴 확정은 입실 결과로, 결석 확정은 세지 않는다', async () => {
@@ -449,7 +465,7 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
       risks: null,
       learning: null,
       completion: null,
-      linking: { linked: 0, total: 1 },
+      enrollment: { confirmed: 0, total: 0 },
       week: [],
     });
     mockCohort(cohort({ ...recruiting, recruitEndAt: at('2026-12-16T23:59:00') }));
@@ -462,7 +478,7 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
       today: null,
       week: null,
       risks: null,
-      linking: null,
+      enrollment: null,
     });
     expect(ended.learning).not.toBeNull();
     expect(ended.recruitment).not.toBeNull();
@@ -543,7 +559,6 @@ describe('GET /api/cohorts/[id]/students (19번)', () => {
         id: studentId(1),
         name: '수강생1',
         status: 'ENROLLED',
-        linked: true,
         attendanceRate: 66.7,
         lateCount: 1,
         isRisk: true,
@@ -552,7 +567,6 @@ describe('GET /api/cohorts/[id]/students (19번)', () => {
         id: studentId(2),
         name: '수강생2',
         status: 'DROPPED',
-        linked: false,
         attendanceRate: 50, // 12-14 지각, 12-15 미확인
         lateCount: 1,
         isRisk: false,
@@ -561,7 +575,6 @@ describe('GET /api/cohorts/[id]/students (19번)', () => {
         id: studentId(3),
         name: '수강생3',
         status: 'DROPPED',
-        linked: false,
         attendanceRate: null,
         lateCount: 0,
         isRisk: false,

@@ -47,13 +47,15 @@ export const cohortMonitorSchema = z.object({
       completed: count,
     })
     .nullable(),
-  linking: z.object({ linked: count, total: count }).nullable(),
+  /** 수강 확정 현황: 수강 확정 신청 / 합격 신청(확정 대기 포함). APPLICATIONS 권한이 없어도 보낸다 */
+  enrollment: z.object({ confirmed: count, total: count }).nullable(),
   /** APPLICATIONS 권한이 없으면 null */
   recruitment: z
     .object({
       received: count,
-      /** REVIEWING + ACCEPTED + REJECTED */
+      /** 접수(SUBMITTED)가 아닌 신청 */
       reviewed: count,
+      /** 확정 대기 + 수강 확정. 합격 취소는 뺀다 */
       accepted: count,
       rejected: count,
       /** 정원. 접수율과 함께 보여 준다 */

@@ -92,13 +92,7 @@ export const ApplicationDetail = ({ id }: { id: string }) => {
         )}
       </div>
       {review.error && <Notice tone="error" title={review.error.message} />}
-      {accept.data && (
-        <EmailResultNotice
-          type="accept"
-          email={accept.data.email}
-          studentId={accept.data.studentId}
-        />
-      )}
+      {accept.data && <EmailResultNotice type="accept" email={accept.data.email} />}
       {reject.data && <EmailResultNotice type="reject" email={reject.data.email} />}
       <div className="grid grid-cols-2 items-start gap-20 *:min-w-0">
         <ApplicationInfoCard application={application} />

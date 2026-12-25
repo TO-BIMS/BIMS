@@ -47,7 +47,7 @@ export const deletePortfolio = async (id: string): Promise<AdminApplicationDetai
   return response.data.data;
 };
 
-/** 승인: 수강생 등록, 초대 코드 생성, 합격 메일. 메일 결과를 돌려준다 */
+/** 승인: 확정 대기로 바꾸고 초대 코드 생성, 합격 메일. 메일 결과를 돌려준다 */
 export const acceptApplication = async (id: string): Promise<AcceptApplicationResponse> => {
   const response = await axiosInstance.post<{ data: AcceptApplicationResponse }>(
     `/applications/${id}/accept`,

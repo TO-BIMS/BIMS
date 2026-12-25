@@ -10,8 +10,11 @@ import type {
   AdminApplicationListItem,
   applicationListQuerySchema,
 } from '@/lib/schema/applications';
+import type { InviteSummary } from '@/lib/schema/invites';
 import { findAdminNames } from '@/lib/server/admin-users';
 import { createDownloadUrl } from '@/lib/storage';
+
+import { findInviteSummaries } from './invites';
 
 type ObjectId = ApplicationDoc['cohortId'];
 export type ApplicationRecord = ApplicationDoc & { _id: ObjectId; createdAt: Date };
@@ -24,9 +27,14 @@ const findCohortNames = async (ids: ObjectId[]) => {
   return new Map(cohorts.map((cohort) => [String(cohort._id), cohort.name]));
 };
 
+/** 확정 대기 신청만 초대 코드 상태를 보여 준다 */
+const findPendingInvites = (docs: ApplicationRecord[]) =>
+  findInviteSummaries(docs.filter((doc) => doc.status === 'ACCEPTED').map((doc) => doc._id));
+
 const toListItem = (
   doc: ApplicationRecord,
   cohortNames: Map<string, string>,
+  invites: Map<string, InviteSummary>,
 ): AdminApplicationListItem => ({
   id: String(doc._id),
   cohortId: String(doc.cohortId),
@@ -38,18 +46,20 @@ const toListItem = (
   hasEssay: Boolean(doc.essay),
   createdAt: doc.createdAt.toISOString(),
   decidedAt: doc.decidedAt?.toISOString() ?? null,
+  invite: invites.get(String(doc._id)) ?? null,
 });
 
 export const toDetail = async (doc: ApplicationRecord): Promise<AdminApplicationDetail> => {
-  const [cohortNames, adminNames] = await Promise.all([
+  const [cohortNames, invites, adminNames] = await Promise.all([
     findCohortNames([doc.cohortId]),
-    findAdminNames([doc.reviewedBy, doc.decidedBy]),
+    findPendingInvites([doc]),
+    findAdminNames([doc.reviewedBy, doc.decidedBy, doc.cancel?.canceledBy]),
   ]);
   const ref = (id: ObjectId | null | undefined) =>
     id ? { id: String(id), name: adminNames.get(String(id))! } : null;
-  const { portfolio } = doc;
+  const { portfolio, cancel } = doc;
   return {
-    ...toListItem(doc, cohortNames),
+    ...toListItem(doc, cohortNames, invites),
     essay: doc.essay ?? null,
     portfolio: portfolio
       ? {
@@ -63,7 +73,16 @@ export const toDetail = async (doc: ApplicationRecord): Promise<AdminApplication
     reviewedBy: ref(doc.reviewedBy),
     reviewedAt: doc.reviewedAt?.toISOString() ?? null,
     decidedBy: ref(doc.decidedBy),
+    confirmedAt: doc.confirmedAt?.toISOString() ?? null,
     studentId: doc.studentId ? String(doc.studentId) : null,
+    cancel: cancel
+      ? {
+          type: cancel.type,
+          memo: cancel.memo ?? null,
+          canceledBy: ref(cancel.canceledBy)!,
+          canceledAt: cancel.canceledAt.toISOString(),
+        }
+      : null,
   };
 };
 
@@ -91,9 +110,12 @@ export const listApplications = async ({ page, limit, cohortId, status, q }: Lis
       .lean<ApplicationRecord[]>(),
     Application.countDocuments(filter),
   ]);
-  const cohortNames = await findCohortNames(docs.map((doc) => doc.cohortId));
+  const [cohortNames, invites] = await Promise.all([
+    findCohortNames(docs.map((doc) => doc.cohortId)),
+    findPendingInvites(docs),
+  ]);
   return {
-    data: docs.map((doc) => toListItem(doc, cohortNames)),
+    data: docs.map((doc) => toListItem(doc, cohortNames, invites)),
     page: buildPageMeta({ page, limit, total }),
   };
 };

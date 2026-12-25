@@ -225,7 +225,7 @@ describe('GET /api/dashboard/cohorts', () => {
     risks: null,
     learning: null,
     completion: null,
-    linking: { linked: 1, total: 2 },
+    enrollment: { confirmed: 1, total: 2 },
     recruitment: {
       received: 1,
       reviewed: 0,
@@ -238,14 +238,14 @@ describe('GET /api/dashboard/cohorts', () => {
     },
   });
 
-  it('수업 중 카드는 모집·인증 현황이 null, 모집 중 카드는 그대로', async () => {
+  it('수업 중 카드는 모집·수강 확정 현황이 null, 모집 중 카드는 그대로', async () => {
     vi.mocked(buildMonitors).mockResolvedValue([
       monitor('IN_PROGRESS'),
       monitor('RECRUITING'),
     ] as never);
     expect((await dataOf(getCohorts)).cohorts).toMatchObject([
-      { linking: null, recruitment: null },
-      { linking: { linked: 1 }, recruitment: { received: 1 } },
+      { enrollment: null, recruitment: null },
+      { enrollment: { confirmed: 1 }, recruitment: { received: 1 } },
     ]);
     expect(Cohort.find).toHaveBeenCalledWith({
       status: 'RECRUITING',

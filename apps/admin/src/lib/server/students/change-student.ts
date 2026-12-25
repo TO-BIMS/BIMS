@@ -1,23 +1,18 @@
 import 'server-only';
 
-import { randomBytes } from 'node:crypto';
+import { ApiError } from '@repo/api';
+import { connectDB, InviteCode, Student } from '@repo/db';
+import type { StudentStatus } from '@repo/db/constants';
 
-import { ApiError, apiErrors } from '@repo/api';
-import { Cohort, connectDB, Course, InviteCode, Student } from '@repo/db';
-import { INVITE_CODE_EXPIRE_DAYS, type StudentStatus } from '@repo/db/constants';
-
-import { notify } from '@/lib/email';
 import type {
   ChangeStudentStatusRequest,
   DropStudentRequest,
   UpdateStudentRequest,
 } from '@/lib/schema/students';
+import { findApplication, reissueInvite } from '@/lib/server/applications';
 
 import { findStudent, toDetail, type StudentRecord } from './students';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-// SPEC: 07 PM 결정(2026-12-25) 가장 최근 코드가 만들어진 지 60초 안에는 다시 보내지 않는다. 메일이 가지 않은 코드는 제외(2026-12-26)
-const INVITE_RESEND_INTERVAL_MS = 60 * 1000;
 const INFO_FIELDS = ['name', 'email', 'phone', 'gender'] as const;
 
 const droppedError = () =>
@@ -91,7 +86,7 @@ export const dropStudent = async (
     modified = result.modifiedCount;
     if (modified === 0) return;
     await InviteCode.updateMany(
-      { studentId: id, usedAt: null, revokedAt: null },
+      { applicationId: doc.applicationId, usedAt: null, revokedAt: null },
       { $set: { revokedAt: now } },
       { session },
     );
@@ -120,62 +115,16 @@ export const restoreStudent = async (id: string, adminId: string) => {
   return findStudent(id);
 };
 
-/** 초대 재발송: 60초 제한 확인, 이전 코드 무효, 새 코드를 한 트랜잭션으로, 그 뒤 메일 (06·07·13번) */
-export const reissueInvite = async (id: string) => {
-  const baseUrl = process.env.APP_BASE_URL;
-  // SPEC: 07 PM 결정(2026-12-17) APP_BASE_URL이 없으면(Preview) 승인과 같이 아무것도 바꾸지 않고 500
-  if (!baseUrl) throw new Error('APP_BASE_URL is not set');
+/** 연결된 계정이 없는 수강생의 초대 재발송. 관리자가 고친 이름·이메일로 보낸다 (06·07번) */
+export const resendStudentInvite = async (id: string) => {
   const doc = await findStudent(id);
   if (doc.status === 'DROPPED') throw droppedError();
-  if (doc.userId) throw new ApiError(409, 'ALREADY_LINKED', '이미 계정이 연동된 수강생입니다.');
-
-  const now = new Date();
-  const code = randomBytes(18).toString('base64url');
-  const expiresAt = new Date(now.getTime() + INVITE_CODE_EXPIRE_DAYS * DAY_MS);
-  const mongoose = await connectDB();
-  await mongoose.connection.transaction(async (session) => {
-    // 동시에 온 두 요청이 같은 문서를 고쳐 부딪치게 한다. 진 쪽은 다시 실행되어 새 코드를 보고 429가 된다
-    await Student.updateOne({ _id: id }, { $set: { updatedAt: now } }, { session });
-    const latest = await InviteCode.findOne({ studentId: id }, { createdAt: 1, emailFailedAt: 1 })
-      .sort({ createdAt: -1 })
-      .session(session)
-      .lean();
-    const waitMs =
-      latest && !latest.emailFailedAt
-        ? latest.createdAt.getTime() + INVITE_RESEND_INTERVAL_MS - Date.now()
-        : 0;
-    if (waitMs > 0) {
-      throw apiErrors.rateLimited(
-        Math.ceil(waitMs / 1000),
-        '방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요.',
-      );
-    }
-    await InviteCode.updateMany(
-      { studentId: id, usedAt: null, revokedAt: null },
-      { $set: { revokedAt: now } },
-      { session },
-    );
-    await InviteCode.create([{ code, studentId: id, cohortId: doc.cohortId, expiresAt }], {
-      session,
-    });
-  });
-
-  const cohort = await Cohort.findById(doc.cohortId, { number: 1, courseId: 1 }).lean();
-  const course = await Course.findById(cohort!.courseId, { code: 1 }).lean();
-  const email = await notify.accepted({
-    to: doc.email,
-    name: doc.name,
-    cohort: { courseCode: course!.code, number: cohort!.number },
-    inviteUrl: `${baseUrl}/invite/${code}`,
-    expiresAt,
-  });
-  if (email !== 'SENT') {
-    await InviteCode.updateOne({ code }, { $set: { emailFailedAt: new Date() } });
-  }
-  return { data: { inviteExpiresAt: expiresAt.toISOString(), email }, name: doc.name };
+  if (doc.userId) throw new ApiError(409, 'ALREADY_LINKED', '이미 계정이 연결된 수강생입니다.');
+  const { data } = await reissueInvite(await findApplication(String(doc.applicationId)), doc);
+  return { data, name: doc.name };
 };
 
-/** 연동 해제: 회원 연결만 지운다. 전화번호·성별과 초대 코드는 그대로 (06번) */
+/** 계정 연결 해제: 회원 연결만 지운다. 전화번호·성별과 초대 코드는 그대로 (06번) */
 export const unlinkStudent = async (id: string) => {
   await connectDB();
   const result = await Student.updateOne(
@@ -184,7 +133,7 @@ export const unlinkStudent = async (id: string) => {
   );
   const doc = await findStudent(id);
   if (result.modifiedCount === 0) {
-    throw new ApiError(409, 'NOT_LINKED', '연동된 계정이 없습니다.');
+    throw new ApiError(409, 'NOT_LINKED', '연결된 계정이 없습니다.');
   }
   return doc;
 };

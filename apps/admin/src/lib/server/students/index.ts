@@ -1,7 +1,7 @@
 export {
   changeStudentStatus,
   dropStudent,
-  reissueInvite,
+  resendStudentInvite,
   restoreStudent,
   unlinkStudent,
   updateStudent,

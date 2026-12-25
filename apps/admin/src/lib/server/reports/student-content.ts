@@ -6,7 +6,7 @@ import { formatPercent, type ReportContent } from './report-data';
 
 export type ReportStudent = Pick<
   StudentDoc,
-  'name' | 'email' | 'phone' | 'gender' | 'status' | 'userId' | 'drop'
+  'name' | 'email' | 'phone' | 'gender' | 'status' | 'drop'
 >;
 
 const STATUS_LABELS: Record<StudentStatus, string> = {
@@ -99,7 +99,6 @@ export const buildRoster = (students: ReportStudent[], maskPhone: boolean): Repo
       { label: '재적', value: countOf('ENROLLED') },
       { label: '휴학', value: countOf('ON_LEAVE') },
       { label: '수료', value: countOf('COMPLETED') },
-      { label: '인증 인원', value: `${active.filter((student) => student.userId).length}명` },
     ],
     tables: [
       {
@@ -110,7 +109,6 @@ export const buildRoster = (students: ReportStudent[], maskPhone: boolean): Repo
           { header: '전화번호', width: 16 },
           { header: '성별', width: 7 },
           { header: '상태', width: 8 },
-          { header: '인증 여부', width: 10 },
         ],
         rows: active.map((student) => [
           student.status === 'ON_LEAVE' ? `${student.name} (휴학)` : student.name,
@@ -118,7 +116,6 @@ export const buildRoster = (students: ReportStudent[], maskPhone: boolean): Repo
           formatPhone(student.phone, maskPhone),
           student.gender ? GENDER_LABELS[student.gender] : '-',
           STATUS_LABELS[student.status],
-          student.userId ? '인증' : '미인증',
         ]),
       },
     ],

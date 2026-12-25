@@ -160,14 +160,23 @@ export const buildSeed = (
   const demoStudentUser = member('demo-student', demoStudent.email, demoStudent.name, -40, true);
   const generalUser = member('general', general.email, general.name, -40, true);
   const authorUsers = AUTHOR_NICKNAMES.map((nickname, i) =>
-    member(`author-${i}`, email(`author${String(i + 1).padStart(2, '0')}`), nickname, -38 + i),
+    member(
+      `author-${i}`,
+      email(`author${String(i + 1).padStart(2, '0')}`),
+      nickname,
+      -38 + (i % 6),
+    ),
   );
   const bannedUser: SeedAuthUser = {
     ...member('banned', banned.email, banned.name, -25),
     status: 'BANNED',
     ban: { reason: '게시판 운영 정책 위반(도배)', bannedBy: adminId, bannedAt: at(-5) },
   };
-  // ⑥ BE 8기 · ⑦ AI 2기의 인증 수강생 10명씩
+  // ③ FE 16기 수강생 4명 · ① FE 17기 수강생 2명의 회원
+  const feUsers = Array.from({ length: 6 }, (_, i) =>
+    member(`student-${i}`, email(`student0${i + 1}`), `fe수강생0${i + 1}`, i < 4 ? -37 : -1),
+  );
+  // ⑥ BE 8기 · ⑦ AI 2기 수강생 10명씩의 회원
   const classmates = (prefix: string, joinedDay: number) =>
     Array.from({ length: 10 }, (_, i) => {
       const no = String(i + 1).padStart(2, '0');
@@ -180,6 +189,7 @@ export const buildSeed = (
     demoStudentUser,
     generalUser,
     ...authorUsers,
+    ...feUsers,
     ...beUsers,
     ...aiUsers,
     bannedUser,
@@ -426,273 +436,219 @@ export const buildSeed = (
     return doc;
   };
 
-  // ① SUBMITTED 5 · REVIEWING 3 (포트폴리오 + 자소서), ACCEPTED 2, REJECTED 2
+  const addInvite = (label: string, application: SeedDoc, fields: Record<string, unknown>) =>
+    inviteCodes.push({
+      _id: seedId(`invite:${label}`),
+      code: token(24),
+      applicationId: application._id,
+      cohortId: application.cohortId,
+      ...fields,
+    });
+
+  type ConfirmedInput = {
+    cohortId: SeedDoc['_id'];
+    /** 연결된 회원. 없으면 계정 연결이 끊긴 수강생이고 fallbackEmail을 쓴다 */
+    user?: SeedAuthUser;
+    fallbackEmail?: string;
+    appliedAt: Date;
+    acceptedAt: Date;
+    confirmedAt: Date;
+    /** 종료 기수(⑤)는 초대 코드를 만들지 않는다 */
+    withoutInvite?: boolean;
+    application?: Record<string, unknown>;
+    student?: Record<string, unknown>;
+  };
+  /** 수강을 확정한 신청과 그때 생긴 수강생, 사용된 초대 코드 */
+  const addConfirmed = (label: string, input: ConfirmedInput): SeedDoc => {
+    const { cohortId, user, appliedAt, acceptedAt, confirmedAt } = input;
+    const studentNo = students.length;
+    const studentId = seedId(`student:${label}`);
+    const person = { name: nextName(), email: user?.email ?? input.fallbackEmail };
+    const application = addApplication(label, {
+      cohortId,
+      ...person,
+      status: 'CONFIRMED',
+      decidedBy: adminId,
+      decidedAt: acceptedAt,
+      confirmedAt,
+      studentId,
+      consent: consent('APPLICATION', appliedAt),
+      createdAt: appliedAt,
+      ...input.application,
+    });
+    if (!input.withoutInvite) {
+      addInvite(label, application, {
+        expiresAt: addDays(acceptedAt, 30),
+        usedAt: confirmedAt,
+        ...(user ? { usedBy: user._id } : {}),
+        createdAt: acceptedAt,
+      });
+    }
+    const student: SeedDoc = {
+      _id: studentId,
+      cohortId,
+      applicationId: application._id,
+      ...person,
+      phone: phone(studentNo),
+      gender: studentNo % 2 === 0 ? 'MALE' : 'FEMALE',
+      userId: user?._id ?? null,
+      ...(user ? { linkedAt: confirmedAt } : {}),
+      linkConsent: consent('LINK', confirmedAt),
+      status: 'ENROLLED',
+      statusHistory: [],
+      infoHistory: [],
+      createdAt: confirmedAt,
+      ...input.student,
+    };
+    students.push(student);
+    return student;
+  };
+  const dropped = (type: 'DROP_OUT' | 'PRE_START', reason: string, droppedAt: Date) => ({
+    status: 'DROPPED',
+    drop: { type, reason, droppedBy: adminId, droppedAt },
+    statusHistory: [{ from: 'ENROLLED', to: 'DROPPED', by: adminId, at: droppedAt }],
+  });
+
+  // ① 접수 5 · 검토 중 3 · 확정 대기 3 · 수강 확정 2 · 합격 취소 1 · 불합격 2
   const c1Statuses: ApplicationStatus[] = [
     ...Array<ApplicationStatus>(5).fill('SUBMITTED'),
     ...Array<ApplicationStatus>(3).fill('REVIEWING'),
-    'ACCEPTED',
-    'ACCEPTED',
+    ...Array<ApplicationStatus>(3).fill('ACCEPTED'),
+    ...Array<ApplicationStatus>(2).fill('CONFIRMED'),
+    'CANCELED',
     'REJECTED',
     'REJECTED',
   ];
+  const c1DecidedAt = at(-2, 15);
+  const c1CanceledAt = at(-1, 17);
   c1Statuses.forEach((status, i) => {
-    const createdAt = i === 0 ? firstApplicationAt : at(-10 + (i % 10), 10 + (i % 8));
-    const name = nextName();
-    const decided = status === 'ACCEPTED' || status === 'REJECTED';
-    const appDoc = addApplication(`c1:${i}`, {
-      cohortId: c1._id,
-      name,
-      email: email(`applicant${String(i + 1).padStart(2, '0')}`),
+    const label = `c1:${i}`;
+    const createdAt = i === 0 ? firstApplicationAt : at(-10 + (i % 8), 10 + (i % 8));
+    const decided = status !== 'SUBMITTED' && status !== 'REVIEWING';
+    const documents = {
       // 파일은 pnpm seed가 비공개 버킷에 올린다(seed-files.ts)
       portfolio: {
         key: `applications/seed-portfolio-${i + 1}.pdf`,
-        fileName: `포트폴리오_${name}.pdf`,
+        fileName: `포트폴리오_${pick(PERSON_NAMES, nameIndex)}.pdf`,
         size: SAMPLE_PORTFOLIO_PDF.length,
         mime: 'application/pdf',
-        ...(decided ? { deletedAt: at(-2, 15) } : {}),
+        ...(decided ? { deletedAt: c1DecidedAt } : {}),
       },
       essay: SAMPLE_ESSAY,
+    };
+    if (status === 'CONFIRMED') {
+      addConfirmed(label, {
+        cohortId: c1._id,
+        // ③ 4명 다음의 회원 2명
+        user: feUsers[i - 7],
+        appliedAt: createdAt,
+        acceptedAt: c1DecidedAt,
+        confirmedAt: at(-1, 20),
+        application: documents,
+      });
+      return;
+    }
+    const application = addApplication(label, {
+      cohortId: c1._id,
+      name: nextName(),
+      email: email(`applicant${String(i + 1).padStart(2, '0')}`),
+      ...documents,
       status,
       consent: consent('APPLICATION', createdAt),
       createdAt,
       ...(status === 'REVIEWING' ? { reviewedBy: adminId, reviewedAt: at(0, 0, 30) } : {}),
-      ...(decided ? { decidedBy: adminId, decidedAt: at(-2, 15) } : {}),
+      ...(decided ? { decidedBy: adminId, decidedAt: c1DecidedAt } : {}),
+      ...(status === 'CANCELED'
+        ? { cancel: { type: 'NO_RESPONSE', canceledBy: adminId, canceledAt: c1CanceledAt } }
+        : {}),
     });
-    if (status === 'ACCEPTED') {
-      const studentId = seedId(`student:c1:${i}`);
-      appDoc.studentId = studentId;
-      students.push({
-        _id: studentId,
-        cohortId: c1._id,
-        applicationId: appDoc._id,
-        name,
-        email: appDoc.email,
-        userId: null,
-        status: 'ENROLLED',
-        statusHistory: [],
-        infoHistory: [],
-        createdAt: at(-2, 15),
+    if (status === 'ACCEPTED' || status === 'CANCELED') {
+      addInvite(label, application, {
+        expiresAt: addDays(c1DecidedAt, 30),
+        createdAt: c1DecidedAt,
+        ...(status === 'CANCELED' ? { revokedAt: c1CanceledAt } : {}),
       });
     }
   });
 
-  // ③ 20명: 인증 14(데모 수강생 + 작성자 13), 미인증 3(유효 코드), 만료 코드 1, DROP 2
-  const c3Linked = [demoStudentUser, ...authorUsers];
-  type C3Kind = 'LINKED' | 'VALID_CODE' | 'EXPIRED_CODE' | 'DROP_OUT' | 'PRE_START';
-  const c3Kinds: C3Kind[] = [
-    ...Array<C3Kind>(c3Linked.length).fill('LINKED'),
-    'VALID_CODE',
-    'VALID_CODE',
-    'VALID_CODE',
-    'EXPIRED_CODE',
-    'DROP_OUT',
-    'PRE_START',
+  // ③ 20명: 재적 18(데모 수강생 + 작성자 13 + 회원 4), DROP_OUT 1, PRE_START 1. 확정은 모두 개강 전
+  const c3Users = [demoStudentUser, ...authorUsers, ...feUsers.slice(0, 4)];
+  const c3Drops = [
+    dropped('DROP_OUT', '개인 사정(취업)', at(-10, 17)),
+    dropped('PRE_START', '개강 전 수강 취소', at(-30, 11)),
   ];
-  const c3Students: SeedDoc[] = [];
-  c3Kinds.forEach((kind, i) => {
-    const linkedUser = kind === 'LINKED' ? c3Linked[i] : undefined;
-    const name = nextName();
-    const studentEmail = linkedUser
-      ? linkedUser.email
-      : email(`student${String(i + 1).padStart(2, '0')}`);
-    const appDoc = addApplication(`c3:${i}`, {
+  const c3Students = Array.from({ length: 20 }, (_, i) =>
+    addConfirmed(`c3:${i}`, {
       cohortId: c3._id,
-      name,
-      email: studentEmail,
-      essay: SAMPLE_ESSAY,
-      status: 'ACCEPTED',
-      decidedBy: adminId,
-      decidedAt: at(-38, 11),
-      consent: consent('APPLICATION', at(-85 + i, 10)),
-      createdAt: at(-85 + i, 10),
-    });
-    const studentId = seedId(`student:c3:${i}`);
-    appDoc.studentId = studentId;
-    const linkedAt = at(-27 + (i % 5), 20);
-    const student: SeedDoc = {
-      _id: studentId,
-      cohortId: c3._id,
-      applicationId: appDoc._id,
-      name,
-      email: studentEmail,
-      userId: linkedUser ? linkedUser._id : null,
-      status: 'ENROLLED',
-      statusHistory: [],
-      infoHistory: [],
-      createdAt: at(-38, 11),
-    };
-    if (linkedUser) {
-      Object.assign(student, {
-        phone: phone(i),
-        gender: i % 2 === 0 ? 'MALE' : 'FEMALE',
-        linkedAt,
-        linkConsent: consent('LINK', linkedAt),
-      });
-      inviteCodes.push({
-        _id: seedId(`invite:c3:${i}`),
-        code: token(24),
-        studentId,
-        cohortId: c3._id,
-        expiresAt: addDays(at(-38, 11), 30),
-        usedAt: linkedAt,
-        usedBy: linkedUser._id,
-        createdAt: at(-38, 11),
-      });
-    }
-    if (kind === 'VALID_CODE') {
-      inviteCodes.push({
-        _id: seedId(`invite:c3:${i}`),
-        code: token(24),
-        studentId,
-        cohortId: c3._id,
-        expiresAt: at(30),
-        createdAt: at(0),
-      });
-    }
-    if (kind === 'EXPIRED_CODE') {
-      inviteCodes.push({
-        _id: seedId(`invite:c3:${i}`),
-        code: token(24),
-        studentId,
-        cohortId: c3._id,
-        expiresAt: at(-1),
-        createdAt: at(-31),
-      });
-    }
-    if (kind === 'DROP_OUT' || kind === 'PRE_START') {
-      const droppedAt = kind === 'DROP_OUT' ? at(-10, 17) : at(-30, 11);
-      Object.assign(student, {
-        status: 'DROPPED',
-        drop: {
-          type: kind,
-          reason: kind === 'DROP_OUT' ? '개인 사정(취업)' : '개강 전 수강 취소',
-          droppedBy: adminId,
-          droppedAt,
-        },
-        statusHistory: [{ from: 'ENROLLED', to: 'DROPPED', by: adminId, at: droppedAt }],
-      });
-    }
-    students.push(student);
-    c3Students.push(student);
-  });
+      user: c3Users[i],
+      fallbackEmail: email(`c3-student${i + 1}`),
+      appliedAt: at(-85 + i, 10),
+      acceptedAt: at(-38, 11),
+      confirmedAt: at(-32 + (i % 3), 20),
+      application: { essay: SAMPLE_ESSAY },
+      student: c3Drops[i - c3Users.length],
+    }),
+  );
   // ③ 재적 수강생 2명에게 관리자 메모 1건씩 (17번 7번 행, 2026-12-16)
   ['노트북 고장으로 대여 장비 사용 중', '다음 주 중 진로 면담 예정'].forEach((content, i) => {
     c3Students[i]!.memos = [
       { _id: seedId(`memo:c3:${i}`), content, by: adminId, at: at(-3 + i, 10) },
     ];
   });
+  // ③ 확정 대기 1건: 초대가 만료됐다. 만료돼도 재발송과 합격 취소를 할 수 있다 (05번)
+  const expiredApplication = addApplication('c3:expired', {
+    cohortId: c3._id,
+    name: nextName(),
+    email: email('c3-pending'),
+    essay: SAMPLE_ESSAY,
+    status: 'ACCEPTED',
+    decidedBy: adminId,
+    decidedAt: at(-38, 11),
+    consent: consent('APPLICATION', at(-65, 10)),
+    createdAt: at(-65, 10),
+  });
+  addInvite('c3:expired', expiredApplication, {
+    expiresAt: addDays(at(-38, 11), 30),
+    createdAt: at(-38, 11),
+  });
 
   // ⑤ COMPLETED 15명
-  const c5Students: SeedDoc[] = [];
-  for (let i = 0; i < 15; i += 1) {
-    const name = nextName();
-    const appDoc = addApplication(`c5:${i}`, {
+  const c5Students = Array.from({ length: 15 }, (_, i) =>
+    addConfirmed(`c5:${i}`, {
       cohortId: c5._id,
-      name,
-      email: email(`alumni${String(i + 1).padStart(2, '0')}`),
-      status: 'ACCEPTED',
-      decidedBy: adminId,
-      decidedAt: at(-218, 11),
-      consent: consent('APPLICATION', at(-270 + i, 10)),
-      createdAt: at(-270 + i, 10),
-    });
-    const studentId = seedId(`student:c5:${i}`);
-    appDoc.studentId = studentId;
-    c5Students.push({
-      _id: studentId,
-      cohortId: c5._id,
-      applicationId: appDoc._id,
-      name,
-      email: appDoc.email,
-      userId: null,
-      status: 'COMPLETED',
-      statusHistory: [{ from: 'ENROLLED', to: 'COMPLETED', by: adminId, at: at(-30, 18) }],
-      infoHistory: [],
-      createdAt: at(-218, 11),
-    });
-  }
-  students.push(...c5Students);
+      fallbackEmail: email(`alumni${String(i + 1).padStart(2, '0')}`),
+      appliedAt: at(-270 + i, 10),
+      acceptedAt: at(-218, 11),
+      confirmedAt: at(-215, 20),
+      withoutInvite: true,
+      student: {
+        status: 'COMPLETED',
+        statusHistory: [{ from: 'ENROLLED', to: 'COMPLETED', by: adminId, at: at(-30, 18) }],
+      },
+    }),
+  );
 
-  // ⑥·⑦ 12명씩: 인증 10, 미인증 1(유효 코드), DROP_OUT 1
+  // ⑥·⑦ 12명씩: 회원 연결 10, 계정 연결이 끊긴 재적 1(다시 연결 체험용), DROP_OUT 1
   const addOngoingStudents = (
     label: string,
     cohortDoc: SeedDoc,
     users: SeedAuthUser[],
     startDay: number,
   ) =>
-    Array.from({ length: 12 }, (_, i) => {
-      const linkedUser = users[i];
-      const name = nextName();
-      const appliedAt = at(startDay - 60 + i, 10);
-      const acceptedAt = at(startDay - 9, 11);
-      const studentEmail = linkedUser?.email ?? email(`${label}-student${i + 1}`);
-      const studentId = seedId(`student:${label}:${i}`);
-      const appDoc = addApplication(`${label}:${i}`, {
+    Array.from({ length: 12 }, (_, i) =>
+      addConfirmed(`${label}:${i}`, {
         cohortId: cohortDoc._id,
-        name,
-        email: studentEmail,
-        status: 'ACCEPTED',
-        decidedBy: adminId,
-        decidedAt: acceptedAt,
-        studentId,
-        consent: consent('APPLICATION', appliedAt),
-        createdAt: appliedAt,
-      });
-      const linkedAt = at(startDay, 8, 30);
-      const droppedAt = at(startDay + 40, 17);
-      inviteCodes.push({
-        _id: seedId(`invite:${label}:${i}`),
-        code: token(24),
-        studentId,
-        cohortId: cohortDoc._id,
-        ...(linkedUser
-          ? {
-              expiresAt: addDays(acceptedAt, 30),
-              usedAt: linkedAt,
-              usedBy: linkedUser._id,
-              createdAt: acceptedAt,
-            }
-          : i === 10
-            ? { expiresAt: at(30), createdAt: at(0) }
-            : { expiresAt: addDays(acceptedAt, 30), revokedAt: droppedAt, createdAt: acceptedAt }),
-      });
-      const student: SeedDoc = {
-        _id: studentId,
-        cohortId: cohortDoc._id,
-        applicationId: appDoc._id,
-        name,
-        email: studentEmail,
-        userId: linkedUser?._id ?? null,
-        status: i === 11 ? 'DROPPED' : 'ENROLLED',
-        statusHistory:
-          i === 11 ? [{ from: 'ENROLLED', to: 'DROPPED', by: adminId, at: droppedAt }] : [],
-        infoHistory: [],
-        createdAt: acceptedAt,
-        ...(linkedUser
-          ? {
-              phone: phone(100 + students.length + i),
-              gender: i % 2 === 0 ? 'FEMALE' : 'MALE',
-              linkedAt,
-              linkConsent: consent('LINK', linkedAt),
-            }
-          : {}),
-        ...(i === 11
-          ? {
-              drop: {
-                type: 'DROP_OUT',
-                reason: '개인 사정(이사)',
-                droppedBy: adminId,
-                droppedAt,
-              },
-            }
-          : {}),
-      };
-      return student;
-    });
+        user: users[i],
+        fallbackEmail: email(`${label}-student${i + 1}`),
+        appliedAt: at(startDay - 60 + i, 10),
+        acceptedAt: at(startDay - 9, 11),
+        confirmedAt: at(startDay - 3, 20),
+        student:
+          i === 11 ? dropped('DROP_OUT', '개인 사정(이사)', at(startDay + 40, 17)) : undefined,
+      }),
+    );
   const c6Students = addOngoingStudents('c6', c6, beUsers, -150);
-  students.push(...c6Students);
   const c7Students = addOngoingStudents('c7', c7, aiUsers, -100);
-  students.push(...c7Students);
 
   // ③·⑤·⑥·⑦ 불합격 5건씩: 기수 상세의 지원 내역용
   for (const { label, cohortId, appliedDay, decidedDay } of [

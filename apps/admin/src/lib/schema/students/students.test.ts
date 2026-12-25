@@ -2,7 +2,6 @@ import { ADMIN, AT, ID } from '../test-fixtures';
 import { adminStudentDetailSchema } from './admin-student-detail-schema';
 import { changeStudentStatusRequestSchema } from './change-student-status-request-schema';
 import { dropStudentRequestSchema } from './drop-student-request-schema';
-import { studentListQuerySchema } from './student-list-query-schema';
 import { updateStudentRequestSchema } from './update-student-request-schema';
 
 const detail = {
@@ -12,35 +11,23 @@ const detail = {
   name: '홍길동',
   email: 'a@example.com',
   status: 'ENROLLED',
-  linked: false,
-  inviteState: null,
-  inviteExpiresAt: null,
   createdAt: AT,
   cohortBadge: 'FE 16',
   phone: null,
   gender: null,
   linkedAt: null,
   member: null,
+  invite: { state: 'VALID', expiresAt: AT, emailFailed: false, code: 'secret' },
   drop: null,
   statusHistory: [{ from: 'ENROLLED', to: 'COMPLETED', by: ADMIN, at: AT, reason: null }],
   infoHistory: [{ field: 'phone', from: null, to: '01012345678', by: ADMIN, at: AT }],
-  inviteCodes: [
-    {
-      state: 'VALID',
-      expiresAt: AT,
-      usedAt: null,
-      revokedAt: null,
-      createdAt: AT,
-      code: 'secret',
-    },
-  ],
   memos: [{ id: ID, content: '면담 예정', by: ADMIN, at: AT }],
 };
 
 describe('07번 수강생', () => {
-  it('AdminStudentDetail: 미연동 수강생(전부 null·빈 배열) 통과, 코드 문자열은 결과에 없다', () => {
+  it('AdminStudentDetail: 연결된 계정이 없는 수강생 통과, 코드 문자열은 결과에 없다', () => {
     const parsed = adminStudentDetailSchema.parse(detail);
-    expect(parsed.inviteCodes[0]).not.toHaveProperty('code');
+    expect(parsed.invite).not.toHaveProperty('code');
   });
 
   it('AdminStudentDetail: statusHistory.from은 필수(null 불가)', () => {
@@ -49,12 +36,6 @@ describe('07번 수강생', () => {
       statusHistory: [{ from: null, to: 'ENROLLED', by: ADMIN, at: AT, reason: null }],
     };
     expect(adminStudentDetailSchema.safeParse(withNullFrom).success).toBe(false);
-  });
-
-  it('StudentListQuery: linked는 "true"/"false" 문자열을 불리언으로', () => {
-    expect(studentListQuerySchema.parse({ linked: 'false' }).linked).toBe(false);
-    expect(studentListQuerySchema.parse({ linked: 'true' }).linked).toBe(true);
-    expect(studentListQuerySchema.safeParse({ linked: 'yes' }).success).toBe(false);
   });
 
   it('UpdateStudentRequest: 하나 이상, phone null은 지움, 숫자만', () => {

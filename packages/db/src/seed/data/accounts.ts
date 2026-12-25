@@ -28,7 +28,7 @@ export const SEED_ADMIN_ACCOUNTS = [
 export const SEED_MEMBER_PASSWORD = 'demo1234';
 
 export const SEED_MEMBER_ACCOUNTS = {
-  /** 진행 중 기수(FE 16기)에 연동된 데모 수강생. 공개 계정(isDemo) */
+  /** 진행 중 기수(FE 16기)의 데모 수강생. 공개 계정(isDemo) */
   demoStudent: { email: 'demo-student@example.com', name: '데모수강생' },
   /** 수강생이 아닌 일반 회원. 공개 계정(isDemo) */
   general: { email: 'member@example.com', name: '일반회원' },

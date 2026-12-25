@@ -60,7 +60,7 @@ export const withdrawMember = async (userId: string, password: string) => {
       { $set: { reporterId: null } },
       { session, timestamps: false },
     );
-    // 3. 연동 해제 (수강생·출결 기록은 유지)
+    // 3. 계정 연결 해제 (수강생·출결 기록은 유지)
     await Student.updateMany(
       { userId: user._id },
       { $set: { userId: null }, $unset: { linkedAt: 1 } },

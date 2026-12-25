@@ -23,7 +23,7 @@ export const adminCohortListItemSchema = z.object({
   studentCount: z.int().min(0),
   /** APPLICATIONS 권한이 없으면 null */
   applicationCount: z.int().min(0).nullable(),
-  /** 합격(ACCEPTED) 신청 수. APPLICATIONS 권한이 없어도 보낸다 */
+  /** 합격 신청 수(ACCEPTED + CONFIRMED). APPLICATIONS 권한이 없어도 보낸다 */
   acceptedCount: z.int().min(0),
   createdAt: isoDateTimeSchema,
 });

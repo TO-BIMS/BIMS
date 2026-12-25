@@ -6,8 +6,10 @@ import { APPLICATION_STATUS_LABELS } from '@/lib/constants';
 const STATUS_TONES = {
   SUBMITTED: 'brand',
   REVIEWING: 'caution',
-  ACCEPTED: 'success',
+  ACCEPTED: 'warning',
+  CONFIRMED: 'success',
   REJECTED: 'neutral',
+  CANCELED: 'neutral',
 } as const;
 
 type ApplicationStatusBadgeProps = { status: ApplicationStatus; size: BadgeProps['size'] };

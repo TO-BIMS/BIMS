@@ -48,7 +48,7 @@ const inProgress: CohortMonitorDetail = {
     missingAssignments: null,
   },
   completion: { met: 26, total: 28, completed: 0 },
-  linking: { linked: 27, total: 28 },
+  enrollment: { confirmed: 29, total: 30 },
   recruitment: {
     received: 48,
     reviewed: 48,
@@ -92,7 +92,7 @@ const ended: CohortMonitorDetail = {
   ...inProgress,
   dday: null,
   risks: null,
-  linking: null,
+  enrollment: null,
   today: null,
   week: null,
 };
@@ -101,7 +101,6 @@ const student: CohortStudent = {
   id: RISK_ID,
   name: '박민준',
   status: 'ENROLLED',
-  linked: true,
   attendanceRate: 94.2,
   lateCount: 5,
   isRisk: true,
@@ -146,7 +145,7 @@ describe('모니터링: 상태에 맞는 항목만 그린다 (19번)', () => {
       '위험 신호',
       '월별 출석률',
       '학습 진행',
-      '수료 · 인증 현황',
+      '수료 · 수강 확정 현황',
       '지원 내역',
     ]);
     expect(container.textContent).toContain('이번 주 · 12.21 (월) ~ 12.27 (일)');
@@ -161,7 +160,7 @@ describe('모니터링: 상태에 맞는 항목만 그린다 (19번)', () => {
 
   it('모집 중', async () => {
     await showMonitoring(recruiting);
-    expect(cardTitles()).toEqual(['이번 주 일정', '인증 현황', '지원 내역']);
+    expect(cardTitles()).toEqual(['이번 주 일정', '수강 확정 현황', '지원 내역']);
   });
 
   it('종료', async () => {
@@ -227,21 +226,21 @@ describe('수강생 목록 탭', () => {
     await showStudents([student, dropped]);
     expect(container.querySelector('p')?.textContent).toBe('2명(하차 1명 포함) · 이름순');
     const row = container.querySelectorAll('tbody tr')[1]!;
-    expect(row.textContent).toBe('박민준DROP인증94.2%2회');
+    expect(row.textContent).toBe('박민준DROP94.2%2회');
   });
 
   it('출석률이 null이면 출석률과 지각을 모두 비운다', async () => {
     const waiting = { ...student, attendanceRate: null, lateCount: 0, isRisk: false };
     await showStudents([waiting], recruiting);
-    expect(container.querySelector('tbody tr')?.textContent).toBe('박민준재적인증');
+    expect(container.querySelector('tbody tr')?.textContent).toBe('박민준재적');
   });
 
   it('위험 사유에 걸린 항목만 색을 넣는다', async () => {
     await showStudents([student]);
     const cells = container.querySelectorAll('tbody td');
-    expect(cells[3]!.className).not.toContain('text-status');
-    expect(cells[4]!.className).toContain('text-status-caution-fg');
-    expect(cells[5]!.textContent).toBe('위험');
+    expect(cells[2]!.className).not.toContain('text-status');
+    expect(cells[3]!.className).toContain('text-status-caution-fg');
+    expect(cells[4]!.textContent).toBe('위험');
   });
 
   it('수강생이 없으면 안내한다', async () => {

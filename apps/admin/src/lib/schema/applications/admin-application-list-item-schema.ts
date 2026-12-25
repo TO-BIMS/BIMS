@@ -2,6 +2,8 @@ import { APPLICATION_STATUSES } from '@repo/db/constants';
 import { idSchema, isoDateTimeSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
+import { inviteSummarySchema } from '../invites';
+
 /** 05번 `AdminApplicationListItem` (GET /api/applications → Page, 신청일 내림차순) */
 export const adminApplicationListItemSchema = z.object({
   id: idSchema,
@@ -15,6 +17,8 @@ export const adminApplicationListItemSchema = z.object({
   /** 신청일 */
   createdAt: isoDateTimeSchema,
   decidedAt: isoDateTimeSchema.nullable(),
+  /** 확정 대기(ACCEPTED)일 때만 최신 초대 코드, 나머지는 null */
+  invite: inviteSummarySchema.nullable(),
 });
 
 export type AdminApplicationListItem = z.infer<typeof adminApplicationListItemSchema>;

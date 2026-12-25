@@ -8,7 +8,7 @@ import type { AttendanceRecord, ClassSchedule } from '@/lib/server/attendance';
 import type { CohortRecord } from '@/lib/server/cohorts';
 import { computeFinalStatus, isBeforeDrop, isPreStartDrop } from '@/lib/utils/attendance';
 
-type StudentRow = Pick<StudentDoc, 'cohortId' | 'name' | 'status' | 'userId' | 'drop'> & {
+type StudentRow = Pick<StudentDoc, 'cohortId' | 'name' | 'status' | 'drop'> & {
   _id: StudentDoc['cohortId'];
 };
 export type CohortAttendance = {
@@ -34,7 +34,7 @@ export const loadAttendance = async (
     )
       .sort({ startAt: 1, _id: 1 })
       .lean<ClassSchedule[]>(),
-    Student.find({ cohortId }, { cohortId: 1, name: 1, status: 1, userId: 1, drop: 1 })
+    Student.find({ cohortId }, { cohortId: 1, name: 1, status: 1, drop: 1 })
       .sort({ name: 1, _id: 1 })
       .lean<StudentRow[]>(),
   ]);
