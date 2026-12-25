@@ -51,7 +51,7 @@ vi.mock('@repo/db', () => ({
   Cohort: { find: vi.fn(), findById: vi.fn() },
   Course: { findById: vi.fn() },
   Student: { create: vi.fn() },
-  InviteCode: { create: vi.fn() },
+  InviteCode: { create: vi.fn(), updateOne: vi.fn() },
 }));
 
 const { Cohort, Course } = await import('@repo/db');
@@ -160,6 +160,21 @@ describe('신청 관리 API', () => {
       targetId: ID,
       summary: 'FE 17기 신청 합격 처리',
     });
+  });
+
+  it('승인 메일이 가지 않으면 초대 코드에 기록하고, 갔으면 기록하지 않는다', async () => {
+    await post(accept);
+    expect(InviteCode.updateOne).not.toHaveBeenCalled();
+
+    vi.mocked(notify.accepted).mockResolvedValueOnce('FAILED');
+    expect((await read(await post(accept))).data.email).toBe('FAILED');
+    const [[invite]] = vi.mocked(InviteCode.create).mock.calls[1]! as unknown as [
+      [{ code: string }],
+    ];
+    expect(InviteCode.updateOne).toHaveBeenCalledWith(
+      { code: invite.code },
+      { $set: { emailFailedAt: expect.any(Date) } },
+    );
   });
 
   it('이미 처리된 신청 승인은 409, APP_BASE_URL이 없으면 아무것도 바꾸지 않는다', async () => {

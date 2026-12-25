@@ -12,6 +12,7 @@ import MembersPage from '@/app/(admin)/cms/members/page';
 import PostEditPage from '@/app/(admin)/cms/posts/[id]/page';
 import PostNewPage from '@/app/(admin)/cms/posts/new/page';
 import PostsPage from '@/app/(admin)/cms/posts/page';
+import CohortsPage from '@/app/(admin)/cohorts/page';
 import InquiriesPage from '@/app/(admin)/inquiries/page';
 import HomePage from '@/app/(admin)/page';
 import PreviewPage from '@/app/cms/preview/page';
@@ -89,11 +90,33 @@ describe.each(PAGES)('화면 접근: %s (%s)', (_path, permission, open) => {
 });
 
 describe('모든 관리자에게 열린 화면', () => {
-  it.each(['admin', 'manager'])('모든 권한을 끈 %s도 대시보드와 캘린더가 열린다', async (role) => {
-    loginAs(role);
+  it.each(['admin', 'manager'])(
+    '모든 권한을 끈 %s도 대시보드, 캘린더, 기수 목록이 열린다',
+    async (role) => {
+      loginAs(role);
+      savePermissions([], []);
+      await expect(HomePage()).resolves.toBeDefined();
+      await expect(CalendarPage(props)).resolves.toBeDefined();
+      await expect(CohortsPage()).resolves.toBeDefined();
+    },
+  );
+
+  it.each([
+    ['대시보드', () => HomePage()],
+    ['캘린더', () => CalendarPage(props)],
+    ['기수 목록', () => CohortsPage()],
+  ])('세션이 없으면 %s도 로그인 화면으로 보내고 미리 가져오지 않는다', async (_name, open) => {
+    loginAs(null);
+    await expect(open()).rejects.toThrow(/^이동 \/login$/);
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
+  it('권한을 끄면 다음 요청부터 막는다', async () => {
+    loginAs('admin');
+    savePermissions(['CMS'], []);
+    await expect(BannersPage()).resolves.toBeDefined();
     savePermissions([], []);
-    await expect(HomePage()).resolves.toBeDefined();
-    await expect(CalendarPage(props)).resolves.toBeDefined();
+    await expect(BannersPage()).rejects.toThrow(/^이동 \/$/);
   });
 
   it('대시보드의 수강생 현황은 STUDENTS_VIEW가 있을 때만 미리 가져온다', async () => {

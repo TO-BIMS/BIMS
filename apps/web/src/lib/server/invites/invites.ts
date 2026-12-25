@@ -46,8 +46,11 @@ const stateOf = (invite: InviteRecord, student: StudentRecord, now: Date): Invit
 const isLinkedTo = (invite: InviteRecord, student: StudentRecord, userId?: string) =>
   Boolean(userId && String(invite.usedBy) === userId && String(student.userId) === userId);
 
-const findCohortName = async (cohortId: StudentRecord['cohortId']) =>
-  (await Cohort.findById(cohortId, { name: 1 }).lean())!.name;
+const findCohortName = async (cohortId: StudentRecord['cohortId']) => {
+  const cohort = await Cohort.findById(cohortId, { name: 1 }).lean();
+  if (!cohort) throw new Error(`Cohort not found: ${cohortId}`);
+  return cohort.name;
+};
 
 /** 링크 GET은 아무것도 바꾸지 않는다 (06번 MUST) */
 export const getInviteInfo = async (code: string, userId?: string): Promise<InviteInfo> => {

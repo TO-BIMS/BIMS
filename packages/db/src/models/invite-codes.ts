@@ -11,6 +11,8 @@ const inviteCodeSchema = new Schema(
     usedBy: { type: Schema.Types.ObjectId },
     /** 재발급·DROP·연결 해제 시 */
     revokedAt: { type: Date },
+    /** 초대 메일이 가지 않은 시각. 있으면 재발송 60초 제한을 걸지 않는다 */
+    emailFailedAt: { type: Date },
   },
   { timestamps: true, collection: 'invite_codes' },
 );

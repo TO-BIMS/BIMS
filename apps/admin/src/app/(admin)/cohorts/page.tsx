@@ -1,31 +1,27 @@
 import { buttonVariants, PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import { headers } from 'next/headers';
 import Link from 'next/link';
 
 import { CohortsView } from '@/components/pages/cohorts';
-import { getAdminSession, hasAdminRole } from '@/lib/auth';
+import { requirePageAccess } from '@/lib/auth';
 import { cohortKeys, courseKeys } from '@/lib/query/query-key';
 import { listAdminCohorts } from '@/lib/server/cohorts';
 import { listAdminCourses } from '@/lib/server/courses';
 import { canAccess } from '@/lib/server/role-permissions';
 
 const CohortsPage = async () => {
-  const session = await getAdminSession(await headers());
-  const role = session?.user.role;
+  const { role } = await requirePageAccess();
   // 조회는 모든 관리자, 등록·수정은 COHORTS_EDIT (21번)
-  const canEdit = hasAdminRole(role) && (await canAccess(role, 'COHORTS_EDIT'));
+  const canEdit = await canAccess(role, 'COHORTS_EDIT');
 
   const queryClient = new QueryClient();
-  if (hasAdminRole(role)) {
-    await Promise.all([
-      queryClient.prefetchQuery({
-        queryKey: cohortKeys.list(),
-        queryFn: () => listAdminCohorts(undefined, role),
-      }),
-      queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
-    ]);
-  }
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: cohortKeys.list(),
+      queryFn: () => listAdminCohorts(undefined, role),
+    }),
+    queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
+  ]);
 
   return (
     <PageContainer variant="admin" className="flex flex-col gap-24">

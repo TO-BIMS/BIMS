@@ -1,11 +1,10 @@
 import { Notice, PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import { headers } from 'next/headers';
 
 import { CalendarFilters } from '@/components/pages/calendar';
 import { CalendarCreateButton, ScheduleCalendar } from '@/components/ui';
-import { getAdminSession, hasAdminRole } from '@/lib/auth';
+import { requirePageAccess } from '@/lib/auth';
 import { cohortKeys, courseKeys, scheduleKeys } from '@/lib/query/query-key';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';
 import { listAdminCohorts } from '@/lib/server/cohorts';
@@ -15,24 +14,21 @@ import { listSchedules } from '@/lib/server/schedules';
 import { getMonthRange } from '@/lib/utils/schedules';
 
 const CalendarPage = async ({ searchParams }: PageProps<'/calendar'>) => {
+  const { role } = await requirePageAccess();
   const params = await searchParams;
   const today = utcToKstDate(new Date());
-  const session = await getAdminSession(await headers());
-  const role = session?.user.role;
   // 조회는 모든 관리자, 등록·수정·삭제는 SCHEDULES_EDIT (21번)
-  const canEdit = hasAdminRole(role) && (await canAccess(role, 'SCHEDULES_EDIT'));
+  const canEdit = await canAccess(role, 'SCHEDULES_EDIT');
 
   // 키는 화면의 훅과 같아야 캐시를 이어받는다
   const queryClient = new QueryClient();
-  if (hasAdminRole(role)) {
-    await Promise.all([
-      queryClient.prefetchQuery({
-        queryKey: cohortKeys.list(),
-        queryFn: () => listAdminCohorts(undefined, role),
-      }),
-      queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
-    ]);
-  }
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: cohortKeys.list(),
+      queryFn: () => listAdminCohorts(undefined, role),
+    }),
+    queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
+  ]);
   // 주소의 기수가 목록에 없으면 주요 일정을 보여 준다
   const cohorts = queryClient.getQueryData<AdminCohortListItem[]>(cohortKeys.list()) ?? [];
   const cohort = cohorts.find((item) => item.id === params.cohortId);
@@ -41,14 +37,12 @@ const CalendarPage = async ({ searchParams }: PageProps<'/calendar'>) => {
     cohortId: cohort?.id ?? '',
   };
 
-  if (hasAdminRole(role)) {
-    const range = getMonthRange(today.slice(0, 7));
-    const listQuery = cohort ? { cohortId: cohort.id, ...range } : range;
-    await queryClient.prefetchQuery({
-      queryKey: scheduleKeys.list(listQuery),
-      queryFn: () => listSchedules(listQuery),
-    });
-  }
+  const range = getMonthRange(today.slice(0, 7));
+  const listQuery = cohort ? { cohortId: cohort.id, ...range } : range;
+  await queryClient.prefetchQuery({
+    queryKey: scheduleKeys.list(listQuery),
+    queryFn: () => listSchedules(listQuery),
+  });
 
   return (
     <PageContainer variant="admin" className="flex flex-col gap-24">

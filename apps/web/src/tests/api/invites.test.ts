@@ -105,6 +105,11 @@ describe('GET /api/invites/[code]', () => {
     expect((await get()).data).toMatchObject({ state: 'USED', linkedToMe: false });
   });
 
+  it('기수가 없으면 500', async () => {
+    vi.mocked(Cohort.findById).mockReturnValue(lean(null) as never);
+    expect((await get()).error?.code).toBe('INTERNAL');
+  });
+
   it('없는 코드는 404 "존재하지 않는 초대 링크입니다."', async () => {
     vi.mocked(InviteCode.findOne).mockReturnValue(lean(null) as never);
     expect((await get()).error?.message).toBe('존재하지 않는 초대 링크입니다.');

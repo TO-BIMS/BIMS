@@ -1,6 +1,7 @@
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 import { DashboardPage } from '@/components/pages/dashboard';
 import { getAdminSession, hasAdminRole } from '@/lib/auth';
@@ -14,7 +15,9 @@ import { getPermissionsOf } from '@/lib/server/role-permissions';
 const HomePage = async () => {
   const now = new Date();
   const session = await getAdminSession(await headers());
-  const sessionRole = session?.user.role;
+  // 권한이 없을 때 돌아오는 곳이라 requirePageAccess를 쓰지 않는다(무한 이동)
+  if (!session) redirect('/login');
+  const sessionRole = session.user.role;
   const role = hasAdminRole(sessionRole) ? sessionRole : undefined;
   const permissions = role ? await getPermissionsOf(role) : [];
   const queryClient = new QueryClient();
