@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomBytes } from 'node:crypto';
 
-import { ApiError } from '@repo/api';
+import { ApiError, apiErrors } from '@repo/api';
 import { Cohort, connectDB, Course, InviteCode, Student } from '@repo/db';
 import { INVITE_CODE_EXPIRE_DAYS, type StudentStatus } from '@repo/db/constants';
 
@@ -16,6 +16,8 @@ import type {
 import { findStudent, toDetail, type StudentRecord } from './students';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// SPEC: 07 PM 결정(2026-12-25) 가장 최근 코드가 만들어진 지 60초 안에는 다시 보내지 않는다. 메일이 가지 않은 코드는 제외(2026-12-26)
+const INVITE_RESEND_INTERVAL_MS = 60 * 1000;
 const INFO_FIELDS = ['name', 'email', 'phone', 'gender'] as const;
 
 const droppedError = () =>
@@ -118,7 +120,7 @@ export const restoreStudent = async (id: string, adminId: string) => {
   return findStudent(id);
 };
 
-/** 초대 재발송: 이전 코드 무효 + 새 코드를 한 트랜잭션으로, 그 뒤 메일 (06·07·13번) */
+/** 초대 재발송: 60초 제한 확인, 이전 코드 무효, 새 코드를 한 트랜잭션으로, 그 뒤 메일 (06·07·13번) */
 export const reissueInvite = async (id: string) => {
   const baseUrl = process.env.APP_BASE_URL;
   // SPEC: 07 PM 결정(2026-12-17) APP_BASE_URL이 없으면(Preview) 승인과 같이 아무것도 바꾸지 않고 500
@@ -132,6 +134,22 @@ export const reissueInvite = async (id: string) => {
   const expiresAt = new Date(now.getTime() + INVITE_CODE_EXPIRE_DAYS * DAY_MS);
   const mongoose = await connectDB();
   await mongoose.connection.transaction(async (session) => {
+    // 동시에 온 두 요청이 같은 문서를 고쳐 부딪치게 한다. 진 쪽은 다시 실행되어 새 코드를 보고 429가 된다
+    await Student.updateOne({ _id: id }, { $set: { updatedAt: now } }, { session });
+    const latest = await InviteCode.findOne({ studentId: id }, { createdAt: 1, emailFailedAt: 1 })
+      .sort({ createdAt: -1 })
+      .session(session)
+      .lean();
+    const waitMs =
+      latest && !latest.emailFailedAt
+        ? latest.createdAt.getTime() + INVITE_RESEND_INTERVAL_MS - Date.now()
+        : 0;
+    if (waitMs > 0) {
+      throw apiErrors.rateLimited(
+        Math.ceil(waitMs / 1000),
+        '방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요.',
+      );
+    }
     await InviteCode.updateMany(
       { studentId: id, usedAt: null, revokedAt: null },
       { $set: { revokedAt: now } },
@@ -151,6 +169,9 @@ export const reissueInvite = async (id: string) => {
     inviteUrl: `${baseUrl}/invite/${code}`,
     expiresAt,
   });
+  if (email !== 'SENT') {
+    await InviteCode.updateOne({ code }, { $set: { emailFailedAt: new Date() } });
+  }
   return { data: { inviteExpiresAt: expiresAt.toISOString(), email }, name: doc.name };
 };
 

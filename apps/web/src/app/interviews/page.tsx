@@ -1,11 +1,13 @@
+import type { PageMeta } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import { redirect } from 'next/navigation';
 
 import { CmsPostList } from '@/components/pages/cms';
 import { CMS_PAGE_SIZE } from '@/lib/constants';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { listCmsPosts } from '@/lib/server/cms';
-import { getRawPage, resolvePage } from '@/lib/utils/pagination';
+import { getListHref, getRawPage, isInvalidPage, resolvePage } from '@/lib/utils/pagination';
 import { normalizeSearchQuery } from '@/lib/utils/search';
 
 const InterviewsPage = async ({ searchParams }: PageProps<'/interviews'>) => {
@@ -16,8 +18,9 @@ const InterviewsPage = async ({ searchParams }: PageProps<'/interviews'>) => {
   // 키는 CmsPostList의 useCmsPosts와 같아야 캐시를 이어받는다
   const requestedPage = resolvePage(rawPage, Number.POSITIVE_INFINITY);
   const queryClient = new QueryClient();
+  const queryKey = cmsPostKeys.list('INTERVIEW', requestedPage, query);
   await queryClient.prefetchQuery({
-    queryKey: cmsPostKeys.list('INTERVIEW', requestedPage, query),
+    queryKey,
     queryFn: () =>
       listCmsPosts({
         type: 'INTERVIEW',
@@ -26,6 +29,12 @@ const InterviewsPage = async ({ searchParams }: PageProps<'/interviews'>) => {
         q: query || undefined,
       }),
   });
+
+  // 조회에 실패하면 데이터가 없어 이동하지 않고 화면이 오류를 보여 준다
+  const list = queryClient.getQueryData<{ page: PageMeta }>(queryKey);
+  if (list && isInvalidPage(rawPage, list.page.totalPages)) {
+    redirect(getListHref('/interviews', query));
+  }
 
   return (
     <PageContainer>

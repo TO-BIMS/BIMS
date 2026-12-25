@@ -34,13 +34,23 @@ vi.mock('@repo/db', () => ({
   findMemberUsers: vi.fn(async () => new Map()),
   getCohortBadges: vi.fn(async () => new Map([['cccccccccccccccccccccccc', 'FE 16']])),
   Student: { find: vi.fn(), countDocuments: vi.fn(), findById: vi.fn(), updateOne: vi.fn() },
-  InviteCode: { find: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
+  InviteCode: {
+    find: vi.fn(),
+    findOne: vi.fn(),
+    updateMany: vi.fn(),
+    updateOne: vi.fn(),
+    create: vi.fn(),
+  },
   Cohort: { find: vi.fn(), findById: vi.fn() },
   Course: { findById: vi.fn() },
 }));
 
 const { Cohort, Course } = await import('@repo/db');
 const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
+const latestCode = (createdAt: Date, emailFailedAt?: Date) =>
+  vi.mocked(InviteCode.findOne).mockReturnValue({
+    sort: () => ({ session: () => lean({ createdAt, emailFailedAt }) }),
+  } as never);
 const sorted = (value: unknown) => ({ sort: vi.fn().mockReturnValue(lean(value)) });
 const ctx = { params: Promise.resolve({ id: ID }) };
 const call = (route: typeof drop, method: string, body?: unknown) =>
@@ -53,7 +63,11 @@ const call = (route: typeof drop, method: string, body?: unknown) =>
     ctx,
   );
 const read = async (response: Response) =>
-  (await response.json()) as { data?: any; error?: { code: string; message: string } }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  (await response.json()) as {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    data?: any;
+    error?: { code: string; message: string; retryAfterSec?: number };
+  };
 
 const student = (overrides: Record<string, unknown> = {}) => ({
   _id: ID,
@@ -86,11 +100,15 @@ beforeEach(() => {
   vi.mocked(Student.findById).mockReturnValue(lean(student()) as never);
   vi.mocked(Student.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
   vi.mocked(InviteCode.find).mockReturnValue(sorted(codes) as never);
+  latestCode(OLD);
   vi.mocked(Cohort.find).mockReturnValue(lean([{ _id: COHORT_ID, name: 'FE 16기' }]) as never);
   vi.mocked(Cohort.findById).mockReturnValue(lean({ number: 16, courseId: 'x' }) as never);
   vi.mocked(Course.findById).mockReturnValue(lean({ code: 'FE' }) as never);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
 
 describe('수강생 관리 API (07번)', () => {
   it('목록은 STUDENTS_VIEW 권한이 없으면 403', async () => {
@@ -213,6 +231,79 @@ describe('수강생 관리 API (07번)', () => {
 
     vi.mocked(Student.findById).mockReturnValue(lean(student({ status: 'DROPPED' })) as never);
     expect((await read(await call(invite, 'POST'))).error?.code).toBe('STUDENT_DROPPED');
+  });
+
+  it('초대 재발송: 60초 안이면 429이고 코드와 메일을 만들지 않는다. 60초가 지나면 보낸다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NEW });
+    latestCode(new Date(NEW.getTime() - 59_000));
+    const response = await call(invite, 'POST');
+    expect(response.status).toBe(429);
+    expect((await read(response)).error).toMatchObject({
+      code: 'RATE_LIMITED',
+      message: '방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요.',
+      retryAfterSec: 1,
+    });
+    expect(InviteCode.updateMany).not.toHaveBeenCalled();
+    expect(InviteCode.create).not.toHaveBeenCalled();
+    expect(notify.accepted).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
+
+    latestCode(new Date(NEW.getTime() - 60_000));
+    expect((await call(invite, 'POST')).status).toBe(200);
+    expect(notify.accepted).toHaveBeenCalledTimes(1);
+    expect(InviteCode.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each(['FAILED', 'SKIPPED_DAILY_LIMIT', 'SKIPPED_NO_KEY'] as const)(
+    '초대 재발송: 메일이 %s이면 코드에 기록하고, 60초 안에도 다시 보낼 수 있다',
+    async (result) => {
+      vi.mocked(notify.accepted).mockResolvedValueOnce(result);
+      expect((await read(await call(invite, 'POST'))).data.email).toBe(result);
+      const [[created]] = vi.mocked(InviteCode.create).mock.calls[0]! as unknown as [
+        [{ code: string }],
+      ];
+      expect(InviteCode.updateOne).toHaveBeenCalledWith(
+        { code: created.code },
+        { $set: { emailFailedAt: expect.any(Date) } },
+      );
+
+      latestCode(new Date(), new Date());
+      expect((await read(await call(invite, 'POST'))).data.email).toBe('SENT');
+    },
+  );
+
+  it('초대 재발송: 동시에 두 번 요청해도 한 번만 보낸다', async () => {
+    // MongoDB처럼: 시작할 때의 값을 읽고, 그 뒤 다른 트랜잭션이 같은 수강생 문서를 고쳤으면 처음부터 다시 실행한다
+    let version = 0;
+    let latest = OLD;
+    let conflicts = 0;
+    vi.mocked(InviteCode.findOne).mockImplementation(
+      () =>
+        ({
+          sort: () => ({
+            session: (session: { latest: Date }) => lean({ createdAt: session.latest }),
+          }),
+        }) as never,
+    );
+    const runTransaction = async (run: (session: unknown) => Promise<void>): Promise<void> => {
+      const session = { version, latest };
+      await run(session);
+      const locked = vi
+        .mocked(Student.updateOne)
+        .mock.calls.some((args) => (args[2] as { session?: unknown })?.session === session);
+      if (locked && session.version !== version) {
+        conflicts += 1;
+        return runTransaction(run);
+      }
+      version += 1;
+      latest = new Date();
+    };
+    transaction.mockImplementationOnce(runTransaction).mockImplementationOnce(runTransaction);
+
+    const responses = await Promise.all([call(invite, 'POST'), call(invite, 'POST')]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 429]);
+    expect(conflicts).toBe(1);
+    expect(notify.accepted).toHaveBeenCalledTimes(1);
   });
 
   it('초대 재발송: APP_BASE_URL이 없으면 아무것도 바꾸지 않고 500', async () => {

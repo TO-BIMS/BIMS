@@ -3,6 +3,7 @@ import 'server-only';
 import { apiErrors } from '@repo/api';
 import { Application, Cohort, connectDB, Course, Student, type CohortDoc } from '@repo/db';
 import { getCohortStatus, getRecruitState, utcToKstDate } from '@repo/utils';
+import { cache } from 'react';
 
 import type { AdminContext } from '@/lib/auth';
 import type { AdminCohortDetail, AdminCohortListItem } from '@/lib/schema/cohorts';
@@ -89,13 +90,13 @@ export const listAdminCohorts = async (
   return toListItems(cohorts, role);
 };
 
-/** status는 저장된 값이 아니라 수료일로 계산한 값이다 (04번 "자동 종료") */
-export const findCohort = async (id: string) => {
+/** status는 저장된 값이 아니라 수료일로 계산한 값이다 (04번 "자동 종료"). 요청 하나에 한 번만 조회한다 */
+export const findCohort = cache(async (id: string) => {
   await connectDB();
   const cohort = await Cohort.findById(id).lean<CohortRecord>();
   if (!cohort) throw apiErrors.notFound();
   return { ...cohort, status: getCohortStatus(cohort, new Date()) };
-};
+});
 
 export const toCohortDetail = async (
   cohort: CohortRecord,

@@ -15,11 +15,7 @@ import CalendarPage from './page';
 const push = vi.hoisted(() => vi.fn());
 const access = vi.hoisted(() => ({ canEdit: true }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-vi.mock('next/headers', () => ({ headers: vi.fn() }));
-vi.mock('@/lib/auth', async () => ({
-  hasAdminRole: (await import('@/lib/auth/has-admin-role')).hasAdminRole,
-  getAdminSession: () => ({ user: { role: 'manager' } }),
-}));
+vi.mock('@/lib/auth', () => ({ requirePageAccess: async () => ({ role: 'manager' }) }));
 vi.mock('@/lib/server/role-permissions', () => ({
   canAccess: async (_role: string, permission: string) =>
     permission === 'SCHEDULES_EDIT' && access.canEdit,

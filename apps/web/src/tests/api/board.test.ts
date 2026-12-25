@@ -4,6 +4,7 @@ import {
   BoardComment,
   BoardPost,
   buildBoardPostSearch,
+  connectDB,
   findMemberUsers,
   getMemberBadges,
 } from '@repo/db';
@@ -291,6 +292,20 @@ describe('POST·PATCH /api/board/posts 본문·이미지', () => {
       contentHtml: '<p>본문</p><img src="board/new.png">',
       imageKeys: ['board/new.png'],
     });
+  });
+
+  it('DB에 연결하지 못하면 이미지를 옮기지 않는다', async () => {
+    vi.mocked(connectDB).mockRejectedValueOnce(new Error('연결 실패'));
+    const response = await createPost(
+      req('POST', {
+        title: '제목',
+        contentHtml: `<p>본문</p>${img('temp/new.png')}`,
+        imageKeys: ['temp/new.png'],
+      }),
+      ctx(),
+    );
+    expect(response.status).toBe(500);
+    expect(commitUpload).not.toHaveBeenCalled();
   });
 
   it('이 글의 것이 아닌 board/ 키는 400 INVALID_UPLOAD, 새 이미지는 옮기지 않는다', async () => {

@@ -86,8 +86,9 @@ export const getPostDetail = async (id: string, viewerId?: string): Promise<Post
 };
 
 export const createPost = async (authorId: string, body: CreatePostRequest) => {
-  const images = await savePostImages(body.contentHtml, body.imageKeys);
+  // 연결에 실패하면 옮긴 이미지만 남으므로 DB를 먼저 연결한다
   await connectDB();
+  const images = await savePostImages(body.contentHtml, body.imageKeys);
   const post = await BoardPost.create({ authorId, title: body.title, ...images });
   return { id: String(post._id) };
 };

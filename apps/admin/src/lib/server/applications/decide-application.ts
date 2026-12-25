@@ -110,6 +110,10 @@ export const acceptApplication = async (id: string, adminId: string) => {
     inviteUrl: `${baseUrl}/invite/${code}`,
     expiresAt,
   });
+  // 메일이 가지 않았으면 60초를 기다리지 않고 재발송할 수 있게 한다 (07번)
+  if (email !== 'SENT') {
+    await InviteCode.updateOne({ code }, { $set: { emailFailedAt: new Date() } });
+  }
   return { studentId: String(studentId), email, cohortName: cohort.name };
 };
 
