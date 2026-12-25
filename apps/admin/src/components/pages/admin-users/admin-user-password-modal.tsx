@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, FieldError, ModalTemplate, TextField } from '@repo/ui';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { useSetAdminPassword } from '@/hooks/admin-users';
@@ -14,11 +15,10 @@ import {
 
 import { AdminUserDoneModal } from './admin-user-done-modal';
 
-const FORM_ID = 'admin-user-password-form';
-
 type AdminUserPasswordModalProps = { user: AdminUser; onClose: () => void };
 
 export const AdminUserPasswordModal = ({ user, onClose }: AdminUserPasswordModalProps) => {
+  const formId = useId();
   const { mutate, isPending, isSuccess, error } = useSetAdminPassword(user.id);
   const { control, handleSubmit } = useForm<AdminPasswordFormValues>({
     resolver: zodResolver(adminPasswordFormSchema),
@@ -43,7 +43,7 @@ export const AdminUserPasswordModal = ({ user, onClose }: AdminUserPasswordModal
       title="비밀번호 변경"
       actions={
         <>
-          <Button type="submit" form={FORM_ID} disabled={isPending}>
+          <Button type="submit" form={formId} disabled={isPending}>
             {isPending ? '변경 중…' : '변경'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -59,7 +59,7 @@ export const AdminUserPasswordModal = ({ user, onClose }: AdminUserPasswordModal
         </dd>
       </dl>
       <form
-        id={FORM_ID}
+        id={formId}
         onSubmit={handleSubmit(({ newPassword }) => mutate(newPassword))}
         noValidate
         className="flex flex-col gap-20"

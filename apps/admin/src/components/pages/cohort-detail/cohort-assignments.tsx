@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, EmptyState, useModal } from '@repo/ui';
+import { Button, EmptyState, useModal, type FormDrafts } from '@repo/ui';
 import { useState } from 'react';
 
 import { BlockLoading, ErrorState, ErrorToast } from '@/components/ui';
@@ -25,6 +25,7 @@ export const CohortAssignments = ({ cohortId, cohortName, canEdit }: CohortAssig
   const latest = assignments?.at(-1);
   const current = assignments?.find(({ id }) => id === selectedId) ?? latest;
 
+  const drafts = useState<FormDrafts>({});
   const createModal = useModal((close) => (
     <AssignmentModal
       cohortId={cohortId}
@@ -32,6 +33,7 @@ export const CohortAssignments = ({ cohortId, cohortName, canEdit }: CohortAssig
       assignment={null}
       round={(latest?.round ?? 0) + 1}
       onSaved={({ id }) => setSelectedId(id)}
+      drafts={drafts}
       onClose={close}
     />
   ));

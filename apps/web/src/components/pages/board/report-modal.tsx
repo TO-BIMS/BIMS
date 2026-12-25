@@ -1,17 +1,25 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, FieldError, ModalTemplate, TextareaField } from '@repo/ui';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import {
+  Button,
+  FieldError,
+  ModalTemplate,
+  TextareaField,
+  useDraftForm,
+  type FormDraftState,
+} from '@repo/ui';
+import { useId, useState } from 'react';
 
 import { ApiError } from '@/api/core';
 import { BOARD_REPORT_REASON_MAX } from '@/lib/constants';
 import { boardReportRequestSchema, type BoardReportRequest } from '@/lib/schema/board';
 
-const FORM_ID = 'report-form';
-
 type ReportModalProps = {
+  /** 닫아도 남길 내용. 부모의 useState<FormDrafts>를 넘긴다 */
+  drafts: FormDraftState;
+  /** 신고할 글·댓글 id */
+  targetId: string;
   onClose: () => void;
   /** 글·댓글 신고 요청. 실패하면 던진 오류의 서버 문구를 보여 준다 */
   onSubmit: (request: BoardReportRequest) => Promise<unknown>;
@@ -19,16 +27,21 @@ type ReportModalProps = {
 
 /**
  * 신고 모달 (Figma "03 WEB- 커뮤니티 상세 · 신고"). 모달 틀에 신고 문구·입력칸·버튼을 넣는다.
- * useModal의 내용으로 쓴다. 닫히면 입력·성공·오류 상태가 함께 사라져, 응답이 늦게 와도 다음 신고에 남지 않는다.
+ * useModal의 내용으로 쓴다. 닫히면 성공·오류 상태는 사라지고, 쓰던 사유만 글·댓글마다 따로 남는다.
  */
-export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
+export const ReportModal = ({ drafts, targetId, onClose, onSubmit }: ReportModalProps) => {
+  const formId = useId();
   const [isDone, setIsDone] = useState(false);
   const {
     handleSubmit,
     setError,
     control,
+    draftNotice,
+    discardDraft,
     formState: { errors, isSubmitting },
-  } = useForm<BoardReportRequest>({
+  } = useDraftForm<BoardReportRequest>({
+    drafts,
+    draftKey: targetId,
     resolver: zodResolver(boardReportRequestSchema),
     mode: 'onBlur',
     defaultValues: { reason: '' },
@@ -37,6 +50,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
   const submit = async (values: BoardReportRequest) => {
     try {
       await onSubmit(values);
+      discardDraft();
       setIsDone(true);
     } catch (error) {
       // 409 "이미 신고했습니다." 같은 명세 문구는 서버가 보낸 그대로 쓴다
@@ -63,7 +77,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
       actions={
         <>
           {/* 버튼 줄은 모달 틀에 있어 form 속성으로 아래 폼을 제출한다 */}
-          <Button type="submit" form={FORM_ID} disabled={isSubmitting}>
+          <Button type="submit" form={formId} disabled={isSubmitting}>
             {isSubmitting ? '신고 중…' : '신고'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
@@ -72,7 +86,8 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
         </>
       }
     >
-      <form id={FORM_ID} onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-6">
+      {draftNotice}
+      <form id={formId} onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-6">
         <TextareaField
           control={control}
           name="reason"

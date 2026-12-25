@@ -12,7 +12,16 @@ it('신고를 보내는 동안에는 취소할 수 없고, 실패하면 다시 �
   const root = createRoot(container);
   let fail: (error: Error) => void = () => {};
   const onSubmit = () => new Promise((_, reject) => (fail = reject));
-  await act(() => root.render(<ReportModal onClose={vi.fn()} onSubmit={onSubmit} />));
+  await act(() =>
+    root.render(
+      <ReportModal
+        drafts={[{}, vi.fn()]}
+        targetId="post-1"
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    ),
+  );
 
   const textarea = container.querySelector('textarea')!;
   await act(async () => {

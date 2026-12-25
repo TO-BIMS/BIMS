@@ -1,8 +1,9 @@
 'use client';
 
-import { Button, buttonVariants, FieldError, useModal } from '@repo/ui';
+import { Button, buttonVariants, FieldError, useModal, type FormDrafts } from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import { BackLink, ErrorState } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/auth';
@@ -47,8 +48,14 @@ export const PostDetail = ({ postId }: { postId: string }) => {
       onCancel={close}
     />
   ));
+  const reportDrafts = useState<FormDrafts>({});
   const reportModal = useModal((close) => (
-    <ReportModal onClose={close} onSubmit={(request) => reportPost.mutateAsync(request)} />
+    <ReportModal
+      drafts={reportDrafts}
+      targetId={postId}
+      onClose={close}
+      onSubmit={(request) => reportPost.mutateAsync(request)}
+    />
   ));
   const loginModal = useModal((close) => (
     <LoginRequiredDialog

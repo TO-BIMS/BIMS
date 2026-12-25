@@ -9,8 +9,10 @@ import {
   ModalTemplate,
   TextareaField,
   TextField,
+  useDraftForm,
+  type FormDraftState,
 } from '@repo/ui';
-import { useForm } from 'react-hook-form';
+import { useId } from 'react';
 
 import { useCreateAssignment, useUpdateAssignment } from '@/hooks/cohort-detail';
 import {
@@ -21,8 +23,6 @@ import {
 
 import { AutoNumber } from './auto-number';
 
-const FORM_ID = 'assignment-form';
-
 type AssignmentModalProps = {
   cohortId: string;
   cohortName: string;
@@ -30,6 +30,8 @@ type AssignmentModalProps = {
   assignment: Assignment | null;
   round: number;
   onSaved?: (assignment: Assignment) => void;
+  /** 닫아도 남길 내용. 부모의 useState<FormDrafts>를 넘긴다 */
+  drafts: FormDraftState;
   onClose: () => void;
 };
 
@@ -40,12 +42,16 @@ export const AssignmentModal = ({
   assignment,
   round,
   onSaved,
+  drafts,
   onClose,
 }: AssignmentModalProps) => {
+  const formId = useId();
   const createMutation = useCreateAssignment(cohortId);
   const updateMutation = useUpdateAssignment(cohortId, assignment?.id ?? '');
   const { mutate, isPending, error } = assignment ? updateMutation : createMutation;
-  const { control, handleSubmit } = useForm<AssignmentRequest>({
+  const { control, handleSubmit, draftNotice, discardDraft } = useDraftForm<AssignmentRequest>({
+    drafts,
+    draftKey: assignment?.id ?? cohortId,
     resolver: zodResolver(assignmentFormSchema),
     mode: 'onBlur',
     defaultValues: {
@@ -58,6 +64,7 @@ export const AssignmentModal = ({
   const save = (values: AssignmentRequest) =>
     mutate(values, {
       onSuccess: (saved) => {
+        discardDraft();
         onSaved?.(saved);
         onClose();
       },
@@ -75,7 +82,7 @@ export const AssignmentModal = ({
       }
       actions={
         <>
-          <Button type="submit" form={FORM_ID} disabled={isPending}>
+          <Button type="submit" form={formId} disabled={isPending}>
             {assignment ? '저장' : '등록'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -84,7 +91,8 @@ export const AssignmentModal = ({
         </>
       }
     >
-      <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
+      {draftNotice}
+      <form id={formId} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
         <AutoNumber label="차수" value={`${round}차`} />
         <TextField
           control={control}

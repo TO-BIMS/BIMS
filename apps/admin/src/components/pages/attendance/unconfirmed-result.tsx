@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, useModal } from '@repo/ui';
+import { EmptyState, useModal, type FormDrafts } from '@repo/ui';
 import { useState } from 'react';
 
 import { AttendanceEditModal, ErrorState } from '@/components/ui';
@@ -30,6 +30,7 @@ export const UnconfirmedResult = ({
   const unconfirmed = useUnconfirmed();
   const { data: cohorts = [] } = useCohorts();
 
+  const drafts = useState<FormDrafts>({});
   const confirmModal = useModal(
     (close) =>
       confirming && (
@@ -41,6 +42,7 @@ export const UnconfirmedResult = ({
           finalStatus="UNCONFIRMED"
           checkInAt={null}
           checkOutAt={null}
+          drafts={drafts}
           onClose={close}
           // SPEC: 08 ADM-12 제목은 "출결 확정", 상자에는 미확인 사유, 결과는 조퇴 포함 5개 (2026-12-22 PM 결정)
           title="출결 확정"

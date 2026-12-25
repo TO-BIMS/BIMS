@@ -1,6 +1,7 @@
 'use client';
 
-import { Button, useModal } from '@repo/ui';
+import { Button, useModal, type FormDrafts } from '@repo/ui';
+import { useState } from 'react';
 
 import type { Assignment } from '@/lib/schema/cohort-detail';
 import { formatKstDateTime } from '@/lib/utils/date';
@@ -24,12 +25,14 @@ export const AssignmentInfo = ({
   onError,
 }: AssignmentInfoProps) => {
   const { round, title, description, dueAt, submittedCount, studentCount } = assignment;
+  const drafts = useState<FormDrafts>({});
   const editModal = useModal((close) => (
     <AssignmentModal
       cohortId={cohortId}
       cohortName={cohortName}
       assignment={assignment}
       round={round}
+      drafts={drafts}
       onClose={close}
     />
   ));

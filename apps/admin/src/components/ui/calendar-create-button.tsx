@@ -1,6 +1,7 @@
 'use client';
 
-import { Button, useModal } from '@repo/ui';
+import { Button, useModal, type FormDrafts } from '@repo/ui';
+import { useState } from 'react';
 
 import { ScheduleModal } from './schedule-modal';
 
@@ -20,8 +21,15 @@ export const CalendarCreateButton = ({
   disabled,
   size,
 }: CalendarCreateButtonProps) => {
+  const drafts = useState<FormDrafts>({});
   const createModal = useModal((close) => (
-    <ScheduleModal schedule={null} cohortId={cohortId} today={today} onClose={close} />
+    <ScheduleModal
+      schedule={null}
+      cohortId={cohortId}
+      today={today}
+      drafts={drafts}
+      onClose={close}
+    />
   ));
 
   return (

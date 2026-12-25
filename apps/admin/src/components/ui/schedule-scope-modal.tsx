@@ -19,7 +19,8 @@ type ScheduleScopeModalProps = {
   /** 저장·삭제에 실패했을 때의 안내 상자 */
   errorNotice: ReactNode;
   onConfirm: (scope: Scope) => void;
-  onClose: () => void;
+  /** 일정 모달로 돌아간다 */
+  onCancel: () => void;
 };
 
 /** 반복 일정을 저장·삭제할 때 범위를 고른다 */
@@ -28,7 +29,7 @@ export const ScheduleScopeModal = ({
   isPending,
   errorNotice,
   onConfirm,
-  onClose,
+  onCancel,
 }: ScheduleScopeModalProps) => {
   const { control, handleSubmit } = useForm<{ scope: NonNullable<Scope> }>({
     defaultValues: { scope: 'one' },
@@ -47,7 +48,7 @@ export const ScheduleScopeModal = ({
           >
             {action}
           </Button>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
+          <Button variant="outline" onClick={onCancel} disabled={isPending}>
             취소
           </Button>
         </>
