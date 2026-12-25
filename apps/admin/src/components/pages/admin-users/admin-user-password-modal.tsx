@@ -38,6 +38,7 @@ export const AdminUserPasswordModal = ({ user, onClose }: AdminUserPasswordModal
 
   return (
     <ModalTemplate
+      isPending={isPending}
       className="w-520"
       title="비밀번호 변경"
       actions={

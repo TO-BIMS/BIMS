@@ -57,6 +57,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
 
   return (
     <ModalTemplate
+      isPending={isSubmitting}
       title="신고하기"
       description="운영진이 확인한 뒤 처리해요."
       actions={
@@ -65,7 +66,7 @@ export const ReportModal = ({ onClose, onSubmit }: ReportModalProps) => {
           <Button type="submit" form={FORM_ID} disabled={isSubmitting}>
             {isSubmitting ? '신고 중…' : '신고'}
           </Button>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             취소
           </Button>
         </>

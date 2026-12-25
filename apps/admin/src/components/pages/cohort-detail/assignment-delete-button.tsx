@@ -20,6 +20,7 @@ export const AssignmentDeleteButton = ({
 
   const { open, modal } = useModal((close) => (
     <ModalTemplate
+      isPending={isPending}
       title="과제 삭제"
       description="이 과제를 삭제할까요? 삭제하면 되돌릴 수 없습니다."
       actions={

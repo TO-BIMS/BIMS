@@ -28,6 +28,7 @@ import {
   type Schedule,
   type ScheduleForm,
   type ScheduleScopeQuery,
+  type UpdateScheduleRequest,
 } from '@/lib/schema/schedules';
 
 import { ScheduleScopeModal } from './schedule-scope-modal';
@@ -56,6 +57,27 @@ const WEEKDAY_OPTIONS = [
 ];
 
 const toIso = (date: string, time: string) => new Date(`${date}T${time}:00+09:00`).toISOString();
+
+/** 처음 값과 달라진 항목만 고른다. "이후 모두"는 보낸 값을 뒤의 일정에 모두 덮어쓴다 (04번) */
+const getChanges = (schedule: Schedule, values: ScheduleForm) => {
+  // 유형을 바꿀 수 없는 일정은 유형 칸이 비활성이라 폼 값에서 빠진다
+  const type = schedule.type === 'CLASS' || schedule.type === 'LEAVE' ? schedule.type : values.type;
+  const changes: UpdateScheduleRequest = {};
+  if (type !== schedule.type) changes.type = type;
+  if (values.startAt !== schedule.startAt || values.endAt !== schedule.endAt) {
+    changes.startAt = values.startAt;
+    changes.endAt = values.endAt;
+  }
+  if (type === 'LEAVE') {
+    if (values.adminUserId !== schedule.adminUser?.id) changes.adminUserId = values.adminUserId;
+  } else if (values.title !== schedule.title) {
+    changes.title = values.title;
+  }
+  if (type === 'CLASS' && values.canceled !== Boolean(schedule.canceledAt)) {
+    changes.canceled = values.canceled;
+  }
+  return changes;
+};
 
 type ScheduleModalProps = {
   /** null이면 등록 */
@@ -141,33 +163,20 @@ export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleMo
       },
       close,
     );
-  const update = (values: ScheduleForm, scope: Scope) => {
-    // 비활성 필드는 저장 값에서도 빠지므로 원래 유형을 다시 넣는다
-    const type = lockedType ?? values.type;
-    updateMutation.mutate(
-      {
-        scope,
-        request: {
-          type,
-          startAt: values.startAt,
-          endAt: values.endAt,
-          ...(type === 'LEAVE' ? { adminUserId: values.adminUserId } : { title: values.title }),
-          ...(type === 'CLASS' ? { canceled: values.canceled } : {}),
-        },
-      },
-      close,
-    );
-  };
+  const update = (request: UpdateScheduleRequest, scope: Scope) =>
+    updateMutation.mutate({ request, scope }, close);
   const remove = (scope: Scope) => deleteMutation.mutate(scope, close);
 
-  if (scopeAction !== null) {
+  if (schedule && scopeAction !== null) {
     return (
       <ScheduleScopeModal
         action={scopeAction}
         isPending={isPending}
         errorNotice={errorNotice}
         onConfirm={(scope) =>
-          scopeAction === '삭제' ? remove(scope) : handleSubmit((values) => update(values, scope))()
+          scopeAction === '삭제'
+            ? remove(scope)
+            : handleSubmit((values) => update(getChanges(schedule, values), scope))()
         }
         onClose={onClose}
       />
@@ -185,13 +194,16 @@ export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleMo
   // 반복 일정은 범위를 먼저 고른다
   const save = handleSubmit((values) => {
     if (!isEdit) return create(values);
+    const changes = getChanges(schedule, values);
+    if (Object.keys(changes).length === 0) return onClose();
     if (schedule.recurrenceId) return setScopeAction('수정');
-    return update(values, 'one');
+    return update(changes, 'one');
   });
   const askDelete = () => (schedule?.recurrenceId ? setScopeAction('삭제') : remove('one'));
 
   return (
     <ModalTemplate
+      isPending={isPending}
       className="w-624"
       title={
         <>

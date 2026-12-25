@@ -14,6 +14,7 @@ export const PostDeleteButton = ({ postId, listHref }: PostDeleteButtonProps) =>
 
   const { open, modal } = useModal((close) => (
     <ModalTemplate
+      isPending={isPending}
       title="게시글을 삭제하시겠습니까?"
       description="삭제한 게시글은 되돌릴 수 없습니다."
       actions={

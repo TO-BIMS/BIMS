@@ -375,7 +375,7 @@ describe('회원 탈퇴', () => {
     );
   });
 
-  it('연달아 눌러도 한 번만 보내고, 요청 중에 모달을 닫아도 완료 화면이 나온다', async () => {
+  it('연달아 눌러도 한 번만 보내고, 요청 중에는 취소할 수 없으며 끝나면 완료 화면이 나온다', async () => {
     let finish = () => {};
     vi.mocked(withdraw).mockReturnValue(
       new Promise((resolve) => {
@@ -393,8 +393,7 @@ describe('회원 탈퇴', () => {
       { password: 'pass1234' },
     ]);
 
-    await click('취소');
-    expect(document.querySelector('dialog')).toBeNull();
+    expect(button('취소')!.disabled).toBe(true);
 
     await act(async () => finish());
     await vi.waitFor(() => expect(doneTitle()?.textContent).toBe('탈퇴가 완료되었습니다'));

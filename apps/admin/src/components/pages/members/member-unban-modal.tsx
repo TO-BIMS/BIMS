@@ -15,6 +15,7 @@ export const MemberUnbanModal = ({ member, onClose }: MemberUnbanModalProps) => 
 
   return (
     <ModalTemplate
+      isPending={isPending}
       className="w-520"
       title="차단 해제"
       actions={

@@ -38,6 +38,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
   const deleteModal = useModal((close) => (
     <ConfirmDialog
       message="댓글을 삭제할까요?"
+      isPending={deleteComment.isPending}
       onConfirm={() => handleDelete(close)}
       onCancel={close}
     />

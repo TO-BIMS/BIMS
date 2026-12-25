@@ -253,6 +253,7 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
     await renderPage({ courseId: 'course-fe', cohortId: cohort.id });
     await click('수업 · 09:00 ~ 18:00');
     expect(dialog()?.querySelector('h2')?.textContent).toBe('일정 수정FE 16기');
+    await typeInto(dialog()!.querySelector('input[name="title"]')!, '특별 수업');
     await click('저장');
     expect(dialog()?.querySelector('h2')?.textContent).toBe('반복 일정 수정');
 
@@ -260,13 +261,8 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
     await click('수정');
     expect(updateSchedule).toHaveBeenCalledWith(
       'lesson-17',
-      {
-        type: 'CLASS',
-        title: 'FE 16기 정규 수업',
-        startAt: LESSON.startAt,
-        endAt: LESSON.endAt,
-        canceled: false,
-      },
+      // 바꾼 항목만 보낸다
+      { title: '특별 수업' },
       'following',
     );
   });
@@ -292,12 +288,9 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
     );
     await renderPage();
     await click('행사 · 온라인 설명회 · 전체');
+    await typeInto(dialog()!.querySelector('input[name="title"]')!, '취업 설명회');
     await click('저장');
-    expect(updateSchedule).toHaveBeenCalledWith(
-      'event-1',
-      expect.objectContaining({ type: 'SPECIAL', title: '온라인 설명회' }),
-      'one',
-    );
+    expect(updateSchedule).toHaveBeenCalledWith('event-1', { title: '취업 설명회' }, 'one');
     // 실패가 화면에 반영될 때까지 기다린다
     await vi.waitFor(() =>
       expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(

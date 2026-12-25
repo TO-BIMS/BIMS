@@ -20,6 +20,7 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
 
   const confirmModal = useModal((close) => (
     <ModalTemplate
+      isPending={isPending}
       title="답변 보내기"
       description={`${email}로 답변 메일이 발송돼요.`}
       actions={

@@ -7,11 +7,14 @@ import { useModal } from './use-modal';
 let container: HTMLDivElement;
 let root: Root;
 
-const TestPage = ({ title, description }: { title: string; description?: string }) => {
+type TestPageProps = { title: string; description?: string; isPending?: boolean };
+
+const TestPage = ({ title, description, isPending }: TestPageProps) => {
   const { open, modal } = useModal((close) => (
     <ModalTemplate
       title={title}
       description={description}
+      isPending={isPending}
       actions={<button onClick={close}>닫기</button>}
     >
       <textarea aria-label="입력" />
@@ -25,8 +28,10 @@ const TestPage = ({ title, description }: { title: string; description?: string 
   );
 };
 
-const render = (title: string, description?: string) =>
-  act(() => root.render(<TestPage title={title} description={description} />));
+const render = (title: string, description?: string, isPending?: boolean) =>
+  act(() =>
+    root.render(<TestPage title={title} description={description} isPending={isPending} />),
+  );
 const findDialog = () => document.querySelector('dialog');
 const openModal = () => {
   act(() => container.querySelector('button')!.click());
@@ -99,6 +104,34 @@ describe('useModal 열기·닫기', () => {
     act(() => dialog.querySelector('button')!.click());
     expect(findDialog()).toBeNull();
     expect(openModal().querySelector('textarea')!.value).toBe('');
+  });
+});
+
+describe('요청 처리 중인 모달', () => {
+  const pressBackdrop = (dialog: HTMLElement) =>
+    act(() => {
+      dialog.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      dialog.click();
+    });
+  /** Esc를 누르면 브라우저가 먼저 보내는 cancel 이벤트. 막지 않았으면 true */
+  const pressEsc = (dialog: HTMLElement) =>
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+
+  it('처리 중에는 바깥 클릭과 Esc로 닫히지 않고, 끝나면 다시 닫힌다', () => {
+    const dialog = openModal();
+    expect(pressEsc(dialog)).toBe(true);
+
+    render('제목', '안내문', true);
+    expect(dialog.getAttribute('closedby')).toBe('none');
+    pressBackdrop(dialog);
+    expect(findDialog()).toBe(dialog);
+    expect(pressEsc(dialog)).toBe(false);
+
+    render('제목', '안내문', false);
+    expect(dialog.hasAttribute('closedby')).toBe(false);
+    expect(pressEsc(dialog)).toBe(true);
+    pressBackdrop(dialog);
+    expect(findDialog()).toBeNull();
   });
 });
 
