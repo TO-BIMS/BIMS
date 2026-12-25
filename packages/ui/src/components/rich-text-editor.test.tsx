@@ -58,3 +58,80 @@ describe('RichTextEditor 제목·인용', () => {
     expect(onChange).toHaveBeenLastCalledWith('<h2 style="text-align: center;">제목</h2><p></p>');
   });
 });
+
+// 바깥에서 받은 새 값이 실행 취소 기록에 남으면, Ctrl+Z 한 번에 옛 본문이 돌아와 그대로 저장될 수 있다
+describe('RichTextEditor 실행 취소', () => {
+  type EditorElement = HTMLElement & {
+    editor: {
+      commands: {
+        undo: () => boolean;
+        redo: () => boolean;
+        insertContentAt: (position: number, text: string) => boolean;
+        deleteRange: (range: { from: number; to: number }) => boolean;
+      };
+    };
+  };
+  const editorElement = () => container.querySelector<EditorElement>('.ProseMirror')!;
+  const text = () => editorElement().textContent;
+  const run = (command: (commands: EditorElement['editor']['commands']) => void) =>
+    act(async () => command(editorElement().editor.commands));
+  const pressUndo = () =>
+    act(async () => {
+      editorElement().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+    });
+
+  it('새 값으로 바뀐 뒤 Ctrl+Z를 눌러도 새 본문이 남는다', async () => {
+    await render(undefined, '<p>옛 본문</p>');
+    await render(undefined, '<p>새 본문</p>');
+    // 에디터가 처음 열릴 때도 한 번 불린다
+    onChange.mockClear();
+    await pressUndo();
+    expect(text()).toBe('새 본문');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('새 값으로 바뀐 뒤 쓴 내용만 되돌리고 옛 본문으로 가지 않는다', async () => {
+    await render(undefined, '<p>옛 본문</p>');
+    await render(undefined, '<p>새 본문</p>');
+    await run((commands) => commands.insertContentAt(1, '추가 '));
+    expect(text()).toBe('추가 새 본문');
+    await pressUndo();
+    expect(text()).toBe('새 본문');
+    await pressUndo();
+    expect(text()).toBe('새 본문');
+  });
+
+  it.each([
+    ['쓴', (commands: EditorElement['editor']['commands']) => commands.insertContentAt(1, '추가 ')],
+    [
+      '지운',
+      (commands: EditorElement['editor']['commands']) => commands.deleteRange({ from: 1, to: 3 }),
+    ],
+  ])(
+    '%s 내용을 되돌린 뒤 새 값이 오면 다시 실행·되돌리기를 해도 새 본문이 남는다',
+    async (_, edit) => {
+      await render(undefined, '<p>옛 본문</p>');
+      await run(edit);
+      await pressUndo();
+      expect(text()).toBe('옛 본문');
+      await render(undefined, '<p>새 본문</p>');
+
+      await run((commands) => commands.redo());
+      expect(text()).toBe('새 본문');
+      await pressUndo();
+      await pressUndo();
+      expect(text()).toBe('새 본문');
+    },
+  );
+
+  it('새 값이 오지 않으면 쓴 내용을 되돌리고 다시 실행할 수 있다', async () => {
+    await render(undefined, '<p>본문</p>');
+    await run((commands) => commands.insertContentAt(1, '추가 '));
+    await pressUndo();
+    expect(text()).toBe('본문');
+    await run((commands) => commands.redo());
+    expect(text()).toBe('추가 본문');
+  });
+});
