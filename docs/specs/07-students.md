@@ -39,7 +39,7 @@
 | PATCH | `/api/students/[id]` | admin+ | `{ name?, email?, phone?, gender? }`. 성별 변경은 화면에서 경고창 확인 후 전송, `statusHistory`와 별도로 `infoHistory`에 변경 이력 기록 |
 | POST | `/api/students/[id]/status` | admin+ | `{ to: 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED', reason? }` |
 | POST | `/api/students/[id]/drop` | admin+ | `{ type: 'PRE_START' | 'DROP_OUT', reason }` |
-| POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다" |
+| POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다". 그 수강생의 가장 최근 코드가 만들어진 지 60초가 안 됐으면 아무것도 바꾸지 않고 429 (2026-12-25 PM 결정) |
 | POST | `/api/students/[id]/unlink` | admin+ | 06번 |
 | POST | `/api/students/[id]/restore` | admin+ | 하차 복귀(아래 "하차 복귀"). DROPPED가 아니면 409 |
 
@@ -195,7 +195,7 @@ type DropStudentRequest = {
 | `POST /api/students/[id]/status` | `ChangeStudentStatusRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요.", 409 `SAME_STATUS` "이미 같은 상태입니다." |
 | `POST /api/students/[id]/drop` | `DropStudentRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "이미 하차한 수강생입니다." |
 | `POST /api/students/[id]/restore` | | `AdminStudentDetail` | 404, 409 `NOT_DROPPED` "하차 상태가 아닙니다." |
-| `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연동된 수강생입니다.", 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요."(2026-12-17). `APP_BASE_URL`이 없는 환경(Preview)은 아무것도 바꾸지 않고 500(05번 승인과 같음) |
+| `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연동된 수강생입니다.", 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요."(2026-12-17), 429 `RATE_LIMITED` "방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요." + `retryAfterSec`(2026-12-25 PM 결정). `APP_BASE_URL`이 없는 환경(Preview)은 아무것도 바꾸지 않고 500(05번 승인과 같음) |
 | `POST /api/students/[id]/unlink` | | `Ok` | 404, 409 `NOT_LINKED` "연동된 계정이 없습니다." |
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
