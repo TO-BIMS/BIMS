@@ -5,14 +5,10 @@ import { Badge, EmptyState } from '@repo/ui';
 import { BlockLoading, ErrorState } from '@/components/ui';
 import { useSubmissions } from '@/hooks/cohort-detail';
 import { formatKstMonthDayTime } from '@/lib/utils/date';
+import { formatFileSize } from '@/lib/utils/file';
 
 import { SubmissionCheckbox } from './submission-checkbox';
 import { SubmissionDownloadButton } from './submission-download-button';
-
-const MB = 1024 * 1024;
-
-const formatFileSize = (size: number) =>
-  size < MB ? `${Math.ceil(size / 1024)}KB` : `${(size / MB).toFixed(1)}MB`;
 
 type SubmissionTableProps = {
   cohortId: string;

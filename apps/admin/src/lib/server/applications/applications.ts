@@ -100,9 +100,11 @@ export const listApplications = async ({ page, limit, cohortId, status, q }: Lis
 
 /** 처리 전 포트폴리오만 5분짜리 다운로드 주소를 준다 */
 export const getPortfolioUrl = async (id: string) => {
-  const { portfolio } = await findApplication(id);
+  const { portfolio, decidedAt } = await findApplication(id);
   if (!portfolio) throw apiErrors.notFound();
-  if (portfolio.deletedAt) throw new ApiError(410, 'PORTFOLIO_DELETED', '파일이 삭제되었습니다.');
+  // SPEC: 05 PM 결정(2026-12-26) 처리된 신청은 파일 삭제에 실패했어도 받을 수 없다
+  if (decidedAt || portfolio.deletedAt)
+    throw new ApiError(410, 'PORTFOLIO_DELETED', '파일이 삭제되었습니다.');
   const expiresAt = new Date(Date.now() + DOWNLOAD_URL_MS);
   return { url: await createDownloadUrl(portfolio.key), expiresAt: expiresAt.toISOString() };
 };
