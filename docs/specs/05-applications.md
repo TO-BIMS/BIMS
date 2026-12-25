@@ -176,6 +176,7 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 
 - 앱: web(`/api/apply/[cohortId]`, `/api/applications`), admin(`/api/applications/...`).
 - 신청 목록(ADM-07)에 들어가면 기수 필터의 기본값은 **"모든 기수"**다(`cohortId`를 보내지 않음)(2026-12-18 PM 결정).
+- 상태 뱃지 색은 접수 파랑(brand), 검토 중 노랑(caution), 합격 초록(success), 불합격 회색(neutral)이고 목록과 상세가 같다. 대시보드의 "신청 접수"와 "검토 대기"를 누르면 그 상태로 거른 신청 목록으로 이동한다 (2026-12-26 PM 결정).
 - **이 명세 API 표의 BE(web·admin)는 모두 dev에 있다(#184, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
 - 포트폴리오 업로드는 12번 `POST /api/uploads/application`을 거친다(dev에 있음).
 
