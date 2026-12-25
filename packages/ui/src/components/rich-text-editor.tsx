@@ -240,7 +240,9 @@ export const RichTextEditor = ({
   useEffect(() => {
     if (!editor) return;
     const current = editor.isEmpty ? '' : editor.getHTML();
-    if (value !== current) editor.commands.setContent(value, { emitUpdate: false });
+    if (value === current) return;
+    // 실행 취소 기록에 남기면 Ctrl+Z로 옛 본문이 돌아온다
+    editor.chain().setMeta('addToHistory', false).setContent(value, { emitUpdate: false }).run();
   }, [editor, value]);
 
   useEffect(() => {
