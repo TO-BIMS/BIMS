@@ -73,14 +73,25 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 ```
 
 - 컴포넌트는 훅만 쓴다. 컴포넌트에서 `queryKey` 배열이나 axios를 직접 쓰지 않는다. 서버 데이터의 조회·변경은 모두 TanStack Query 커스텀 훅(`src/hooks/<관심사>/`)으로 하고, `useEffect`로 불러오지 않는다(2026-12-16 PM 결정).
+- **조회 중에는 "없음"으로 판단하지 않는다 (MUST, 2026-12-26 PM 결정)**: `isPending`(불러오는 중 안내) → `isLoadingError`(`ErrorState`) → 빈 목록 → 내용 순서로 나눈다. `useCurrentUser`도 같다. 로그인 확인 중(`isPending`)에는 로그아웃 상태로 보지 않고, 로그인 여부에 따라 달라지는 버튼을 그리지 않는다(버튼이 잠깐 나타났다가 바뀌는 문제를 막는다).
 - 응답 타입은 스키마의 `z.infer`다. 응답을 화면용으로 바꾸는 가공은 `src/lib/utils/<관심사>/`의 순수 함수로 한다. 응답에 없는 값을 화면에서 추측해 만들지 않는다(필요하면 ③).
 - MSW로 개발하는 동안 서버 컴포넌트에서 API를 미리 부르지 않는다(`AGENTS.md` "MSW 목업 구조"). 실제 API가 dev에 있으면 page·중첩 layout에서 서버 함수로 prefetch하고 `HydrationBoundary`로 감싼다(`AGENTS.md` "서버 prefetch와 HydrationBoundary", 2026-12-16 PM 결정).
 
 ### 3.2 변경
 
-- 변경 훅(`useMutation`)은 `src/api/<관심사>/`의 요청 함수를 쓰고, 성공하면 **관련 쿼리 키를 무효화**한다(목록·상세·개수 등). 어떤 키를 무효화하는지 훅 안에 모은다. 컴포넌트에서 `useMutation`·`useQueryClient`를 직접 부르지 않고 훅의 `mutate`·`mutateAsync`만 쓴다(2026-12-17 PM 결정).
+- 변경 훅(`useMutation`)은 `src/api/<관심사>/`의 요청 함수를 쓰고, 성공하면 **관련 쿼리 키를 무효화**한다(목록·상세·개수 등). 어떤 키를 무효화하는지 훅 안에 모은다. 컴포넌트에서 `useMutation`·`useQueryClient`를 직접 부르지 않고 훅이 돌려준 값만 쓴다(2026-12-17 PM 결정).
 - 성공 후 이동·안내 문구는 화면설계서와 콘텐츠 기획서를 따른다. 없으면 ③.
 - 같은 버튼을 두 번 누르지 못하게 요청 중에는 버튼을 막고(`isPending`), 폼 제출 버튼은 문구도 "~ 중…"으로 바꾼다(예: "로그인" → "로그인 중…", "저장" → "저장 중…"). 실패하면 원래 문구로 돌아온다. 돌아가는 아이콘은 넣지 않는다(2026-12-22 PM 결정).
+- **저장 버튼은 `isPending` 하나만 보고 막지 않는다 (MUST, 2026-12-26 PM 결정, #433)**: `isPending`은 요청을 보내기 전과 성공한 뒤에는 `false`라서 그 사이에 다시 누를 수 있다. 아래 중 하나라도 해당하면 막는다.
+  - `formState.isSubmitting`: 이미지 검사처럼 요청을 보내기 전 단계. `onSubmit`이 Promise를 돌려줄 때(`async`)만 그동안 `true`다.
+  - 그 폼이 쓰는 **모든** 저장·업로드 훅의 `isPending`. 본문 이미지를 올리는 중이면 버튼 문구는 "이미지 올리는 중…"이다.
+  - 등록처럼 성공한 뒤 다른 화면으로 옮기는 훅의 `isSuccess`: 화면이 바뀔 때까지 같은 내용이 두 번 등록되지 않게 한다. 저장한 뒤 화면에 남는 수정 폼에는 넣지 않는다(다시 저장할 수 없게 된다).
+  - 한 대상에 버튼이 여러 개면(예: 승인·불합격) 하나가 처리 중일 때 모두 막는다.
+
+  ```tsx
+  const isSaving =
+    isSubmitting || uploadImage.isPending || createPost.isPending || createPost.isSuccess || updatePost.isPending;
+  ```
 
 ### 3.2.1 재시도 규칙 (MUST, 2026-12-13)
 
@@ -99,6 +110,22 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 - 폼 스키마는 **요청 스키마에서 시작한다**: `createPostRequestSchema.extend(...)`, `.pick(...)`처럼 만들고, 같은 규칙(길이·형식)을 다시 쓰지 않는다.
 - 폼에만 있는 필드(비밀번호 확인 `passwordConfirm`, 이메일 확인 `emailConfirm`)는 폼 스키마에만 두고 서버로 보내지 않는다(02·05번).
 - 서버가 400 `VALIDATION_ERROR` + `fields`를 돌려주면 `fields`의 키를 그대로 `setError(field, { message })`로 폼에 붙인다.
+- **수정 폼의 값은 서버 데이터를 따라 바뀌어야 한다 (MUST, 2026-12-26 PM 결정, #433)**: `defaultValues`는 폼이 처음 열릴 때 한 번만 쓰인다. 캐시의 예전 데이터로 폼이 먼저 열리면 뒤에 받은 새 데이터가 들어오지 않아, 옛 값으로 저장될 수 있다.
+  - 조회 훅의 데이터로 채우는 화면의 수정 폼은 `defaultValues` 대신 `values`와 `resetOptions: { keepDirtyValues: true }`를 쓴다. 새 데이터가 오면 폼도 바뀌고, 사용자가 고치던 칸은 그대로 남는다. 예: `cms-post-editor.tsx`, `banner-form.tsx`.
+  - 저장한 뒤 같은 화면에 남는 폼은 서버가 돌려준 값으로 `reset`하고, 고른 파일과 올린 이미지 키를 비운다. 비우지 않으면 다시 저장할 때 같은 파일을 또 올리거나 만료된 임시 주소를 보낸다. 저장하는 동안 사용자가 입력한 내용은 지우지 않는다.
+  - 서버 page가 값을 넘기는 폼(기수·과정·팀 수정)은 `defaultValues`를 쓰고, 저장에 성공하면 이동과 함께 `router.refresh()`를 부른다. 브라우저 "뒤로 가기"로 돌아왔을 때 옛 값이 보이지 않게 한다.
+  - 새 값을 입력하는 등록 폼과 열 때마다 새로 그리는 모달은 `defaultValues`를 쓴다. 작성 내용을 보존하는 모달은 `useDraftForm`을 쓴다(3.7).
+
+  ```tsx
+  const { control, handleSubmit, reset } = useForm<CmsPostFormValues>({
+    resolver: zodResolver(cmsPostFormSchema),
+    mode: 'onBlur',
+    values: toFormValues(type, post),
+    resetOptions: { keepDirtyValues: true },
+  });
+  ```
+
+- 폼 밖의 버튼과 폼을 잇는 `id`는 고정 문자열이 아니라 `useId()`로 만든다(2026-12-26, #437). 같은 폼이 한 화면에 두 개 있어도 겹치지 않는다.
 - 공개 폼(수강신청·문의)에는 화면에 보이지 않는 honeypot 입력 `website`를 둔다(00번 "공개 POST 보호"). 사람에게는 보이지 않고 스크린리더·탭 이동에서도 빠지게 한다.
 
 #### 3.3.1 폼은 따로, 필드는 공용 (MUST, 2026-12-13, 2026-12-19 PM 결정으로 위치 변경)
@@ -190,6 +217,7 @@ const form = useForm<InquiryFormValues>({
 ### 3.7 목록·페이지네이션
 
 - 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). `@repo/ui`의 `Pagination`을 쓰고, 화면용 페이지네이션을 새로 만들거나 복사하지 않는다.
+- web 목록의 잘못된 쪽 번호(`?page=999`, `?page=abc`)는 목록을 미리 받는 `page.tsx`에서 `isInvalidPage`로 확인하고 `redirect(getListHref(...))`로 1쪽에 보낸다. 검색어는 유지하고, 목록 조회에 실패했을 때는 옮기지 않는다(2026-12-26, #439).
 - 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
 - 여러 화면에 반복되는 요소는 `@repo/ui`에 있는 것을 쓰고 앱에 새로 만들지 않는다(2026-12-20 PM 결정, #222).
   - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 목록 표의 상태는 너비가 고정된 `table`(72×28)을 쓴다(2026-12-24 PM 결정). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다.
@@ -243,6 +271,7 @@ const form = useForm<InquiryFormValues>({
 | about | 없음 | 정적 |
 
 - admin 메뉴·버튼의 노출은 `GET /api/admin-users/me`의 `permissions`로 정한다(super_admin 전용만 `role`, 21번). 권한 판정은 서버가 하므로, 숨김은 편의일 뿐이다.
+- admin의 모든 `page.tsx`는 데이터를 미리 받기 전에 `@/lib/auth`의 `requirePageAccess(access?)`를 부른다(2026-12-26, #439). 모든 관리자가 볼 수 있는 화면은 인자 없이 부른다. 예외는 `/login`과 대시보드(`/`)다. 대시보드는 권한이 없을 때 돌아오는 곳이라 세션이 없을 때만 `/login`으로 보낸다(03번).
 
 ---
 
