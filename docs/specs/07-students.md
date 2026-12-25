@@ -39,7 +39,7 @@
 | PATCH | `/api/students/[id]` | admin+ | `{ name?, email?, phone?, gender? }`. 성별 변경은 화면에서 경고창 확인 후 전송, `statusHistory`와 별도로 `infoHistory`에 변경 이력 기록 |
 | POST | `/api/students/[id]/status` | admin+ | `{ to: 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED', reason? }` |
 | POST | `/api/students/[id]/drop` | admin+ | `{ type: 'PRE_START' | 'DROP_OUT', reason }` |
-| POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다". 그 수강생의 가장 최근 코드가 만들어진 지 60초가 안 됐으면 아무것도 바꾸지 않고 429 (2026-12-25 PM 결정) |
+| POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다". 그 수강생의 가장 최근 코드가 만들어진 지 60초가 안 됐으면 아무것도 바꾸지 않고 429 (2026-12-25 PM 결정). 제한은 수강생마다 따로 세고 합격 승인에는 없다. 가장 최근 코드의 메일이 가지 않았으면(`emailFailedAt` 있음) 제한하지 않는다 (2026-12-26 PM 결정) |
 | POST | `/api/students/[id]/unlink` | admin+ | 06번 |
 | POST | `/api/students/[id]/restore` | admin+ | 하차 복귀(아래 "하차 복귀"). DROPPED가 아니면 409 |
 
