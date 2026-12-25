@@ -96,6 +96,18 @@ describe('AdminUsersView: 관리자 계정 목록 (02번, ADM-21)', () => {
     ]);
   });
 
+  it.each([
+    ['관리자 생성', 'tempPassword'],
+    ['비밀번호 변경', 'newPassword'],
+  ])('%s 모달은 비밀번호가 있어 닫았다 열면 비어 있다', async (name, field) => {
+    await render([manager]);
+    await clickButton(container, name);
+    await fill(field, PASSWORD);
+    await clickButton(dialog(), '취소');
+    await clickButton(container, name);
+    expect(dialog().querySelector<HTMLInputElement>(`input[name="${field}"]`)!.value).toBe('');
+  });
+
   it('역할은 확인창에서 변경을 눌러야 바뀐다', async () => {
     await render([manager]);
     await clickButton(container, '역할 변경');

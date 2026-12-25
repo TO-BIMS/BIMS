@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, cn, Icon, useModal } from '@repo/ui';
+import { Button, cn, Icon, useModal, type FormDrafts } from '@repo/ui';
 import { useState, type ReactNode } from 'react';
 
 import { useCohorts } from '@/hooks/cohorts';
@@ -74,10 +74,19 @@ export const ScheduleCalendar = ({ cohortId, today, canEdit, children }: Schedul
     dayModal.open();
   };
 
+  const drafts = useState<FormDrafts>({});
   const scheduleModal = useModal((close) => {
     if (!selected) return null;
     if (!canEdit) return <ScheduleViewModal schedule={selected} onClose={close} />;
-    return <ScheduleModal schedule={selected} cohortId={cohortId} today={today} onClose={close} />;
+    return (
+      <ScheduleModal
+        schedule={selected}
+        cohortId={cohortId}
+        today={today}
+        drafts={drafts}
+        onClose={close}
+      />
+    );
   });
   const dayModal = useModal((close) => (
     <ScheduleDayModal

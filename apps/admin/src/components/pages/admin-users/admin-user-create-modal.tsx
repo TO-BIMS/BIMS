@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, FieldError, ModalTemplate, RadioGroupField, TextField } from '@repo/ui';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
@@ -14,8 +15,6 @@ import {
 
 import { AdminUserDoneModal } from './admin-user-done-modal';
 
-const FORM_ID = 'admin-user-create-form';
-
 const ROLE_OPTIONS = [
   { value: 'admin', label: 'admin' },
   { value: 'manager', label: 'manager' },
@@ -24,6 +23,7 @@ const ROLE_OPTIONS = [
 const isEmailTaken = (error: unknown) => error instanceof ApiError && error.code === 'EMAIL_TAKEN';
 
 export const AdminUserCreateModal = ({ onClose }: { onClose: () => void }) => {
+  const formId = useId();
   const { mutate, isPending, isSuccess, error } = useCreateAdminUser();
   const { control, handleSubmit, setError } = useForm<CreateAdminUserRequest>({
     resolver: zodResolver(createAdminUserRequestSchema),
@@ -55,7 +55,7 @@ export const AdminUserCreateModal = ({ onClose }: { onClose: () => void }) => {
       title="관리자 생성"
       actions={
         <>
-          <Button type="submit" form={FORM_ID} disabled={isPending}>
+          <Button type="submit" form={formId} disabled={isPending}>
             {isPending ? '생성 중…' : '생성'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -64,12 +64,7 @@ export const AdminUserCreateModal = ({ onClose }: { onClose: () => void }) => {
         </>
       }
     >
-      <form
-        id={FORM_ID}
-        onSubmit={handleSubmit(create)}
-        noValidate
-        className="flex flex-col gap-20"
-      >
+      <form id={formId} onSubmit={handleSubmit(create)} noValidate className="flex flex-col gap-20">
         <TextField
           control={control}
           name="email"

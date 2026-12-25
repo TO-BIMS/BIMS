@@ -352,6 +352,16 @@ describe('회원 탈퇴', () => {
     expect(withdraw).not.toHaveBeenCalled();
   });
 
+  it('닫았다 열면 비밀번호가 비어 있다', async () => {
+    await openModal();
+    await fill('password', 'pass1234');
+    await click('취소');
+    await click('회원 탈퇴');
+    expect(document.querySelector<HTMLInputElement>('dialog input[name="password"]')!.value).toBe(
+      '',
+    );
+  });
+
   it('비밀번호가 틀리면 입력칸 아래에 보여 주고 다시 보낼 수 있다', async () => {
     const message = '비밀번호가 올바르지 않습니다.';
     vi.mocked(withdraw).mockRejectedValue(apiError(400, 'INVALID_PASSWORD', message));

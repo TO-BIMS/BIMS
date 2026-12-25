@@ -3,8 +3,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { AttendanceFinalStatus } from '@repo/db/constants';
 import type { IsoDate, IsoDateTime } from '@repo/db/schemas';
-import { Button, FieldError, ModalTemplate, SegmentedField, TextareaField } from '@repo/ui';
-import { useForm } from 'react-hook-form';
+import {
+  Button,
+  FieldError,
+  ModalTemplate,
+  SegmentedField,
+  TextareaField,
+  useDraftForm,
+  type FormDraftState,
+} from '@repo/ui';
+import { useId } from 'react';
 
 import { useUpdateAttendance } from '@/hooks/attendance';
 import { ATTENDANCE_STATUS_LABELS } from '@/lib/constants';
@@ -18,8 +26,6 @@ const RESULT_OPTIONS = (['PRESENT', 'LATE', 'EARLY_LEAVE', 'ABSENT', 'EXCUSED'] 
   (value) => ({ value, label: ATTENDANCE_STATUS_LABELS[value] }),
 );
 
-const FORM_ID = 'attendance-edit-form';
-
 const formSchema = updateAttendanceRequestSchema.pick({ finalStatus: true, reason: true });
 type FormValues = Pick<UpdateAttendanceRequest, 'finalStatus' | 'reason'>;
 
@@ -32,6 +38,8 @@ type AttendanceEditModalProps = {
   finalStatus: AttendanceFinalStatus | null;
   checkInAt: IsoDateTime | null;
   checkOutAt: IsoDateTime | null;
+  /** 닫아도 남길 내용. 부모의 useState<FormDrafts>를 넘긴다 */
+  drafts: FormDraftState;
   onClose: () => void;
   /** 미확인 목록(ADM-12)은 "출결 확정" */
   title?: string;
@@ -48,12 +56,16 @@ export const AttendanceEditModal = ({
   finalStatus,
   checkInAt,
   checkOutAt,
+  drafts,
   onClose,
   title = '출결 수정',
   reasonLabel,
 }: AttendanceEditModalProps) => {
+  const formId = useId();
   const { mutate, isPending, error } = useUpdateAttendance();
-  const { control, handleSubmit } = useForm<FormValues>({
+  const { control, handleSubmit, draftNotice, discardDraft } = useDraftForm<FormValues>({
+    drafts,
+    draftKey: `${scheduleId}:${studentId}`,
     resolver: zodResolver(formSchema, {
       error: (issue) =>
         issue.path?.[0] === 'finalStatus' ? '결과를 선택해 주세요.' : '사유를 입력해 주세요.',
@@ -66,7 +78,15 @@ export const AttendanceEditModal = ({
   });
 
   const save = (values: FormValues) =>
-    mutate({ scheduleId, studentId, ...values }, { onSuccess: onClose });
+    mutate(
+      { scheduleId, studentId, ...values },
+      {
+        onSuccess: () => {
+          discardDraft();
+          onClose();
+        },
+      },
+    );
 
   const times = [
     checkInAt && `입실 ${formatKstTime(checkInAt)}`,
@@ -82,7 +102,7 @@ export const AttendanceEditModal = ({
       actions={
         <>
           {/* 버튼 줄은 ModalTemplate에 있어 form 속성으로 아래 폼을 제출한다 */}
-          <Button type="submit" form={FORM_ID} disabled={isPending}>
+          <Button type="submit" form={formId} disabled={isPending}>
             {isPending ? '저장 중…' : '저장'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -91,6 +111,7 @@ export const AttendanceEditModal = ({
         </>
       }
     >
+      {draftNotice}
       <p className="rounded-[10px] bg-bg-subtle px-14 py-12 text-14 leading-[20px] text-text-body">
         {studentName} · {formatDotDateWithWeekday(date)} ·{' '}
         {reasonLabel ? (
@@ -105,7 +126,7 @@ export const AttendanceEditModal = ({
           </>
         )}
       </p>
-      <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
+      <form id={formId} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
         <SegmentedField
           control={control}
           name="finalStatus"

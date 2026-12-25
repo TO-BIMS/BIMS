@@ -8,30 +8,41 @@ import {
   ModalTemplate,
   RadioGroupField,
   TextareaField,
+  useDraftForm,
+  type FormDraftState,
 } from '@repo/ui';
-import { useForm, useWatch } from 'react-hook-form';
+import { useId } from 'react';
+import { useWatch } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
 import { useBanMember } from '@/hooks/members';
 import { banFormSchema, type BanFormValues } from '@/lib/schema/members';
-
-const FORM_ID = 'ban-form';
 
 const PERIOD_OPTIONS = [
   { value: 'UNLIMITED', label: '해제 시까지' },
   { value: 'DATE', label: '날짜 지정' },
 ];
 
-type BanModalProps = { memberId: string; nickname: string; onClose: () => void };
+type BanModalProps = {
+  memberId: string;
+  nickname: string;
+  /** 닫아도 남길 내용. 부모의 useState<FormDrafts>를 넘긴다 */
+  drafts: FormDraftState;
+  onClose: () => void;
+};
 
 /** 회원 밴 모달. 게시판 관리(ADM-16)와 회원 관리(ADM-17)가 함께 쓴다 (10번). useModal의 내용으로 쓴다 */
-export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
+export const BanModal = ({ memberId, nickname, drafts, onClose }: BanModalProps) => {
+  const formId = useId();
   const { mutate, isPending, error } = useBanMember(memberId);
-  const { control, handleSubmit, setError } = useForm<BanFormValues>({
-    resolver: zodResolver(banFormSchema),
-    mode: 'onBlur',
-    defaultValues: { reason: '', period: 'UNLIMITED', expiresAt: '' },
-  });
+  const { control, handleSubmit, setError, draftNotice, discardDraft } =
+    useDraftForm<BanFormValues>({
+      drafts,
+      draftKey: memberId,
+      resolver: zodResolver(banFormSchema),
+      mode: 'onBlur',
+      defaultValues: { reason: '', period: 'UNLIMITED', expiresAt: '' },
+    });
   const period = useWatch({ control, name: 'period' });
 
   const dateError = error instanceof ApiError ? error.fields?.expiresAt : undefined;
@@ -43,7 +54,10 @@ export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
         expiresAt: values.period === 'DATE' ? values.expiresAt : undefined,
       },
       {
-        onSuccess: onClose,
+        onSuccess: () => {
+          discardDraft();
+          onClose();
+        },
         onError: (banError) => {
           // 지난 날짜인지는 서버만 알 수 있다
           if (banError instanceof ApiError && banError.fields?.expiresAt) {
@@ -60,7 +74,7 @@ export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
       title="회원 차단"
       actions={
         <>
-          <Button type="submit" form={FORM_ID} variant="danger" disabled={isPending}>
+          <Button type="submit" form={formId} variant="danger" disabled={isPending}>
             {isPending ? '처리 중…' : '회원 차단'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -69,10 +83,11 @@ export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
         </>
       }
     >
+      {draftNotice}
       <p className="text-15 leading-[22px] text-text-body">
         <strong className="text-text-primary">{nickname}</strong> 회원의 글 · 댓글 작성을 막아요.
       </p>
-      <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
+      <form id={formId} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
         <TextareaField
           control={control}
           name="reason"

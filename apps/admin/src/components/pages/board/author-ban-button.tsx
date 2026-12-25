@@ -1,6 +1,7 @@
 'use client';
 
-import { Button, useModal } from '@repo/ui';
+import { Button, useModal, type FormDrafts } from '@repo/ui';
+import { useState } from 'react';
 
 import { BanModal } from '@/components/ui';
 import { useAdminMe } from '@/hooks/admin-users';
@@ -8,8 +9,14 @@ import type { AdminBoardAuthor } from '@/lib/schema/board';
 
 export const AuthorBanButton = ({ author }: { author: AdminBoardAuthor }) => {
   const { data: me } = useAdminMe();
+  const drafts = useState<FormDrafts>({});
   const { open, modal } = useModal((close) => (
-    <BanModal memberId={author.userId ?? ''} nickname={author.nickname ?? ''} onClose={close} />
+    <BanModal
+      memberId={author.userId ?? ''}
+      nickname={author.nickname ?? ''}
+      drafts={drafts}
+      onClose={close}
+    />
   ));
 
   // 탈퇴했거나 이미 밴 중인 작성자는 밴할 수 없다. 밴 API가 MEMBERS 권한을 확인한다 (21번)

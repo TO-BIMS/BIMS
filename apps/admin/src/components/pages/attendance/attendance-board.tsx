@@ -1,7 +1,7 @@
 'use client';
 
 import type { IsoDate } from '@repo/db/schemas';
-import { useModal } from '@repo/ui';
+import { useModal, type FormDrafts } from '@repo/ui';
 import { useState } from 'react';
 
 import { AttendanceEditModal, ErrorState } from '@/components/ui';
@@ -29,6 +29,7 @@ export const AttendanceBoard = ({ scheduleId, date, isToday }: AttendanceBoardPr
   // 새 응답이 오면 지금까지의 시각을 "지난번 시각"으로 넘긴다
   if (serverTime !== times.current) setTimes({ last: times.current, current: serverTime });
 
+  const drafts = useState<FormDrafts>({});
   const editModal = useModal(
     (close) =>
       editing && (
@@ -40,6 +41,7 @@ export const AttendanceBoard = ({ scheduleId, date, isToday }: AttendanceBoardPr
           finalStatus={editing.finalStatus}
           checkInAt={editing.checkInAt}
           checkOutAt={editing.checkOutAt}
+          drafts={drafts}
           onClose={close}
         />
       ),

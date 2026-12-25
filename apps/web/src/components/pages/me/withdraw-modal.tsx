@@ -2,13 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, FieldError, ModalTemplate, TextField } from '@repo/ui';
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
 import { withdrawFormSchema, type WithdrawRequest } from '@/lib/schema/me';
-
-const FORM_ID = 'withdraw-form';
 
 type WithdrawModalProps = {
   isPending: boolean;
@@ -18,6 +16,7 @@ type WithdrawModalProps = {
 
 /** WEB-14 회원 탈퇴 확인. useModal의 내용으로 쓴다 */
 export const WithdrawModal = ({ isPending, onClose, onSubmit }: WithdrawModalProps) => {
+  const formId = useId();
   // 버튼이 막히기 전에 연달아 눌러도 한 번만 보낸다
   const isSubmittedRef = useRef(false);
   const {
@@ -52,7 +51,7 @@ export const WithdrawModal = ({ isPending, onClose, onSubmit }: WithdrawModalPro
       actions={
         <>
           {/* 버튼 줄은 모달 틀에 있어 form 속성으로 아래 폼을 제출한다 */}
-          <Button type="submit" form={FORM_ID} variant="danger" disabled={isPending}>
+          <Button type="submit" form={formId} variant="danger" disabled={isPending}>
             {isPending ? '탈퇴 중…' : '탈퇴하기'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -61,7 +60,7 @@ export const WithdrawModal = ({ isPending, onClose, onSubmit }: WithdrawModalPro
         </>
       }
     >
-      <form id={FORM_ID} onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-6">
+      <form id={formId} onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-6">
         <TextField
           control={control}
           name="password"

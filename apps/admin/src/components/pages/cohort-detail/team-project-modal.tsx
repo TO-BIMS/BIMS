@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Badge, Button, DateField, FieldError, ModalTemplate, TextField } from '@repo/ui';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { ModalCancelButton } from '@/components/ui';
@@ -18,8 +18,6 @@ import {
 } from '@/lib/schema/cohort-detail';
 
 import { AutoNumber } from './auto-number';
-
-const FORM_ID = 'team-project-form';
 
 type TeamProjectModalProps = {
   cohortId: string;
@@ -43,6 +41,7 @@ export const TeamProjectModal = ({
   onError,
   onClose,
 }: TeamProjectModalProps) => {
+  const formId = useId();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const createMutation = useCreateTeamProject(cohortId);
   const updateMutation = useUpdateTeamProject(cohortId, teamProject?.id ?? '');
@@ -119,7 +118,7 @@ export const TeamProjectModal = ({
               차수 삭제
             </Button>
           )}
-          <Button type="submit" form={FORM_ID} disabled={isPending}>
+          <Button type="submit" form={formId} disabled={isPending}>
             {teamProject ? '저장' : '등록'}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -128,7 +127,7 @@ export const TeamProjectModal = ({
         </>
       }
     >
-      <form id={FORM_ID} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
+      <form id={formId} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
         <AutoNumber label="차수" value={`${round}차`} />
         <TextField
           control={control}

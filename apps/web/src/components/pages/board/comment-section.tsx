@@ -1,6 +1,6 @@
 'use client';
 
-import { FieldError, useModal } from '@repo/ui';
+import { FieldError, useModal, type FormDrafts } from '@repo/ui';
 import { useState } from 'react';
 
 import { ErrorState } from '@/components/ui';
@@ -43,8 +43,11 @@ export const CommentSection = ({ postId }: { postId: string }) => {
       onCancel={close}
     />
   ));
+  const reportDrafts = useState<FormDrafts>({});
   const reportModal = useModal((close) => (
     <ReportModal
+      drafts={reportDrafts}
+      targetId={targetId}
       onClose={close}
       onSubmit={(request) => reportComment.mutateAsync({ commentId: targetId, request })}
     />

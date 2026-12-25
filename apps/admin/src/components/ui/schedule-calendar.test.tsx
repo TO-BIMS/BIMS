@@ -141,6 +141,55 @@ describe('일정 수정은 바꾼 항목만 보낸다 (04번)', () => {
   });
 });
 
+describe('작성하던 일정 수정 내용', () => {
+  it('닫았다 열어도 남고, 저장하면 바꾼 항목만 보낸 뒤 지운다', async () => {
+    await show({ ...canceledClass, recurrenceId: null });
+    await openSchedule();
+    await fill('title', '특별 수업');
+    await clickInDialog('취소');
+    await openSchedule();
+    expect(field('title').value).toBe('특별 수업');
+    await clickInDialog('저장');
+    expect(updateSchedule).toHaveBeenCalledExactlyOnceWith(
+      canceledClass.id,
+      { title: '특별 수업' },
+      'one',
+    );
+
+    await openSchedule();
+    expect(field('title').value).toBe(canceledClass.title);
+    expect(dialog()!.textContent).not.toContain('작성하던 내용을 불러왔어요.');
+  });
+
+  it('범위 창에서 취소하면 일정 모달로 돌아가고 바꾼 값이 남는다', async () => {
+    await show();
+    await openSchedule();
+    await fill('title', '특별 수업');
+    await clickInDialog('저장');
+    await clickInDialog('취소');
+    expect(field('title').value).toBe('특별 수업');
+  });
+
+  it('범위 창에서 Esc로 닫아도 바꾼 값이 남는다', async () => {
+    await show();
+    await openSchedule();
+    await fill('title', '특별 수업');
+    await clickInDialog('저장');
+    await act(async () => void dialog()!.dispatchEvent(new Event('close')));
+    expect(dialog()).toBeNull();
+    await openSchedule();
+    expect(field('title').value).toBe('특별 수업');
+  });
+
+  it('바꾸지 않고 닫으면 안내하지 않는다', async () => {
+    await show();
+    await openSchedule();
+    await clickInDialog('취소');
+    await openSchedule();
+    expect(dialog()!.textContent).not.toContain('작성하던 내용을 불러왔어요.');
+  });
+});
+
 describe('일정 달력', () => {
   it('다른 달을 불러오는 동안 달력 틀을 두고 안내하고, 다 불러오면 안내를 지운다', async () => {
     await show();

@@ -43,7 +43,7 @@ beforeEach(async () => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <BanModal memberId={MEMBER_ID} nickname="회원" onClose={onClose} />
+        <BanModal memberId={MEMBER_ID} nickname="회원" drafts={[{}, vi.fn()]} onClose={onClose} />
       </QueryClientProvider>,
     ),
   );

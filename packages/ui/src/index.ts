@@ -24,7 +24,14 @@ export { FilePickerButton, type FilePickerButtonProps } from './components/file-
 export { FilterTabs, type FilterTabsItem, type FilterTabsProps } from './components/filter-tabs';
 export { HoneypotField, type HoneypotFieldProps } from './components/honeypot-field';
 export { ImageField, type ImageFieldProps } from './components/image-field';
-export { ModalTemplate, useModal, type ModalTemplateProps } from './components/modal';
+export {
+  ModalTemplate,
+  useDraftForm,
+  useModal,
+  type FormDrafts,
+  type FormDraftState,
+  type ModalTemplateProps,
+} from './components/modal';
 export { MultiSelectField, type MultiSelectFieldProps } from './components/multi-select-field';
 export { Notice, type NoticeProps } from './components/notice';
 export { PageContainer, type PageContainerProps } from './components/page-container';

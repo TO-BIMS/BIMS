@@ -13,9 +13,11 @@ import {
   RadioGroupField,
   SelectField,
   TextField,
+  useDraftForm,
+  type FormDraftState,
 } from '@repo/ui';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
 import { useAdminUserOptions } from '@/hooks/admin-users';
@@ -86,13 +88,21 @@ type ScheduleModalProps = {
   cohortId: string | null;
   /** 서버가 정한 오늘(KST). 등록의 기본 날짜 */
   today: string;
+  /** 닫아도 남길 내용. 부모의 useState<FormDrafts>를 넘긴다 */
+  drafts: FormDraftState;
   onClose: () => void;
 };
 
 type Scope = ScheduleScopeQuery['scope'];
 
 /** 일정 등록·수정 모달 (04번 "일정 등록·수정 모달") */
-export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleModalProps) => {
+export const ScheduleModal = ({
+  schedule,
+  cohortId,
+  today,
+  drafts,
+  onClose,
+}: ScheduleModalProps) => {
   const [scopeAction, setScopeAction] = useState<'수정' | '삭제' | null>(null);
   const { data: cohorts = [] } = useCohorts();
   const { data: admins = [] } = useAdminUserOptions();
@@ -119,7 +129,9 @@ export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleMo
     />
   );
 
-  const { control, handleSubmit } = useForm<ScheduleForm>({
+  const { control, handleSubmit, draftNotice, discardDraft } = useDraftForm<ScheduleForm>({
+    drafts,
+    draftKey: schedule?.id ?? cohortId ?? 'all',
     // 비활성 필드는 RHF가 값을 비워 보내서, 유형을 바꿀 수 없는 일정은 원래 유형을 넣어 검사한다
     resolver: (values, context, options) =>
       zodResolver(scheduleFormSchema)(
@@ -146,7 +158,12 @@ export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleMo
   const type = lockedType ?? watchedType;
   const repeat = useWatch({ control, name: 'repeat' });
 
-  const close = { onSuccess: onClose };
+  const close = {
+    onSuccess: () => {
+      discardDraft();
+      onClose();
+    },
+  };
   const create = (values: ScheduleForm) =>
     createMutation.mutate(
       {
@@ -178,7 +195,7 @@ export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleMo
             ? remove(scope)
             : handleSubmit((values) => update(getChanges(schedule, values), scope))()
         }
-        onClose={onClose}
+        onCancel={() => setScopeAction(null)}
       />
     );
   }
@@ -233,6 +250,7 @@ export const ScheduleModal = ({ schedule, cohortId, today, onClose }: ScheduleMo
       }
     >
       <div className="flex flex-col gap-20">
+        {draftNotice}
         {errorNotice}
         <SelectField
           control={control}
