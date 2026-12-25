@@ -1,0 +1,68 @@
+'use client';
+
+import { Button, ModalTemplate, Notice } from '@repo/ui';
+
+import { ModalCancelButton } from '@/components/ui';
+
+const MODAL_TEXTS = {
+  accept: {
+    title: '합격 처리',
+    description: '로 합격 안내와 초대 링크가 발송됩니다.',
+    detail:
+      '승인하면 수강생으로 등록되고 초대 코드가 만들어집니다. 포트폴리오 파일은 바로 삭제됩니다.',
+    confirm: '승인하고 발송',
+    variant: 'primary',
+  },
+  reject: {
+    title: '불합격 확정',
+    description: '로 불합격 안내가 발송됩니다.',
+    detail: '처리 결과가 기록되고 포트폴리오 파일은 바로 삭제됩니다.',
+    confirm: '불합격 확정',
+    variant: 'danger',
+  },
+} as const;
+
+type DecisionModalProps = {
+  type: 'accept' | 'reject';
+  email: string;
+  isPending: boolean;
+  /** 이미 처리된 신청이면 true */
+  isDisabled: boolean;
+  errorMessage?: string;
+  onConfirm: () => void;
+  onClose: () => void;
+};
+
+/** 승인·불합격 확인창. 처리하면 버튼이 사라지므로 상세 화면에서 연다 (05번) */
+export const DecisionModal = ({
+  type,
+  email,
+  isPending,
+  isDisabled,
+  errorMessage,
+  onConfirm,
+  onClose,
+}: DecisionModalProps) => {
+  const { title, description, detail, confirm, variant } = MODAL_TEXTS[type];
+
+  return (
+    <ModalTemplate
+      // 긴 이메일이 카드 밖으로 나가지 않게 한다
+      className="wrap-break-word"
+      isPending={isPending}
+      title={title}
+      description={`${email}${description}`}
+      actions={
+        <>
+          <Button variant={variant} onClick={onConfirm} disabled={isPending || isDisabled}>
+            {isPending ? '처리 중…' : confirm}
+          </Button>
+          <ModalCancelButton onClick={onClose} disabled={isPending} />
+        </>
+      }
+    >
+      <p className="text-13 leading-[20px] text-text-secondary">{detail}</p>
+      {errorMessage && <Notice tone="error" title={errorMessage} />}
+    </ModalTemplate>
+  );
+};

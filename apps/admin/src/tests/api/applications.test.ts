@@ -4,7 +4,10 @@ import { Application, InviteCode, Student } from '@repo/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as accept } from '@/app/api/applications/[id]/accept/route';
-import { GET as portfolio } from '@/app/api/applications/[id]/portfolio/route';
+import {
+  DELETE as deletePortfolio,
+  GET as portfolio,
+} from '@/app/api/applications/[id]/portfolio/route';
 import { POST as reject } from '@/app/api/applications/[id]/reject/route';
 import { POST as review } from '@/app/api/applications/[id]/review/route';
 import { GET as list } from '@/app/api/applications/route';
@@ -147,7 +150,10 @@ describe('신청 관리 API', () => {
     expect(deleteObject).toHaveBeenCalledWith('applications/a.pdf');
     expect(Application.updateOne).toHaveBeenLastCalledWith(
       { _id: ID },
-      { $set: { 'portfolio.deletedAt': expect.any(Date) } },
+      {
+        $set: { 'portfolio.deletedAt': expect.any(Date) },
+        $unset: { 'portfolio.deleteError': '' },
+      },
     );
     expect(notify.accepted).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -238,5 +244,77 @@ describe('신청 관리 API', () => {
     );
     expect(response.status).toBe(410);
     expect(createDownloadUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe('DELETE /api/applications/[id]/portfolio: 자동 삭제에 실패한 파일을 다시 지운다', () => {
+  const remove = () => post(deletePortfolio);
+  const rejected = (portfolio: Record<string, unknown> = {}) =>
+    application({
+      status: 'REJECTED',
+      decidedAt: new Date(),
+      decidedBy: ADMIN_ID,
+      portfolio: { ...application().portfolio, ...portfolio },
+    });
+  const failed = rejected({ deleteError: '파일 삭제에 실패했습니다.' });
+
+  it('성공하면 삭제 시각을 넣고 실패 기록을 지운다. 감사 로그는 남기고 메일은 없다', async () => {
+    vi.mocked(Application.findById)
+      .mockReturnValueOnce(lean(failed) as never)
+      .mockReturnValueOnce(lean(rejected({ deletedAt: new Date() })) as never);
+
+    const body = await read(await remove());
+
+    expect(body.data).toMatchObject({ status: 'REJECTED', portfolio: { state: 'DELETED' } });
+    expect(Application.updateOne).toHaveBeenCalledExactlyOnceWith(
+      { _id: ID },
+      {
+        $set: { 'portfolio.deletedAt': expect.any(Date) },
+        $unset: { 'portfolio.deleteError': '' },
+      },
+    );
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'APPLICATION',
+      targetId: ID,
+      summary: 'FE 17기 신청 포트폴리오 삭제',
+    });
+    expect(notify.rejected).not.toHaveBeenCalled();
+  });
+
+  it('또 실패해도 200이고 AVAILABLE이다. 감사 로그는 없다', async () => {
+    vi.mocked(Application.findById).mockReturnValue(lean(failed) as never);
+    vi.mocked(deleteObject).mockResolvedValueOnce(false);
+    const response = await remove();
+    expect(response.status).toBe(200);
+    expect((await read(response)).data.portfolio.state).toBe('AVAILABLE');
+    expect(recordAudit).not.toHaveBeenCalled();
+  });
+
+  it.each(['SUBMITTED', 'REVIEWING'])('%s이면 409이고 파일을 지우지 않는다', async (status) => {
+    vi.mocked(Application.findById).mockReturnValue(lean(application({ status })) as never);
+    const response = await remove();
+    expect(response.status).toBe(409);
+    expect((await read(response)).error?.code).toBe('NOT_DECIDED');
+    expect(deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('이미 삭제됐으면 아무것도 바꾸지 않고 200, 포트폴리오가 없으면 404', async () => {
+    vi.mocked(Application.findById).mockReturnValue(
+      lean(rejected({ deletedAt: new Date() })) as never,
+    );
+    expect((await remove()).status).toBe(200);
+    vi.mocked(Application.findById).mockReturnValue(
+      lean({ ...rejected(), portfolio: undefined }) as never,
+    );
+    expect((await remove()).status).toBe(404);
+    expect(deleteObject).not.toHaveBeenCalled();
+    expect(Application.updateOne).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
+  });
+
+  it('권한이 없으면 403이고 조회도 하지 않는다', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    expect((await remove()).status).toBe(403);
+    expect(Application.findById).not.toHaveBeenCalled();
   });
 });

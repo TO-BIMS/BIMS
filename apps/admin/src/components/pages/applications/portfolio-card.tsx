@@ -1,9 +1,9 @@
 'use client';
 
-import { Badge, Button, Icon } from '@repo/ui';
+import { Badge, Button, Icon, Notice } from '@repo/ui';
 
 import { ErrorToast } from '@/components/ui';
-import { usePortfolioUrl } from '@/hooks/applications';
+import { useDeletePortfolio, usePortfolioUrl } from '@/hooks/applications';
 import { useErrorToast } from '@/hooks/ui';
 import type { AdminApplicationDetail } from '@/lib/schema/applications';
 import { formatFileSize, openFileInNewTab } from '@/lib/utils/file';
@@ -11,6 +11,7 @@ import { formatFileSize, openFileInNewTab } from '@/lib/utils/file';
 export const PortfolioCard = ({ application }: { application: AdminApplicationDetail }) => {
   const { portfolio, decidedAt } = application;
   const { mutateAsync, isPending } = usePortfolioUrl(application.id);
+  const deletePortfolio = useDeletePortfolio(application.id);
   const { message, showError } = useErrorToast();
 
   const renderContent = () => {
@@ -36,8 +37,18 @@ export const PortfolioCard = ({ application }: { application: AdminApplicationDe
           </p>
           <p className="text-13 text-text-secondary">{formatFileSize(portfolio.size)}</p>
         </div>
-        {/* SPEC: 05 PM 결정(2026-12-26) 처리된 신청은 파일 삭제에 실패했어도 받을 수 없다 */}
-        {!decidedAt && (
+        {/* SPEC: 05 PM 결정(2026-12-26) 처리된 신청에 파일이 남아 있으면 자동 삭제에 실패한 것이다. 받을 수는 없다 */}
+        {decidedAt ? (
+          <Button
+            variant="secondary"
+            onClick={() =>
+              deletePortfolio.mutate(undefined, { onError: (error) => showError(error.message) })
+            }
+            disabled={deletePortfolio.isPending}
+          >
+            {deletePortfolio.isPending ? '삭제 중…' : '다시 시도'}
+          </Button>
+        ) : (
           <Button
             variant="secondary"
             onClick={() => openFileInNewTab(mutateAsync, showError)}
@@ -54,6 +65,13 @@ export const PortfolioCard = ({ application }: { application: AdminApplicationDe
     <section className="rounded-lg border-1 border-border-default bg-bg-surface p-24">
       <h2 className="mb-16 text-17 leading-[26px] font-bold text-text-primary">포트폴리오</h2>
       {renderContent()}
+      {portfolio?.state === 'AVAILABLE' && decidedAt && (
+        <Notice
+          tone="warning"
+          title="삭제 요청에 실패했습니다. 다시 시도해 주세요."
+          className="mt-16"
+        />
+      )}
       {portfolio && !decidedAt && (
         <p className="mt-16 text-13 leading-[20px] text-text-secondary">
           합격 · 불합격을 처리하면 파일은 바로 삭제돼요.
