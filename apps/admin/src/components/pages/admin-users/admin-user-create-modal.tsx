@@ -50,6 +50,7 @@ export const AdminUserCreateModal = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <ModalTemplate
+      isPending={isPending}
       className="w-520"
       title="관리자 생성"
       actions={

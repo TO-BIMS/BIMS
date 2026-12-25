@@ -42,6 +42,7 @@ export const PostDetail = ({ postId }: { postId: string }) => {
   const deleteModal = useModal((close) => (
     <ConfirmDialog
       message="게시글을 삭제할까요?"
+      isPending={deletePost.isPending}
       onConfirm={() => handleDelete(close)}
       onCancel={close}
     />

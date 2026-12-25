@@ -14,6 +14,8 @@ export type ModalTemplateProps = {
   actions: ReactNode;
   /** 너비를 바꿀 때 쓴다(예: 'w-624'). 기본 480이고 화면이 좁으면 줄어든다 */
   className?: string;
+  /** 저장·삭제 요청 중이면 true. Esc와 바깥 클릭으로 닫히지 않게 한다 */
+  isPending?: boolean;
 };
 
 /** 모달 카드 모양(제목·안내문·본문·버튼 줄). useModal의 내용으로 쓴다 */
@@ -23,6 +25,7 @@ export const ModalTemplate = ({
   children,
   actions,
   className,
+  isPending = false,
 }: ModalTemplateProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -40,6 +43,15 @@ export const ModalTemplate = ({
       dialog.removeAttribute('aria-describedby');
     };
   }, [titleId, descriptionId, hasDescription]);
+
+  // 크롬은 cancel 이벤트를 막아도 Esc를 두 번 누르면 닫으므로, 브라우저가 닫지 않게 하는 closedby를 쓴다.
+  // 바깥 클릭과 closedby가 없는 브라우저의 Esc는 ModalDialog가 이 값을 보고 막는다
+  useEffect(() => {
+    const dialog = cardRef.current?.closest('dialog');
+    if (!dialog || !isPending) return;
+    dialog.setAttribute('closedby', 'none');
+    return () => dialog.removeAttribute('closedby');
+  }, [isPending]);
 
   return (
     <div

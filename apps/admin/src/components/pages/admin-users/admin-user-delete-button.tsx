@@ -27,6 +27,7 @@ export const AdminUserDeleteButton = ({ user, disabled, onNotice }: AdminUserDel
 
     return (
       <ModalTemplate
+        isPending={isPending}
         className="w-520"
         title="계정 삭제"
         description={`${user.name} 계정을 삭제하시겠습니까? 로그인할 수 없게 되고, 담당 기수에서 빠지며 연차·병가 일정이 삭제됩니다. 되돌릴 수 없습니다.`}

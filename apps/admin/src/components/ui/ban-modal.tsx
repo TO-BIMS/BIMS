@@ -55,6 +55,7 @@ export const BanModal = ({ memberId, nickname, onClose }: BanModalProps) => {
 
   return (
     <ModalTemplate
+      isPending={isPending}
       className="w-520"
       title="회원 차단"
       actions={

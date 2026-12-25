@@ -43,7 +43,9 @@ export const ScheduleCalendar = ({ cohortId, today, canEdit, children }: Schedul
 
   const weeks = getMonthWeeks(month);
   const range = getMonthRange(month);
-  const { data: schedules = [] } = useSchedules(cohortId ? { cohortId, ...range } : range);
+  const { data: schedules = [], isPending } = useSchedules(
+    cohortId ? { cohortId, ...range } : range,
+  );
   const { data: cohorts = [] } = useCohorts();
   const { data: courses = [] } = useCourses();
 
@@ -118,7 +120,7 @@ export const ScheduleCalendar = ({ cohortId, today, canEdit, children }: Schedul
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
+      <div className="relative overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
         <table className="w-full table-fixed border-separate border-spacing-0">
           <thead>
             <tr className="h-56 bg-bg-subtle text-15 text-text-secondary">
@@ -148,6 +150,15 @@ export const ScheduleCalendar = ({ cohortId, today, canEdit, children }: Schedul
             ))}
           </tbody>
         </table>
+        {/* 달력 틀이 흔들리지 않게 위에 띄운다 */}
+        {isPending && (
+          <p
+            role="status"
+            className="absolute inset-0 m-auto h-fit w-fit rounded-lg border-1 border-border-default bg-bg-surface px-20 py-12 text-15 leading-[22px] text-text-secondary"
+          >
+            일정을 불러오는 중입니다…
+          </p>
+        )}
       </div>
 
       {scheduleModal.modal}

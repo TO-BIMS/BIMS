@@ -65,6 +65,7 @@ export const AssignmentModal = ({
 
   return (
     <ModalTemplate
+      isPending={isPending}
       className="w-600"
       title={
         <>

@@ -70,6 +70,7 @@ export const TeamProjectModal = ({
   if (isConfirmingDelete) {
     return (
       <ModalTemplate
+        isPending={deleteMutation.isPending}
         title="차수 삭제"
         description="이 차수를 삭제할까요? 삭제하면 되돌릴 수 없습니다."
         actions={
@@ -98,6 +99,7 @@ export const TeamProjectModal = ({
 
   return (
     <ModalTemplate
+      isPending={isPending}
       className="w-600"
       title={
         <>

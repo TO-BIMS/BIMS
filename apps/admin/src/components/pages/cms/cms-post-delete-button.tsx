@@ -19,6 +19,7 @@ export const CmsPostDeleteButton = ({
 
   const { open, modal } = useModal((close) => (
     <ModalTemplate
+      isPending={isPending}
       title="글을 삭제하시겠습니까?"
       description="삭제한 글은 되돌릴 수 없습니다."
       actions={

@@ -36,6 +36,7 @@ export const ScheduleScopeModal = ({
 
   return (
     <ModalTemplate
+      isPending={isPending}
       title={`반복 일정 ${action}`}
       actions={
         <>

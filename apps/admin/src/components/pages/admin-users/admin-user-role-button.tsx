@@ -31,6 +31,7 @@ export const AdminUserRoleButton = ({ user, disabled, onNotice }: AdminUserRoleB
 
     return (
       <ModalTemplate
+        isPending={isPending}
         className="w-520"
         title="역할 변경"
         description={`${user.name} 계정의 역할을 ${user.role}에서 ${nextRoleText} 변경하시겠습니까? 권한이 바로 바뀝니다.`}

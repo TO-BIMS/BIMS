@@ -77,6 +77,7 @@ export const AttendanceEditModal = ({
 
   return (
     <ModalTemplate
+      isPending={isPending}
       title={title}
       actions={
         <>
