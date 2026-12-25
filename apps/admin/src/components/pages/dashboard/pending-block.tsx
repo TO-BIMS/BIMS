@@ -45,6 +45,7 @@ export const PendingBlock = ({ permissions }: { permissions: AdminPermission[] }
             detail={data.submitted.cohortNames.join(', ')}
             count={data.submitted.total}
             countClassName="text-status-info-fg"
+            href="/applications?status=SUBMITTED"
           />
         )}
         {data.reviewing !== null && (
@@ -53,6 +54,7 @@ export const PendingBlock = ({ permissions }: { permissions: AdminPermission[] }
             detail={`포트폴리오 있음 ${data.reviewing.withPortfolio}건`}
             count={data.reviewing.total}
             countClassName="text-status-caution-fg"
+            href="/applications?status=REVIEWING"
           />
         )}
         {canViewInquiries && (

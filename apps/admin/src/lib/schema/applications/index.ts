@@ -8,7 +8,9 @@ export {
 } from './admin-application-detail-schema';
 export {
   adminApplicationListItemSchema,
+  adminApplicationPageSchema,
   type AdminApplicationListItem,
+  type AdminApplicationPage,
 } from './admin-application-list-item-schema';
 export {
   applicationListQuerySchema,

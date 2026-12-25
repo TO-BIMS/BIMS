@@ -113,6 +113,18 @@ describe('DashboardPage: 역할 이름이 아니라 저장된 권한으로 판�
     expect(rows()).toEqual([]);
   });
 
+  it('신청 접수와 검토 대기를 누르면 그 상태의 신청 목록으로 간다', async () => {
+    vi.mocked(getPendingBlock).mockResolvedValueOnce({
+      ...pending,
+      submitted: { total: 3, cohortNames: ['FE 17기'] },
+      reviewing: { total: 2, withPortfolio: 1 },
+    });
+    await renderPage('admin', ['APPLICATIONS']);
+    await vi.waitFor(() => expect(rows()).toHaveLength(2));
+    const hrefs = [...container.querySelectorAll('li a')].map((link) => link.getAttribute('href'));
+    expect(hrefs).toEqual(['/applications?status=SUBMITTED', '/applications?status=REVIEWING']);
+  });
+
   it('신청 접수만 볼 수 있으면 안내 없이 그 줄을 보여 준다', async () => {
     vi.mocked(getPendingBlock).mockResolvedValueOnce({
       ...pending,

@@ -11,7 +11,7 @@ import { GET as list } from '@/app/api/applications/route';
 import { requireAdmin } from '@/lib/auth';
 import { notify } from '@/lib/email';
 import { recordAudit } from '@/lib/server/audit';
-import { deleteObject } from '@/lib/storage';
+import { createDownloadUrl, deleteObject } from '@/lib/storage';
 
 const ID = '0123456789abcdef01234567';
 const COHORT_ID = 'cccccccccccccccccccccccc';
@@ -220,5 +220,23 @@ describe('신청 관리 API', () => {
     const deleted = await get();
     expect(deleted.status).toBe(410);
     expect((await read(deleted)).error?.code).toBe('PORTFOLIO_DELETED');
+  });
+
+  it('포트폴리오: 처리된 신청은 파일 삭제에 실패했어도 410', async () => {
+    vi.mocked(Application.findById).mockReturnValue(
+      lean(
+        application({
+          status: 'REJECTED',
+          decidedAt: new Date(),
+          portfolio: { ...application().portfolio, deleteError: '파일 삭제에 실패했습니다.' },
+        }),
+      ) as never,
+    );
+    const response = await portfolio(
+      new Request(`http://localhost/api/applications/${ID}/portfolio`),
+      ctx,
+    );
+    expect(response.status).toBe(410);
+    expect(createDownloadUrl).not.toHaveBeenCalled();
   });
 });
