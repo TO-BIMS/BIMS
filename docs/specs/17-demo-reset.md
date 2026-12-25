@@ -30,13 +30,13 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 | # | 컬렉션 | 내용 | 날짜 규칙 |
 | --- | --- | --- | --- |
 | 1 | admin_user | SA(`super_admin@example.com`), A, M 데모 각 1 (`isDemo: true`). 접속 정보 3개 모두 공개. 초기화 때 덮어쓰기 | - |
-| 2 | user (회원) | 데모 수강생 회원 1(진행 중 기수 연동, 로그인 정보 공개, `isDemo: true`), 일반 회원 1(로그인 정보 공개, `isDemo: true`), 게시판 작성자용 13명, 차단 회원 1(`status: BANNED`) | - |
+| 2 | user (회원) | 데모 수강생 회원 1(진행 중 기수의 수강생, 로그인 정보 공개, `isDemo: true`), 일반 회원 1(로그인 정보 공개, `isDemo: true`), 게시판 작성자용 13명, 차단 회원 1(`status: BANNED`) | - |
 | 3 | courses | 3개 (FE, BE, 1개 추가). 과정마다 썸네일(`seed/courses/` 예시 이미지) (2026-12-20 PM 결정) | - |
 | 4 | cohorts | 모든 기수에 `classTime`과 강사진 1~2명(`seed/instructors/` 예시 이미지. 비율이 달라 강사 1명인 기수는 16:9 이미지 `seed/instructors/single-<번호>.webp`, 2명인 기수는 3:4 이미지 `seed/instructors/<번호>.webp`, 2026-12-21), 담당 클래스 매니저(데모 manager)·담당 관리자(데모 admin) 각 1명(2026-12-15). ① 모집 중: capacity 100, 포트폴리오 REQUIRED·자소서 OPTIONAL, `optionsLockedAt` 있음 ② 모집 중: 신청 없음(옵션 잠기지 않음) ③ 진행 중 ④ 모집 예정 ⑤ 종료 ⑥ BE 8기 진행 중 ⑦ AI 2기 진행 중(2026-12-16) | ①② recruitStart = reset−14d, recruitEnd = reset+90d, start = reset+100d / ③ start = reset−28d, end = reset+120d / ④ recruitStart = reset+30d / ⑤ end = reset−30d / ⑥⑦은 아래 "시드 구현 메모" |
 | 5 | schedules | ③의 CLASS 09:00~18:00 KST를 **주말 포함 매일**(개강~종료, 언제 스캔해도 판정 결과가 나오도록), 행사·프로젝트 몇 개, 휴강 1일(`canceledAt`), 전체 일정 몇 개, 관리자 연차 1(`LEAVE`). **이번 주에 주요 일정이 3개 이상** 보이게 배치(2026-12-15). **⑤·⑥·⑦의 CLASS는 월~금 개강~종료**(2026-12-15·16 PM 결정). ⑤·⑥·⑦은 공휴일의 CLASS를 휴강(`canceledAt`)으로 넣고 출결 기록을 만들지 않는다. **③은 예외로 공휴일에도 휴강을 넣지 않는다**(언제 스캔해도 판정 결과가 나와야 하므로. 04번 "공휴일", 2026-12-16 PM 결정) | ③·⑤ 기간 전체, 휴강은 reset−7d 근처 |
-| 6 | applications | ①에 SUBMITTED 5건·REVIEWING 3건(2026-12-15, 포트폴리오 예시 PDF·자소서 포함), ACCEPTED 2·REJECTED 2. ③·⑤·⑥·⑦에도 REJECTED 5건씩(지원 내역용, 2026-12-15·16) | createdAt = reset−1~10d |
-| 7 | students | ③ 20명: 인증(userId 연결) 다수, 미인증 3(유효 코드), 만료 코드 1, DROPPED(DROP_OUT) 1, DROPPED(PRE_START) 1. ③ 중 2명에게 관리자 메모 1건씩(2026-12-16): "노트북 고장으로 대여 장비 사용 중", "다음 주 중 진로 면담 예정". ⑤ COMPLETED 15명. ⑥·⑦ 12명씩: 인증 10, 미인증 1(유효 코드), DROPPED(DROP_OUT) 1(2026-12-16) | drop.droppedAt = reset−10d 등 |
-| 8 | invite_codes | 미인증 수강생용 유효 코드 5개(③ 3, ⑥·⑦ 1씩, 외부 공개 안 함, 코드 상태 표시용), 만료 코드 1, 사용된 코드(인증 수강생들) | 유효: expiresAt = reset+30d / 만료: reset−1d |
+| 6 | applications | ①에 SUBMITTED 5건·REVIEWING 3건(2026-12-15, 포트폴리오 예시 PDF·자소서 포함), ACCEPTED(확정 대기) 3·CONFIRMED(수강 확정) 2·CANCELED(합격 취소, 연락 없음) 1·REJECTED 2. ③에 초대가 만료된 ACCEPTED 1건(2026-12-26). ③·⑤·⑥·⑦에도 REJECTED 5건씩(지원 내역용, 2026-12-15·16) | createdAt = reset−1~10d |
+| 7 | students | 모두 수강을 확정한 사람이라 전화번호·성별이 있다(2026-12-26). ① 2명. ③ 20명: 재적 18(회원 연결), DROPPED(DROP_OUT) 1, DROPPED(PRE_START) 1. ③ 중 2명에게 관리자 메모 1건씩(2026-12-16): "노트북 고장으로 대여 장비 사용 중", "다음 주 중 진로 면담 예정". ⑤ COMPLETED 15명. ⑥·⑦ 12명씩: 회원 연결 10, 계정 연결이 끊긴 재적 1(`userId: null`, 다시 연결 체험용), DROPPED(DROP_OUT) 1(2026-12-16·26) | drop.droppedAt = reset−10d 등 |
+| 8 | invite_codes | 모두 `applicationId`에 붙인다(2026-12-26). 확정 대기 신청용 유효 코드 3개(①)와 만료 코드 1개(③), 합격 취소 신청의 무효 코드 1개(①), 수강생의 사용된 코드(①·③·⑥·⑦). 외부 공개 안 함 | 유효: 승인 시각 + 30d / 만료: reset−1d 이전 |
 | 9 | attendances | ③의 지난 약 4주 CLASS 일정 전부: 출석 약 85%, 지각 약 8%, 조퇴·결석·공결 섞음, 최근 2~3일 UNCONFIRMED 몇 건. ⑤는 교육 기간 전체를 같은 비율로(UNCONFIRMED 없음, 2026-12-15). ⑥·⑦은 개강일부터 어제까지, 출석 약 95%·지각 약 2%(수업일이 많아 같은 비율이면 전원이 누적 지각 4회를 넘는다, 2026-12-16) | 일정 날짜 기준, checkInAt은 시작 전후 분 단위 랜덤 |
 | 10 | banners | 4 (`seed/` 이미지, 문구는 `seed-texts.md` 5절, 2026-12-16) | - |
 | 11 | cms_posts | NEWS: PUBLISHED 10, DRAFT 1, HIDDEN 1(`hiddenAt`도 넣는다, 2026-12-21) / INTERVIEW: PUBLISHED 10, DRAFT 1(목록이 페이지당 8개라 2쪽이 되도록, 2026-12-17 PM 결정). **인터뷰는 모두 `cohortId`**(게시 10개는 ⑤ FE 15 4개·⑥ BE 8 3개·⑦ AI 2 2개·③ FE 16 1개로 섞고 임시저장은 ⑤. 글마다의 기수와 주인공은 `seed-texts.md` 4절, 2026-12-23 PM 결정) | publishedAt = 뉴스 reset−3~102d(9일 간격), 인터뷰 reset−3~23d(2일 간격. ⑤ 주인공은 수료한 reset−30d 뒤, 나머지는 첫 팀 프로젝트가 끝난 뒤에 게시되도록, 2026-12-17·23). **`createdAt`은 publishedAt과 같게** |
@@ -52,14 +52,14 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 
 - **계정 상수**: 데모 계정 아이디·비밀번호는 팀 공용 코드 상수 `packages/db/src/seed/data/accounts.ts`에 있다. 누가 시드를 돌려도 비밀번호가 바뀌지 않는다.
   - 관리자: `super_admin@example.com`(비밀번호 별도), `demo-admin@example.com`·`demo-manager@example.com`(같은 비밀번호)
-  - 회원: `demo-student`(FE 16기 연동), `member`(일반), `author01`~`author13` @example.com, 비밀번호 1종
+  - 회원: `demo-student`(FE 16기 수강생), `member`(일반), `author01`~`author13` @example.com, 비밀번호 1종
   - `banned`(차단, 비공개 `isDemo: false`)는 **시드·초기화를 실행할 때마다 무작위 비밀번호**(`crypto.randomBytes`)를 넣는다. 아무도 로그인할 수 없게 하고 저장소에 비밀번호를 남기지 않기 위해서다(2026-12-14 PM 결정). 차단 화면은 데모 관리자가 `member`를 차단해서 확인한다(10번).
 - **고정 `_id`**: 문서 `_id`는 라벨 기반 고정값(`seedId`)이라 몇 번 실행해도 중복이 생기지 않는다. 관리자 데모 3개는 `_id` 기준 덮어쓰기(세션 유지), 그 외 `admin_user`는 삭제.
 - **초대 코드·QR 토큰은 실행마다 `crypto.randomBytes`로 새로 만든다**(코드만 보고 유효한 값을 계산할 수 없게). 시드·초기화 후에는 출력해 둔 QR과 적어 둔 초대 코드가 바뀐다.
 - **개수가 표와 다른 점**
-  - 수강생마다 `applicationId`가 필요해 ③·⑤·⑥·⑦ 기수 승인 신청 59건과 불합격 20건을 추가했다 → 신청 총 91건(①은 표대로 12건).
-  - ③ 인증 수강생 14명을 맞추려고 게시판 작성자 회원을 13명으로 했고, ⑥·⑦ 인증 수강생 회원 20명(`be-student01`~`10`, `ai-student01`~`10`)을 더했다 → 회원 총 36명.
-  - ① ACCEPTED 2건은 ① 기수 수강생 2명(미연동, 초대 코드 없음)으로 만든다.
+  - 수강생마다 `applicationId`가 필요해 ③·⑤·⑥·⑦ 기수 수강 확정 신청 59건과 불합격 20건, 만료된 확정 대기 1건(③)을 추가했다 → 신청 총 96건(①은 표대로 16건, 2026-12-26).
+  - 수강생과 연결할 회원으로 게시판 작성자 13명에 더해 ⑥·⑦ 수강생 회원 20명(`be-student01`~`10`, `ai-student01`~`10`)과 ③·① 수강생 회원 6명(`student01`~`06`, ③ 4명·① 2명, 2026-12-26)을 넣는다 → 회원 총 42명.
+  - 초대 코드는 ⑤ 종료 기수 수강생에게는 만들지 않는다.
 - **날짜 보충**(표에 없던 값): ③ 모집 reset−90d~−40d / ①② 종료 reset+280d / ④ 모집 마감 reset+120d·개강 +130d·종료 +310d / ⑤ 개강 reset−210d.
 - **⑤ 종료 기수에도 수업 일정과 출결을 넣는다**(2026-12-15 PM 결정. 12-11의 "넣지 않는다"를 바꿈). 종료 기수의 기수 상세, 월별 출석률 그래프, 출결 보고서를 데모에서 볼 수 있게 하기 위해서다. 출결이 약 2,000건 늘어난다.
 - **⑥ BE 8기·⑦ AI 2기(진행 중)**(2026-12-16 PM 결정): 대시보드의 금일 출결 요약과 기수 카드가 여러 과정의 진행 중 기수로 채워지게 한다. ⑥ 정원 20·모집 reset−220d~−160d·교육 reset−150d~+30d, ⑦ 정원 15·모집 reset−170d~−110d·교육 reset−100d~+80d. ⑦은 신청이 정원보다 많아 접수율이 100%를 넘는 예(17/15, 113%)다.

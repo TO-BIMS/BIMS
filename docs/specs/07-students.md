@@ -4,7 +4,7 @@
 
 ## 범위
 
-- 1차: 부트캠프 전체 수강생 목록(기수 필터)·상세, 인증/미인증 표시, 코드 상태·재발급·연결 해제(06번), 상태 변경(재적·휴학·수료), DROP, 관리자에 의한 정보 수정
+- 1차: 부트캠프 전체 수강생 목록(기수 필터)·상세, 계정 연결 해제와 다시 연결(06번), 상태 변경(재적·휴학·수료), DROP, 관리자에 의한 정보 수정
 - 1차 추가 (2026-12-16 PM 결정): 수강생 상세의 출결 요약·전체 출결 기록, 관리자 메모(특이사항)
 - 3차: 개인정보 파기 기능(super_admin 전용, 상세 TBD)
 
@@ -14,33 +14,32 @@
 | --- | --- | --- |
 | 이름 | 신청서 | 관리자만 |
 | 이메일 | 신청서 | 관리자만 |
-| 전화번호 | 계정 연동 페이지 | 관리자만 |
-| 성별 | 계정 연동 페이지 | 관리자만 |
+| 전화번호 | 수강 확정 페이지 | 관리자만 |
+| 성별 | 수강 확정 페이지 | 관리자만 |
 
-주소는 받지 않는다. 수강생 본인은 연동 이후 어떤 정보도 바꿀 수 없다. 정정은 관리자가 외부 연락으로 확인 후 수정한다.
+주소는 받지 않는다. 수강생 본인은 수강 확정 이후 어떤 정보도 바꿀 수 없다. 정정은 관리자가 외부 연락으로 확인 후 수정한다.
 
 ## 목록 표시
 
-- 인증 / 미인증 (`userId` 유무)
-- 코드 상태: 유효(만료일) / 만료 / 사용됨 / 무효 — 최신 코드 기준으로 계산
+- **수강을 확정한 사람만** 나온다. 확정 대기자는 신청 목록(ADM-07, 05번)에서 관리한다 (2026-12-26 PM 결정)
 - 상태: 재적 / 휴학 / 수료 / DROP
-- 메일 미전송: 최신 코드가 유효한데 초대 메일이 가지 않았으면(`inviteEmailFailed`) 목록에는 "메일 미전송" 뱃지, 상세에는 재발송 안내를 보여 준다 (2026-12-26 PM 결정)
-- 필터: 기수, 상태, 인증 여부. 검색: 이름·이메일. 코드 상태 필터와 엑셀 내보내기는 두지 않는다. 수강생 명단 Excel은 보고서(14번)에서 받는다 (2026-12-26 PM 결정)
+- 인증 여부, 초대 코드 상태, 메일 미전송은 목록에 두지 않는다. 확정 대기자의 메일 미전송은 신청 목록에 보인다 (2026-12-26 PM 결정)
+- 필터: 기수, 상태. 검색: 이름·이메일. 엑셀 내보내기는 두지 않는다. 수강생 명단 Excel은 보고서(14번)에서 받는다 (2026-12-26 PM 결정)
 - 이 목록(ADM-09)은 **모든 기수의 수강생**을 보여 준다. 기수 하나의 수강생만 보는 목록은 기수 상세(19번, ADM-22)의 탭이다(2026-12-15).
 
 ## API (admin)
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/students` | admin+ | `?cohortId=&status=&linked=&q=` |
-| GET | `/api/students/[id]` | admin+ | 상세 + 코드 이력 + 상태 이력 + 관리자 메모 |
+| GET | `/api/students` | admin+ | `?cohortId=&status=&q=` |
+| GET | `/api/students/[id]` | admin+ | 상세 + 상태 이력 + 관리자 메모 |
 | GET | `/api/students/[id]/attendance` | admin+ | 출결 요약 + 전체 출결 기록(페이지). `?page=&limit=` (2026-12-16) |
 | POST | `/api/students/[id]/memos` | admin+ | 관리자 메모 추가 `{ content }` (2026-12-16) |
 | DELETE | `/api/students/[id]/memos/[memoId]` | admin+ | 관리자 메모 삭제 (2026-12-16) |
 | PATCH | `/api/students/[id]` | admin+ | `{ name?, email?, phone?, gender? }`. 성별 변경은 화면에서 경고창 확인 후 전송, `statusHistory`와 별도로 `infoHistory`에 변경 이력 기록 |
 | POST | `/api/students/[id]/status` | admin+ | `{ to: 'ENROLLED' | 'ON_LEAVE' | 'COMPLETED', reason? }` |
 | POST | `/api/students/[id]/drop` | admin+ | `{ type: 'PRE_START' | 'DROP_OUT', reason }` |
-| POST | `/api/students/[id]/invite` | admin+ | **초대 코드 재발송**: 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다". 그 수강생의 가장 최근 코드가 만들어진 지 60초가 안 됐으면 아무것도 바꾸지 않고 429 (2026-12-25 PM 결정). 제한은 수강생마다 따로 세고 합격 승인에는 없다. 가장 최근 코드의 메일이 가지 않았으면(`emailFailedAt` 있음) 제한하지 않는다 (2026-12-26 PM 결정) |
+| POST | `/api/students/[id]/invite` | admin+ | **초대 메일 재발송**: 연결된 계정이 없는 수강생이 다시 연결할 때 쓴다. 이전 코드 무효 + 새 코드 + 새 초대 링크 메일 발송(06번, 13번). 확인창 "OOO@…로 새 초대 링크가 발송됩니다". 그 신청의 가장 최근 코드가 만들어진 지 60초가 안 됐으면 아무것도 바꾸지 않고 429 (2026-12-25 PM 결정). 제한은 신청마다 따로 세고 합격 승인에는 없다. 확정 대기자의 재발송(05번)도 같은 함수를 쓴다(2026-12-26). 가장 최근 코드의 메일이 가지 않았으면(`emailFailedAt` 있음) 제한하지 않는다 (2026-12-26 PM 결정) |
 | POST | `/api/students/[id]/unlink` | admin+ | 06번 |
 | POST | `/api/students/[id]/restore` | admin+ | 하차 복귀(아래 "하차 복귀"). DROPPED가 아니면 409 |
 
@@ -69,11 +68,11 @@ ADM-10 수강생 상세에 아래 네 가지를 더한다. 화면과 API 모두 
 
 1. `status: DROPPED`, `drop { type, reason, droppedBy, droppedAt }`, `statusHistory` 추가.
 2. 유효한 초대 코드 `revokedAt`.
-3. 연동된 회원의 기수 뱃지가 사라진다(뱃지는 조회 시 계산하므로 별도 처리 없음).
+3. 연결된 회원의 기수 뱃지가 사라진다(뱃지는 조회 시 계산하므로 별도 처리 없음).
 4. 이후 출결 대상에서 제외(08번에서 `status != DROPPED` 필터). 하차 전 출결은 통계와 보고서에 남는다(아래 "하차한 수강생의 출결", 2026-12-24 PM 결정).
 5. `PRE_START`(개강 전 취소)는 하차율 집계에서 제외.
 6. 문서는 삭제하지 않는다.
-7. 하차한 수강생도 정보 수정·메모·연동 해제는 할 수 있다. 막는 것은 상태 변경과 초대 재발송뿐이다(2026-12-17).
+7. 하차한 수강생도 정보 수정·메모·계정 연결 해제는 할 수 있다. 막는 것은 상태 변경과 초대 재발송뿐이다(2026-12-17).
 8. 복귀한 뒤 다시 하차하면 `drop`을 새 기록으로 덮어쓴다. 이전 하차는 `statusHistory`에 사유와 함께 남는다(모델은 그대로, 2026-12-17).
 9. `PRE_START`는 개강 뒤에도 고를 수 있다(제한 없음, 2026-12-17).
 
@@ -81,14 +80,14 @@ ADM-10 수강생 상세에 아래 네 가지를 더한다. 화면과 API 모두 
 
 - 하차(`DROP_OUT`)해도 수업에 참여한 이력은 남는다. `startAt < drop.droppedAt`인 수업까지만 세고, 그 뒤로는 값이 바뀌지 않는다. "어제까지"와 휴강 제외 규칙은 그대로다.
 - 넣는 곳: 기수 상세 수강생 목록의 출석률·지각, 월별·누적 출석률(19번, 대시보드 기수 카드 포함), 수강생 상세의 출결 요약, 월별 출결·개인별 출석률 보고서(14번).
-- 빼는 곳: 당일 출결, 위험 신호, 수료 현황, 인증 현황, 과제 제출률. 지금 다니는 수강생을 관리하는 숫자이기 때문이다.
+- 빼는 곳: 당일 출결, 위험 신호, 수료 현황, 과제 제출률. 지금 다니는 수강생을 관리하는 숫자이기 때문이다.
 - 개강 전 취소(`PRE_START`)는 수업에 참여한 적이 없으므로 모든 출석 통계에서 뺀다.
 - 하차한 수강생의 출결은 고칠 수 없다(08번 409). 고치려면 복귀한 뒤 고치고 다시 하차 처리한다.
 
 ## 하차 복귀 (MUST)
 
 - admin 이상이 수강생 상세에서 "복귀"(하차한 수강생에게만 보임) → 확인창("하차 처리를 취소하고 재적 상태로 되돌립니다. 하차 기록은 이력에 남습니다.") → `status: ENROLLED`(하차 전 상태가 휴학이었어도 재적으로 돌아온다). `statusHistory`에 복귀를 추가하고, 하차 기록(`drop`)은 지우지 않고 남긴다(`drop.restoredAt`, `drop.restoredBy`).
-- 복귀 후 출결·보고서 대상에 다시 포함된다. 연동 회원의 기수 뱃지도 다시 보인다(조회 시 계산). 초대 코드는 되살리지 않으며, 미연동이면 재발송으로 새 코드를 보낸다.
+- 복귀 후 출결·보고서 대상에 다시 포함된다. 연결된 회원의 기수 뱃지도 다시 보인다(조회 시 계산). 초대 코드는 되살리지 않으며, 연결된 계정이 없으면 재발송으로 새 코드를 보낸다.
 - API: `POST /api/students/[id]/restore` (admin+). DROPPED가 아니면 409.
 
 ## API 스키마 (확정 2026-12-11)
@@ -106,16 +105,11 @@ type AdminStudentListItem = {
   name: string
   email: string
   status: StudentStatus
-  linked: boolean           // userId 있음 = 인증
-  inviteState: InviteState | null   // 최신 코드 기준. 코드가 없으면 null
-  inviteExpiresAt: IsoDateTime | null
-  inviteEmailFailed: boolean        // 최신 코드의 초대 메일이 가지 않았으면 true. 코드가 없으면 false (2026-12-26)
-  createdAt: IsoDateTime    // 등록(승인)일
+  createdAt: IsoDateTime    // 등록(수강 확정)일. 인증 여부와 초대 코드 필드는 없앴다 (2026-12-26)
 }
 type StudentListQuery = AdminPageQuery & {
   cohortId?: Id
   status?: StudentStatus
-  linked?: boolean
   q?: string                // 이름·이메일 부분 일치
 }
 
@@ -124,7 +118,8 @@ type AdminStudentDetail = AdminStudentListItem & {
   phone: string | null      // 숫자만. 화면에서 010-1234-5678로 표시
   gender: 'MALE' | 'FEMALE' | null
   linkedAt: IsoDateTime | null
-  member: { id: Id; nickname: string } | null   // 연동 회원
+  member: { id: Id; nickname: string } | null   // 연결된 회원. null이면 "연결된 계정이 없습니다."
+  invite: InviteSummary | null   // 06번. member가 null일 때만 최신 코드 요약, 아니면 null (2026-12-26)
   drop: {
     type: DropType
     reason: string
@@ -135,7 +130,6 @@ type AdminStudentDetail = AdminStudentListItem & {
   } | null
   statusHistory: { from: StudentStatus; to: StudentStatus; by: AdminRef; at: IsoDateTime; reason: string | null }[]  // 최신순
   infoHistory: { field: 'name' | 'email' | 'phone' | 'gender'; from: string | null; to: string | null; by: AdminRef; at: IsoDateTime }[]  // 최신순
-  inviteCodes: { state: InviteState; expiresAt: IsoDateTime; usedAt: IsoDateTime | null; revokedAt: IsoDateTime | null; createdAt: IsoDateTime }[]  // 최신순. 코드 문자열은 내보내지 않는다
   memos: { id: Id; content: string; by: AdminRef; at: IsoDateTime }[]  // 최신순 (2026-12-16)
 }
 
@@ -197,8 +191,8 @@ type DropStudentRequest = {
 | `POST /api/students/[id]/status` | `ChangeStudentStatusRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요.", 409 `SAME_STATUS` "이미 같은 상태입니다." |
 | `POST /api/students/[id]/drop` | `DropStudentRequest` | `AdminStudentDetail` | 404, 409 `STUDENT_DROPPED` "이미 하차한 수강생입니다." |
 | `POST /api/students/[id]/restore` | | `AdminStudentDetail` | 404, 409 `NOT_DROPPED` "하차 상태가 아닙니다." |
-| `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연동된 수강생입니다.", 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요."(2026-12-17), 429 `RATE_LIMITED` "방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요." + `retryAfterSec`(2026-12-25 PM 결정). `APP_BASE_URL`이 없는 환경(Preview)은 아무것도 바꾸지 않고 500(05번 승인과 같음) |
-| `POST /api/students/[id]/unlink` | | `Ok` | 404, 409 `NOT_LINKED` "연동된 계정이 없습니다." |
+| `POST /api/students/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `ALREADY_LINKED` "이미 계정이 연결된 수강생입니다.", 409 `STUDENT_DROPPED` "하차한 수강생입니다. 먼저 복귀 처리해 주세요."(2026-12-17), 429 `RATE_LIMITED` "방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요." + `retryAfterSec`(2026-12-25 PM 결정). `APP_BASE_URL`이 없는 환경(Preview)은 아무것도 바꾸지 않고 500(05번 승인과 같음) |
+| `POST /api/students/[id]/unlink` | | `Ok` | 404, 409 `NOT_LINKED` "연결된 계정이 없습니다." |
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 
@@ -206,15 +200,16 @@ type DropStudentRequest = {
 
 - 앱: admin(`/api/students/...`).
 - **이 명세 API 표의 BE는 모두 dev에 있다(#191, #192, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다. 출결 수정은 08번 `PUT /api/attendances`를 쓴다.
-- 초대 코드 재발송·연결 해제는 06번과 같은 엔드포인트다. 한쪽 명세 기준으로 한 번만 만든다.
+- 초대 메일 재발송·연결 해제는 06번과 같은 엔드포인트다. 한쪽 명세 기준으로 한 번만 만든다.
 
 ## 완료 기준
 
 - [ ] DROP하면 해당 회원의 게시판 닉네임 옆 뱃지가 사라지고 QR 화면에 그 기수 QR이 안 보인다.
-- [ ] DROP된 수강생의 초대 코드는 410.
+- [ ] DROP된 수강생의 쓰지 않은 초대 코드(다시 연결용)는 410.
+- [ ] 계정 연결을 해제하거나 회원이 탈퇴해도 수강생 상태와 출결은 그대로다.
 - [ ] 개강 전 취소는 하차율 계산에서 빠진다.
 - [ ] 상태 변경마다 `statusHistory`가 남는다.
-- [ ] 초대 메일이 실패하면 목록과 상세에 표시되고, 재발송에 성공하면 사라진다.
+- [ ] 연결된 계정이 없는 수강생의 초대 메일이 실패하면 상세에 표시되고, 재발송에 성공하면 사라진다.
 - [ ] 출결 현황(ADM-11)에서 사유를 적어 공결로 고치면, 그 수강생 상세의 출결 기록에서 해당 날짜 줄 아래에 관리자 이름과 사유가 보인다.
 - [ ] 수강생 상세에서 지난 출결을 고치면 표와 출결 요약이 새 결과로 바뀐다.
 - [ ] 출결 요약의 출석률이 기수 상세 수강생 목록의 출석률과 같다. 하차한 수강생도 같다.

@@ -273,7 +273,7 @@ type AdminCohortListItem = {
   endDate: IsoDate
   capacity: number
   studentCount: number      // DROPPED 제외
-  acceptedCount: number     // 합격(ACCEPTED) 신청 수. 목록의 "정원" 칸. APPLICATIONS 권한이 없어도 보낸다 (2026-12-24 PM 결정)
+  acceptedCount: number     // 합격 신청 수(ACCEPTED + CONFIRMED, 합격 취소는 빼고 하차는 그대로, 2026-12-26). 목록의 "정원" 칸. APPLICATIONS 권한이 없어도 보낸다 (2026-12-24 PM 결정)
   createdAt: IsoDateTime    // 목록의 "생성 일자" 칸 (2026-12-24 PM 결정)
   applicationCount: number | null  // APPLICATIONS 권한이 없으면 null (21번)
 }

@@ -4,7 +4,7 @@
 
 ## 범위
 
-- 1차: 회원·비회원 공통 신청 폼, 포트폴리오 업로드, 신청 저장, 관리자 신청 목록·상세·포트폴리오 다운로드, 검토 시작(2026-12-15), 신청 완료·합격·불합격 메일(13번), 승인(수강생 등록 + 초대 코드 생성), 불합격 확정, 처리 후 포트폴리오 삭제
+- 1차: 회원·비회원 공통 신청 폼, 포트폴리오 업로드, 신청 저장, 관리자 신청 목록·상세·포트폴리오 다운로드, 검토 시작(2026-12-15), 신청 완료·합격·불합격 메일(13번), 승인(확정 대기 + 초대 코드 생성), 불합격 확정, 확정 대기 중 초대 메일 재발송과 합격 취소(2026-12-26), 처리 후 포트폴리오 삭제
 - 제외: **신청 결과 조회 페이지(만들지 않음)**, 결제, 자기소개서 파일 첨부
 
 ## 신청 폼 (web `/apply/[cohortId]` 또는 과정 상세에서 진입)
@@ -63,10 +63,27 @@
 | POST | `/api/applications/[id]/review` | admin+ | 검토 시작(2026-12-15) |
 | POST | `/api/applications/[id]/accept` | admin+ | 승인 |
 | POST | `/api/applications/[id]/reject` | admin+ | 불합격 확정 |
+| POST | `/api/applications/[id]/invite` | admin+ | 초대 메일 재발송. 확정 대기만 (2026-12-26) |
+| POST | `/api/applications/[id]/cancel` | admin+ | 합격 취소. 확정 대기만 (2026-12-26) |
+
+### 상태 흐름 (2026-12-26 PM 결정)
+
+| 상태 | 이름 | 다음 상태 |
+| --- | --- | --- |
+| `SUBMITTED` | 접수 | 검토 중, 확정 대기, 불합격 |
+| `REVIEWING` | 검토 중 | 확정 대기, 불합격 |
+| `ACCEPTED` | 확정 대기 | 수강 확정(학생), 합격 취소(관리자) |
+| `CONFIRMED` | 수강 확정 | 없음. 이후 변화는 수강생 상태(07번)로 관리한다 |
+| `REJECTED` | 불합격 | 없음 |
+| `CANCELED` | 합격 취소 | 없음 |
+
+- 승인만으로는 수강생이 되지 않는다. 학생이 초대 링크에서 "수강 확정하기"를 누를 때 06번 API가 수강생을 만들고 신청을 `CONFIRMED`로 바꾼다.
+- 초대 링크가 만료돼도 자동으로 취소하지 않고 확정 대기로 둔다. 재발송할지 취소할지는 관리자가 정한다.
+- 신청 수를 셀 때 "합격"은 `ACCEPTED` + `CONFIRMED`다(04번 `acceptedCount`, 19번 지원 내역).
 
 ### 검토 시작 (2026-12-15 PM 결정)
 
-- 상태 흐름: `SUBMITTED`(접수) → `REVIEWING`(검토 중) → `ACCEPTED`(합격) 또는 `REJECTED`(불합격). 신청 상세(ADM-08)의 "검토 시작" 버튼을 누르면 `status: REVIEWING`, `reviewedBy`, `reviewedAt`을 저장한다.
+- 신청 상세(ADM-08)의 "검토 시작" 버튼을 누르면 `status: REVIEWING`, `reviewedBy`, `reviewedAt`을 저장한다.
 - 상세를 열기만 해서는 상태가 바뀌지 않는다(GET은 데이터를 바꾸지 않는다). 지원자에게 메일을 보내지 않고 확인창도 없다.
 - 검토를 시작하지 않고 바로 승인·불합격해도 된다. 검토 중에서 접수로 되돌리는 기능은 없다.
 
@@ -75,15 +92,35 @@
 정원(`capacity`)을 넘어도 승인할 수 있다(04번 "기수 상태").
 
 1. `status`가 `SUBMITTED` 또는 `REVIEWING`이 아니면 409.
-2. `students` 생성: `name`, `email`은 신청서 값, `status: ENROLLED`, `userId: null`.
-3. `invite_codes` 생성: `expiresAt = now + 30일`.
-4. 신청서 `status: ACCEPTED`, `decidedBy`, `decidedAt`, `studentId`.
+2. 수강생은 만들지 않는다. 학생이 수강을 확정할 때 만든다(06번, 2026-12-26 PM 결정).
+3. `invite_codes` 생성: `applicationId`, `expiresAt = now + 30일`.
+4. 신청서 `status: ACCEPTED`, `decidedBy`, `decidedAt`.
 5. 트랜잭션 후 포트폴리오 R2 삭제(12번). 실패 시 `portfolio.deleteError` 기록, 승인은 유지.
-6. `notify.accepted({ student, inviteUrl })` 호출 → 합격 안내 + 초대 링크 메일. 로컬 개발에서는 서버 로그에도 링크 출력(13번). `APP_BASE_URL`이 없는 환경(Preview)에서는 아무것도 바꾸지 않고 500이다(잘못된 링크가 메일로 나가지 않게, 2026-12-17).
+6. `notify.accepted(...)`(13번) 호출 → 합격 안내 + 초대 링크 메일. 로컬 개발에서는 서버 로그에도 링크 출력(13번). `APP_BASE_URL`이 없는 환경(Preview)에서는 아무것도 바꾸지 않고 500이다(잘못된 링크가 메일로 나가지 않게, 2026-12-17).
 
 ### 불합격 확정
 
 `status`가 `SUBMITTED` 또는 `REVIEWING`이 아니면 409. `status: REJECTED`, `decidedBy`, `decidedAt` → 포트폴리오 삭제 → `notify.rejected(application)`.
+
+### 초대 메일 재발송 (2026-12-26 PM 결정)
+
+- `ACCEPTED`일 때만 할 수 있고 아니면 409 `NOT_PENDING`. 만료된 초대도 재발송할 수 있다.
+- 쓰지 않은 이전 코드에 `revokedAt`을 넣고 새 코드(30일)를 만든 뒤 `notify.accepted`로 새 링크를 보낸다. 60초 제한과 메일 실패 기록(`emailFailedAt`)은 07번 재발송과 같은 규칙이고 **같은 서버 함수**를 쓴다.
+- 확인창 "OOO@…로 새 초대 링크가 발송됩니다"를 거친다.
+
+### 합격 취소 (2026-12-26 PM 결정)
+
+합격자가 거절했거나 연락이 없을 때 다른 지원자를 받을 수 있게 한다.
+
+1. `ACCEPTED`가 아니면 409 `NOT_PENDING`. 초대가 만료됐어도 취소할 수 있다.
+2. 한 트랜잭션으로 신청 `status: CANCELED`, `cancel { type, memo, canceledBy, canceledAt }`를 저장하고 쓰지 않은 초대 코드에 `revokedAt`을 넣는다.
+3. 커밋 뒤 `notify.acceptanceCanceled`를 보낸다. 구분과 관계없이 같은 메일이고 구분·메모는 넣지 않는다. 메일이 가지 않아도 취소는 유지한다.
+
+- 학생의 수강 확정과 동시에 일어나면 먼저 저장된 쪽만 인정한다. 신청을 고칠 때 `status: ACCEPTED`를 조건으로 걸고, 진 쪽은 409(취소) 또는 410(확정)이다.
+- 되돌릴 수 없고, 같은 이메일로 같은 기수에 다시 신청하면 지금처럼 409 `ALREADY_APPLIED`다.
+- 수강생이 된 적이 없으므로 수강생 목록, 하차율, 하차 보고서에 들어가지 않는다.
+- 수강을 확정한 뒤에는 취소할 수 없다. 07번 DROP(개강 전 취소 / 하차)을 쓴다.
+- 감사 로그(`APPLICATION`): "<기수 이름> 신청 초대 재발송", "<기수 이름> 신청 합격 취소"(20번).
 
 ## 규칙
 
@@ -93,8 +130,8 @@
   - 화면은 처리된 신청인데 `portfolio.state`가 `AVAILABLE`이면 실패로 본다. 다운로드 버튼은 그리지 않는다. 목록(ADM-07)은 "파일 삭제됨" 그대로다.
   - 다시 시도는 남은 파일만 지운다. 신청 상태를 바꾸지 않고 메일도 보내지 않는다. 성공하면 `deletedAt`을 넣고 `deleteError`를 지우며, 감사 로그(`APPLICATION`, "<기수 이름> 신청 포트폴리오 삭제")를 남긴다.
   - 접수·검토 중인 신청의 파일은 지울 수 없다(409).
-- MUST: 승인·불합격 버튼은 "OOO@…로 발송됩니다" 확인 창을 띄운다.
-- 이미 처리된 신청의 상태를 되돌리는 기능은 없다(확정). 처리하면 메일이 나가고 포트폴리오가 삭제되므로, 화면에서 처리 전 확인창으로 실수를 막는다.
+- MUST: 승인·불합격·초대 메일 재발송·합격 취소 버튼은 "OOO@…로 발송됩니다" 확인 창을 띄운다.
+- 이미 처리된 신청의 상태를 되돌리는 기능은 없다(확정). 합격 취소도 되돌리기가 아니라 새 상태이고, 불합격한 신청을 합격으로 바꿀 수도 없다. 대신 받을 지원자는 접수나 검토 중으로 남겨 둔다(2026-12-26). 처리하면 메일이 나가고 포트폴리오가 삭제되므로, 화면에서 처리 전 확인창으로 실수를 막는다.
 
 ## API 스키마 (확정 2026-12-11)
 
@@ -130,7 +167,8 @@ type CreateApplicationRequest = {
 ### admin
 
 ```ts
-type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'ACCEPTED' | 'REJECTED'
+type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'ACCEPTED' | 'CONFIRMED' | 'REJECTED' | 'CANCELED'
+type AcceptanceCancelType = 'DECLINED' | 'NO_RESPONSE'   // 본인 거절 / 연락 없음
 
 type AdminApplicationListItem = {
   id: Id
@@ -143,6 +181,7 @@ type AdminApplicationListItem = {
   hasEssay: boolean
   createdAt: IsoDateTime    // 신청일
   decidedAt: IsoDateTime | null
+  invite: InviteSummary | null   // 06번. ACCEPTED일 때만 최신 코드, 나머지는 null (2026-12-26)
 }
 type ApplicationListQuery = AdminPageQuery & {
   cohortId?: Id
@@ -162,7 +201,14 @@ type AdminApplicationDetail = AdminApplicationListItem & {
   reviewedBy: AdminRef | null
   reviewedAt: IsoDateTime | null
   decidedBy: AdminRef | null
-  studentId: Id | null
+  confirmedAt: IsoDateTime | null   // 수강 확정 시각 (2026-12-26)
+  studentId: Id | null              // CONFIRMED일 때만
+  cancel: { type: AcceptanceCancelType; memo: string | null; canceledBy: AdminRef; canceledAt: IsoDateTime } | null
+}
+
+type CancelAcceptanceRequest = {
+  type: AcceptanceCancelType
+  memo?: string                 // trim 0~200자
 }
 ```
 
@@ -173,8 +219,10 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 | `GET /api/applications/[id]/portfolio` | | `{ url: string; expiresAt: IsoDateTime }` (GET presigned, 5분) | 404, 410 `PORTFOLIO_DELETED` "파일이 삭제되었습니다."(이미 처리된 신청은 삭제에 실패했어도 410) |
 | `DELETE /api/applications/[id]/portfolio` | | `AdminApplicationDetail`(또 실패해도 200이고 `state`는 `AVAILABLE`, 이미 삭제됐으면 그대로 200) | 404, 409 `NOT_DECIDED` "아직 처리되지 않은 신청입니다." |
 | `POST /api/applications/[id]/review` | | `AdminApplicationDetail` | 404, 409 `ALREADY_REVIEWING` "이미 검토 중인 신청입니다.", 409 `ALREADY_DECIDED` |
-| `POST /api/applications/[id]/accept` | | `{ studentId: Id; email: EmailResult }` | 404, 409 `ALREADY_DECIDED` "이미 처리된 신청입니다." |
+| `POST /api/applications/[id]/accept` | | `{ email: EmailResult }` (2026-12-26부터 `studentId` 없음) | 404, 409 `ALREADY_DECIDED` "이미 처리된 신청입니다." |
 | `POST /api/applications/[id]/reject` | | `{ email: EmailResult }` | 404, 409 `ALREADY_DECIDED` |
+| `POST /api/applications/[id]/invite` | | `{ inviteExpiresAt: IsoDateTime; email: EmailResult }` | 404, 409 `NOT_PENDING` "확정 대기 중인 신청이 아닙니다.", 429 `RATE_LIMITED`(07번 재발송과 같은 문구). `APP_BASE_URL`이 없으면 500(승인과 같음) |
+| `POST /api/applications/[id]/cancel` | `CancelAcceptanceRequest` | `{ email: EmailResult }` | 400, 404, 409 `NOT_PENDING` |
 
 ## FE 구현 기준 (MUST, 2026-12-14 PM 결정)
 
@@ -182,8 +230,10 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 
 - 앱: web(`/api/apply/[cohortId]`, `/api/applications`), admin(`/api/applications/...`).
 - 신청 목록(ADM-07)에 들어가면 기수 필터의 기본값은 **"모든 기수"**다(`cohortId`를 보내지 않음)(2026-12-18 PM 결정).
-- 상태 뱃지 색은 접수 파랑(brand), 검토 중 노랑(caution), 합격 초록(success), 불합격 회색(neutral)이고 목록과 상세가 같다. 대시보드의 "신청 접수"와 "검토 대기"를 누르면 그 상태로 거른 신청 목록으로 이동한다 (2026-12-26 PM 결정).
-- **이 명세 API 표의 BE(web·admin)는 `DELETE /api/applications/[id]/portfolio`(#155에서 추가)를 빼고 모두 dev에 있다(#184, 2026-12-17).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
+- 상태 뱃지 색은 접수 파랑(brand), 검토 중 노랑(caution), 확정 대기 주황(warning), 수강 확정 초록(success), 불합격·합격 취소 회색(neutral)이고 목록과 상세가 같다. 대시보드의 "신청 접수"와 "검토 대기"를 누르면 그 상태로 거른 신청 목록으로 이동한다 (2026-12-26 PM 결정).
+- **이 명세 API 표의 BE(web·admin)는 초대 메일 재발송·합격 취소와 2026-12-26에 바뀐 응답을 빼고 모두 dev에 있다(#184, #155).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
+- 확정 대기 줄은 상태 뱃지 옆에 하나만 더 보여 준다. 우선순위는 "초대 만료"(`invite.state`가 `EXPIRED`) → "메일 미전송"(`invite.emailFailed`) → "승인 후 N일"(`decidedAt`부터 오늘까지 KST 날짜 차이, 0이면 "오늘 승인") (2026-12-26 PM 결정).
+- 409 `NOT_PENDING`이 오면 토스트로 알리고 상세를 다시 불러온다. 그사이 학생이 수강을 확정했을 수 있다.
 - 포트폴리오 업로드는 12번 `POST /api/uploads/application`을 거친다(dev에 있음).
 
 ## 완료 기준
@@ -191,7 +241,11 @@ type AdminApplicationDetail = AdminApplicationListItem & {
 - [ ] 같은 이메일(대소문자 무시)로 같은 기수 재신청 시 409.
 - [ ] 모집 옵션 REQUIRED인데 포트폴리오 없으면 400, OFF인데 값이 오면 400.
 - [ ] "검토 시작" 후 상태가 검토 중이 되고 메일은 나가지 않는다. 접수·검토 중 모두에서 승인·불합격할 수 있다.
-- [ ] 승인 시 수강생 1명과 초대 코드 1개가 생기고 합격 메일이 발송된다(로컬 개발은 서버 로그에도 링크).
+- [ ] 승인하면 신청이 확정 대기가 되고 초대 코드 1개가 생기며 합격 메일이 발송된다(로컬 개발은 서버 로그에도 링크). 수강생은 생기지 않는다.
+- [ ] 확정 대기자는 수강생 목록, 출결, 과제, 팀, 수강생 수, 보고서 어디에도 나오지 않는다.
+- [ ] 합격을 취소하면 초대 링크가 410이 되고 취소 메일이 발송되며, 기수 목록의 합격 인원이 1 줄어든다. 확정한 신청의 취소는 409다.
+- [ ] 수강 확정과 합격 취소를 동시에 요청하면 하나만 성공하고, 취소된 신청의 수강생은 생기지 않는다.
+- [ ] 초대가 만료된 확정 대기 신청도 재발송과 취소를 할 수 있다.
 - [ ] 승인·불합격 후 포트폴리오 다운로드 API는 410, R2 객체도 없다.
 - [ ] 자동 삭제에 실패하면 상세에 안내와 "다시 시도"가 보이고, 성공하면 "파일 삭제됨"으로 바뀐다. 접수·검토 중 신청의 삭제 요청은 409이고 파일이 남아 있다.
 - [ ] 비로그인으로 신청 가능, 로그인 상태에서도 동일.

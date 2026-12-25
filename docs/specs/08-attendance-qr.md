@@ -24,7 +24,7 @@
 
 `GET /api/qr/me` (회원 인증)
 
-1. `requireMember`. 회원과 연동된 수강생(`userId = me`, `status != DROPPED`) 조회. 없으면 `{ state: 'NOT_STUDENT' }`.
+1. `requireMember`. 회원과 연결된 수강생(`userId = me`, `status != DROPPED`) 조회. 없으면 `{ state: 'NOT_STUDENT' }`.
 2. 수강생의 기수마다 `cohort_qr`과 오늘 CLASS 일정(없으면 null), 오늘 내 출결을 담아 응답.
 
 응답은 아래 "API 스키마"의 `QrMe`.
@@ -33,7 +33,7 @@
 
 1. `requireMember`, 스캔 요청 횟수 제한(회원당 1분 10회, `QR_SCAN_RATE_LIMIT`, 키 `QR_SCAN:<userId>`, 기록은 `public_form_rate_limits`. 초과면 429 `RATE_LIMITED`, 00번 "공개 POST 보호"와 같은 응답).
 2. `payload`로 `cohort_qr` 조회. 없거나 재발급으로 바뀐 토큰 → 410 "유효하지 않은 QR입니다".
-3. 회원과 연동된, 그 기수의 수강생(`status != DROPPED`) 찾기. 없으면 403 "이 기수의 수강생이 아닙니다".
+3. 회원과 연결된, 그 기수의 수강생(`status != DROPPED`) 찾기. 없으면 403 "이 기수의 수강생이 아닙니다".
 4. 그 기수의 **오늘(KST) CLASS 일정**(휴강 제외) 찾기. 없으면 409 "오늘은 수업이 없습니다". 하루 여러 개면 `now`에 가장 가까운 일정: 수업 시간 범위(시작~종료)까지의 거리로 재고, 진행 중이면 0이다(시작 시각만 재면 오전 수업 직후 퇴실 스캔이 오후 수업 입실로 기록되기 때문, 2026-12-17). QR 화면의 오늘 수업도 같은 기준.
 5. `attendances (scheduleId, studentId)` upsert 후 판정:
 
@@ -197,7 +197,7 @@ type UpdateAttendanceRequest = {
 | 상태 | 표시 |
 | --- | --- |
 | 로그인 안 됨 | proxy가 web 로그인으로 보냄 |
-| NOT_STUDENT | "인증된 수강생만 이용할 수 있습니다" + "합격 안내 메일의 초대 링크로 계정을 연동하면 이용할 수 있습니다." |
+| NOT_STUDENT | "수강을 확정한 수강생만 이용할 수 있습니다" + "합격 안내 메일의 초대 링크에서 수강을 확정하면 이용할 수 있습니다." |
 | ACTIVE | 기수별 카드: 출결 QR(항상), 오늘 수업 시간(없으면 "오늘은 수업이 없습니다"), 오늘 내 출결 상태, "QR 스캔하기" 버튼 |
 | 스캔 | 같은 페이지의 카메라 레이어 → `POST /api/qr/scan` → 결과(출석·지각·조퇴·퇴실 + 서버 시각) 또는 거절 사유 표시, 카드의 내 출결 상태 갱신 |
 

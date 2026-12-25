@@ -38,7 +38,7 @@
 | 접근 제어(proxy.ts) | `docs/specs/03-proxy-access.md` | web, qr, admin |
 | 과정·기수·캘린더 | `docs/specs/04-courses-cohorts-schedule.md` | admin, web |
 | 수강신청·선발 | `docs/specs/05-applications.md` | web, admin |
-| 초대 코드·계정 연동 | `docs/specs/06-invite-linking.md` | web, admin |
+| 초대 코드·수강 확정 | `docs/specs/06-invite-linking.md` | web, admin |
 | 수강생 관리·DROP | `docs/specs/07-students.md` | admin |
 | QR 출결 | `docs/specs/08-attendance-qr.md` | qr, admin |
 | CMS(배너·뉴스·후기) | `docs/specs/09-cms.md` | admin, web |
@@ -70,7 +70,7 @@ packages/ui      공통 UI (+ *.stories.tsx)
 packages/utils   여러 앱이 쓰는 순수 유틸 함수 (@repo/utils)
 packages/api     서버 공통 처리: 응답 헬퍼, ApiError, 라우트 래퍼 (@repo/api, 서버 전용)
 packages/storage R2 업로드·저장·삭제 헬퍼 (@repo/storage, 서버 전용. 앱은 src/lib/storage에서 다시 export)
-packages/email   메일 발송(Resend)·템플릿(React Email)·notify 4종 (@repo/email, 서버 전용. 앱은 src/lib/email에서 다시 export)
+packages/email   메일 발송(Resend)·템플릿(React Email)·notify 5종 (@repo/email, 서버 전용. 앱은 src/lib/email에서 다시 export)
 packages/tailwind-config  Tailwind v4 공용 CSS + px 확장 설정 (@repo/tailwind-config)
 packages/db      DB 연결, Mongoose 모델, 공용 Zod 스키마, 공용 상수 (본체는 서버 전용, `/constants`·`/schemas` 진입점은 클라이언트에서도 import 가능)
 packages/auth    Better Auth 회원 인스턴스 설정 (web·qr 공용, 서버 전용)
@@ -100,8 +100,8 @@ Next.js App Router(16, 미들웨어 파일명 `src/proxy.ts`), TypeScript, Tailw
 - **권한 확인은 Route Handler마다** 한다. `proxy.ts`는 1차 관문일 뿐이다.
 - 로그인 확인은 `@/lib/auth`의 헬퍼로 한다: web·qr은 `getMemberSession(headers)`, admin은 `getAdminSession(headers)`(로그인·권한이 꼭 필요하면 00번의 `require*`). `auth.api.getSession`을 직접 부르지 않는다. 직접 부르면 한 요청에서 회원 세션을 여러 번 조회한다(2026-12-23 PM 결정, #377). 토큰을 localStorage나 Authorization 헤더에 두지 않는다.
 - admin 코드에서 회원 쿠키(`web.*`, 배포 환경에서는 `__Secure-web.*`)를 쓰지 않는다. admin은 별도 Better Auth 인스턴스(`cookiePrefix: "admin"`).
-- **회원(users)과 수강생(students)은 다른 데이터**다. 수강생은 신청 승인으로 생기고, 초대 코드 연동으로 회원과 연결된다.
-- 수강생의 전화번호·성별은 **수강생용 API로 조회·수정할 수 없다.** 입력은 계정 연동 POST에서 한 번뿐이다.
+- **회원(users)과 수강생(students)은 다른 데이터**다. 수강생은 합격자가 초대 링크에서 **수강을 확정할 때** 생기고 그때 회원과 연결된다. 승인만 된 사람(확정 대기)은 수강생이 아니라 신청(`ACCEPTED`)이다(2026-12-26 PM 결정).
+- 수강생의 전화번호·성별은 **수강생용 API로 조회·수정할 수 없다.** 입력은 수강 확정 POST에서 한 번뿐이다.
 - 신청 이력, 수강생(DROP 포함), 출결 기록은 **삭제하지 않는다.** 상태로 표현한다.
 - DB 연결은 `@repo/db`의 `connectDB()`만 쓴다. `@repo/db`, `@repo/api`, `@repo/storage`, `@repo/email`, `lib/storage`, `lib/email`은 `"use client"`에서 import 금지.
 - R2 파일은 정식 경로 키(예: `board/<uuid>.webp`)만 DB에 저장한다(`temp/` 금지, 전체 URL 금지). 삭제 시점은 `docs/specs/12-files-r2.md`.

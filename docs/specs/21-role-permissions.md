@@ -31,7 +31,7 @@
 | `COHORTS_EDIT` | 기수 등록 · 수정 | O | | ADM-05의 등록·수정. 조기 종료와 종료된 기수의 수정은 super_admin만(04번, 2026-12-24) |
 | `ASSIGNMENTS` | 과제 · 팀 프로젝트 기록 | O | | ADM-22의 등록·수정·삭제 |
 | `SCHEDULES_EDIT` | 일정 등록 · 수정 · 삭제 | O | | ADM-06의 등록·수정·삭제 |
-| `APPLICATIONS` | 신청 관리 (조회, 합격, 불합격) | O | | ADM-07, 08 |
+| `APPLICATIONS` | 신청 관리 (조회, 합격, 불합격, 합격 취소) | O | | ADM-07, 08 |
 | `STUDENTS_VIEW` | 수강생 정보 보기 (목록, 상세, 연락처) | O | | ADM-09, 10 |
 | `STUDENTS_EDIT` | 수강생 정보 수정 (정보, 하차, 메모) | O | | ADM-10의 수정 |
 | `ATTENDANCE` | 출결 관리 (현황, 미확인 확정) | O | O | ADM-11, 12 |

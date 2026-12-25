@@ -33,7 +33,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | 인증·관리자 계정 | 02 | 16(동의), 17(데모 계정 보호) |
 | 과정·기수·일정 | 04 | 09(인터뷰 카드), 08(일정과 출결 관계) |
 | 수강신청·선발 | 05 | 12(포트폴리오), 13(메일), 06(초대 코드 생성), 16 |
-| 초대 코드·계정 연동 | 06 | 07(수강생 상태), 16 |
+| 초대 코드·수강 확정 | 06 | 07(수강생 상태), 16 |
 | 수강생 관리 | 07 | 06(코드 상태), 13 |
 | 출결·QR | 08 | 04(일정), 07(DROP) |
 | CMS | 09 | 12 |
@@ -109,7 +109,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `packages/auth` (`@repo/auth`) | Better Auth 회원 설정, `requireMember`·`requireActiveMember` | 금지 |
 | `packages/utils` (`@repo/utils`) | 의존성 없는 순수 함수(`getClientIp` 등) | 가능 |
 | `packages/storage` (`@repo/storage`) | R2 발급·이동·삭제, `toStorageHtml`·`toDisplayHtml`. 앱은 `src/lib/storage`에서 다시 export해 `@/lib/storage`로 쓴다 | 금지 |
-| `packages/email` (`@repo/email`) | 메일 발송(Resend)·템플릿(React Email)·`notify` 4종(13번). 앱은 `src/lib/email`에서 다시 export해 `@/lib/email`로 쓴다 | 금지 |
+| `packages/email` (`@repo/email`) | 메일 발송(Resend)·템플릿(React Email)·`notify` 5종(13번). 앱은 `src/lib/email`에서 다시 export해 `@/lib/email`로 쓴다 | 금지 |
 | `apps/web/src/lib/public-form` | 공개 POST 보호(`publicFormGuard`) | 금지 |
 | `apps/<앱>/src/lib/schema/<관심사>/` | 그 앱만 쓰는 요청·응답 스키마 | 가능 |
 
@@ -123,7 +123,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 
 | 앱 | 인증 | 대표 엔드포인트 |
 | --- | --- | --- |
-| web | 회원(Better Auth `web`) 또는 공개 | 과정·기수 조회, 수강신청, 문의, 게시판, `/api/me`, 초대 연동, 회원 업로드 |
+| web | 회원(Better Auth `web`) 또는 공개 | 과정·기수 조회, 수강신청, 문의, 게시판, `/api/me`, 수강 확정, 회원 업로드 |
 | admin | 관리자(Better Auth `admin`) | 관리 화면 전부, 보고서, 대시보드 |
 | qr | 회원 | `/api/qr/me`, `/api/qr/scan` |
 
@@ -220,7 +220,8 @@ export const GET = createRouteHandler({
 | 작업 | 함께 바뀌는 것 |
 | --- | --- |
 | 신청 승인(05번) | applications 상태, students 생성, invite_codes 생성 |
-| 계정 연동(06번) | invite_codes 사용 처리, students 연동 필드 |
+| 수강 확정(06번) | invite_codes 사용 처리, students 생성, applications 상태 |
+| 합격 취소(05번) | applications 상태, invite_codes 무효 |
 | 하차(07번) | students 상태·drop, invite_codes 무효화 |
 | 회원 탈퇴(10번) | user 상태, 글·댓글 `authorWithdrawn` |
 
@@ -259,7 +260,7 @@ export const GET = createRouteHandler({
 | 메일 | `lib/email/notify.ts`만 쓴다. 하루 80통 상한, 결과는 `EmailResult`로 응답 | 13번 |
 | 상수 | TypeScript `enum` 금지. 값 목록은 `as const` 배열(또는 객체) 상수와 `z.enum(상수)`, Mongoose `enum: 상수` (2026-12-16 PM 결정) | `AGENTS.md` 코드 스타일 |
 | 로그 | `console.log` 금지(CI 실패). 예외는 개발 모드 초대 링크 로그 한 곳 | `AGENTS.md` |
-| 뱃지 | `getMemberBadges` 하나로만 계산. 인증 수강생만, 차단 중·탈퇴·비연동은 `[]`, DROP 기수 제외 | 10번 |
+| 뱃지 | `getMemberBadges` 하나로만 계산. 수강생만, 차단 중·탈퇴·수강생 아님은 `[]`, DROP 기수 제외 | 10번 |
 | 출석률 | `calcAttendanceRate` 하나로만 계산. 수업일수 0이면 `null` | 14번 |
 
 ---
@@ -390,7 +391,7 @@ BE 기능을 다 만들면 PR을 올리기 전에 **실제 서버에 더미 요�
 | 4 | 인증·관리자 계정 | 02·16 | 1 |
 | 5 | 과정·기수·일정 | 04 | 1, 2, 16 |
 | 6 | 수강신청·선발 | 05 | 1, 2, 3, 5 |
-| 7 | 초대 코드·계정 연동 | 06 | 1, 4, 6 |
+| 7 | 초대 코드·수강 확정 | 06 | 1, 4, 6 |
 | 8 | 수강생 관리 | 07 | 1, 3, 6 |
 | 9 | 출결·QR | 08 | 1, 5, 7 |
 | 10 | CMS | 09 | 1, 2 |

@@ -140,7 +140,7 @@ type EmailResult = 'SENT' | 'SKIPPED_NO_KEY' | 'SKIPPED_DAILY_LIMIT' | 'FAILED' 
 getMemberSession(headers)         // 회원 세션, 없으면 null. React cache로 요청 하나에 한 번만 조회 (2026-12-23 PM 결정, #377)
 requireMember(headers)            // 회원 세션 없으면 401 UNAUTHENTICATED
 requireActiveMember(headers)      // + 차단 중이면 403 BANNED. 판정은 @repo/db/constants의 isBannedMember(만료된 차단은 통과)
-requireLinkedStudent(headers)     // + 연동된 수강생(students.userId) 없으면 403 (06번 작업 때 추가)
+requireLinkedStudent(headers)     // + 연결된 수강생(students.userId) 없으면 403 (06번 작업 때 추가)
 // 관리자: apps/admin/src/lib/auth/index.ts
 requireAdmin(headers, access?)    // 관리자 세션 + 권한 확인(21번). access 생략 시 모든 관리자 허용
 ```
@@ -213,7 +213,7 @@ BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 - **동시 요청**: 같은 대상에 대한 중복 요청(QR 두 번 탭, 승인 버튼 두 번)은 unique 인덱스와 상태 조건부 업데이트(`findOneAndUpdate({ _id, status: { $in: ['SUBMITTED', 'REVIEWING'] } }, ...)`)로 막는다. 조건이 맞지 않으면 명세의 409를 돌려준다.
 - **예약 작업 없음**: 1차에는 서버 예약 작업(cron)을 두지 않는다(데모 초기화 Vercel Cron만 예외, 17번). 시간이 지나면 바뀌는 값(모집 상태, 차단 만료, 출결 미확인, 초대 코드 만료)은 **조회할 때 계산**한다.
 - **감사 로그**: 관리자 API의 쓰기가 성공하면 `recordAudit`로 기록을 하나 남긴다(20번, 2026-12-15 PM 결정).
-- **트랜잭션**: 여러 문서를 함께 바꾸는 처리(신청 승인, 계정 연동, 하차, 회원 탈퇴)는 Mongoose 세션 트랜잭션으로 묶는다. 메일 발송·R2 작업은 커밋 뒤에 실행한다.
+- **트랜잭션**: 여러 문서를 함께 바꾸는 처리(신청 승인, 합격 취소, 수강 확정, 하차, 회원 탈퇴)는 Mongoose 세션 트랜잭션으로 묶는다. 메일 발송·R2 작업은 커밋 뒤에 실행한다.
 - **요청 출처 검사**: 회원·관리자 쿠키는 `SameSite=Lax`(Better Auth 기본)로 다른 사이트의 POST에 실리지 않는다. 1차에는 우리 Route Handler에 별도 Origin 검사를 두지 않는다.
 
 ## 공개 POST 보호
