@@ -8,14 +8,14 @@
 | --- | --- | --- | --- |
 | 회원가입 (web) | 이메일, 비밀번호, 닉네임 | `TERMS`(게시판 운영 규칙 포함), `PRIVACY`, `AGE_14` | `TERMS` → `/terms`, `PRIVACY` → `/legal/signup-privacy`, `AGE_14`는 전문 없음(체크박스 문구로 끝) |
 | 수강신청 (web) | 이름, 이메일, 포트폴리오, 자소서 | `APPLICATION` — 없으면 제출 불가 | `/legal/application` |
-| 계정 연동 (web) | 전화번호, 성별, 이후 출결 기록·과제 제출 여부·팀 프로젝트 기록(2026-12-15) | `LINK` | `/legal/link` |
+| 수강 확정 (web) | 전화번호, 성별, 이후 출결 기록·과제 제출 여부·팀 프로젝트 기록(2026-12-15) | `LINK` | `/legal/link` |
 | 문의 (web) | 이름, 이메일, 내용 | `INQUIRY` | `/legal/inquiry` |
 
 개인정보처리방침(`/privacy`)은 동의를 받는 문서가 아니라 공개 고지다(`Consent`로 저장하지 않음).
 
 마케팅 수신 동의는 없다.
 
-요청 필드 이름(00번 `agree`): 회원가입 `agreeTerms`·`agreePrivacy`·`agreeAge14`, 수강신청 `agreeApplication`, 계정 연동 `agreeLink`, 문의 `agreeInquiry`. 모두 `true`만 허용하고, 아니면 `fields`에 "필수 약관에 동의해 주세요."(2026-12-14 확정). 서버가 `LEGAL_VERSIONS`로 `Consent`를 만들어 저장한다(요청으로 버전을 받지 않는다).
+요청 필드 이름(00번 `agree`): 회원가입 `agreeTerms`·`agreePrivacy`·`agreeAge14`, 수강신청 `agreeApplication`, 수강 확정 `agreeLink`, 문의 `agreeInquiry`. 모두 `true`만 허용하고, 아니면 `fields`에 "필수 약관에 동의해 주세요."(2026-12-14 확정). 서버가 `LEGAL_VERSIONS`로 `Consent`를 만들어 저장한다(요청으로 버전을 받지 않는다).
 
 ## 실제 이메일 사용 확인 (동의와 별도)
 

@@ -121,43 +121,47 @@ Better Auth가 만드는 `user`, `session`, `account`, `verification`, `rateLimi
 | `email` | string | 소문자 정규화. `(cohortId, email)` unique |
 | `portfolio` | `{ key, fileName, size, mime, deletedAt?, deleteError? }`? | R2 `applications/` |
 | `essay` | string? | ≤ 1000자 |
-| `status` | `'SUBMITTED' \| 'REVIEWING' \| 'ACCEPTED' \| 'REJECTED'` | 접수 / 검토 중(2026-12-15) / 합격 / 불합격 |
+| `status` | `'SUBMITTED' \| 'REVIEWING' \| 'ACCEPTED' \| 'CONFIRMED' \| 'REJECTED' \| 'CANCELED'` | 접수 / 검토 중(2026-12-15) / 확정 대기 / 수강 확정 / 불합격 / 합격 취소 (2026-12-26 PM 결정) |
 | `reviewedBy`, `reviewedAt` | ObjectId?, Date? | 검토를 시작한 관리자와 시각 (05번). 검토 없이 바로 결정하면 비어 있음 |
 | `decidedBy`, `decidedAt` | ObjectId?, Date? | |
-| `studentId` | ObjectId? | 승인 시 생성된 수강생 |
+| `confirmedAt` | Date? | 학생이 수강을 확정한 시각 (2026-12-26) |
+| `studentId` | ObjectId? | 수강 확정 때 생성된 수강생 (2026-12-26) |
+| `cancel` | `{ type: 'DECLINED' \| 'NO_RESPONSE', memo?, canceledBy, canceledAt }`? | 합격 취소 기록. 본인 거절 / 연락 없음 (2026-12-26) |
 | `consent` | `Consent` | 신청 동의 |
 
 삭제하지 않는다(통계용).
 
 ### students
 
+**수강을 확정한 사람만 문서가 있다.** 승인할 때가 아니라 학생이 초대 링크에서 "수강 확정하기"를 누를 때 만든다. 그래서 수강생을 조회하거나 세는 코드는 확정 대기자를 따로 뺄 필요가 없다 (2026-12-26 PM 결정).
+
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `cohortId` | ObjectId | |
 | `applicationId` | ObjectId | |
 | `name`, `email` | string | 신청서 값 |
-| `phone` | string? | 계정 연동 시 입력. 수강생 API에 노출 금지 |
-| `gender` | `'MALE' \| 'FEMALE'`? | 계정 연동 시 입력(남 / 여). 관리자 수정 가능(경고 확인 후) |
-| `userId` | ObjectId? | 연동된 회원. 미연동이면 null |
+| `phone` | string? | 수강 확정 시 입력. 수강생 API에 노출 금지 |
+| `gender` | `'MALE' \| 'FEMALE'`? | 수강 확정 시 입력(남 / 여). 관리자 수정 가능(경고 확인 후) |
+| `userId` | ObjectId? | 연결된 회원. 계정 연결을 해제했거나 회원이 탈퇴하면 null이고 수강생 상태는 그대로다 |
 | `linkedAt` | Date? | |
 | `status` | `'ENROLLED' \| 'ON_LEAVE' \| 'COMPLETED' \| 'DROPPED'` | 재적, 휴학, 수료, DROP |
 | `drop` | `{ type: 'PRE_START' \| 'DROP_OUT', reason, droppedBy, droppedAt, restoredBy?, restoredAt? }`? | 복귀해도 지우지 않고 `restored*`를 채운다(07번) |
 | `statusHistory` | `{ from, to, by, at, reason? }[]` | |
 | `infoHistory` | `{ field: 'name' \| 'email' \| 'phone' \| 'gender', from, to, by, at }[]` | 관리자가 수강생 정보를 고친 기록(07번). `from`·`to`는 바뀌기 전·후 값(없으면 null) |
 | `memos` | `{ _id, content, by, at }[]` | 관리자 메모(특이사항, 07번, 2026-12-16 PM 결정). 관리자에게만 보인다 |
-| `linkConsent` | `Consent`? | 연동 시 개인정보 동의 |
+| `linkConsent` | `Consent`? | 수강 확정 시 개인정보 동의 |
 
-인증 수강생 = `userId != null && status != 'DROPPED'`.
+기수 뱃지와 QR 출결은 `userId`가 있고 `status != 'DROPPED'`인 수강생에게만 준다.
 
 ### invite_codes
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `code` | string | unique, 추측 불가한 임의 문자열(예: 24자 이상 base62) |
-| `studentId`, `cohortId` | ObjectId | |
+| `applicationId`, `cohortId` | ObjectId | 코드는 신청에 붙는다. 계정을 다시 연결할 때 만드는 코드도 그 수강생의 `applicationId`를 쓴다 (2026-12-26) |
 | `expiresAt` | Date | 발급 + 30일 |
 | `usedAt`, `usedBy` | Date?, ObjectId? | |
-| `revokedAt` | Date? | 재발급·DROP 시. 연결 해제는 코드를 바꾸지 않는다(이미 사용된 코드라 계속 "사용됨", 2026-12-16 PM 결정) |
+| `revokedAt` | Date? | 재발급·합격 취소·DROP 시. 연결 해제는 코드를 바꾸지 않는다(이미 사용된 코드라 계속 "사용됨", 2026-12-16 PM 결정) |
 | `emailFailedAt` | Date? | 승인·재발송의 초대 메일이 가지 않은 시각(`EmailResult`가 `SENT`가 아닐 때). 있으면 60초 재발송 제한을 적용하지 않는다. 코드는 그대로 유효하다 (2026-12-26 PM 결정) |
 
 TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함). 상태는 계산: 사용됨 > 무효 > 만료 > 유효.
@@ -258,7 +262,7 @@ TTL로 지우지 않는다(관리자 화면에 "만료" 상태를 보여야 함)
 | `hiddenAt`, `hiddenBy` | Date?, ObjectId? | 관리자 숨김 |
 | `deletedAt` | Date? | 삭제(soft) |
 
-작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다(뱃지 부여 대상은 10번 "기수 뱃지": 인증 수강생만, 차단 중·탈퇴는 제외).
+작성자 닉네임과 기수 뱃지는 저장하지 않고 조회 시 `user`와 `students`에서 계산한다(뱃지 부여 대상은 10번 "기수 뱃지": 수강생만, 차단 중·탈퇴는 제외).
 
 ### board_reports (2026-12-16 PM 결정)
 

@@ -43,7 +43,7 @@
 | 위험 신호 명단 | | O | |
 | 학습 진행 | | O | O |
 | 수료 현황 | | O | O |
-| 인증 현황 | O | O | |
+| 수강 확정 현황 | O | O | |
 | 지원 내역 | O | O | O |
 
 - **지원 내역은 수업 중·종료 기수에서도 보인다.** 마케팅과 통계에 쓰기 위해서다.
@@ -57,8 +57,8 @@
   - **프로젝트 진척**: 가장 높은 차수에 속한 팀들의 `progress` 평균, 정수로 반올림. 팀이 없으면 `null`.
   - **위험 신호**: 14번 "위험 신호 기준"과 같은 함수 `getRiskReasons`(`apps/admin/src/lib/utils/attendance/`, #196). 개강일부터 어제까지의 수업을 이른 것부터 넘긴다. 기준 값은 운영 설정(20번)을 쓴다.
   - **수료 현황**: 누적 출석률이 운영 설정의 `attendanceRateMin` 이상인 수강생을 "수료 기준 충족"으로 센다. 수업일수가 0이면 `met`은 `null`. 실제 수료 처리는 지금처럼 관리자가 한다(07번).
-  - **인증 현황**: `userId`가 있는 수강생 수 / 대상 수강생 수.
-  - **지원 내역**: 접수 = 그 기수의 전체 신청 수, 검토 = 검토를 시작한 신청 수(`REVIEWING`·`ACCEPTED`·`REJECTED`), 합격 = `ACCEPTED`, 불합격 = `REJECTED`, **접수율 = 접수 ÷ 정원 × 100**(정수 반올림, 100을 넘을 수 있음, 2026-12-15 PM 결정). 화면에는 정원을 함께 보여 준다(예: "접수 36/30 · 접수율 120%").
+  - **수강 확정 현황** (2026-12-26 PM 결정): 수강 확정 신청 수(`CONFIRMED`) / 합격 신청 수(`ACCEPTED` + `CONFIRMED`). 신청으로 세므로 하차한 수강생도 확정에 들어간다. `APPLICATIONS` 권한이 없어도 두 숫자는 보낸다.
+  - **지원 내역**: 접수 = 그 기수의 전체 신청 수, 검토 = 검토를 시작한 신청 수(`SUBMITTED`가 아닌 신청), 합격 = `ACCEPTED` + `CONFIRMED`(합격 취소는 빼고 검토에는 넣는다, 2026-12-26), 불합격 = `REJECTED`, **접수율 = 접수 ÷ 정원 × 100**(정수 반올림, 100을 넘을 수 있음, 2026-12-15 PM 결정). 화면에는 정원을 함께 보여 준다(예: "접수 36/30 · 접수율 120%").
 
 ## 수업 과제
 
@@ -127,7 +127,7 @@ type CohortMonitor = {
     missingAssignments: number | null
   } | null
   completion: { met: number | null; total: number; completed: number } | null  // completed = status COMPLETED 수
-  linking: { linked: number; total: number } | null
+  enrollment: { confirmed: number; total: number } | null   // 수강 확정 현황 (2026-12-26, 옛 이름 linking)
   recruitment: {
     received: number
     reviewed: number
@@ -150,7 +150,6 @@ type CohortStudent = {
   id: Id
   name: string
   status: StudentStatus     // DROPPED 포함
-  linked: boolean
   attendanceRate: number | null  // 누적. 하차는 하차 시점까지, 개강 전 취소는 null (2026-12-24)
   lateCount: number         // 누적. 하차는 하차 시점까지, 개강 전 취소는 0 (2026-12-24)
   isRisk: boolean           // 진행 중 기수만 판정. 모집·종료 기수와 DROPPED는 false (2026-12-17 PM 결정)
@@ -262,7 +261,7 @@ type TeamRequest = {
 - [ ] 탭 기본값은 수강생 목록이고, `?tab=assignments`로 새로고침해도 수업 과제 탭이 열린다.
 - [ ] 권한이 기본값일 때 manager로 조회하면 `recruitment`가 `null`이고 수강생 목록 응답에 이메일·전화번호가 없다. 모든 쓰기 API는 403.
 - [ ] 진행 중 기수에서도 지원 내역(접수·검토·합격·불합격·접수율)이 보인다.
-- [ ] 정원 30명, 신청 36건(접수 12·검토 중 3·합격 15·불합격 6) → 접수 36, 검토 24, 접수율 120%.
+- [ ] 정원 30명, 신청 36건(접수 12·검토 중 3·확정 대기 6·수강 확정 9·불합격 6) → 접수 36, 검토 24, 합격 15, 수강 확정 현황 9/15, 접수율 120%.
 - [ ] 수업 100일 중 18일이 끝났으면 진도율 18%. 휴강은 양쪽에서 빠진다.
 - [ ] 수강생 28명, 마감 지난 과제 2개, 제출 54건 → 제출률 96%, 미제출 2. 마감 전 과제는 계산에 들어가지 않는다.
 - [ ] 과제·팀이 하나도 없으면 제출률·미제출·프로젝트 진척이 `null`이고 화면에 보이지 않는다.
@@ -273,4 +272,4 @@ type TeamRequest = {
 
 ## TBD
 
-없음(2026-12-15). 수강생의 과제 제출은 2차이며, 시작할 때 계정 연동 동의(16번)의 수집 항목에 제출 파일을 넣고 약관 버전을 올린다.
+없음(2026-12-15). 수강생의 과제 제출은 2차이며, 시작할 때 수강 확정 동의(16번)의 수집 항목에 제출 파일을 넣고 약관 버전을 올린다.
