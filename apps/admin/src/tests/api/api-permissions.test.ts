@@ -24,7 +24,7 @@ const API_PERMISSIONS: Record<string, Record<string, unknown>> = {
   applications: { GET: 'APPLICATIONS' },
   'applications/[id]': { GET: 'APPLICATIONS' },
   'applications/[id]/accept': { POST: 'APPLICATIONS' },
-  'applications/[id]/portfolio': { GET: 'APPLICATIONS' },
+  'applications/[id]/portfolio': { GET: 'APPLICATIONS', DELETE: 'APPLICATIONS' },
   'applications/[id]/reject': { POST: 'APPLICATIONS' },
   'applications/[id]/review': { POST: 'APPLICATIONS' },
   'assignments/[id]': { PATCH: 'ASSIGNMENTS', DELETE: 'ASSIGNMENTS' },

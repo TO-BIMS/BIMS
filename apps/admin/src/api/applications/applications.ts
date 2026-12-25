@@ -1,9 +1,11 @@
 import { axiosInstance } from '@/api/core';
 import type {
+  AcceptApplicationResponse,
   AdminApplicationDetail,
   AdminApplicationPage,
   ApplicationListQuery,
   PortfolioUrlResponse,
+  RejectApplicationResponse,
 } from '@/lib/schema/applications';
 
 /** GET /api/applications?cohortId=&status=&q=&page= (05번 admin, 신청일 내림차순) */
@@ -33,6 +35,30 @@ export const reviewApplication = async (id: string): Promise<AdminApplicationDet
 export const getPortfolioUrl = async (id: string): Promise<PortfolioUrlResponse> => {
   const response = await axiosInstance.get<{ data: PortfolioUrlResponse }>(
     `/applications/${id}/portfolio`,
+  );
+  return response.data.data;
+};
+
+/** 처리 직후 자동 삭제에 실패한 파일을 다시 지운다. 또 실패해도 200이고 state가 AVAILABLE이다 */
+export const deletePortfolio = async (id: string): Promise<AdminApplicationDetail> => {
+  const response = await axiosInstance.delete<{ data: AdminApplicationDetail }>(
+    `/applications/${id}/portfolio`,
+  );
+  return response.data.data;
+};
+
+/** 승인: 수강생 등록, 초대 코드 생성, 합격 메일. 메일 결과를 돌려준다 */
+export const acceptApplication = async (id: string): Promise<AcceptApplicationResponse> => {
+  const response = await axiosInstance.post<{ data: AcceptApplicationResponse }>(
+    `/applications/${id}/accept`,
+  );
+  return response.data.data;
+};
+
+/** 불합격 확정. 메일 결과를 돌려준다 */
+export const rejectApplication = async (id: string): Promise<RejectApplicationResponse> => {
+  const response = await axiosInstance.post<{ data: RejectApplicationResponse }>(
+    `/applications/${id}/reject`,
   );
   return response.data.data;
 };

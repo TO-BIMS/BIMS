@@ -1,2 +1,7 @@
 export { findApplication, getPortfolioUrl, listApplications, toDetail } from './applications';
-export { acceptApplication, rejectApplication, reviewApplication } from './decide-application';
+export {
+  acceptApplication,
+  rejectApplication,
+  retryPortfolioDelete,
+  reviewApplication,
+} from './decide-application';

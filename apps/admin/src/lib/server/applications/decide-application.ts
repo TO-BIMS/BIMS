@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomBytes } from 'node:crypto';
 
-import { ApiError } from '@repo/api';
+import { ApiError, apiErrors } from '@repo/api';
 import { Application, Cohort, connectDB, Course, InviteCode, Student } from '@repo/db';
 import { INVITE_CODE_EXPIRE_DAYS } from '@repo/db/constants';
 import type { ClientSession } from 'mongodb';
@@ -43,18 +43,30 @@ export const reviewApplication = async (id: string, adminId: string) => {
   return toDetail(updated);
 };
 
-/** 처리 후 포트폴리오 삭제. 실패해도 처리는 유지하고 기록만 남긴다 (12번) */
+/** 처리 후 포트폴리오 삭제. 실패해도 처리는 유지하고 기록만 남긴다 (12번). 지웠으면 true */
 const removePortfolio = async (doc: ApplicationRecord) => {
-  if (!doc.portfolio) return;
+  if (!doc.portfolio) return false;
   const deleted = await deleteObject(doc.portfolio.key);
   await Application.updateOne(
     { _id: doc._id },
-    {
-      $set: deleted
-        ? { 'portfolio.deletedAt': new Date() }
-        : { 'portfolio.deleteError': DELETE_ERROR },
-    },
+    deleted
+      ? { $set: { 'portfolio.deletedAt': new Date() }, $unset: { 'portfolio.deleteError': '' } }
+      : { $set: { 'portfolio.deleteError': DELETE_ERROR } },
   );
+  return deleted;
+};
+
+/** 처리 직후 자동 삭제에 실패한 포트폴리오를 다시 지운다. 또 실패해도 오류가 아니다 (05번, 2026-12-26) */
+export const retryPortfolioDelete = async (id: string) => {
+  const doc = await findApplication(id);
+  if (!doc.portfolio) throw apiErrors.notFound();
+  // 심사 중인 파일은 지우면 안 된다
+  if (!doc.decidedAt) {
+    throw new ApiError(409, 'NOT_DECIDED', '아직 처리되지 않은 신청입니다.');
+  }
+  if (doc.portfolio.deletedAt) return { data: await toDetail(doc), deleted: false };
+  const deleted = await removePortfolio(doc);
+  return { data: await toDetail(await findApplication(id)), deleted };
 };
 
 /** 결정 상태로 바꾼다. 접수·검토 중이 아니면 409 */
