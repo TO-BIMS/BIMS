@@ -102,31 +102,32 @@ afterEach(() => {
 });
 
 describe('CoursesView: 과정 목록 (04번, ADM-04)', () => {
-  it('공개 상태를 바로 바꾸고, 삭제 버튼은 없다', async () => {
-    vi.mocked(getCourses).mockResolvedValue([
-      { ...course, id: 'a', isVisible: true, cohortCount: 3 },
-      { ...course, id: 'b' },
+  it('칸 순서대로 보여 주고, 관리 칸에는 [수정]만 있다', async () => {
+    vi.mocked(getCourses).mockResolvedValue([{ ...course, cohortCount: 3 }]);
+    await render(<CoursesView />);
+    await vi.waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(1));
+
+    const texts = (selector: string) =>
+      [...container.querySelectorAll(selector)].map((cell) => cell.textContent);
+    expect(texts('th')).toEqual([
+      '과정 이름',
+      '과정 주소',
+      '기수 수',
+      '페이지 템플릿',
+      '공개 상태',
+      '관리',
     ]);
-    await render(<CoursesView />);
-    await vi.waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
-
-    await clickButton(container, '비공개 처리');
-    expect(updateCourse).toHaveBeenCalledWith('a', { isVisible: false });
-    await clickButton(container, '공개로 전환');
-    expect(updateCourse).toHaveBeenCalledWith('b', { isVisible: true });
-    expect(findButton(container, '과정 삭제')).toBeUndefined();
-    expect(container.querySelector('tbody a')?.getAttribute('href')).toBe('/courses/a/edit');
-  });
-
-  it('공개 상태를 바꾸지 못하면 서버 문구를 보여 준다', async () => {
-    vi.mocked(getCourses).mockResolvedValue([course]);
-    vi.mocked(updateCourse).mockRejectedValue(
-      new ApiError(403, { code: 'FORBIDDEN', message: '권한이 없습니다.' }),
+    expect(texts('tbody td')).toEqual([
+      'AI 인공지능',
+      '/courses/ai',
+      '3개',
+      'AI 템플릿',
+      '비공개',
+      '수정',
+    ]);
+    expect(container.querySelector('tbody a')?.getAttribute('href')).toBe(
+      `/courses/${course.id}/edit`,
     );
-    await render(<CoursesView />);
-    await vi.waitFor(() => expect(findButton(container, '공개로 전환')).toBeDefined());
-    await clickButton(container, '공개로 전환');
-    await vi.waitFor(() => expect(container.textContent).toContain('권한이 없습니다.'));
   });
 });
 
@@ -217,6 +218,17 @@ describe('CourseForm: 과정 수정 (04번, ADM-04)', () => {
       name: 'AI 과정',
       thumbnailKey: 'temp/a.webp',
     });
+  });
+
+  it('공개 상태를 바꿔 저장하면 isVisible을 보낸다', async () => {
+    await render(<CourseForm course={course} />);
+    await act(async () =>
+      container.querySelector<HTMLInputElement>('input[value="visible"]')!.click(),
+    );
+    await clickButton(container, '저장');
+    await vi.waitFor(() =>
+      expect(updateCourse).toHaveBeenCalledWith(course.id, { isVisible: true }),
+    );
   });
 
   it('바꾼 값이 없으면 보내지 않고 목록으로 간다', async () => {
