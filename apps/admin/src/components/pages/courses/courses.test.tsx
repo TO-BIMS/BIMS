@@ -5,7 +5,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { ApiError } from '@/api/core';
 import { createCourse, deleteCourse, getCourses, updateCourse } from '@/api/courses';
 import { requestAdminUpload, uploadToPresignedUrl } from '@/api/uploads';
+import { ADMIN_IMAGE_UPLOAD_MESSAGE } from '@/lib/constants';
 import type { AdminCourse } from '@/lib/schema/courses';
+import { validateAdminImage } from '@/lib/utils/image';
 
 import { CourseForm } from './course-form';
 import { CoursesView } from './courses-view';
@@ -166,6 +168,25 @@ describe('CourseForm: 과정 등록 (04번, ADM-04)', () => {
     await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
     await clickButton(container, '등록');
     expect(createCourse).toHaveBeenCalledTimes(1);
+  });
+
+  it('썸네일 검사에 실패하면 문구를 보이고 썸네일 칸으로 옮기며 보내지 않는다', async () => {
+    vi.mocked(validateAdminImage).mockResolvedValueOnce('검사 실패 문구');
+    await fillAll();
+    await clickButton(container, '등록');
+    await vi.waitFor(() => expect(errorOf('thumbnailFile')).toBe('검사 실패 문구'));
+    expect(document.activeElement).toBe(findButton(container, '이미지 변경'));
+    expect(requestAdminUpload).not.toHaveBeenCalled();
+    expect(createCourse).not.toHaveBeenCalled();
+  });
+
+  it('썸네일 업로드에 실패하면 문구를 보이고 썸네일 칸으로 옮기며 보내지 않는다', async () => {
+    vi.mocked(uploadToPresignedUrl).mockRejectedValue(new Error('업로드 실패'));
+    await fillAll();
+    await clickButton(container, '등록');
+    await vi.waitFor(() => expect(errorOf('thumbnailFile')).toBe(ADMIN_IMAGE_UPLOAD_MESSAGE));
+    expect(document.activeElement).toBe(findButton(container, '이미지 변경'));
+    expect(createCourse).not.toHaveBeenCalled();
   });
 
   it.each([
