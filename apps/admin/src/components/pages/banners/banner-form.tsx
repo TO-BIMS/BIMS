@@ -13,15 +13,13 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
 import { useCreateBanner, useUpdateBanner } from '@/hooks/banners';
-import { useUploadAdminImage } from '@/hooks/uploads';
-import { ADMIN_IMAGE_UPLOAD_MESSAGE } from '@/lib/constants';
+import { useCheckedImageUpload } from '@/hooks/uploads';
 import {
   bannerFormSchema,
   MOBILE_IMAGE_REQUIRED,
   type AdminBanner,
   type BannerFormValues,
 } from '@/lib/schema/banners';
-import { validateAdminImage } from '@/lib/utils/image';
 
 import { BannerImageField } from './banner-image-field';
 
@@ -42,7 +40,7 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
   const router = useRouter();
   const createBanner = useCreateBanner();
   const updateBanner = useUpdateBanner();
-  const uploadImage = useUploadAdminImage('BANNER');
+  const uploadImage = useCheckedImageUpload('BANNER');
   const saveError = createBanner.error ?? updateBanner.error;
   const {
     control,
@@ -94,19 +92,10 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
   ) => {
     if (!file) return savedKey;
 
-    const invalidMessage = await validateAdminImage(file);
-    if (invalidMessage) {
-      setError(name, { message: invalidMessage }, { shouldFocus: true });
-      return undefined;
-    }
-
-    try {
-      const { key } = await uploadImage.mutateAsync(file);
-      return key;
-    } catch {
-      setError(name, { message: ADMIN_IMAGE_UPLOAD_MESSAGE }, { shouldFocus: true });
-      return undefined;
-    }
+    const uploaded = await uploadImage.upload(file, (message) =>
+      setError(name, { message }, { shouldFocus: true }),
+    );
+    return uploaded?.key;
   };
 
   const save = async ({
