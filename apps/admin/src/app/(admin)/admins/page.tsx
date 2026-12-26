@@ -37,7 +37,7 @@ const AdminsPage = async () => {
               관리자 계정
             </h1>
             <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-              super_admin만 관리자 계정을 만들고 역할을 바꿀 수 있어요.
+              super_admin만 관리자 계정을 만들고 역할을 바꿀 수 있습니다.
             </p>
           </div>
           <AdminUserCreateButton />

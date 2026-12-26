@@ -197,7 +197,7 @@ export const CourseForm = ({ course }: { course?: AdminCourse }) => {
               maxLength={10}
               placeholder="예: FE"
               description={
-                errors.code ? undefined : '영문 대문자 2~10자. 기수 뱃지("FE 16")와 메일에 쓰여요'
+                errors.code ? undefined : '영문 대문자 2~10자. 기수 뱃지("FE 16")와 메일에 쓰입니다'
               }
               autoComplete="off"
             />
@@ -228,7 +228,7 @@ export const CourseForm = ({ course }: { course?: AdminCourse }) => {
               label="페이지 템플릿"
               required
               options={TEMPLATE_OPTIONS}
-              description={course ? '변경 가능 · 주소는 그대로예요' : 'FE / BE / AI 중 선택'}
+              description={course ? '변경 가능 · 주소는 그대로입니다' : 'FE / BE / AI 중 선택'}
             />
             <SegmentedField
               control={control}

@@ -21,7 +21,7 @@ export const ReportExports = ({ query }: { query: ReportExportListQuery }) => {
     if (isPending) return <BlockLoading />;
     if (isLoadingError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
     if (data.data.length === 0) {
-      return <p className="text-15 text-text-secondary">내보낸 기록이 없어요.</p>;
+      return <p className="text-15 text-text-secondary">내보낸 기록이 없습니다.</p>;
     }
 
     return (

@@ -27,7 +27,7 @@ export const Default: Story = {
           label="담당 매니저"
           options={staff}
           placeholder="담당자를 선택하세요"
-          description="최대 10명까지 선택할 수 있어요."
+          description="최대 10명까지 선택할 수 있습니다."
           size="sm"
           required
         />
@@ -46,7 +46,7 @@ export const Empty: Story = {
           label="담당 매니저"
           options={staff}
           placeholder="담당자를 선택하세요"
-          description="최대 10명까지 선택할 수 있어요."
+          description="최대 10명까지 선택할 수 있습니다."
           size="sm"
           required
         />
@@ -65,7 +65,7 @@ export const WithError: Story = {
           label="담당 매니저"
           options={staff}
           placeholder="담당자를 선택하세요"
-          description="최대 10명까지 선택할 수 있어요."
+          description="최대 10명까지 선택할 수 있습니다."
           size="sm"
           required
         />

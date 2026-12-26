@@ -149,8 +149,8 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
         <p className="text-13 leading-[20px] text-text-secondary">
           이미지: jpg · png · webp, 긴 변 1920px · 짧은 변 1080px 이하, 10MB 이하
           <br />
-          배너 문구를 입력하면 미리보기에 바로 함께 보여요. 미리보기는 실제 화면을 같은 비율로 줄인
-          모습이에요.
+          배너 문구를 입력하면 미리보기에 바로 함께 보입니다. 미리보기는 실제 화면을 같은 비율로
+          줄인 모습입니다.
         </p>
         {/* 두 미리보기는 크기를 고정하므로 창이 좁으면 이 줄만 옆으로 민다 */}
         <div className="relative flex items-start gap-24 overflow-x-auto">
@@ -177,7 +177,7 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
           maxLength={BANNER_ALT_MAX_LENGTH}
           showCount
           placeholder="예: 강의실에서 노트북으로 코딩하는 수강생들"
-          description="화면을 볼 수 없는 사용자에게 읽어 주는 이미지 설명이에요"
+          description="화면을 볼 수 없는 사용자에게 읽어 주는 이미지 설명입니다"
         />
         <SegmentedField
           control={control}
@@ -185,7 +185,7 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
           label="글자 색"
           required
           options={TEXT_COLOR_OPTIONS}
-          description="PC와 모바일에 똑같이 적용돼요"
+          description="PC와 모바일에 똑같이 적용됩니다"
         />
       </section>
 
@@ -216,7 +216,7 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
           required
           maxLength={BANNER_DESCRIPTION_MAX_LENGTH}
           showCount
-          placeholder="예: HTML 기초부터 팀 프로젝트까지 함께 배워요."
+          placeholder="예: HTML 기초부터 팀 프로젝트까지 함께 배웁니다."
         />
       </section>
 
@@ -234,7 +234,7 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
           label="활성 여부"
           required
           options={ACTIVE_OPTIONS}
-          description="활성 배너만 메인 홈에 보여요"
+          description="활성 배너만 메인 홈에 보입니다"
         />
       </section>
 

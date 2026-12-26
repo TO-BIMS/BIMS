@@ -75,7 +75,7 @@ export const useDraftForm = <T extends FieldValues>({
         tabIndex={-1}
         className="font-bold outline-none"
       >
-        작성하던 내용을 불러왔어요.
+        작성하던 내용을 불러왔습니다.
       </p>
       <Button variant="outline" size="sm" onClick={startOver}>
         처음부터 다시 작성

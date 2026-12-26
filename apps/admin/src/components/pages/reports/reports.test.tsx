@@ -282,7 +282,7 @@ it('내보내면 기록 목록을 다시 불러온다', async () => {
       <ReportExports query={{ page: 1 }} />
     </>,
   );
-  expect(container.textContent).toContain('내보낸 기록이 없어요.');
+  expect(container.textContent).toContain('내보낸 기록이 없습니다.');
   await fill('cohortId', RUNNING);
   await click(button('내보내기'));
   expect(getReportExports).toHaveBeenCalledTimes(2);
@@ -315,7 +315,7 @@ describe('서식 미리보기 (ADM-20)', () => {
     const { format, ...previewRequest } = monthly;
     expect(vi.mocked(previewReport).mock.calls[0]![0]).toEqual(previewRequest);
     expect(container.querySelector('h1')!.textContent).toBe('서식 미리보기 · 월별 출결 현황');
-    expect(container.textContent).toContain('A4 가로 · 실제 내보내기 파일과 같은 모양이에요.');
+    expect(container.textContent).toContain('A4 가로 · 실제 내보내기 파일과 같은 모양입니다.');
     const frame = container.querySelector('iframe')!;
     expect(frame.src).toBe('blob:test#toolbar=0');
     expect(frame.title).toBe('서식 미리보기 · 월별 출결 현황');
@@ -330,7 +330,7 @@ describe('서식 미리보기 (ADM-20)', () => {
   it('Excel이면 안내가 다르고, 넘겨받은 값 그대로 내보낸다', async () => {
     const roster: ReportRequest = { ...monthly, type: 'ROSTER', format: 'XLSX', maskPhone: false };
     await open(roster);
-    expect(container.textContent).toContain('A4 세로 · 내용은 Excel 파일과 같고 모양은 달라요.');
+    expect(container.textContent).toContain('A4 세로 · 내용은 Excel 파일과 같고 모양은 다릅니다.');
     await click(button('내보내기'));
     expect(vi.mocked(exportReport).mock.calls[0]![0]).toEqual(roster);
     expect(downloadFile).toHaveBeenCalledWith(expect.any(Blob), '보고서.pdf');

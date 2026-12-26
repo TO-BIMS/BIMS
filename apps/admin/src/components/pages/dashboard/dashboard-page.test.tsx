@@ -119,7 +119,7 @@ describe('DashboardPage: 역할 이름이 아니라 저장된 권한으로 판�
   it('보일 줄이 없으면 안내를 보여 준다', async () => {
     vi.mocked(getPendingBlock).mockResolvedValueOnce(pending);
     await renderPage('manager', []);
-    await vi.waitFor(() => expect(container.textContent).toContain('볼 수 있는 항목이 없어요.'));
+    await vi.waitFor(() => expect(container.textContent).toContain('볼 수 있는 항목이 없습니다.'));
     expect(rows()).toEqual([]);
   });
 
@@ -142,6 +142,6 @@ describe('DashboardPage: 역할 이름이 아니라 저장된 권한으로 판�
     });
     await renderPage('manager', ['APPLICATIONS']);
     await vi.waitFor(() => expect(rows()).toHaveLength(1));
-    expect(container.textContent).not.toContain('볼 수 있는 항목이 없어요.');
+    expect(container.textContent).not.toContain('볼 수 있는 항목이 없습니다.');
   });
 });

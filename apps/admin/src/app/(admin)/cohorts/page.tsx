@@ -34,8 +34,8 @@ const CohortsPage = async () => {
           <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">기수</h1>
           <p className="mt-4 text-14 leading-[20px] text-text-secondary">
             {canEdit
-              ? '기수를 저장하면 상세 페이지가 자동으로 만들어져요.'
-              : '담당 기수를 포함해 모든 기수를 조회만 할 수 있어요.'}
+              ? '기수를 저장하면 상세 페이지가 자동으로 만들어집니다.'
+              : '담당 기수를 포함해 모든 기수를 조회만 할 수 있습니다.'}
           </p>
         </div>
         {canEdit && (

@@ -10,16 +10,16 @@ const STATS = [
 ];
 
 const FEATURES: { icon: IconProps['type']; title: string; text: string }[] = [
-  { icon: 'zap', title: '바로 신청', text: '홈과 상세 어디서든 신청 폼으로 바로 이동해요.' },
-  { icon: 'qr-code', title: 'QR 출결', text: '휴대폰으로 화면의 QR을 찍어 입실·퇴실해요.' },
+  { icon: 'zap', title: '바로 신청', text: '홈과 상세 어디서든 신청 폼으로 바로 이동합니다.' },
+  { icon: 'qr-code', title: 'QR 출결', text: '휴대폰으로 화면의 QR을 찍어 입실·퇴실합니다.' },
   {
     icon: 'message-square',
     title: '수강생 커뮤니티',
-    text: '기수 뱃지로 수강생과 이야기를 나눠요.',
+    text: '기수 뱃지로 수강생과 이야기를 나눕니다.',
   },
-  { icon: 'lock', title: '회원가입 없이 신청', text: '로그인 없이 누구나 같은 신청 폼을 써요.' },
-  { icon: 'mail', title: '이메일 합격 안내', text: '신청할 때 적은 이메일로 결과를 알려드려요.' },
-  { icon: 'star', title: '선배 기수 후기', text: '수강생 인터뷰로 과정을 미리 살펴봐요.' },
+  { icon: 'lock', title: '회원가입 없이 신청', text: '로그인 없이 누구나 같은 신청 폼을 씁니다.' },
+  { icon: 'mail', title: '이메일 합격 안내', text: '신청할 때 적은 이메일로 결과를 알려드립니다.' },
+  { icon: 'star', title: '선배 기수 후기', text: '수강생 인터뷰로 과정을 미리 살펴봅니다.' },
 ];
 
 const JOURNEY = [
@@ -35,7 +35,7 @@ export const HomeAbout = () => (
   <section className="rounded-lg border-1 border-border-default bg-bg-surface p-20 md:p-40">
     <HomeSectionTitle eyebrow="ABOUT" title="신청부터 수료까지, 한 곳에서" />
     <p className="mt-8 text-19 leading-[30px] text-text-body">
-      T/O Camp는 과정 확인, 수강신청, 합격 안내, 출결까지 한 사이트 안에서 이어지는 부트캠프예요.
+      T/O Camp는 과정 확인, 수강신청, 합격 안내, 출결까지 한 사이트 안에서 이어지는 부트캠프입니다.
     </p>
 
     <dl className="mt-40 grid grid-cols-1 gap-24 rounded-lg border-1 border-border-brand-subtle bg-bg-brand-subtle px-20 py-40 md:grid-cols-3">

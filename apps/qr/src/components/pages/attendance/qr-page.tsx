@@ -72,7 +72,7 @@ export const QrPage = ({ webBaseUrl, loginUrl }: QrPageProps) => {
         <ScanResultNotice
           key={scan.submittedAt}
           tone="success"
-          title={`${SCAN_RESULT_LABELS[scan.data.result]} 처리됐어요`}
+          title={`${SCAN_RESULT_LABELS[scan.data.result]} 처리됐습니다`}
           description={`${formatKstTime(scan.data.at)} · 서버 기준 시각`}
         />
       )}
@@ -86,8 +86,8 @@ export const QrPage = ({ webBaseUrl, loginUrl }: QrPageProps) => {
       {cohorts.length > 1 && (
         <Notice
           tone="info"
-          title={`소속 기수가 ${cohorts.length}개예요.`}
-          description="기수마다 따로 스캔해요. 지금 수업 중인 기수의 QR을 찍어 주세요."
+          title={`소속 기수가 ${cohorts.length}개입니다.`}
+          description="기수마다 따로 스캔합니다. 지금 수업 중인 기수의 QR을 찍어 주세요."
         />
       )}
       {cohorts.map((cohort) => (

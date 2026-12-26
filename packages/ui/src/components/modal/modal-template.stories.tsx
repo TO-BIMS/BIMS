@@ -40,7 +40,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  args: { description: "글·댓글은 '탈퇴한 사용자'로 남아요." },
+  args: { description: "글·댓글은 '탈퇴한 사용자'로 남습니다." },
 };
 
 const titleWithBadge = (

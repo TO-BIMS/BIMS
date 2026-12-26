@@ -128,8 +128,10 @@ describe('수업 과제 탭 (19번)', () => {
   it('과제가 없으면 안내를 보여 준다', async () => {
     vi.mocked(getAssignments).mockResolvedValue([]);
     await show();
-    expect(container.textContent).toContain('등록한 과제가 없어요.');
-    expect(container.textContent).toContain('과제를 쓰지 않는 기수라면 차수를 만들지 않아도 돼요.');
+    expect(container.textContent).toContain('등록한 과제가 없습니다.');
+    expect(container.textContent).toContain(
+      '과제를 쓰지 않는 기수라면 차수를 만들지 않아도 됩니다.',
+    );
     expect(getSubmissions).not.toHaveBeenCalled();
   });
 

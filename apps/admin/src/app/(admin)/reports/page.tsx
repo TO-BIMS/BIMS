@@ -40,7 +40,7 @@ const ReportsPage = async ({ searchParams }: PageProps<'/reports'>) => {
           보고서 출력
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          기수별 출결 · 수강생 보고서를 파일로 내보내요.
+          기수별 출결 · 수강생 보고서를 파일로 내보냅니다.
         </p>
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>

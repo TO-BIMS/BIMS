@@ -73,7 +73,7 @@ afterEach(() => {
 describe('CmsPostsView (09번, ADM-14)', () => {
   it('글이 없으면 빈 목록 문구를 보인다', async () => {
     await renderView([]);
-    expect(container.textContent).toContain('아직 작성된 글이 없어요.');
+    expect(container.textContent).toContain('아직 작성된 글이 없습니다.');
   });
 
   it('검색 결과가 없으면 "검색 결과가 없습니다."를 보인다', async () => {

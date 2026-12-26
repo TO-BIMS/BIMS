@@ -59,7 +59,7 @@ export const ScheduleScopeModal = ({
         <RadioGroupField
           control={control}
           name="scope"
-          label={`이 일정은 반복 일정이에요. 어떤 일정을 ${action}할까요?`}
+          label={`이 일정은 반복 일정입니다. 어떤 일정을 ${action}할까요?`}
           options={SCOPE_OPTIONS}
         />
       </div>

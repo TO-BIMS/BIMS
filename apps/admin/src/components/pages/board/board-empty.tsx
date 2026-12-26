@@ -2,9 +2,9 @@ import { buttonVariants, EmptyState } from '@repo/ui';
 import Link from 'next/link';
 
 const EMPTY_TITLES = {
-  posts: '아직 작성된 게시글이 없어요.',
-  comments: '아직 작성된 댓글이 없어요.',
-  reports: '아직 들어온 신고가 없어요.',
+  posts: '아직 작성된 게시글이 없습니다.',
+  comments: '아직 작성된 댓글이 없습니다.',
+  reports: '아직 들어온 신고가 없습니다.',
 } as const;
 
 type BoardEmptyProps = { tab: keyof typeof EMPTY_TITLES; isFiltered: boolean };

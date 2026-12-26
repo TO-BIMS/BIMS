@@ -147,8 +147,8 @@ describe('신청 목록 (ADM-07)', () => {
   it('신청이 없을 때와 조건에 맞는 신청이 없을 때의 안내가 다르다', async () => {
     mockList([]);
     await render();
-    await waitForText('신청 내역이 없어요.');
-    expect(container.textContent).toContain('모집이 시작되면 이곳에 신청이 쌓여요.');
+    await waitForText('신청 내역이 없습니다.');
+    expect(container.textContent).toContain('모집이 시작되면 이곳에 신청이 쌓입니다.');
 
     await render({ cohortId: application.cohortId });
     await waitForText('검색 결과가 없습니다.');

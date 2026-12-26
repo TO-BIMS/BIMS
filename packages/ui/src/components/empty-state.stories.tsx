@@ -7,8 +7,8 @@ const meta = {
   title: 'Components/EmptyState',
   component: EmptyState,
   args: {
-    title: '아직 작성된 글이 없어요.',
-    description: '새 글이 올라오면 이곳에서 볼 수 있어요.',
+    title: '아직 작성된 글이 없습니다.',
+    description: '새 글이 올라오면 이곳에서 볼 수 있습니다.',
   },
 } satisfies Meta<typeof EmptyState>;
 
@@ -25,7 +25,7 @@ export const WithAction: Story = {
 export const NoSearchResult: Story = {
   args: {
     icon: 'search',
-    title: '검색 결과가 없어요.',
+    title: '검색 결과가 없습니다.',
     description: '다른 검색어로 찾아보세요.',
     action: <Button variant="outline">전체 목록 보기</Button>,
   },

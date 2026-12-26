@@ -159,7 +159,7 @@ describe('작성하던 일정 수정 내용', () => {
 
     await openSchedule();
     expect(field('title').value).toBe(canceledClass.title);
-    expect(dialog()!.textContent).not.toContain('작성하던 내용을 불러왔어요.');
+    expect(dialog()!.textContent).not.toContain('작성하던 내용을 불러왔습니다.');
   });
 
   it('범위 창에서 취소하면 일정 모달로 돌아가고 바꾼 값이 남는다', async () => {
@@ -187,7 +187,7 @@ describe('작성하던 일정 수정 내용', () => {
     await openSchedule();
     await clickInDialog('취소');
     await openSchedule();
-    expect(dialog()!.textContent).not.toContain('작성하던 내용을 불러왔어요.');
+    expect(dialog()!.textContent).not.toContain('작성하던 내용을 불러왔습니다.');
   });
 });
 

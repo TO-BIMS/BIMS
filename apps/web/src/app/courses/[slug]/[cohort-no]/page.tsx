@@ -22,7 +22,7 @@ export const generateMetadata = async ({
 
   return createPageMetadata({
     title: cohort.cohortName,
-    description: `${cohort.cohortName}의 모집 기간, 교육 기간, 커리큘럼을 확인해 보세요. T/O Camp는 팀 프로젝트용 데모 부트캠프예요.`,
+    description: `${cohort.cohortName}의 모집 기간, 교육 기간, 커리큘럼을 확인해 보세요. T/O Camp는 팀 프로젝트용 데모 부트캠프입니다.`,
     isIndexable: true,
   });
 };

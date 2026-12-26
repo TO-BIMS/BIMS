@@ -17,7 +17,7 @@ export const PostWrite = () => {
       <PageHeading
         label="COMMUNITY"
         title="글쓰기"
-        description="커뮤니티 이용 규칙을 지켜 주세요. 규칙을 어기면 이용이 제한될 수 있어요."
+        description="커뮤니티 이용 규칙을 지켜 주세요. 규칙을 어기면 이용이 제한될 수 있습니다."
         className="mb-18 md:mb-28"
       />
       <PostForm

@@ -69,7 +69,7 @@ export const SignupForm = ({ returnTo }: { returnTo: string }) => {
   return (
     <AuthCard
       title="회원가입"
-      description="가입하면 커뮤니티에 글을 쓰고, 합격 후 수강을 확정할 수 있어요."
+      description="가입하면 커뮤니티에 글을 쓰고, 합격 후 수강을 확정할 수 있습니다."
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-20">
         <TextField
@@ -107,7 +107,7 @@ export const SignupForm = ({ returnTo }: { returnTo: string }) => {
           required
           placeholder="게시판에 보이는 이름"
           autoComplete="nickname"
-          description="2~12자, 한글·영문·숫자만 쓸 수 있어요"
+          description="2~12자, 한글·영문·숫자만 쓸 수 있습니다"
         />
         <div className="flex flex-col gap-8">
           {SIGN_UP_CONSENTS.map((consent) => (

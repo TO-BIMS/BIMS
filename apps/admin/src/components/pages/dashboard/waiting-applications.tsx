@@ -4,7 +4,7 @@ type WaitingApplicationsProps = { recruitment: NonNullable<CohortMonitor['recrui
 
 export const WaitingApplications = ({ recruitment }: WaitingApplicationsProps) => {
   if (recruitment.waitingCount === 0) {
-    return <p className="text-14 text-text-secondary">검토를 기다리는 신청이 없어요.</p>;
+    return <p className="text-14 text-text-secondary">검토를 기다리는 신청이 없습니다.</p>;
   }
 
   return (

@@ -38,7 +38,7 @@ export const AttendanceResult = ({ cohortId, date, scheduleId, today }: Attendan
       return (
         <EmptyState
           title="이 날짜에는 수업이 없습니다."
-          description="수업이 있는 날짜를 고르면 출결 현황을 볼 수 있어요."
+          description="수업이 있는 날짜를 고르면 출결 현황을 볼 수 있습니다."
         />
       );
     }

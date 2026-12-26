@@ -123,7 +123,7 @@ describe('신청 상세 (ADM-08)', () => {
     await render({ ...submitted, essay: null, portfolio: null });
     expect(container.textContent).toContain('제출한 포트폴리오가 없습니다.');
     expect(container.textContent).toContain('제출한 자기소개서가 없습니다.');
-    expect(container.textContent).not.toContain('파일은 바로 삭제돼요');
+    expect(container.textContent).not.toContain('파일은 바로 삭제됩니다');
   });
 
   it('검토 시작은 접수 상태에만 있고, 연달아 눌러도 한 번만 요청한다', async () => {
@@ -158,7 +158,7 @@ describe('신청 상세 (ADM-08)', () => {
   it('처리된 신청은 삭제에 실패한 파일도 다운로드할 수 없다', async () => {
     await render(rejected);
     expect(findButton('다운로드')).toBeUndefined();
-    expect(container.textContent).not.toContain('파일은 바로 삭제돼요');
+    expect(container.textContent).not.toContain('파일은 바로 삭제됩니다');
     expect(container.textContent).toContain('2026.12.12 10:00 · 김운영');
   });
 
@@ -514,7 +514,7 @@ describe('확정 대기 관리 (ADM-08)', () => {
     expect(dialog()).toBeNull();
 
     await click('합격 취소');
-    expect(dialog()!.textContent).toContain('작성하던 내용을 불러왔어요.');
+    expect(dialog()!.textContent).toContain('작성하던 내용을 불러왔습니다.');
     expect(dialog()!.querySelector('textarea')!.value).toBe('작성 중');
     expect(cancelAcceptance).not.toHaveBeenCalled();
   });

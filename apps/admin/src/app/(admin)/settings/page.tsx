@@ -23,7 +23,7 @@ const SettingsPage = async () => {
           운영 설정
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          super_admin만 볼 수 있어요. 바꾼 내용은 감사 로그에 남아요.
+          super_admin만 볼 수 있습니다. 바꾼 내용은 감사 로그에 남습니다.
         </p>
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>

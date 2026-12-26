@@ -106,7 +106,7 @@ describe('마이페이지 정보', () => {
     await render();
     expect(container.textContent).toContain(me.email);
     for (const badge of me.badges) expect(container.textContent).toContain(badge);
-    expect(container.textContent).toContain('합격 메일의 초대 링크에서 수강을 확정한 기수예요.');
+    expect(container.textContent).toContain('합격 메일의 초대 링크에서 수강을 확정한 기수입니다.');
     expect(container.textContent).not.toMatch(/전화번호|성별/);
   });
 
@@ -171,7 +171,7 @@ describe('닉네임', () => {
     await fill('nickname', '새이름');
     await click('닉네임 저장');
 
-    await vi.waitFor(() => expect(status()).toBe('닉네임을 저장했어요.'));
+    await vi.waitFor(() => expect(status()).toBe('닉네임을 저장했습니다.'));
     expect(vi.mocked(updateMe).mock.calls[0]?.[0]).toEqual({ nickname: '새이름' });
     expect(queryClient.getQueryData<Me>(meKeys.all)?.nickname).toBe('새이름');
     expectBoardCacheInvalidated();
@@ -203,7 +203,7 @@ describe('닉네임', () => {
     await render();
     await fill('nickname', ' 새이름 ');
     await click('닉네임 저장');
-    await vi.waitFor(() => expect(status()).toBe('닉네임을 저장했어요.'));
+    await vi.waitFor(() => expect(status()).toBe('닉네임을 저장했습니다.'));
     expect(field('nickname').value).toBe('새이름');
 
     await receive('다른곳');

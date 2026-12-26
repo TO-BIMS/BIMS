@@ -261,7 +261,7 @@ export const ScheduleModal = ({
           description={
             lockedType === null
               ? undefined
-              : `${lockedType === 'CLASS' ? '수업은' : '연차·병가는'} 다른 유형으로 바꿀 수 없어요.`
+              : `${lockedType === 'CLASS' ? '수업은' : '연차·병가는'} 다른 유형으로 바꿀 수 없습니다.`
           }
         />
         {type === 'LEAVE' ? (
@@ -274,7 +274,7 @@ export const ScheduleModal = ({
             required
             placeholder="관리자 선택"
             options={adminOptions}
-            description="연차와 병가는 유형 하나로만 두고, 사유는 적지 않아요."
+            description="연차와 병가는 유형 하나로만 두고, 사유는 적지 않습니다."
           />
         ) : (
           <TextField control={control} name="title" label="제목" required />
@@ -288,7 +288,7 @@ export const ScheduleModal = ({
             control={control}
             name="canceled"
             label="휴강"
-            description="체크하면 이 수업은 휴강, 풀면 휴강이 취소돼요."
+            description="체크하면 이 수업은 휴강, 풀면 휴강이 취소됩니다."
           />
         )}
         {!isEdit && (
@@ -310,7 +310,7 @@ export const ScheduleModal = ({
                 name="until"
                 label="반복 종료일"
                 required
-                description="토 · 일은 고를 수 없고, 공휴일에는 일정을 만들지 않아요."
+                description="토 · 일은 고를 수 없고, 공휴일에는 일정을 만들지 않습니다."
               />
             </div>
           </>

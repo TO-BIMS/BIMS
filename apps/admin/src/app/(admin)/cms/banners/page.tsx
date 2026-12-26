@@ -27,7 +27,7 @@ const CmsBannersPage = async () => {
               Hero 배너
             </h1>
             <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-              메인 홈 맨 위에 순서대로 돌아가며 보여요.
+              메인 홈 맨 위에 순서대로 돌아가며 보입니다.
             </p>
           </div>
           <BannerAddButton />

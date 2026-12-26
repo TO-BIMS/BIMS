@@ -6,19 +6,19 @@ import { ApplyButton } from './apply-button';
 const getApplyText = ({ cohortName, recruitState, recruitEndAt }: CohortPage) => {
   if (recruitState === 'OPEN') {
     return {
-      title: `${cohortName} 모집이 진행 중이에요`,
-      description: `모집 마감 ${formatDate(recruitEndAt)} · 회원가입 없이 바로 신청할 수 있어요.`,
+      title: `${cohortName} 모집이 진행 중입니다`,
+      description: `모집 마감 ${formatDate(recruitEndAt)} · 회원가입 없이 바로 신청할 수 있습니다.`,
     };
   }
   if (recruitState === 'UPCOMING') {
     return {
-      title: `${cohortName} 모집이 곧 시작돼요`,
-      description: '모집이 시작되면 신청할 수 있어요.',
+      title: `${cohortName} 모집이 곧 시작됩니다`,
+      description: '모집이 시작되면 신청할 수 있습니다.',
     };
   }
   return {
-    title: `${cohortName} 모집이 마감되었어요`,
-    description: '다음 기수 모집이 열리면 이 페이지에서 바로 신청할 수 있어요.',
+    title: `${cohortName} 모집이 마감되었습니다`,
+    description: '다음 기수 모집이 열리면 이 페이지에서 바로 신청할 수 있습니다.',
   };
 };
 

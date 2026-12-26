@@ -55,7 +55,7 @@ export const MyPage = () => {
                 ))}
               </div>
               <p className="mt-8 text-13 leading-[18px] text-text-secondary">
-                합격 메일의 초대 링크에서 수강을 확정한 기수예요.
+                합격 메일의 초대 링크에서 수강을 확정한 기수입니다.
               </p>
             </div>
           )}
@@ -63,7 +63,7 @@ export const MyPage = () => {
           {!user.isDemo && (
             <div className="flex flex-col items-start gap-4 border-t-1 border-border-divider pt-20 text-text-secondary md:flex-row md:items-center md:justify-between">
               <p className="text-14 leading-[20px]">
-                탈퇴하면 글·댓글은 &apos;탈퇴한 사용자&apos;로 남아요.
+                탈퇴하면 글·댓글은 &apos;탈퇴한 사용자&apos;로 남습니다.
               </p>
               <button
                 type="button"

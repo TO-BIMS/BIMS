@@ -82,9 +82,9 @@ describe('감사 로그 (20번, ADM-23)', () => {
 
   it('빈 목록은 종류를 골랐을 때만 다른 종류를 안내하고 표 머리글을 그리지 않는다', async () => {
     await renderLogs([], { page: 1, limit: 20 });
-    expect(container.textContent).toBe('감사 로그가 없어요.');
+    expect(container.textContent).toBe('감사 로그가 없습니다.');
     await renderLogs([], query);
-    expect(container.textContent).toBe('감사 로그가 없어요.다른 작업 종류를 골라 보세요.');
+    expect(container.textContent).toBe('감사 로그가 없습니다.다른 작업 종류를 골라 보세요.');
     expect(container.querySelector('table')).toBeNull();
   });
 });

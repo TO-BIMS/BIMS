@@ -45,7 +45,7 @@ vi.mock('@/hooks/board', () => ({
 }));
 vi.mock('./post-content', () => ({ PostContent: () => null }));
 
-const NOTICE = '작성하던 내용을 불러왔어요.';
+const NOTICE = '작성하던 내용을 불러왔습니다.';
 
 let container: HTMLDivElement;
 let root: Root;

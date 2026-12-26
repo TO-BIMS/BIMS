@@ -163,7 +163,7 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
             title={error?.message ?? ''}
             description={
               remainingSec > 0
-                ? `약 ${getRemainingMinutes(remainingSec)}분 후 다시 시도할 수 있어요`
+                ? `약 ${getRemainingMinutes(remainingSec)}분 후 다시 시도할 수 있습니다`
                 : undefined
             }
           />

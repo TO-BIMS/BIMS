@@ -2,7 +2,7 @@ import { buttonVariants, EmptyState } from '@repo/ui';
 import Link from 'next/link';
 
 export const StudentEmpty = ({ isFiltered }: { isFiltered: boolean }) => {
-  if (!isFiltered) return <EmptyState title="등록된 수강생이 없어요." />;
+  if (!isFiltered) return <EmptyState title="등록된 수강생이 없습니다." />;
 
   return (
     <EmptyState

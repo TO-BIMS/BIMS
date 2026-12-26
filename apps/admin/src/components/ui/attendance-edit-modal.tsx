@@ -146,7 +146,7 @@ export const AttendanceEditModal = ({
         <FieldError message={error?.message} />
       </form>
       <p className="text-13 leading-[18px] text-text-secondary">
-        출처는 “관리자 수정”으로, 수정자 · 수정 시각과 함께 남아요.
+        출처는 “관리자 수정”으로, 수정자 · 수정 시각과 함께 남습니다.
       </p>
     </ModalTemplate>
   );

@@ -180,7 +180,7 @@ describe('모니터링: 상태에 맞는 항목만 그린다 (19번)', () => {
 
   it('그릴 출석률이 하나도 없으면 안내한다', async () => {
     await showMonitoring({ ...inProgress, monthlyAttendance: [{ month: '2026-12', rate: null }] });
-    expect(container.textContent).toContain('아직 출석 기록이 없어요.');
+    expect(container.textContent).toContain('아직 출석 기록이 없습니다.');
   });
 });
 
@@ -255,11 +255,11 @@ describe('수강생 목록 탭', () => {
 
     await showStudents([student], inProgress, true);
     expect(container.querySelector('tbody a')?.getAttribute('href')).toBe(`/students/${RISK_ID}`);
-    expect(container.textContent).toContain('이메일과 전화번호는 수강생 상세에서 볼 수 있어요.');
+    expect(container.textContent).toContain('이메일과 전화번호는 수강생 상세에서 볼 수 있습니다.');
   });
 
   it('수강생이 없으면 안내한다', async () => {
     await showStudents([]);
-    expect(container.textContent).toContain('등록된 수강생이 없어요.');
+    expect(container.textContent).toContain('등록된 수강생이 없습니다.');
   });
 });

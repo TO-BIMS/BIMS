@@ -79,7 +79,7 @@ describe('수강생 목록 (ADM-09)', () => {
   it('수강생이 없을 때와 조건에 맞는 수강생이 없을 때의 안내가 다르다', async () => {
     mockList([]);
     await render();
-    await waitForText('등록된 수강생이 없어요.');
+    await waitForText('등록된 수강생이 없습니다.');
 
     await render({ q: '없는 이름' });
     await waitForText('검색 결과가 없습니다.');

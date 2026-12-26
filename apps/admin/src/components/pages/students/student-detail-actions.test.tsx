@@ -254,7 +254,7 @@ describe('정보·상태·하차 (ADM-10)', () => {
     await type('dialog input[type="text"]', '김바다');
     await clickInDialog('취소');
     await click('정보 수정');
-    expect(getDialog()!.textContent).toContain('작성하던 내용을 불러왔어요.');
+    expect(getDialog()!.textContent).toContain('작성하던 내용을 불러왔습니다.');
     await clickInDialog('저장');
     await waitForClose();
     expect(updateStudent).toHaveBeenCalledExactlyOnceWith(student.id, { name: '김바다' });

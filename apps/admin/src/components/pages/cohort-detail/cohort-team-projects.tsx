@@ -76,8 +76,8 @@ export const CohortTeamProjects = ({ cohortId, cohortBadge, canEdit }: CohortTea
       )}
       {teamProjects?.length === 0 && (
         <EmptyState
-          title="등록한 차수가 없어요."
-          description="팀 프로젝트를 쓰지 않는 기수라면 차수를 만들지 않아도 돼요."
+          title="등록한 차수가 없습니다."
+          description="팀 프로젝트를 쓰지 않는 기수라면 차수를 만들지 않아도 됩니다."
         />
       )}
       {teamProjects && current && (
@@ -111,7 +111,7 @@ export const CohortTeamProjects = ({ cohortId, cohortBadge, canEdit }: CohortTea
             </p>
           </div>
           {current.teams.length === 0 ? (
-            <EmptyState title="등록한 팀이 없어요." />
+            <EmptyState title="등록한 팀이 없습니다." />
           ) : (
             <div className="grid grid-cols-2 items-start gap-16">
               {current.teams.map((team) => (

@@ -4,7 +4,10 @@ import Link from 'next/link';
 export const ApplicationEmpty = ({ isFiltered }: { isFiltered: boolean }) => {
   if (!isFiltered) {
     return (
-      <EmptyState title="신청 내역이 없어요." description="모집이 시작되면 이곳에 신청이 쌓여요." />
+      <EmptyState
+        title="신청 내역이 없습니다."
+        description="모집이 시작되면 이곳에 신청이 쌓입니다."
+      />
     );
   }
 

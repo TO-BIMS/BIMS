@@ -31,7 +31,7 @@ const AuditLogsPage = async ({ searchParams }: PageProps<'/audit-logs'>) => {
           감사 로그
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          관리자의 변경 작업만 남아요. 조회만 하는 화면이라 수정 · 삭제할 수 없어요.
+          관리자의 변경 작업만 남습니다. 조회만 하는 화면이라 수정 · 삭제할 수 없습니다.
         </p>
       </div>
       <AuditLogFilter query={query} />

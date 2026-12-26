@@ -315,7 +315,7 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
   it('SCHEDULES_EDIT 권한이 없으면 등록 버튼이 없고 일정을 글로만 본다', async () => {
     access.canEdit = false;
     await renderPage();
-    expect(container.textContent).toContain('조회만 가능해요');
+    expect(container.textContent).toContain('조회만 가능합니다');
     expect(container.textContent).not.toContain('manager');
     expect(findButton('일정 등록')).toBeUndefined();
     await click('연차·병가 · 데모 관리자');

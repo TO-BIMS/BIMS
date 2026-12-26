@@ -18,8 +18,8 @@ export const ReportPreviewView = ({ request }: { request: ReportRequest }) => {
   const paper = request.type === 'MONTHLY_ATTENDANCE' ? 'A4 가로' : 'A4 세로';
   const guide =
     format === 'PDF'
-      ? '실제 내보내기 파일과 같은 모양이에요.'
-      : '내용은 Excel 파일과 같고 모양은 달라요.';
+      ? '실제 내보내기 파일과 같은 모양입니다.'
+      : '내용은 Excel 파일과 같고 모양은 다릅니다.';
 
   return (
     <>
@@ -42,7 +42,7 @@ export const ReportPreviewView = ({ request }: { request: ReportRequest }) => {
         </div>
       </div>
       {exportReport.error && <Notice tone="error" title={exportReport.error.message} />}
-      {isPending && <p className="text-15 text-text-secondary">미리보기를 만드는 중이에요…</p>}
+      {isPending && <p className="text-15 text-text-secondary">미리보기를 만드는 중입니다…</p>}
       {isLoadingError && <ErrorState message={error.message} onRetry={() => refetch()} />}
       {data && <ReportPdf file={data} title={title} />}
     </>

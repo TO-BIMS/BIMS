@@ -218,14 +218,14 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
               title={error?.message ?? ''}
               description={
                 remainingSec > 0
-                  ? `약 ${getRemainingMinutes(remainingSec)}분 후 다시 시도할 수 있어요`
+                  ? `약 ${getRemainingMinutes(remainingSec)}분 후 다시 시도할 수 있습니다`
                   : undefined
               }
             />
           )}
         </div>
         <p className="mt-12 text-center text-13 leading-[18px] text-text-secondary">
-          필수 항목을 입력하고 두 가지에 모두 체크하면 제출할 수 있어요.
+          필수 항목을 입력하고 두 가지에 모두 체크하면 제출할 수 있습니다.
         </p>
       </div>
     </form>

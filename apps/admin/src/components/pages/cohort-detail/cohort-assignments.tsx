@@ -57,8 +57,8 @@ export const CohortAssignments = ({ cohortId, cohortBadge, canEdit }: CohortAssi
       )}
       {assignments?.length === 0 && (
         <EmptyState
-          title="등록한 과제가 없어요."
-          description="과제를 쓰지 않는 기수라면 차수를 만들지 않아도 돼요."
+          title="등록한 과제가 없습니다."
+          description="과제를 쓰지 않는 기수라면 차수를 만들지 않아도 됩니다."
         />
       )}
       {assignments && current && (

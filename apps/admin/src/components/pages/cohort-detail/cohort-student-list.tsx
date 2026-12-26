@@ -15,7 +15,7 @@ export const CohortStudentList = ({ cohortId, canViewStudents }: CohortStudentLi
 
   if (isPending) return <BlockLoading />;
   if (!students) return <ErrorState message={error.message} onRetry={() => refetch()} />;
-  if (students.length === 0) return <EmptyState title="등록된 수강생이 없어요." />;
+  if (students.length === 0) return <EmptyState title="등록된 수강생이 없습니다." />;
 
   const droppedCount = students.filter(({ status }) => status === 'DROPPED').length;
 
@@ -25,7 +25,7 @@ export const CohortStudentList = ({ cohortId, canViewStudents }: CohortStudentLi
         <p>
           {students.length}명{droppedCount > 0 && `(하차 ${droppedCount}명 포함)`} · 이름순
         </p>
-        {canViewStudents && <p>이메일과 전화번호는 수강생 상세에서 볼 수 있어요.</p>}
+        {canViewStudents && <p>이메일과 전화번호는 수강생 상세에서 볼 수 있습니다.</p>}
       </div>
       <CohortStudentTable
         students={students}

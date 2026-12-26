@@ -41,7 +41,7 @@ const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
       <div>
         <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">문의</h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          답변을 보내면 문의자 이메일로 발송돼요.
+          답변을 보내면 문의자 이메일로 발송됩니다.
         </p>
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>

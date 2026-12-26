@@ -18,7 +18,7 @@ export const NewScanNotice = ({ row }: { row: AttendanceRow }) => {
   return (
     <Notice
       tone="info"
-      title="방금 새 스캔이 들어왔어요."
+      title="방금 새 스캔이 들어왔습니다."
       description={`${details.join(' · ')} (서버 시각 기준)`}
     />
   );

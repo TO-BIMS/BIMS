@@ -68,7 +68,7 @@ export const CmsPostList = ({ type, rawPage, q }: CmsPostListProps) => {
       return (
         <EmptyState
           title="아직 작성된 글이 없습니다."
-          description="새 글이 올라오면 이곳에서 볼 수 있어요."
+          description="새 글이 올라오면 이곳에서 볼 수 있습니다."
         />
       );
     }

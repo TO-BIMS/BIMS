@@ -6,27 +6,27 @@ import { CourseTemplate, type TemplateContent } from './course-template';
 const CONTENT: TemplateContent = {
   hero: {
     titleLines: ['서비스 뒤에서 데이터를', '안전하게 지키는 백엔드'],
-    description: '24주 동안 Java 기초부터 Spring, 팀 프로젝트와 운영까지 함께해요.',
+    description: '24주 동안 Java 기초부터 Spring, 팀 프로젝트와 운영까지 함께합니다.',
   },
   features: [
     {
       title: 'API부터 운영까지',
-      description: 'Java 문법에서 시작해 Spring Boot로 API를 만들고 클라우드에 직접 배포해요.',
+      description: 'Java 문법에서 시작해 Spring Boot로 API를 만들고 클라우드에 직접 배포합니다.',
     },
     {
       title: '팀 프로젝트 두 번',
-      description: '기획·디자인·프론트엔드 동료와 실제 협업 흐름으로 두 번의 프로젝트를 해요.',
+      description: '기획·디자인·프론트엔드 동료와 실제 협업 흐름으로 두 번의 프로젝트를 합니다.',
     },
     {
       title: '코드 리뷰와 회고',
-      description: '매주 현업 멘토의 코드 리뷰와 회고로 습관처럼 성장해요.',
+      description: '매주 현업 멘토의 코드 리뷰와 회고로 습관처럼 성장합니다.',
     },
   ],
   curriculum: [
     {
       weeks: '1–4주',
       title: 'Java와 CS 기초',
-      description: '코드가 서버에서 실행되는 원리부터 익혀요.',
+      description: '코드가 서버에서 실행되는 원리부터 익힙니다.',
       topics: [
         'Java 문법과 객체지향',
         '자료구조와 알고리즘 기초',
@@ -39,7 +39,7 @@ const CONTENT: TemplateContent = {
     {
       weeks: '5–10주',
       title: 'Spring 핵심',
-      description: '요청을 받아 데이터를 돌려주는 서버를 만들어요.',
+      description: '요청을 받아 데이터를 돌려주는 서버를 만듭니다.',
       topics: [
         'REST API 설계',
         'JPA와 데이터 모델링',
@@ -52,7 +52,7 @@ const CONTENT: TemplateContent = {
     {
       weeks: '11–16주',
       title: '팀 프로젝트 ①',
-      description: '기획 · 디자인 · 프론트엔드 동료와 4인 1팀으로 만들어요.',
+      description: '기획 · 디자인 · 프론트엔드 동료와 4인 1팀으로 만듭니다.',
       topics: [
         '기획서와 ERD 설계',
         '프론트엔드와 API 명세 맞추기',
@@ -65,7 +65,7 @@ const CONTENT: TemplateContent = {
     {
       weeks: '17–24주',
       title: '팀 프로젝트 ② · 취업 준비',
-      description: '서비스를 운영하며 나를 설명하는 자료를 만들어요.',
+      description: '서비스를 운영하며 나를 설명하는 자료를 만듭니다.',
       topics: [
         '성능 측정과 쿼리 개선',
         'CI/CD 파이프라인',
@@ -81,7 +81,7 @@ const CONTENT: TemplateContent = {
       weeks: '11–16주 · 6주',
       title: '팀 프로젝트 ① · 기획부터 배포까지',
       description:
-        '주제를 정하고 ERD와 API 명세를 설계한 뒤, 프론트엔드 동료와 화면에 필요한 데이터를 맞추며 기능을 하나씩 완성해요. 매주 스프린트 리뷰에서 멘토의 피드백을 받고, 마지막 주에는 실제 서버에 배포해 시연회에서 발표해요.',
+        '주제를 정하고 ERD와 API 명세를 설계한 뒤, 프론트엔드 동료와 화면에 필요한 데이터를 맞추며 기능을 하나씩 완성합니다. 매주 스프린트 리뷰에서 멘토의 피드백을 받고, 마지막 주에는 실제 서버에 배포해 시연회에서 발표합니다.',
       methods: ['BE 2 + FE 2 · 4인 1팀', '주 1회 스프린트 리뷰', '현업 멘토 코드 리뷰'],
       results: ['ERD · 기획서', 'API 명세서', '배포된 서비스 URL', '팀 회고 문서'],
       examples: [
@@ -103,7 +103,7 @@ const CONTENT: TemplateContent = {
       weeks: '17–24주 · 8주',
       title: '팀 프로젝트 ② · 실사용자 운영',
       description:
-        '디자이너까지 함께하는 5인 팀으로 2주마다 새 버전을 내보내고, 실제 사용자를 받으며 서버 지표와 로그를 확인해요. 느린 API는 측정해서 고치고 테스트 코드와 모니터링으로 서비스를 단단하게 다듬은 뒤, 기업 담당자 앞에서 최종 발표를 해요.',
+        '디자이너까지 함께하는 5인 팀으로 2주마다 새 버전을 내보내고, 실제 사용자를 받으며 서버 지표와 로그를 확인합니다. 느린 API는 측정해서 고치고 테스트 코드와 모니터링으로 서비스를 단단하게 다듬은 뒤, 기업 담당자 앞에서 최종 발표를 합니다.',
       methods: ['BE 2 + FE 2 + 디자이너', '2주 단위 릴리스', '기업 담당자 발표 2회'],
       results: [
         '서버 모니터링 대시보드',

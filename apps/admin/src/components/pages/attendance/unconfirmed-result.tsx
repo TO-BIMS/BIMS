@@ -67,7 +67,7 @@ export const UnconfirmedResult = ({
         (cohortId === '' || item.cohortId === cohortId) &&
         (reason === '' || item.reason === reason),
     );
-    if (items.length === 0) return <EmptyState title="확정할 미확인 출결이 없어요." />;
+    if (items.length === 0) return <EmptyState title="확정할 미확인 출결이 없습니다." />;
 
     return (
       <div className="flex flex-col gap-16">
@@ -80,7 +80,7 @@ export const UnconfirmedResult = ({
           }}
         />
         <p className="text-13 leading-[18px] text-text-secondary">
-          확정하면 출결 현황에 결석 · 조퇴 등으로 반영돼요.
+          확정하면 출결 현황에 결석 · 조퇴 등으로 반영됩니다.
         </p>
       </div>
     );

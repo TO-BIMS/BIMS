@@ -135,7 +135,7 @@ describe('QR 출결 화면 (08번, QR-01)', () => {
     expect(text()).toContain('지각 09:58');
     expect(text()).toContain('조퇴 15:20');
     expect(text()).toContain('오늘은 수업이 없습니다');
-    expect(text()).toContain('소속 기수가 2개예요.');
+    expect(text()).toContain('소속 기수가 2개입니다.');
     const scanButtons = [...container.querySelectorAll('button')];
     expect(scanButtons.map((el) => el.disabled)).toEqual([false, false]);
   });
@@ -175,7 +175,7 @@ describe('QR 출결 화면 (08번, QR-01)', () => {
     await read();
     expect(layer()).toBeNull();
     const notice = container.querySelector('[role="status"]');
-    expect(notice?.textContent).toBe('출석 처리됐어요09:58 · 서버 기준 시각');
+    expect(notice?.textContent).toBe('출석 처리됐습니다09:58 · 서버 기준 시각');
     expect(document.activeElement).toBe(notice);
     expect(getQrMe).toHaveBeenCalledTimes(2);
     expect(vi.mocked(trackEvent).mock.calls).toEqual([['qr_scan']]);

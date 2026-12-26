@@ -13,8 +13,8 @@ export const Footer = ({ webBaseUrl = '' }: FooterProps) => (
       <div className="flex flex-col gap-6">
         <p className="text-16 leading-[24px] font-bold text-text-primary">T/O Camp</p>
         <p className="text-13 leading-[20px] text-text-secondary md:text-14">
-          T/O Camp는 팀 프로젝트용 데모 부트캠프예요. 실제 배포는 고객사와 협업한 맞춤 디자인으로
-          제작해요.
+          T/O Camp는 팀 프로젝트용 데모 부트캠프입니다. 실제 배포는 고객사와 협업한 맞춤 디자인으로
+          제작합니다.
         </p>
       </div>
       <div className="flex shrink-0 gap-20 text-13 leading-[20px] md:text-14">

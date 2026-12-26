@@ -143,7 +143,7 @@ export const InviteForm = ({
       </div>
       <Notice
         tone="warning"
-        title="수강 확정 후에는 전화번호와 성별을 화면에서 보거나 바꿀 수 없어요."
+        title="수강 확정 후에는 전화번호와 성별을 화면에서 보거나 바꿀 수 없습니다."
         description="바꿔야 하면 관리자에게 요청해 주세요."
       />
       <Button type="submit" size="xl" disabled={!agreeLink || linkInvite.isPending || isRefreshing}>
