@@ -36,6 +36,7 @@ export const PendingBlock = ({ permissions }: { permissions: AdminPermission[] }
             detail={`어제 ${data.unconfirmed.yesterday} · 오늘 ${data.unconfirmed.today}`}
             count={data.unconfirmed.total}
             countClassName="text-status-error-fg"
+            href="/attendance/unconfirmed"
           />
         )}
         {/* APPLICATIONS 권한이 없으면 submitted·reviewing이 null이다 */}
@@ -62,6 +63,7 @@ export const PendingBlock = ({ permissions }: { permissions: AdminPermission[] }
             label="미처리 문의"
             detail={`24시간 지난 문의 ${data.inquiries.over24h}건`}
             count={data.inquiries.total}
+            href="/inquiries?status=OPEN"
           />
         )}
         {canViewBoard && (

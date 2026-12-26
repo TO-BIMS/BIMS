@@ -8,6 +8,7 @@ import { BanModal, ErrorState } from '@/components/ui';
 import { useMembers } from '@/hooks/members';
 import type { MemberListItem, MemberListQuery } from '@/lib/schema/members';
 import { createMemberHref } from '@/lib/utils/members';
+import { redirectToLastPage } from '@/lib/utils/pagination';
 
 import { MemberEmpty } from './member-empty';
 import { MemberTable } from './member-table';
@@ -35,12 +36,15 @@ export const MembersView = ({ query }: { query: MemberListQuery }) => {
   if (isPending) return <p className="text-15 text-text-secondary">회원을 불러오는 중입니다…</p>;
   if (isLoadingError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
 
+  const getHref = (page: number) => createMemberHref(query, 'page', String(page));
+  // 모달이 열려 있으면 안내 문구가 남도록 닫힌 뒤에 옮긴다
+  if (!modal) redirectToLastPage(data.page, getHref);
+
   const handleManage = (member: MemberListItem) => {
     setSelected(member);
     open();
   };
-  // 없는 쪽을 열었으면 다른 쪽에 회원이 남아 있다
-  const isFiltered = Boolean(query.status) || Boolean(query.q) || data.page.total > 0;
+  const isFiltered = Boolean(query.status) || Boolean(query.q);
 
   return (
     <>
@@ -53,7 +57,7 @@ export const MembersView = ({ query }: { query: MemberListQuery }) => {
             linkComponent={Link}
             currentPage={data.page.page}
             totalPages={data.page.totalPages}
-            getHref={(page) => createMemberHref(query, 'page', String(page))}
+            getHref={getHref}
           />
         </div>
       )}

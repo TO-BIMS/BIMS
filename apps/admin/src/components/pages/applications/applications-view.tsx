@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/ui';
 import { useApplications } from '@/hooks/applications';
 import type { ApplicationListQuery } from '@/lib/schema/applications';
 import { createApplicationHref } from '@/lib/utils/applications';
+import { redirectToLastPage } from '@/lib/utils/pagination';
 
 import { ApplicationEmpty } from './application-empty';
 import { ApplicationTable } from './application-table';
@@ -19,9 +20,11 @@ export const ApplicationsView = ({ query, today }: ApplicationsViewProps) => {
   if (isPending) return <p className="text-15 text-text-secondary">신청을 불러오는 중입니다…</p>;
   if (isLoadingError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
 
+  const getHref = (page: number) => createApplicationHref(query, 'page', String(page));
+  redirectToLastPage(data.page, getHref);
+
   if (data.data.length === 0) {
-    // 없는 쪽을 열었으면 다른 쪽에 신청이 남아 있다
-    const isFiltered = Boolean(query.cohortId || query.status || query.q) || data.page.total > 0;
+    const isFiltered = Boolean(query.cohortId || query.status || query.q);
     return <ApplicationEmpty isFiltered={isFiltered} />;
   }
 
@@ -32,7 +35,7 @@ export const ApplicationsView = ({ query, today }: ApplicationsViewProps) => {
         linkComponent={Link}
         currentPage={data.page.page}
         totalPages={data.page.totalPages}
-        getHref={(page) => createApplicationHref(query, 'page', String(page))}
+        getHref={getHref}
       />
     </div>
   );

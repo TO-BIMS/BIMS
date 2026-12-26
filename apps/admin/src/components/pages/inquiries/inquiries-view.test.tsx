@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { redirect } from 'next/navigation';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -9,7 +10,10 @@ import { InquiriesView } from './inquiries-view';
 
 // 답변을 쓰는 중에 자동 재조회가 실패해도 쓰던 답변이 남는지 확인한다
 vi.mock('@/api/inquiries', () => ({ getInquiries: vi.fn(), getInquiry: vi.fn() }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+  useSearchParams: () => new URLSearchParams('status=OPEN&page=2'),
+}));
 
 const inquiry: AdminInquiryListItem = {
   id: '64b0000000000000000000a1',
@@ -57,6 +61,27 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+});
+
+it('보던 문의가 목록에서 빠져 빈 쪽이 되어도 옮기지 않고 쓰던 답변을 남긴다', async () => {
+  const textarea = container.querySelector('textarea')!;
+  // React가 입력으로 알아채도록 원래 setter로 값을 넣고 이벤트를 보낸다
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+    textarea,
+    '쓰던 답변',
+  );
+  act(() => textarea.dispatchEvent(new Event('input', { bubbles: true })));
+  vi.mocked(getInquiries).mockResolvedValue({
+    data: [],
+    page: { page: 2, limit: 20, total: 20, totalPages: 1 },
+  });
+  await act(async () => {
+    await queryClient.refetchQueries();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  expect(redirect).not.toHaveBeenCalled();
+  expect(container.querySelector('textarea')?.value).toBe('쓰던 답변');
 });
 
 describe('InquiriesView 재조회 실패', () => {

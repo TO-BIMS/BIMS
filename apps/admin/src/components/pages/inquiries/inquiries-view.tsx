@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ErrorState } from '@/components/ui';
 import { useInquiries } from '@/hooks/inquiries';
 import type { InquiryListQuery } from '@/lib/schema/inquiries';
+import { redirectToLastPage } from '@/lib/utils/pagination';
 
 import { InquiryDetail } from './inquiry-detail';
 import { InquiryList } from './inquiry-list';
@@ -23,13 +24,15 @@ export const InquiriesView = ({ query }: { query: InquiryListQuery }) => {
   if (isPending) return <p className="text-15 text-text-secondary">문의를 불러오는 중입니다…</p>;
   // 재조회 실패(isError)까지 바꾸면 쓰던 답변이 사라지므로 첫 조회 실패만 본다
   if (isLoadingError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
-  if (!selectedId) return <EmptyState icon="document" title="문의가 없습니다." />;
 
   const getHref = (page: number) => {
     const params = new URLSearchParams(searchParams);
     params.set('page', String(page));
     return `/inquiries?${params}`;
   };
+  // 보던 문의가 있으면 쓰던 답변이 사라지지 않게 그대로 둔다
+  if (!selectedId) redirectToLastPage(data.page, getHref);
+  if (!selectedId) return <EmptyState icon="document" title="문의가 없습니다." />;
 
   return (
     <div className="grid grid-cols-[380px_1fr] items-start gap-20">

@@ -70,6 +70,21 @@ const countImages = (editor: Editor) => {
   return count;
 };
 
+/** 이미지를 넣고 커서를 그 뒤 문단으로 옮긴다. 이미지가 선택된 채로 두면 다음 입력이 이미지를 지운다 */
+const insertImage = (editor: Editor, src: string) =>
+  editor
+    .chain()
+    .focus()
+    .setImage({ src, alt: '' })
+    .command(({ tr, state, commands }) => {
+      const imageEnd = tr.selection.to;
+      if (!tr.doc.resolve(imageEnd).nodeAfter?.isTextblock) {
+        tr.insert(imageEnd, state.schema.nodes.paragraph!.create());
+      }
+      return commands.setTextSelection(imageEnd + 1);
+    })
+    .run();
+
 type ToolbarButtonProps = {
   label: string;
   isActive?: boolean;
@@ -443,7 +458,7 @@ export const RichTextToolbar = ({
     setIsPicking(true);
     try {
       const src = await onPickImage(file);
-      if (src) editor.chain().focus().setImage({ src, alt: '' }).run();
+      if (src) insertImage(editor, src);
     } finally {
       setIsPicking(false);
     }

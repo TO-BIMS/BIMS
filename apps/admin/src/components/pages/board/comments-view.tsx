@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ui';
 import { useComments } from '@/hooks/board';
 import type { AdminCommentListQuery } from '@/lib/schema/board';
 import { createBoardHref } from '@/lib/utils/board';
+import { redirectToLastPage } from '@/lib/utils/pagination';
 
 import { BoardEmpty } from './board-empty';
 import { CommentTable } from './comment-table';
@@ -19,9 +20,11 @@ export const CommentsView = ({ query }: { query: AdminCommentListQuery }) => {
   if (isPending) return <p className="text-15 text-text-secondary">댓글을 불러오는 중입니다…</p>;
   if (isLoadingError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
 
+  const getHref = (page: number) => createBoardHref(searchParams, 'page', String(page));
+  redirectToLastPage(data.page, getHref);
+
   if (data.data.length === 0) {
-    // 마지막 쪽의 댓글을 다 지웠으면 다른 쪽에 댓글이 남아 있다
-    const isFiltered = query.visibility !== 'ALL' || Boolean(query.q) || data.page.total > 0;
+    const isFiltered = query.visibility !== 'ALL' || Boolean(query.q);
     return <BoardEmpty tab="comments" isFiltered={isFiltered} />;
   }
 
@@ -32,7 +35,7 @@ export const CommentsView = ({ query }: { query: AdminCommentListQuery }) => {
         linkComponent={Link}
         currentPage={data.page.page}
         totalPages={data.page.totalPages}
-        getHref={(page) => createBoardHref(searchParams, 'page', String(page))}
+        getHref={getHref}
       />
     </div>
   );

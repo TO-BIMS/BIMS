@@ -1,3 +1,4 @@
+import type { Editor } from '@tiptap/react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -133,5 +134,58 @@ describe('RichTextEditor 실행 취소', () => {
     expect(text()).toBe('본문');
     await run((commands) => commands.redo());
     expect(text()).toBe('추가 본문');
+  });
+});
+
+describe('RichTextEditor 이미지 넣기', () => {
+  const pickImage = async (src: string) => {
+    onPickImage.mockResolvedValueOnce(src);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [new File([''], 'a.png')], configurable: true });
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+  };
+  const onPickImage = vi.fn<(file: File) => Promise<string | null>>();
+  const renderWithImage = (value: string) =>
+    act(async () =>
+      root.render(
+        <RichTextEditor
+          value={value}
+          onChange={onChange}
+          features={{ image: true }}
+          onPickImage={onPickImage}
+        />,
+      ),
+    );
+  // 사용자가 글자를 치는 것처럼 지금 선택된 곳에 넣는다
+  const typeText = (text: string) => {
+    const { editor } = container.querySelector<HTMLElement & { editor: Editor }>('.tiptap')!;
+    act(() => editor.view.dispatch(editor.state.tr.insertText(text)));
+  };
+  const tags = () => {
+    const html = document.createElement('div');
+    html.innerHTML = onChange.mock.lastCall![0];
+    return [...html.children].map((el) => el.getAttribute('src') ?? el.textContent);
+  };
+
+  it('이미지를 넣고 바로 글자를 쓰면 이미지 뒤에 이어진다', async () => {
+    await renderWithImage('<p></p>');
+    await pickImage('/a.png');
+    typeText('설명');
+    expect(tags().filter(Boolean)).toEqual(['/a.png', '설명']);
+  });
+
+  it('이미지를 이어서 넣으면 모두 남는다', async () => {
+    await renderWithImage('<p></p>');
+    await pickImage('/a.png');
+    await pickImage('/b.png');
+    await pickImage('/c.png');
+    expect(tags().filter(Boolean)).toEqual(['/a.png', '/b.png', '/c.png']);
+  });
+
+  it('바로 뒤에 다른 이미지가 있어도 글자가 그 이미지를 지우지 않는다', async () => {
+    await renderWithImage('<p></p><img src="/b.png">');
+    await pickImage('/a.png');
+    typeText('설명');
+    expect(tags().filter(Boolean)).toEqual(['/a.png', '설명', '/b.png']);
   });
 });
