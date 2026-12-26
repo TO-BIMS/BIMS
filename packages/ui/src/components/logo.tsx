@@ -1,6 +1,10 @@
 import bimsWhiteLogo from '../assets/images/to-bims-logo-white.svg';
 import bimsLogo from '../assets/images/to-bims-logo.svg';
 import campLogo from '../assets/images/to-camp-logo.svg';
+import markImage from '../assets/images/to-mark.svg';
+
+/** T/O 마크 주소. img로 그릴 수 없는 곳(출결 QR 가운데, QR-01)에서 쓴다 */
+export const LOGO_MARK_SRC = typeof markImage === 'string' ? markImage : markImage.src;
 
 const LOGOS = {
   camp: { image: campLogo, name: 'T/O Camp' },
