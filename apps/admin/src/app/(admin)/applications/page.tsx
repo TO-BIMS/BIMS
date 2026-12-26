@@ -1,5 +1,4 @@
 import { PageContainer } from '@repo/ui';
-import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 
@@ -44,7 +43,7 @@ const ApplicationsPage = async ({ searchParams }: PageProps<'/applications'>) =>
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <ApplicationFilters query={query} />
-        <ApplicationsView query={query} today={utcToKstDate(new Date())} />
+        <ApplicationsView query={query} />
       </HydrationBoundary>
     </PageContainer>
   );

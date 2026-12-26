@@ -2,7 +2,7 @@
 
 import { Badge, EmptyState } from '@repo/ui';
 
-import { BlockLoading, ErrorState } from '@/components/ui';
+import { BlockLoading, ErrorState, ListTable } from '@/components/ui';
 import { useSubmissions } from '@/hooks/cohort-detail';
 import { formatKstMonthDayTime } from '@/lib/utils/date';
 import { formatFileSize } from '@/lib/utils/file';
@@ -31,69 +31,67 @@ export const SubmissionTable = ({
 
   return (
     <div className="flex flex-col gap-16">
-      <div className="overflow-hidden rounded-lg border-1 border-border-default bg-bg-surface">
-        <table className="w-full table-fixed text-left text-14 text-text-body">
-          <thead className="bg-bg-subtle text-13 text-text-secondary">
-            <tr>
-              <th className="w-[17%] py-12 pr-12 pl-20">이름</th>
-              <th className="w-96 px-12 py-12">제출</th>
-              <th className="w-[18%] px-12 py-12">체크한 시각</th>
-              <th className="w-[18%] px-12 py-12">체크한 관리자</th>
-              <th className="py-12 pr-20 pl-12">제출 파일</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.studentId} className="border-t border-border-divider">
-                <td
-                  className="truncate py-10 pr-12 pl-20 font-bold text-text-primary"
-                  title={row.studentName}
-                >
-                  {row.studentName}
-                </td>
-                <td className="px-12 py-10">
-                  {canEdit ? (
-                    <SubmissionCheckbox
-                      cohortId={cohortId}
+      <ListTable>
+        <thead>
+          <tr>
+            <th className="w-[17%] py-12 pr-12">이름</th>
+            <th className="w-96 px-12 py-12">제출</th>
+            <th className="w-[18%] px-12 py-12">체크한 시각</th>
+            <th className="w-[18%] px-12 py-12">체크한 관리자</th>
+            <th className="py-12 pr-20 pl-12">제출 파일</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.studentId} className="border-t border-border-divider">
+              <td
+                className="truncate py-10 pr-12 font-bold text-text-primary"
+                title={row.studentName}
+              >
+                {row.studentName}
+              </td>
+              <td className="px-12 py-10">
+                {canEdit ? (
+                  <SubmissionCheckbox
+                    cohortId={cohortId}
+                    assignmentId={assignmentId}
+                    row={row}
+                    onError={onError}
+                  />
+                ) : (
+                  <Badge tone={row.submitted ? 'brand' : 'neutral'} size="table">
+                    {row.submitted ? '제출' : '미제출'}
+                  </Badge>
+                )}
+              </td>
+              <td className="px-12 py-10">
+                {row.submittedAt && formatKstMonthDayTime(row.submittedAt)}
+              </td>
+              <td className="truncate px-12 py-10" title={row.checkedBy?.name}>
+                {row.checkedBy?.name}
+              </td>
+              <td className="py-10 pr-20 pl-12">
+                {row.file && (
+                  <div className="flex items-center gap-12">
+                    <span className="flex min-w-0" title={row.file.fileName}>
+                      <span className="truncate">{row.file.fileName}</span>
+                      <span className="shrink-0 whitespace-pre">
+                        {` · ${formatFileSize(row.file.size)}`}
+                      </span>
+                    </span>
+                    <SubmissionDownloadButton
                       assignmentId={assignmentId}
-                      row={row}
+                      studentId={row.studentId}
+                      studentName={row.studentName}
                       onError={onError}
                     />
-                  ) : (
-                    <Badge tone={row.submitted ? 'brand' : 'neutral'} size="table">
-                      {row.submitted ? '제출' : '미제출'}
-                    </Badge>
-                  )}
-                </td>
-                <td className="px-12 py-10">
-                  {row.submittedAt && formatKstMonthDayTime(row.submittedAt)}
-                </td>
-                <td className="truncate px-12 py-10" title={row.checkedBy?.name}>
-                  {row.checkedBy?.name}
-                </td>
-                <td className="py-10 pr-20 pl-12">
-                  {row.file && (
-                    <div className="flex items-center gap-12">
-                      <span className="flex min-w-0" title={row.file.fileName}>
-                        <span className="truncate">{row.file.fileName}</span>
-                        <span className="shrink-0 whitespace-pre">
-                          {` · ${formatFileSize(row.file.size)}`}
-                        </span>
-                      </span>
-                      <SubmissionDownloadButton
-                        assignmentId={assignmentId}
-                        studentId={row.studentId}
-                        studentName={row.studentName}
-                        onError={onError}
-                      />
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </ListTable>
       <p className="text-13 leading-[18px] text-text-secondary">
         {rows.length}명 · 이름순 · 파일은 수강생이 올린 경우에만 보입니다.
       </p>

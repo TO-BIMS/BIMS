@@ -4,7 +4,7 @@ import { Badge, Pagination } from '@repo/ui';
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
 
-import { BlockLoading, ErrorState } from '@/components/ui';
+import { BlockLoading, ErrorState, ListTable } from '@/components/ui';
 import { useReportExports } from '@/hooks/reports';
 import { REPORT_FORMAT_LABELS, REPORT_TITLES } from '@/lib/constants';
 import type { ReportExportListQuery } from '@/lib/schema/reports';
@@ -26,40 +26,40 @@ export const ReportExports = ({ query }: { query: ReportExportListQuery }) => {
 
     return (
       <div className="flex flex-col gap-20">
-        <div className="overflow-hidden rounded-md border-1 border-border-default">
-          <table className="w-full table-fixed text-left text-14 text-text-body">
-            <thead className="bg-bg-subtle text-13 text-text-secondary">
-              <tr>
-                <th className="w-[17%] py-12 pr-12 pl-20">일시</th>
-                <th className="w-[22%] px-12 py-12">보고서</th>
-                <th className="px-12 py-12">기수 · 기간</th>
-                <th className="w-[11%] px-12 py-12">형식</th>
-                <th className="w-[17%] py-12 pr-20 pl-12">내보낸 사람</th>
+        <ListTable className="rounded-md">
+          <thead>
+            <tr>
+              <th className="w-[17%] py-12 pr-12">일시</th>
+              <th className="w-[22%] px-12 py-12">보고서</th>
+              <th className="px-12 py-12">기수 · 기간</th>
+              <th className="w-[11%] px-12 py-12">형식</th>
+              <th className="w-[17%] py-12 pr-20 pl-12">내보낸 사람</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.data.map((item) => (
+              <tr key={item.id} className="border-t border-border-divider">
+                <td className="py-12 pr-12">
+                  {formatKstDateTime(item.exportedAt)}
+                </td>
+                <td className="px-12 py-12 font-bold text-text-primary">
+                  {REPORT_TITLES[item.type]}
+                </td>
+                <td className="px-12 py-12">
+                  {[item.cohortName, formatReportPeriod(item)].filter(Boolean).join(' · ')}
+                </td>
+                <td className="px-12 py-12">
+                  <Badge tone="brand" size="table">
+                    {REPORT_FORMAT_LABELS[item.format]}
+                  </Badge>
+                </td>
+                <td className="truncate py-12 pr-20 pl-12" title={item.exportedBy.name}>
+                  {item.exportedBy.name}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {data.data.map((item) => (
-                <tr key={item.id} className="border-t border-border-divider">
-                  <td className="py-12 pr-12 pl-20">{formatKstDateTime(item.exportedAt)}</td>
-                  <td className="px-12 py-12 font-bold text-text-primary">
-                    {REPORT_TITLES[item.type]}
-                  </td>
-                  <td className="px-12 py-12">
-                    {[item.cohortName, formatReportPeriod(item)].filter(Boolean).join(' · ')}
-                  </td>
-                  <td className="px-12 py-12">
-                    <Badge tone="brand" size="table">
-                      {REPORT_FORMAT_LABELS[item.format]}
-                    </Badge>
-                  </td>
-                  <td className="truncate py-12 pr-20 pl-12" title={item.exportedBy.name}>
-                    {item.exportedBy.name}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </ListTable>
         <Pagination
           linkComponent={PageLink}
           currentPage={data.page.page}

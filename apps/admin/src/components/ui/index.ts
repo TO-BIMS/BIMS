@@ -17,6 +17,7 @@ export { ErrorState } from './error-state';
 export { ErrorToast } from './error-toast';
 export { ExitResultBadge } from './exit-result-badge';
 export { LearningMetrics } from './learning-metrics';
+export { ListTable } from './list-table';
 export { MetricRow } from './metric-row';
 export { ModalCancelButton } from './modal-cancel-button';
 export { ProgressBar } from './progress-bar';
