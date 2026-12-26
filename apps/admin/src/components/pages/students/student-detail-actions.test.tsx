@@ -260,6 +260,21 @@ describe('정보·상태·하차 (ADM-10)', () => {
     expect(updateStudent).toHaveBeenCalledExactlyOnceWith(student.id, { name: '김바다' });
   });
 
+  it('정보 수정 창을 연 뒤 다른 관리자가 바꾼 값은 되돌리지 않는다', async () => {
+    vi.mocked(updateStudent).mockResolvedValue(student);
+    await show();
+    await click('정보 수정');
+    vi.mocked(getStudent).mockResolvedValue({ ...student, phone: '01099998888' });
+    await act(() => queryClient.invalidateQueries({ queryKey: studentKeys.all }));
+    await vi.waitFor(() => expect(container.textContent).toContain('010-9999-8888'));
+    expect(findButton('저장')!.disabled).toBe(true);
+
+    await type('dialog input[type="text"]', '김바다');
+    await clickInDialog('저장');
+    await waitForClose();
+    expect(updateStudent).toHaveBeenCalledExactlyOnceWith(student.id, { name: '김바다' });
+  });
+
   it('성별은 확인창에서 저장에 성공해야 바뀐다', async () => {
     const isChecked = (value: string) =>
       container.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.checked;
