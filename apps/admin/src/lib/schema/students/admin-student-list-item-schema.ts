@@ -1,5 +1,5 @@
 import { STUDENT_STATUSES } from '@repo/db/constants';
-import { idSchema, isoDateTimeSchema } from '@repo/db/schemas';
+import { idSchema, isoDateTimeSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
 /** 07번 `AdminStudentListItem` (GET /api/students → Page, 이름순) */
@@ -16,4 +16,8 @@ export const adminStudentListItemSchema = z.object({
   createdAt: isoDateTimeSchema,
 });
 
+/** GET /api/students 응답 */
+const adminStudentPageSchema = pageResponse(adminStudentListItemSchema);
+
 export type AdminStudentListItem = z.infer<typeof adminStudentListItemSchema>;
+export type AdminStudentPage = z.infer<typeof adminStudentPageSchema>;

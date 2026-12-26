@@ -7,7 +7,9 @@ import { useCohortMonitor, useCohortStudents } from '@/hooks/cohort-detail';
 
 import { CohortStudentTable } from './cohort-student-table';
 
-export const CohortStudentList = ({ cohortId }: { cohortId: string }) => {
+type CohortStudentListProps = { cohortId: string; canViewStudents: boolean };
+
+export const CohortStudentList = ({ cohortId, canViewStudents }: CohortStudentListProps) => {
   const { data: students, error, isPending, refetch } = useCohortStudents(cohortId);
   const { data: monitor } = useCohortMonitor(cohortId);
 
@@ -19,10 +21,17 @@ export const CohortStudentList = ({ cohortId }: { cohortId: string }) => {
 
   return (
     <div className="flex flex-col gap-12">
-      <p className="text-13 leading-[18px] text-text-secondary">
-        {students.length}명{droppedCount > 0 && `(하차 ${droppedCount}명 포함)`} · 이름순
-      </p>
-      <CohortStudentTable students={students} risks={monitor?.risks ?? []} />
+      <div className="flex justify-between text-13 leading-[18px] text-text-secondary">
+        <p>
+          {students.length}명{droppedCount > 0 && `(하차 ${droppedCount}명 포함)`} · 이름순
+        </p>
+        {canViewStudents && <p>이메일과 전화번호는 수강생 상세에서 볼 수 있어요.</p>}
+      </div>
+      <CohortStudentTable
+        students={students}
+        risks={monitor?.risks ?? []}
+        canViewStudents={canViewStudents}
+      />
     </div>
   );
 };
