@@ -142,7 +142,7 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
 
   return (
     <div className="flex flex-col gap-24">
-      <div className="flex flex-col items-start gap-8">
+      <div className="flex flex-col items-start gap-16">
         <Link
           href="/cms/banners"
           className={buttonVariants({ variant: 'link', className: 'text-15' })}

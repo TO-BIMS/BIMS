@@ -18,9 +18,14 @@ const CmsBannersPage = async () => {
     <PageContainer variant="admin" className="flex flex-col gap-24">
       <HydrationBoundary state={dehydrate(queryClient)}>
         <div className="flex items-center justify-between">
-          <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
-            Hero 배너
-          </h1>
+          <div>
+            <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
+              Hero 배너
+            </h1>
+            <p className="mt-4 text-14 leading-[20px] text-text-secondary">
+              메인 홈 맨 위에 순서대로 돌아가며 보여요.
+            </p>
+          </div>
           <BannerAddButton />
         </div>
         <BannersView />

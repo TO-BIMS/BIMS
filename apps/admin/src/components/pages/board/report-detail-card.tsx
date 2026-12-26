@@ -24,18 +24,16 @@ export const ReportDetailCard = ({ report }: { report: AdminBoardReport }) => {
       <div className="flex flex-col gap-16">
         <h2 className="text-16 leading-[24px] font-bold text-text-primary">신고 대상</h2>
         <dl className={LIST_CLASS}>
-          <dt className="self-center text-text-secondary">종류</dt>
+          <dt className="self-center font-bold text-text-secondary">종류</dt>
           <dd className="flex items-center gap-8 text-text-primary">
             {BOARD_REPORT_TARGET_LABELS[report.targetType]} · 지금 상태:
-            <Badge tone={targetState.tone} size="md">
-              {targetState.label}
-            </Badge>
+            <Badge tone={targetState.tone}>{targetState.label}</Badge>
           </dd>
-          <dt className="text-text-secondary">작성자</dt>
+          <dt className="font-bold text-text-secondary">작성자</dt>
           <dd className="break-all text-text-primary">
             {targetAuthor.withdrawn ? WITHDRAWN_MEMBER_LABEL : targetAuthor.nickname}
           </dd>
-          <dt className="text-text-secondary">{report.comment ? '달린 글' : '제목'}</dt>
+          <dt className="font-bold text-text-secondary">{report.comment ? '달린 글' : '제목'}</dt>
           <dd className="break-all text-text-primary">{report.post.title}</dd>
         </dl>
       </div>
@@ -43,13 +41,13 @@ export const ReportDetailCard = ({ report }: { report: AdminBoardReport }) => {
       <div className="flex flex-col gap-16">
         <h2 className="text-16 leading-[24px] font-bold text-text-primary">신고 내용</h2>
         <dl className={LIST_CLASS}>
-          <dt className="text-text-secondary">신고한 회원</dt>
+          <dt className="font-bold text-text-secondary">신고한 회원</dt>
           <dd className="break-all text-text-primary">
             {reporter.withdrawn
               ? WITHDRAWN_MEMBER_LABEL
               : `${reporter.nickname} · ${reporter.email}`}
           </dd>
-          <dt className="text-text-secondary">신고 시각</dt>
+          <dt className="font-bold text-text-secondary">신고 시각</dt>
           <dd className="text-text-primary">{formatKstDateTime(report.createdAt)}</dd>
         </dl>
         <p className="rounded-r-[10px] border-l-3 border-border-brand-subtle bg-bg-subtle px-16 py-14 text-14 leading-[22px] wrap-break-word whitespace-pre-wrap text-text-body">
@@ -64,7 +62,7 @@ export const ReportDetailCard = ({ report }: { report: AdminBoardReport }) => {
             <br />
             반려하면 이 신고만 반려돼요.
           </p>
-          <div className="flex gap-12">
+          <div className="flex gap-8">
             <Button onClick={() => mutate('approve')} disabled={isPending}>
               승인
             </Button>
@@ -76,9 +74,9 @@ export const ReportDetailCard = ({ report }: { report: AdminBoardReport }) => {
       )}
       {report.handledBy && report.handledAt && (
         <dl className={LIST_CLASS}>
-          <dt className="text-text-secondary">처리자</dt>
+          <dt className="font-bold text-text-secondary">처리자</dt>
           <dd className="text-text-primary">{report.handledBy.name}</dd>
-          <dt className="text-text-secondary">처리 시각</dt>
+          <dt className="font-bold text-text-secondary">처리 시각</dt>
           <dd className="text-text-primary">{formatKstDateTime(report.handledAt)}</dd>
         </dl>
       )}
