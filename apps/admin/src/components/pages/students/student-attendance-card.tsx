@@ -61,7 +61,7 @@ export const StudentAttendanceCard = ({ student, page, canEdit }: StudentAttenda
       <div className="flex flex-col gap-20">
         <ListTable className="rounded-md">
           <thead>
-            <tr className="h-44">
+            <tr>
               <th>날짜</th>
               <th className="w-[13%]">수업 시간</th>
               <th className="w-[9%]">입실 시각</th>

@@ -6,7 +6,7 @@ import { formatKstTime } from '@/lib/utils/date';
 export const TodayCohortTable = ({ cohorts }: { cohorts: TodayCohort[] }) => (
   <table className="w-full text-14">
     <thead>
-      <tr className="border-b border-border-divider text-left text-12 text-text-secondary">
+      <tr className="h-50 border-b border-border-divider text-left text-12 text-text-secondary">
         <th className="py-8 font-normal">기수</th>
         <th className="py-8 font-normal">상태</th>
         <th className="py-8 font-normal">출석</th>
@@ -17,7 +17,7 @@ export const TodayCohortTable = ({ cohorts }: { cohorts: TodayCohort[] }) => (
     </thead>
     <tbody>
       {cohorts.map((cohort) => (
-        <tr key={cohort.cohortId} className="border-b border-border-divider">
+        <tr key={cohort.cohortId} className="h-60 border-b border-border-divider">
           <td className="py-10">
             <CohortChip courseCode={cohort.courseCode} label={cohort.cohortBadge} size="table" />
           </td>

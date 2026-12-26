@@ -15,7 +15,7 @@ type AttendanceRowItemProps = {
 export const AttendanceRowItem = ({ row, isNew, canEdit, onEdit }: AttendanceRowItemProps) => (
   <tr
     className={cn(
-      'h-52 border-t-1 border-border-divider text-14 text-text-primary',
+      'border-t-1 border-border-divider text-14 text-text-primary',
       isNew && 'bg-bg-brand-subtle',
     )}
   >

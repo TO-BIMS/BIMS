@@ -14,7 +14,7 @@ type AttendanceTableProps = {
 export const AttendanceTable = ({ rows, newStudentIds, canEdit, onEdit }: AttendanceTableProps) => (
   <ListTable>
     <thead>
-      <tr className="h-44">
+      <tr>
         <th className="pr-12">이름</th>
         <th className="w-[11%]">입실 시각</th>
         <th className="w-[12%]">입실 결과</th>

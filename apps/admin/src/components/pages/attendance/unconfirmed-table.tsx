@@ -20,7 +20,7 @@ type UnconfirmedTableProps = {
 export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: UnconfirmedTableProps) => (
   <ListTable>
     <thead>
-      <tr className="h-44">
+      <tr>
         <th className="pr-12">이름</th>
         <th>기수</th>
         <th>수업일</th>
@@ -33,7 +33,7 @@ export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: Unconfirm
         <tr
           // 한 수강생이 여러 날 미확인일 수 있어 수업까지 묶는다
           key={`${item.scheduleId}:${item.studentId}`}
-          className="h-52 border-t-1 border-border-divider text-14 text-text-primary"
+          className="border-t-1 border-border-divider text-14 text-text-primary"
         >
           <th scope="row" className="pr-12 text-left font-bold">
             {item.studentName}
