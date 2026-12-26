@@ -9,7 +9,7 @@ import {
   useDraftForm,
   type FormDraftState,
 } from '@repo/ui';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import { useUpdateStudent } from '@/hooks/students';
@@ -30,6 +30,8 @@ type StudentEditModalProps = {
 /** 정보 수정 모달 (ADM-10). 성별은 카드에서 바로 바꾼다. useModal의 내용으로 쓴다 */
 export const StudentEditModal = ({ student, drafts, onClose }: StudentEditModalProps) => {
   const formId = useId();
+  // 창을 연 뒤 다른 관리자가 바꾼 값을 옛 값으로 되돌리지 않게, 열었을 때의 값과 비교한다
+  const [initial] = useState(student);
   const { mutate, isPending, error } = useUpdateStudent(student.id);
   const { control, handleSubmit, draftNotice, discardDraft } = useDraftForm<StudentInfoFormValues>({
     drafts,
@@ -43,10 +45,10 @@ export const StudentEditModal = ({ student, drafts, onClose }: StudentEditModalP
     },
   });
   const [name, email, phone] = useWatch({ control, name: ['name', 'email', 'phone'] });
-  const hasChanges = Object.keys(createStudentChanges(student, { name, email, phone })).length > 0;
+  const hasChanges = Object.keys(createStudentChanges(initial, { name, email, phone })).length > 0;
 
   const save = (values: StudentInfoFormValues) =>
-    mutate(createStudentChanges(student, values), {
+    mutate(createStudentChanges(initial, values), {
       onSuccess: () => {
         discardDraft();
         onClose();
