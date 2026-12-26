@@ -11,6 +11,8 @@ export const scheduleSchema = z.object({
   /** null = 전체 일정 */
   cohortId: idSchema.nullable(),
   cohortName: z.string().nullable(),
+  /** 기수 뱃지. 예: 'FE 16', 전체 일정이면 null (10번 "기수 뱃지") */
+  cohortBadge: z.string().nullable(),
   /** LEAVE만 */
   adminUser: adminRefSchema.nullable(),
   type: scheduleItemTypeSchema,

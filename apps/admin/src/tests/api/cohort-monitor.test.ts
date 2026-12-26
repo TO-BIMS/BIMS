@@ -48,6 +48,7 @@ vi.mock('@repo/db', () => {
   const model = () => ({ find: vi.fn(), findById: vi.fn() });
   return {
     connectDB: vi.fn(),
+    getCohortBadges: async () => new Map([[COHORT_ID, 'FE 16']]),
     Application: model(),
     Assignment: model(),
     AssignmentSubmission: model(),
@@ -394,6 +395,7 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
       title,
       cohortId,
       cohortName: null,
+      cohortBadge: null,
       canceledAt: null,
       startAt: kstDateToUtc(day).toISOString(),
     });
@@ -416,7 +418,13 @@ describe('GET /api/cohorts/[id]/monitor (19번)', () => {
 
   it('직접 휴강한 수업은 canceledAt을 넘기고, 수업이 아니면 null', async () => {
     const canceledAt = '2026-12-15T01:00:00.000Z';
-    const item = { title: '일정', cohortId: null, cohortName: null, startAt: canceledAt };
+    const item = {
+      title: '일정',
+      cohortId: null,
+      cohortName: null,
+      cohortBadge: null,
+      startAt: canceledAt,
+    };
     vi.mocked(listSchedules).mockResolvedValue([
       { ...item, type: 'CLASS', canceledAt },
       { ...item, type: 'SPECIAL', canceledAt },
@@ -526,7 +534,7 @@ describe('여러 기수를 한 번에 계산 (15번 대시보드와 공용)', ()
       recruitment: { received: 1 },
     });
     expect(await buildTodayCohorts(cohorts, now)).toMatchObject([
-      { state: 'NO_CLASS', total: 1, isTeamProject: false },
+      { cohortBadge: 'FE 16', state: 'NO_CLASS', total: 1, isTeamProject: false },
       { state: 'IN_CLASS', total: 2, late: 1, unconfirmed: 1, isTeamProject: true },
     ]);
     // 시작일과 종료일 당일도 팀 프로젝트 기간이다

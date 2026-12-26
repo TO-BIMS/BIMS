@@ -203,10 +203,9 @@ export const ScheduleModal = ({
   const isEdit = schedule !== null;
   // 주요 일정에서 휴강한 수업을 열어도 그 기수의 유형(수업 포함)으로 보여야 한다
   const typeOptions = targetCohortId === null ? MAIN_TYPE_OPTIONS : COHORT_TYPE_OPTIONS;
-  const cohortName = schedule
-    ? schedule.cohortName
-    : cohorts.find((cohort) => cohort.id === cohortId)?.name;
-  const target = cohortName ?? '전체';
+  const cohort = cohorts.find(({ id }) => id === cohortId);
+  const newBadge = cohort && `${cohort.courseCode} ${cohort.number}`;
+  const target = (schedule ? schedule.cohortBadge : newBadge) ?? '전체';
   const adminOptions = admins.map((admin) => ({ value: admin.id, label: admin.name }));
   // 반복 일정은 범위를 먼저 고른다
   const save = handleSubmit((values) => {

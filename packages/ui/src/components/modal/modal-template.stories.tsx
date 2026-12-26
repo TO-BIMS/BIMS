@@ -46,7 +46,7 @@ export const Default: Story = {
 const titleWithBadge = (
   <>
     일정 등록
-    <Badge tone="fe">FE 16기</Badge>
+    <Badge tone="fe">FE 16</Badge>
   </>
 );
 

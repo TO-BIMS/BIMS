@@ -7,6 +7,7 @@ const item = {
   id: ID,
   cohortId: ID,
   cohortName: 'FE 17기',
+  cohortBadge: 'FE 17',
   name: '홍길동',
   email: 'a@example.com',
   status: 'CONFIRMED',

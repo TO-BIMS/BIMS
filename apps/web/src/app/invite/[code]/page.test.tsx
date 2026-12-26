@@ -19,6 +19,7 @@ const session = { user: { id: 'user-1', name: '베카' } } as MemberSession;
 const invite: InviteInfo = {
   state: 'VALID',
   cohortName: 'FE 16기',
+  cohortBadge: 'FE 16',
   expiresAt: '2027-01-08T00:00:00.000Z',
   linkedToMe: false,
 };

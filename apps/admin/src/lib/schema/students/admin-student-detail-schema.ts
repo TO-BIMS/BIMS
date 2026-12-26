@@ -12,8 +12,6 @@ import { adminStudentListItemSchema } from './admin-student-list-item-schema';
 
 /** 07번 `AdminStudentDetail` */
 export const adminStudentDetailSchema = adminStudentListItemSchema.extend({
-  /** '<과정 code> <기수 number>'. 예: 'FE 16' (2026-12-16) */
-  cohortBadge: z.string(),
   /** 숫자만. 화면에서 010-1234-5678로 표시 */
   phone: z.string().nullable(),
   gender: z.enum(STUDENT_GENDERS).nullable(),

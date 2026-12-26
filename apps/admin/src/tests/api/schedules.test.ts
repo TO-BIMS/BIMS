@@ -30,6 +30,7 @@ vi.mock('@repo/db', () => ({
       },
     },
   })),
+  getCohortBadges: vi.fn(async () => new Map([[COHORT_ID, 'FE 16']])),
   getMongoDb: vi.fn(),
   toObjectId: (id: string) => id,
   Attendance: { exists: vi.fn() },
@@ -102,6 +103,29 @@ describe('GET /api/schedules', () => {
     const body = await read(await GET(send('GET', `/api/schedules?${query}`), noParams));
     return (body.data as { title: string; id: string | null }[]).map((item) => item.title);
   };
+
+  it('cohortBadge는 기수 이름과 상관없이 "FE 16", 전체 일정과 공휴일은 null', async () => {
+    vi.mocked(Cohort.find).mockReturnValue(lean([{ ...cohort, name: 'FE 16기 (정규)' }]) as never);
+    vi.mocked(Schedule.find).mockReturnValue(
+      lean([
+        schedule({ canceledAt: new Date(), title: '직접 휴강' }),
+        schedule({ type: 'SPECIAL', cohortId: null, title: '설명회' }),
+      ]) as never,
+    );
+
+    const url = '/api/schedules?from=2026-12-01&to=2026-12-31';
+    const body = await read(await GET(send('GET', url), noParams));
+    const items = body.data as { title: string; cohortBadge: string | null }[];
+
+    expect(Object.fromEntries(items.map((item) => [item.title, item.cohortBadge]))).toEqual({
+      'FE 16기 (정규) 모집 마감': 'FE 16',
+      'FE 16기 (정규) 개강': 'FE 16',
+      'FE 16기 (정규) 2차 팀 프로젝트 시작': 'FE 16',
+      '직접 휴강': 'FE 16',
+      설명회: null,
+      성탄절: null,
+    });
+  });
 
   it('주요 일정: 일반 수업 없음, 직접 휴강만, 공휴일 휴강 대신 "성탄절" 하나, 기간은 시작·종료일만', async () => {
     vi.mocked(Schedule.find).mockReturnValue(

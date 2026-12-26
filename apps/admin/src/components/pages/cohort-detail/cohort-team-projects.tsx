@@ -14,10 +14,10 @@ import { RoundTabs } from './round-tabs';
 import { TeamCard } from './team-card';
 import { TeamProjectModal } from './team-project-modal';
 
-type CohortTeamProjectsProps = { cohortId: string; cohortName: string; canEdit: boolean };
+type CohortTeamProjectsProps = { cohortId: string; cohortBadge: string; canEdit: boolean };
 
 /** 팀 프로젝트 탭 */
-export const CohortTeamProjects = ({ cohortId, cohortName, canEdit }: CohortTeamProjectsProps) => {
+export const CohortTeamProjects = ({ cohortId, cohortBadge, canEdit }: CohortTeamProjectsProps) => {
   const { data: teamProjects, error, isPending, refetch } = useTeamProjects(cohortId);
   const searchParams = useSearchParams();
   const { message, showError } = useErrorToast();
@@ -35,7 +35,7 @@ export const CohortTeamProjects = ({ cohortId, cohortName, canEdit }: CohortTeam
   const createModal = useModal((close) => (
     <TeamProjectModal
       cohortId={cohortId}
-      cohortName={cohortName}
+      cohortBadge={cohortBadge}
       teamProject={null}
       round={(latest?.round ?? 0) + 1}
       onSaved={({ round }) => showRound(round)}
@@ -48,7 +48,7 @@ export const CohortTeamProjects = ({ cohortId, cohortName, canEdit }: CohortTeam
       current && (
         <TeamProjectModal
           cohortId={cohortId}
-          cohortName={cohortName}
+          cohortBadge={cohortBadge}
           teamProject={current}
           round={current.round}
           onError={showError}

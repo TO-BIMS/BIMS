@@ -108,7 +108,7 @@ describe('읽기', () => {
     const mine = await json(await api(`/board/posts/${MOCK_POST_IDS.mine}`));
     postDetailSchema.parse(mine.data);
     expect(mine.data.isMine).toBe(true);
-    expect(mine.data.author.badges).toEqual(['FE 16기']);
+    expect(mine.data.author.badges).toEqual(['FE 16']);
     expect(mine.data.author.image).toBe(image);
   });
 

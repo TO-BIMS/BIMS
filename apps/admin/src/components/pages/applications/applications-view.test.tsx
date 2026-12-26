@@ -16,6 +16,7 @@ const application: AdminApplicationListItem = {
   id: '64b0000000000000000000a1',
   cohortId: '64b0000000000000000000c1',
   cohortName: 'FE 17기',
+  cohortBadge: 'FE 17',
   name: '박서연',
   email: 'seoyeon@example.com',
   status: 'SUBMITTED',
@@ -75,7 +76,7 @@ describe('신청 목록 (ADM-07)', () => {
     expect(rows[0]).toEqual([
       '박서연',
       'seoyeon@example.com',
-      'FE 17기',
+      'FE 17',
       '2026.12.11',
       '접수',
       '있음',

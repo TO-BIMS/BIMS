@@ -19,7 +19,7 @@ export const ApplyDone = ({ course, cohort }: Pick<ApplyForm, 'course' | 'cohort
       결과도 이메일로 안내합니다.
     </p>
     <TrackBox code={course.code} className="mt-20 inline-flex gap-10 px-16 py-12">
-      <CohortBadge badge={cohort.name} />
+      <CohortBadge badge={`${course.code} ${cohort.number}`} />
       <span className="text-15 leading-[22px] font-bold break-keep text-text-primary">
         {course.name} {cohort.name}
       </span>

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { Attendance, Course, Schedule, Student, TeamProject } from '@repo/db';
+import { Attendance, Course, getCohortBadges, Schedule, Student, TeamProject } from '@repo/db';
 import { getDistanceFromPeriod, kstDateToUtc, utcToKstDate } from '@repo/utils';
 
 import type { TodayCohort } from '@/lib/schema/dashboard';
@@ -42,8 +42,9 @@ const loadToday = async (cohorts: CohortRecord[], now: Date) => {
   const cohortId = { $in: cohorts.map((cohort) => cohort._id) };
   const dayStart = kstDateToUtc(utcToKstDate(now));
   const startAt = { $gte: dayStart, $lt: new Date(dayStart.getTime() + DAY_MS) };
-  const [courses, classes, students, projects] = await Promise.all([
+  const [courses, cohortBadges, classes, students, projects] = await Promise.all([
     Course.find({ _id: { $in: cohorts.map((cohort) => cohort.courseId) } }, { code: 1 }).lean(),
+    getCohortBadges(cohorts.map((cohort) => cohort._id)),
     Schedule.find(
       { cohortId, type: 'CLASS', canceledAt: null, startAt },
       { cohortId: 1, startAt: 1, endAt: 1 },
@@ -58,7 +59,7 @@ const loadToday = async (cohorts: CohortRecord[], now: Date) => {
     { scheduleId: { $in: classes.map((item) => item._id) } },
     { history: 0 },
   ).lean<AttendanceRecord[]>();
-  return { courses, classes, students, projects, records };
+  return { courses, cohortBadges, classes, students, projects, records };
 };
 
 /** 15번 `TodayCohort`. 기수 상세의 당일 출결과 대시보드의 금일 출결 요약이 함께 쓴다 */
@@ -66,7 +67,10 @@ export const buildTodayCohorts = async (
   cohorts: CohortRecord[],
   now: Date,
 ): Promise<TodayCohort[]> => {
-  const { courses, classes, students, projects, records } = await loadToday(cohorts, now);
+  const { courses, cohortBadges, classes, students, projects, records } = await loadToday(
+    cohorts,
+    now,
+  );
   const recordOf = new Map(
     records.map((record) => [`${record.scheduleId}:${record.studentId}`, record]),
   );
@@ -88,6 +92,7 @@ export const buildTodayCohorts = async (
     return {
       cohortId: String(cohort._id),
       cohortName: cohort.name,
+      cohortBadge: cohortBadges.get(String(cohort._id))!,
       courseCode: courses.find(({ _id }) => String(_id) === String(cohort.courseId))!.code,
       state,
       isTeamProject: projects.some(isOfCohort),

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { ApiError } from '@repo/api';
+import { getCohortBadges } from '@repo/db';
 import { idSchema } from '@repo/db/schemas';
 
 import { findCohort } from '@/lib/server/cohorts';
@@ -19,9 +20,13 @@ export const getTeamFormData = async (cohortId: string, teamProjectId: string) =
   // SPEC: 19 차수 하나를 조회하는 API가 없어 목록에서 찾는다 (2026-12-25 PM 결정)
   const teamProject = (await listTeamProjects(cohortId)).find(({ id }) => id === teamProjectId);
   if (!teamProject) return null;
+  const [cohortBadges, students] = await Promise.all([
+    getCohortBadges([cohort._id]),
+    listCohortStudents(cohortId),
+  ]);
   return {
-    cohort: { id: cohortId, name: cohort.name },
+    cohort: { id: cohortId, badge: cohortBadges.get(cohortId)! },
     teamProject,
-    students: await listCohortStudents(cohortId),
+    students,
   };
 };

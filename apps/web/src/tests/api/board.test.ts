@@ -122,7 +122,7 @@ const loginAs = (id: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(findMemberUsers).mockResolvedValue(users as never);
-  vi.mocked(getMemberBadges).mockResolvedValue(new Map([[ME, ['FE 16기']]]));
+  vi.mocked(getMemberBadges).mockResolvedValue(new Map([[ME, ['FE 16']]]));
   vi.mocked(getMemberSession).mockResolvedValue(null);
   vi.mocked(BoardComment.aggregate).mockResolvedValue([]);
   vi.mocked(BoardPost.findOne).mockReturnValue(query(postDoc()));
@@ -165,7 +165,7 @@ describe('GET /api/board/posts', () => {
     };
     const withdrawn = { nickname: null, badges: [], withdrawn: true, image: null };
     expect(body.data.map((post) => post.author)).toEqual([
-      { nickname: '나', badges: ['FE 16기'], withdrawn: false, image: `${BASE}/profile/me.webp` },
+      { nickname: '나', badges: ['FE 16'], withdrawn: false, image: `${BASE}/profile/me.webp` },
       { nickname: '남', badges: [], withdrawn: false, image: null },
       withdrawn,
       withdrawn,

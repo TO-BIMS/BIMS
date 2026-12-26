@@ -35,7 +35,7 @@ export const ScheduleViewModal = ({ schedule, onClose }: ScheduleViewModalProps)
       title={
         <>
           일정 보기
-          <Badge tone="brand">{schedule.cohortName ?? '전체'}</Badge>
+          <Badge tone="brand">{schedule.cohortBadge ?? '전체'}</Badge>
         </>
       }
       actions={

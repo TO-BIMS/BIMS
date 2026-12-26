@@ -11,7 +11,7 @@ import { AssignmentModal } from './assignment-modal';
 
 type AssignmentInfoProps = {
   cohortId: string;
-  cohortName: string;
+  cohortBadge: string;
   assignment: Assignment;
   canEdit: boolean;
   onError: (message: string) => void;
@@ -19,7 +19,7 @@ type AssignmentInfoProps = {
 
 export const AssignmentInfo = ({
   cohortId,
-  cohortName,
+  cohortBadge,
   assignment,
   canEdit,
   onError,
@@ -29,7 +29,7 @@ export const AssignmentInfo = ({
   const editModal = useModal((close) => (
     <AssignmentModal
       cohortId={cohortId}
-      cohortName={cohortName}
+      cohortBadge={cohortBadge}
       assignment={assignment}
       round={round}
       drafts={drafts}

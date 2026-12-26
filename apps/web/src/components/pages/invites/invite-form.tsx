@@ -38,12 +38,19 @@ const STALE_ERROR_CODES = [
 type InviteFormProps = {
   code: string;
   cohortName: string;
+  cohortBadge: string;
   nickname: string;
   onLinked: () => void;
 };
 
 /** WEB-15 로그인 후 입력 */
-export const InviteForm = ({ code, cohortName, nickname, onLinked }: InviteFormProps) => {
+export const InviteForm = ({
+  code,
+  cohortName,
+  cohortBadge,
+  nickname,
+  onLinked,
+}: InviteFormProps) => {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
   const topNoticeRef = useRef<HTMLDivElement>(null);
@@ -105,7 +112,7 @@ export const InviteForm = ({ code, cohortName, nickname, onLinked }: InviteFormP
           <Notice tone="error" title={topError.message} />
         </div>
       )}
-      <InviteCohortBox cohortName={cohortName} />
+      <InviteCohortBox cohortName={cohortName} cohortBadge={cohortBadge} />
       <TextField
         control={control}
         name="phone"

@@ -3,6 +3,7 @@ import 'server-only';
 import {
   Cohort,
   connectDB,
+  getCohortBadges,
   Schedule,
   TeamProject,
   type CohortDoc,
@@ -26,10 +27,12 @@ const derived = (
   title: string,
   at: Date,
   cohort: CohortRecord | null,
+  cohortBadge: string | null,
 ): ScheduleItem => ({
   id: null,
   cohortId: cohort ? String(cohort._id) : null,
   cohortName: cohort?.name ?? null,
+  cohortBadge,
   adminUser: null,
   type,
   title,
@@ -46,7 +49,7 @@ const holidayItems = (from: string, to: string) => {
   for (const [date, name] of Object.entries(KOREAN_HOLIDAYS)) {
     const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
     if (date < from || date > to || weekday === 0 || weekday === 6) continue;
-    items.push(derived('HOLIDAY', name, kstDateToUtc(date), null));
+    items.push(derived('HOLIDAY', name, kstDateToUtc(date), null, null));
   }
   return items;
 };
@@ -57,6 +60,7 @@ const holidayItems = (from: string, to: string) => {
  */
 const periodItems = async (
   cohorts: CohortRecord[],
+  cohortBadges: Map<string, string>,
   isMain: boolean,
   inRange: (at: Date) => boolean,
 ) => {
@@ -66,6 +70,7 @@ const periodItems = async (
   ).lean();
   const items: ScheduleItem[] = [];
   for (const cohort of cohorts) {
+    const cohortBadge = cohortBadges.get(String(cohort._id))!;
     const prefix = isMain ? `${cohort.name} ` : '';
     const periods: [ScheduleItem['type'], string, Date][] = [
       ['RECRUIT', '모집 시작', cohort.recruitStartAt],
@@ -81,7 +86,7 @@ const periodItems = async (
       periods.push(['TEAM_PROJECT', `${name} 종료`, project.endDate]);
     }
     for (const [type, title, at] of periods) {
-      if (inRange(at)) items.push(derived(type, `${prefix}${title}`, at, cohort));
+      if (inRange(at)) items.push(derived(type, `${prefix}${title}`, at, cohort, cohortBadge));
     }
   }
   return items;
@@ -117,11 +122,15 @@ export const listSchedules = async ({ cohortId, from, to }: ScheduleListQuery) =
   const schedules = isMain ? stored.filter(isShownOnMain) : stored;
 
   const cohortNames = new Map(cohorts.map((cohort) => [String(cohort._id), cohort.name]));
-  const adminNames = await findAdminNames(schedules.map((schedule) => schedule.adminUserId));
+  const [cohortBadges, adminNames] = await Promise.all([
+    getCohortBadges(cohorts.map((cohort) => cohort._id)),
+    findAdminNames(schedules.map((schedule) => schedule.adminUserId)),
+  ]);
   const items: ScheduleItem[] = schedules.map((schedule) => ({
     id: String(schedule._id),
     cohortId: schedule.cohortId ? String(schedule.cohortId) : null,
     cohortName: schedule.cohortId ? (cohortNames.get(String(schedule.cohortId)) ?? null) : null,
+    cohortBadge: cohortBadges.get(String(schedule.cohortId)) ?? null,
     adminUser: schedule.adminUserId
       ? { id: String(schedule.adminUserId), name: adminNames.get(String(schedule.adminUserId))! }
       : null,
@@ -136,7 +145,7 @@ export const listSchedules = async ({ cohortId, from, to }: ScheduleListQuery) =
     source: schedule.source,
     canceledAt: schedule.canceledAt?.toISOString() ?? null,
   }));
-  items.push(...(await periodItems(cohorts, isMain, inRange)));
+  items.push(...(await periodItems(cohorts, cohortBadges, isMain, inRange)));
   if (isMain) items.push(...holidayItems(from, to));
   return items.sort((a, b) => a.startAt.localeCompare(b.startAt));
 };

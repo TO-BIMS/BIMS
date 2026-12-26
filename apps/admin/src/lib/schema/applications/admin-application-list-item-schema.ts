@@ -9,6 +9,8 @@ export const adminApplicationListItemSchema = z.object({
   id: idSchema,
   cohortId: idSchema,
   cohortName: z.string(),
+  /** 기수 뱃지. 예: 'FE 16' (10번 "기수 뱃지") */
+  cohortBadge: z.string(),
   name: z.string(),
   email: z.string(),
   status: z.enum(APPLICATION_STATUSES),

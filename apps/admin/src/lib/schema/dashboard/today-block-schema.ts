@@ -7,6 +7,8 @@ const count = z.int().min(0);
 export const todayCohortSchema = z.object({
   cohortId: idSchema,
   cohortName: z.string(),
+  /** 기수 뱃지. 예: 'FE 16' (10번 "기수 뱃지") */
+  cohortBadge: z.string(),
   courseCode: z.string(),
   state: z.enum(['NO_CLASS', 'BEFORE', 'IN_CLASS', 'ENDED']),
   /** 오늘이 팀 프로젝트 차수 기간 안 */

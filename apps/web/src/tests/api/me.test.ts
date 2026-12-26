@@ -65,7 +65,7 @@ const errorOf = async (response: Response) =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(requireMember).mockResolvedValue({ user: { id: ME } } as never);
-  vi.mocked(getMemberBadges).mockResolvedValue(new Map([[ME, ['FE 16기']]]));
+  vi.mocked(getMemberBadges).mockResolvedValue(new Map([[ME, ['FE 16']]]));
   vi.mocked(getMongoDb).mockReturnValue({
     collection: (name: string) => (name === 'account' ? accounts : sessions),
   } as never);
@@ -86,7 +86,7 @@ describe('GET /api/me', () => {
     expect(meSchema.parse(body.data)).toMatchObject({
       nickname: '나',
       image: 'https://cdn-dev.bims.kr/profile/old.png',
-      badges: ['FE 16기'],
+      badges: ['FE 16'],
       status: 'ACTIVE',
       ban: null,
     });

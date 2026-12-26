@@ -21,7 +21,7 @@ import { AutoNumber } from './auto-number';
 
 type TeamProjectModalProps = {
   cohortId: string;
-  cohortName: string;
+  cohortBadge: string;
   /** null이면 등록 */
   teamProject: TeamProject | null;
   round: number;
@@ -34,7 +34,7 @@ type TeamProjectModalProps = {
 /** 차수 등록·수정. 수정에서는 삭제도 한다. useModal의 내용으로 쓴다 */
 export const TeamProjectModal = ({
   cohortId,
-  cohortName,
+  cohortBadge,
   teamProject,
   round,
   onSaved,
@@ -103,7 +103,7 @@ export const TeamProjectModal = ({
       title={
         <>
           {teamProject ? '차수 수정' : '차수 등록'}
-          <Badge tone="brand">{cohortName}</Badge>
+          <Badge tone="brand">{cohortBadge}</Badge>
         </>
       }
       actions={

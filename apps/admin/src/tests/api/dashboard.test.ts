@@ -78,6 +78,7 @@ describe('GET /api/dashboard/today', () => {
   const row = (state: string, total: number, present: number) => ({
     cohortId: ID,
     cohortName: 'FE 16기',
+    cohortBadge: 'FE 16',
     courseCode: 'FE',
     state,
     isTeamProject: false,

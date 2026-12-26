@@ -142,7 +142,7 @@ const CASES: Record<string, ModalCase> = {
     request: vi.mocked(updateAttendance),
   },
   과제: {
-    page: <CohortAssignments cohortId={COHORT_ID} cohortName="FE 16기" canEdit />,
+    page: <CohortAssignments cohortId={COHORT_ID} cohortBadge="FE 16" canEdit />,
     openName: '과제 등록',
     name: 'title',
     submitName: '등록',

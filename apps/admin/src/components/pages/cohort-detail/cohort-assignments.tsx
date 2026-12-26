@@ -13,10 +13,10 @@ import { CohortDetailTabs } from './cohort-detail-tabs';
 import { RoundTabs } from './round-tabs';
 import { SubmissionTable } from './submission-table';
 
-type CohortAssignmentsProps = { cohortId: string; cohortName: string; canEdit: boolean };
+type CohortAssignmentsProps = { cohortId: string; cohortBadge: string; canEdit: boolean };
 
 /** 수업 과제 탭. 등록하면 새 차수를 골라야 해서 탭 줄의 등록 버튼까지 함께 그린다 */
-export const CohortAssignments = ({ cohortId, cohortName, canEdit }: CohortAssignmentsProps) => {
+export const CohortAssignments = ({ cohortId, cohortBadge, canEdit }: CohortAssignmentsProps) => {
   const { data: assignments, error, isPending, refetch } = useAssignments(cohortId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { message, showError } = useErrorToast();
@@ -29,7 +29,7 @@ export const CohortAssignments = ({ cohortId, cohortName, canEdit }: CohortAssig
   const createModal = useModal((close) => (
     <AssignmentModal
       cohortId={cohortId}
-      cohortName={cohortName}
+      cohortBadge={cohortBadge}
       assignment={null}
       round={(latest?.round ?? 0) + 1}
       onSaved={({ id }) => setSelectedId(id)}
@@ -66,7 +66,7 @@ export const CohortAssignments = ({ cohortId, cohortName, canEdit }: CohortAssig
           <RoundTabs rounds={assignments} currentId={current.id} onChange={setSelectedId} />
           <AssignmentInfo
             cohortId={cohortId}
-            cohortName={cohortName}
+            cohortBadge={cohortBadge}
             assignment={current}
             canEdit={canEdit}
             onError={showError}

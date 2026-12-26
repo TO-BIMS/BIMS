@@ -81,7 +81,7 @@ export const ApplicationTable = ({ applications, today }: ApplicationTableProps)
                 {application.email}
               </td>
               <td className="px-12 py-12">
-                <CohortBadge badge={application.cohortName} />
+                <CohortBadge badge={application.cohortBadge} />
               </td>
               <td className="px-12 py-12">{formatDotDate(toKstDate(application.createdAt))}</td>
               <td className="px-12 py-12">

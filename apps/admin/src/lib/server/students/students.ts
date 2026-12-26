@@ -32,10 +32,12 @@ const findCohortNames = async (ids: ObjectId[]) => {
 const toListItem = (
   doc: StudentRecord,
   cohortNames: Map<string, string>,
+  cohortBadges: Map<string, string>,
 ): AdminStudentListItem => ({
   id: String(doc._id),
   cohortId: String(doc.cohortId),
   cohortName: cohortNames.get(String(doc.cohortId))!,
+  cohortBadge: cohortBadges.get(String(doc.cohortId))!,
   name: doc.name,
   email: doc.email,
   status: doc.status,
@@ -66,9 +68,13 @@ export const listStudents = async ({ page, limit, cohortId, status, q }: ListQue
       .lean<StudentRecord[]>(),
     Student.countDocuments(filter),
   ]);
-  const cohortNames = await findCohortNames(docs.map((doc) => doc.cohortId));
+  const cohortIds = docs.map((doc) => doc.cohortId);
+  const [cohortNames, cohortBadges] = await Promise.all([
+    findCohortNames(cohortIds),
+    getCohortBadges(cohortIds),
+  ]);
   return {
-    data: docs.map((doc) => toListItem(doc, cohortNames)),
+    data: docs.map((doc) => toListItem(doc, cohortNames, cohortBadges)),
     page: buildPageMeta({ page, limit, total }),
   };
 };
@@ -76,7 +82,7 @@ export const listStudents = async ({ page, limit, cohortId, status, q }: ListQue
 /** 수강생 문서 → 상세 응답. 이력·메모는 쌓인 순서의 반대(최신순)로 */
 export const toDetail = async (doc: StudentRecord): Promise<AdminStudentDetail> => {
   const memos = doc.memos ?? [];
-  const [cohortNames, badges, invites, members, adminNames] = await Promise.all([
+  const [cohortNames, cohortBadges, invites, members, adminNames] = await Promise.all([
     findCohortNames([doc.cohortId]),
     getCohortBadges([doc.cohortId]),
     doc.userId ? undefined : findInviteSummaries([doc.applicationId]),
@@ -94,8 +100,7 @@ export const toDetail = async (doc: StudentRecord): Promise<AdminStudentDetail> 
   const member = doc.userId ? members.get(String(doc.userId)) : undefined;
   const drop = doc.drop;
   return {
-    ...toListItem(doc, cohortNames),
-    cohortBadge: badges.get(String(doc.cohortId))!,
+    ...toListItem(doc, cohortNames, cohortBadges),
     phone: doc.phone ?? null,
     gender: doc.gender ?? null,
     linkedAt: doc.linkedAt?.toISOString() ?? null,

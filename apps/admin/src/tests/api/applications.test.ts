@@ -43,6 +43,7 @@ vi.mock('@/lib/storage', () => ({
 }));
 vi.mock('@repo/db', () => ({
   connectDB: vi.fn(async () => ({ connection: { transaction } })),
+  getCohortBadges: vi.fn(async () => new Map([[COHORT_ID, 'FE 17']])),
   Application: {
     find: vi.fn(),
     countDocuments: vi.fn(),
@@ -130,7 +131,11 @@ describe('신청 관리 API', () => {
 
     const body = await read(await post(review));
 
-    expect(body.data).toMatchObject({ status: 'REVIEWING', reviewedBy: { name: '데모 관리자' } });
+    expect(body.data).toMatchObject({
+      cohortBadge: 'FE 17',
+      status: 'REVIEWING',
+      reviewedBy: { name: '데모 관리자' },
+    });
     expect(notify.accepted).not.toHaveBeenCalled();
     expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
       action: 'APPLICATION',

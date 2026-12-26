@@ -25,7 +25,7 @@ export const ApplicationInfoCard = ({ application, hideEmailFailed }: Applicatio
         <dd className="break-all">{application.email}</dd>
         <dt className="font-bold text-text-secondary">지원 기수</dt>
         <dd>
-          <CohortBadge badge={application.cohortName} />
+          <CohortBadge badge={application.cohortBadge} />
         </dd>
         <dt className="font-bold text-text-secondary">신청일</dt>
         <dd>{formatKstDateTime(application.createdAt)}</dd>

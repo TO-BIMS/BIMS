@@ -23,7 +23,7 @@ const me: Me = {
   email: 'demo@example.com',
   nickname: '베카',
   image: null,
-  badges: ['FE 16기', 'FE 15기'],
+  badges: ['FE 16', 'FE 15'],
   status: 'ACTIVE',
   ban: null,
   isDemo: false,

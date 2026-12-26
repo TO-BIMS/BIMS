@@ -3,7 +3,7 @@ import { createPostRequestSchema, postDetailSchema } from './post-schemas';
 
 const ID = '6751a1b2c3d4e5f6a7b8c9d0';
 const at = '2026-12-01T00:00:00.000Z';
-const author = { nickname: '홍길동', badges: ['FE 16기'], withdrawn: false, image: null };
+const author = { nickname: '홍길동', badges: ['FE 16'], withdrawn: false, image: null };
 
 describe('10번 web 게시판 응답', () => {
   it('PostDetail: 탈퇴 작성자(nickname null, badges []) 통과', () => {

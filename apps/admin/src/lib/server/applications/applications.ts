@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { ApiError, apiErrors, buildPageMeta } from '@repo/api';
-import { Application, Cohort, connectDB, type ApplicationDoc } from '@repo/db';
+import { Application, Cohort, connectDB, getCohortBadges, type ApplicationDoc } from '@repo/db';
 import { escapeRegex } from '@repo/utils';
 import type { z } from 'zod';
 
@@ -34,11 +34,13 @@ const findPendingInvites = (docs: ApplicationRecord[]) =>
 const toListItem = (
   doc: ApplicationRecord,
   cohortNames: Map<string, string>,
+  cohortBadges: Map<string, string>,
   invites: Map<string, InviteSummary>,
 ): AdminApplicationListItem => ({
   id: String(doc._id),
   cohortId: String(doc.cohortId),
   cohortName: cohortNames.get(String(doc.cohortId))!,
+  cohortBadge: cohortBadges.get(String(doc.cohortId))!,
   name: doc.name,
   email: doc.email,
   status: doc.status,
@@ -50,8 +52,9 @@ const toListItem = (
 });
 
 export const toDetail = async (doc: ApplicationRecord): Promise<AdminApplicationDetail> => {
-  const [cohortNames, invites, adminNames] = await Promise.all([
+  const [cohortNames, cohortBadges, invites, adminNames] = await Promise.all([
     findCohortNames([doc.cohortId]),
+    getCohortBadges([doc.cohortId]),
     findPendingInvites([doc]),
     findAdminNames([doc.reviewedBy, doc.decidedBy, doc.cancel?.canceledBy]),
   ]);
@@ -59,7 +62,7 @@ export const toDetail = async (doc: ApplicationRecord): Promise<AdminApplication
     id ? { id: String(id), name: adminNames.get(String(id))! } : null;
   const { portfolio, cancel } = doc;
   return {
-    ...toListItem(doc, cohortNames, invites),
+    ...toListItem(doc, cohortNames, cohortBadges, invites),
     essay: doc.essay ?? null,
     portfolio: portfolio
       ? {
@@ -110,12 +113,14 @@ export const listApplications = async ({ page, limit, cohortId, status, q }: Lis
       .lean<ApplicationRecord[]>(),
     Application.countDocuments(filter),
   ]);
-  const [cohortNames, invites] = await Promise.all([
-    findCohortNames(docs.map((doc) => doc.cohortId)),
+  const cohortIds = docs.map((doc) => doc.cohortId);
+  const [cohortNames, cohortBadges, invites] = await Promise.all([
+    findCohortNames(cohortIds),
+    getCohortBadges(cohortIds),
     findPendingInvites(docs),
   ]);
   return {
-    data: docs.map((doc) => toListItem(doc, cohortNames, invites)),
+    data: docs.map((doc) => toListItem(doc, cohortNames, cohortBadges, invites)),
     page: buildPageMeta({ page, limit, total }),
   };
 };
