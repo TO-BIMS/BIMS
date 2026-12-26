@@ -19,7 +19,7 @@ export const PostTable = ({ posts }: { posts: AdminPostListItem[] }) => {
       <table className="w-full table-fixed text-left text-14 text-text-body">
         <thead className="bg-bg-subtle text-13 text-text-secondary">
           <tr>
-            <th className="px-12 py-12">제목</th>
+            <th className="py-12 pr-12 pl-20">제목</th>
             <th className="w-[15%] px-12 py-12">작성자</th>
             <th className="w-[15%] px-12 py-12">작성일</th>
             <th className="w-104 px-12 py-12">상태</th>
@@ -29,7 +29,9 @@ export const PostTable = ({ posts }: { posts: AdminPostListItem[] }) => {
         <tbody>
           {posts.map((post) => (
             <tr key={post.id} className="border-t border-border-divider">
-              <td className="truncate px-12 py-12 font-bold text-text-primary">{post.title}</td>
+              <td className="truncate py-12 pr-12 pl-20 font-bold text-text-primary">
+                {post.title}
+              </td>
               <td className="truncate px-12 py-12">
                 <BoardAuthorName author={post.author} />
               </td>

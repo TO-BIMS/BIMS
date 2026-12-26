@@ -19,7 +19,7 @@ export const CommentTable = ({ comments }: { comments: AdminCommentListItem[] })
       <table className="w-full table-fixed text-left text-14 text-text-body">
         <thead className="bg-bg-subtle text-13 text-text-secondary">
           <tr>
-            <th className="px-12 py-12">댓글 내용</th>
+            <th className="py-12 pr-12 pl-20">댓글 내용</th>
             <th className="w-[15%] px-12 py-12">작성자</th>
             <th className="w-[15%] px-12 py-12">작성일</th>
             <th className="w-104 px-12 py-12">상태</th>
@@ -29,7 +29,7 @@ export const CommentTable = ({ comments }: { comments: AdminCommentListItem[] })
         <tbody>
           {comments.map((comment) => (
             <tr key={comment.id} className="border-t border-border-divider">
-              <td className="truncate px-12 py-12 font-bold text-text-primary">
+              <td className="truncate py-12 pr-12 pl-20 font-bold text-text-primary">
                 {comment.content}
               </td>
               <td className="truncate px-12 py-12">
