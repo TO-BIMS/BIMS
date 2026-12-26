@@ -115,26 +115,50 @@ describe('notify (13번)', () => {
     expect(info).not.toHaveBeenCalled();
   });
 
-  it('합격 메일: 7.4 제목·문구, 초대 링크, KST 만료일, HTML과 텍스트 버전', async () => {
+  it('5종 모두 제목·본문·바닥글은 한국어이고, 영어는 공통 안내문에만 있다', async () => {
+    const applicant = { to: 'a@example.com', name: '홍길동', cohort };
+    await notify.applicationReceived(applicant);
+    await notify.accepted(accepted);
+    await notify.rejected(applicant);
+    await notify.acceptanceCanceled(applicant);
+    await notify.inquiryReply({
+      to: 'a@example.com',
+      name: '홍길동',
+      inquiryType: 'COST',
+      inquiryContent: '지원금이 있나요?',
+      answer: '네, 있습니다.',
+    });
+
+    const mails = send.mock.calls.map(([mail]) => mail);
+    expect(mails.map((mail) => mail.subject)).toEqual([
+      '[T/O Camp] FE 16기 지원이 접수되었습니다',
+      '[T/O Camp] FE 16기 합격을 축하드립니다',
+      '[T/O Camp] FE 16기 지원 결과 안내',
+      '[T/O Camp] FE 16기 합격 취소 안내',
+      '[T/O Camp] 문의하신 내용에 답변드립니다',
+    ]);
+    const englishNotice =
+      'This message was sent from a team project of EST Camp Frontend Cohort 16. If you received this email by mistake because of an incorrectly entered address, we sincerely apologize.';
+    for (const { text } of mails) {
+      expect(text).toContain('본 메시지는 이스트캠프 FE 16기 팀 프로젝트에서 발송된 메시지입니다.');
+      expect(text).toContain(englishNotice);
+      expect(text).toContain('이 메일은 발신 전용입니다.');
+      // 영어 단어가 세 개 이어지면 영어 문장으로 본다(T/O Camp FE는 걸리지 않는다)
+      expect(text.replace(englishNotice, '')).not.toMatch(/[A-Za-z]+ [a-z]+ [a-z]+/);
+    }
+  });
+
+  it('합격 메일: 7.4 문구, 초대 링크, KST 만료일, HTML과 텍스트 버전', async () => {
     await notify.accepted(accepted);
 
     const mail = send.mock.calls[0]![0];
     expect(mail.from).toBe('T/O Camp <no-reply@mail.bims.kr>');
     expect(mail.to).toBe(accepted.to);
-    expect(mail.subject).toBe(
-      '[T/O Camp] FE 16기 합격을 축하드립니다 / Congratulations on your acceptance',
-    );
     expect(mail.html).toContain(`href="${accepted.inviteUrl}"`);
     expect(mail.text).toContain(
       '홍길동님 안녕하세요, T/O Camp FE 16기에 지원해 주셔서 감사합니다.',
     );
     expect(mail.text).toContain('2027-01-06까지 유효합니다');
-    expect(mail.text).toContain('valid until 2027-01-06');
-    expect(mail.text).toContain('You have been accepted to FE Cohort 16.');
-    expect(mail.text).toContain(
-      '본 메시지는 이스트캠프 FE 16기 팀 프로젝트에서 발송된 메시지입니다.',
-    );
-    expect(mail.text).toContain('This is a send-only address.');
   });
 
   it('합격 메일: 수강 확정 안내와 버튼', async () => {
@@ -142,24 +166,19 @@ describe('notify (13번)', () => {
     const { text } = send.mock.calls[0]![0];
     expect(text).toContain('수강을 확정해야 수강생으로 등록됩니다.');
     expect(text).toContain('수강 확정하기');
-    expect(text).toContain('Confirm my enrollment');
     expect(text).not.toContain('연동');
   });
 
-  it('합격 취소 메일: 7.4 ⑤ 제목·문구, 링크 없음', async () => {
+  it('합격 취소 메일: 7.4 ⑤ 문구, 링크 없음', async () => {
     await notify.acceptanceCanceled({ to: 'a@example.com', name: '홍길동', cohort });
     const mail = send.mock.calls[0]![0];
-    expect(mail.subject).toBe(
-      '[T/O Camp] FE 16기 합격 취소 안내 / Your acceptance has been canceled',
-    );
     expect(mail.text).toContain(
       '수강 확정이 이루어지지 않아 FE 16기 합격이 취소되었음을 안내드립니다.',
     );
-    expect(mail.text).toContain('Your acceptance to FE Cohort 16 has been canceled'.slice(5));
     expect(mail.html).not.toContain('/invite/');
   });
 
-  it('문의 답변: 유형을 한국어·영어로 바꿔 넣는다', async () => {
+  it('문의 답변: 유형을 한국어로 바꿔 넣는다', async () => {
     await notify.inquiryReply({
       to: 'a@example.com',
       name: '홍길동',
@@ -169,9 +188,7 @@ describe('notify (13번)', () => {
     });
 
     const mail = send.mock.calls[0]![0];
-    expect(mail.subject).toBe('[T/O Camp] 문의하신 내용에 답변드립니다 / Reply to your inquiry');
     expect(mail.text).toContain('· 문의 유형: 비용·지원금');
-    expect(mail.text).toContain('· Type: Cost and funding');
     expect(mail.text).toContain('· 답변: 네, 있습니다.');
   });
 });

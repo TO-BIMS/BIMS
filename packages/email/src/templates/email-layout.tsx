@@ -7,10 +7,9 @@ const containerStyle = { maxWidth: '600px', padding: '0 24px', color: '#111111' 
 export const textStyle = { fontSize: '15px', lineHeight: '24px', margin: '0 0 8px' };
 const smallStyle = { fontSize: '13px', lineHeight: '20px', margin: '0 0 6px', color: '#666666' };
 
-type EmailLayoutProps = { korean: ReactNode; english: ReactNode };
-
-// 콘텐츠 기획서 7.4: 공통 안내문 → 본문(한) → 본문(영) → 공통 바닥글
-export const EmailLayout = ({ korean, english }: EmailLayoutProps) => (
+// 콘텐츠 기획서 7.4: 공통 안내문(한·영) → 본문 → 공통 바닥글
+// SPEC: 13 PM 결정(2026-12-27) 영어는 공통 안내문에만 둔다
+export const EmailLayout = ({ children }: { children: ReactNode }) => (
   <Html lang="ko">
     <Head />
     <Body style={bodyStyle}>
@@ -24,17 +23,11 @@ export const EmailLayout = ({ korean, english }: EmailLayoutProps) => (
           this email by mistake because of an incorrectly entered address, we sincerely apologize.
         </Text>
         <Hr />
-        <Section>{korean}</Section>
-        <Hr />
-        <Section>{english}</Section>
+        <Section>{children}</Section>
         <Hr />
         <Text style={smallStyle}>
           T/O Camp는 팀 프로젝트용 가상 부트캠프이며, 이 서비스의 모든 데이터는 24시간마다 자동으로
           초기화됩니다. 이 메일은 발신 전용입니다.
-        </Text>
-        <Text style={smallStyle}>
-          T/O Camp is a fictional bootcamp created for a team project. All data in this service is
-          automatically reset every 24 hours. This is a send-only address.
         </Text>
       </Container>
     </Body>
