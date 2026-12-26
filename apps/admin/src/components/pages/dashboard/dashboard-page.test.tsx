@@ -70,6 +70,12 @@ describe('DashboardPage: 권한에 맞는 블록만 그리고 API를 부른다 (
   });
 });
 
+it('권한이 없어도 캘린더 이동을 누르면 캘린더로 간다 (15번)', async () => {
+  await renderPage('manager', []);
+  const link = [...container.querySelectorAll('a')].find((a) => a.textContent === '캘린더 이동');
+  expect(link?.getAttribute('href')).toBe('/calendar');
+});
+
 describe('DashboardPage: 역할 이름이 아니라 저장된 권한으로 판단한다 (21번)', () => {
   const pending: PendingBlock = {
     unconfirmed: { total: 7, yesterday: 5, today: 2 },

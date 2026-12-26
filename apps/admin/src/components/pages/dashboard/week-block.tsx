@@ -39,7 +39,10 @@ export const WeekBlock = ({ today }: { today: IsoDate }) => {
   };
 
   return (
-    <DashboardCard title="주요 일정" action={<CardLinkButton label="캘린더 이동" />}>
+    <DashboardCard
+      title="주요 일정"
+      action={<CardLinkButton label="캘린더 이동" href="/calendar" />}
+    >
       {renderContent()}
     </DashboardCard>
   );
