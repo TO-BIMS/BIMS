@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -64,4 +64,25 @@ describe('QueryProvider 만료 세션 (03번)', () => {
     expect(queryFn).toHaveBeenCalledTimes(2);
     expect(assign).not.toHaveBeenCalled();
   });
+});
+
+it('요청이 시작되면 다음 클릭 전에 버튼을 막는다', async () => {
+  const container = document.createElement('div');
+  root = createRoot(container);
+  const DeleteButton = () => {
+    const { mutate, isPending } = useMutation({ mutationFn: () => new Promise<never>(() => {}) });
+    return <button onClick={() => mutate()} disabled={isPending} />;
+  };
+  act(() =>
+    root.render(
+      <QueryProvider>
+        <DeleteButton />
+      </QueryProvider>,
+    ),
+  );
+  const button = container.querySelector('button')!;
+
+  await act(async () => button.click());
+  // 기다리지 않고 바로 본다. 알림이 setTimeout으로 밀리면 아직 눌리는 상태다
+  expect(button.disabled).toBe(true);
 });
