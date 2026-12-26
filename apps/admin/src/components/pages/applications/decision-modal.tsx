@@ -9,7 +9,7 @@ const MODAL_TEXTS = {
     title: '합격 처리',
     description: '로 합격 안내와 초대 링크가 발송됩니다.',
     detail:
-      '승인하면 수강생으로 등록되고 초대 코드가 만들어집니다. 포트폴리오 파일은 바로 삭제됩니다.',
+      '승인하면 확정 대기가 되고 초대 링크가 만들어집니다. 지원자가 수강을 확정하면 수강생으로 등록됩니다. 포트폴리오 파일은 바로 삭제됩니다.',
     confirm: '승인하고 발송',
     variant: 'primary',
   },
@@ -20,20 +20,27 @@ const MODAL_TEXTS = {
     confirm: '불합격 확정',
     variant: 'danger',
   },
+  resend: {
+    title: '초대 메일 재발송',
+    description: '로 새 초대 링크가 발송됩니다.',
+    detail: '이전 초대 링크는 더 이상 쓸 수 없습니다.',
+    confirm: '재발송',
+    variant: 'primary',
+  },
 } as const;
 
 type DecisionModalProps = {
-  type: 'accept' | 'reject';
+  type: keyof typeof MODAL_TEXTS;
   email: string;
   isPending: boolean;
-  /** 이미 처리된 신청이면 true */
+  /** 이미 처리된 신청이면 true. 재발송은 확정 대기가 아니면 true */
   isDisabled: boolean;
   errorMessage?: string;
   onConfirm: () => void;
   onClose: () => void;
 };
 
-/** 승인·불합격 확인창. 처리하면 버튼이 사라지므로 상세 화면에서 연다 (05번) */
+/** 승인·불합격·초대 메일 재발송 확인창. 처리하면 버튼이 사라지므로 상세 화면에서 연다 (05번) */
 export const DecisionModal = ({
   type,
   email,

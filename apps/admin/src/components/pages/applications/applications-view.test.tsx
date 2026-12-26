@@ -33,7 +33,7 @@ const render = (query: Partial<ApplicationListQuery> = {}) =>
   act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <ApplicationsView query={{ page: 1, limit: 20, ...query }} />
+        <ApplicationsView query={{ page: 1, limit: 20, ...query }} today="2026-12-26" />
       </QueryClientProvider>,
     ),
   );
@@ -92,6 +92,40 @@ describe('신청 목록 (ADM-07)', () => {
       `/applications/${application.id}?list=${encodeURIComponent('status=REVIEWING&page=2')}`,
     );
     expect(container.querySelector('nav')).toBeNull();
+  });
+
+  it('확정 대기 줄은 초대 만료 → 메일 미전송 → 승인 후 지난 날 중 하나만 더 보여 준다', async () => {
+    const accepted: AdminApplicationListItem = {
+      ...application,
+      status: 'ACCEPTED',
+      // KST로 12월 23일
+      decidedAt: '2026-12-22T15:00:00.000Z',
+      invite: { state: 'VALID', expiresAt: '2027-01-21T15:00:00.000Z', emailFailed: false },
+    };
+    mockList([
+      {
+        ...accepted,
+        id: '1',
+        invite: { ...accepted.invite!, state: 'EXPIRED', emailFailed: true },
+      },
+      { ...accepted, id: '2', invite: { ...accepted.invite!, emailFailed: true } },
+      { ...accepted, id: '3' },
+      { ...accepted, id: '4', decidedAt: '2026-12-25T15:00:00.000Z' },
+      { ...accepted, id: '5', status: 'CONFIRMED', invite: null },
+    ]);
+    await render();
+    await waitForText('박서연');
+
+    const statuses = [...container.querySelectorAll('tbody tr')].map(
+      (row) => row.querySelectorAll('td')[4]!.textContent,
+    );
+    expect(statuses).toEqual([
+      '확정 대기초대 만료',
+      '확정 대기메일 미전송',
+      '확정 대기승인 후 3일',
+      '확정 대기오늘 승인',
+      '수강 확정',
+    ]);
   });
 
   it('2쪽 이상이면 조건을 유지한 페이지네이션을 보여 준다', async () => {

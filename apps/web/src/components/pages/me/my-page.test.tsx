@@ -106,7 +106,7 @@ describe('마이페이지 정보', () => {
     await render();
     expect(container.textContent).toContain(me.email);
     for (const badge of me.badges) expect(container.textContent).toContain(badge);
-    expect(container.textContent).toContain('합격 메일의 초대 링크로 연동한 기수예요.');
+    expect(container.textContent).toContain('합격 메일의 초대 링크에서 수강을 확정한 기수예요.');
     expect(container.textContent).not.toMatch(/전화번호|성별/);
   });
 

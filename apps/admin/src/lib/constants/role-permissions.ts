@@ -9,7 +9,7 @@ export const ADMIN_PERMISSION_LABELS: Record<AdminPermission, string> = {
   COHORTS_EDIT: '기수 등록 · 수정',
   ASSIGNMENTS: '과제 · 팀 프로젝트 기록',
   SCHEDULES_EDIT: '일정 등록 · 수정 · 삭제',
-  APPLICATIONS: '신청 관리 (조회, 합격, 불합격)',
+  APPLICATIONS: '신청 관리 (조회, 합격, 불합격, 합격 취소)',
   STUDENTS_VIEW: '수강생 정보 보기 (목록, 상세, 연락처)',
   STUDENTS_EDIT: '수강생 정보 수정 (정보, 하차, 메모)',
   ATTENDANCE: '출결 관리 (현황, 미확인 확정)',

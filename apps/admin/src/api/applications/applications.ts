@@ -4,9 +4,12 @@ import type {
   AdminApplicationDetail,
   AdminApplicationPage,
   ApplicationListQuery,
+  CancelAcceptanceRequest,
+  CancelAcceptanceResponse,
   PortfolioUrlResponse,
   RejectApplicationResponse,
 } from '@/lib/schema/applications';
+import type { SendInviteResponse } from '@/lib/schema/invites';
 
 /** GET /api/applications?cohortId=&status=&q=&page= (05번 admin, 신청일 내림차순) */
 export const getApplications = async (
@@ -59,6 +62,26 @@ export const acceptApplication = async (id: string): Promise<AcceptApplicationRe
 export const rejectApplication = async (id: string): Promise<RejectApplicationResponse> => {
   const response = await axiosInstance.post<{ data: RejectApplicationResponse }>(
     `/applications/${id}/reject`,
+  );
+  return response.data.data;
+};
+
+/** 새 초대 링크를 만들어 다시 보낸다. 이전 링크는 쓸 수 없게 된다. 확정 대기가 아니면 409 */
+export const resendInvite = async (id: string): Promise<SendInviteResponse> => {
+  const response = await axiosInstance.post<{ data: SendInviteResponse }>(
+    `/applications/${id}/invite`,
+  );
+  return response.data.data;
+};
+
+/** 합격 취소. 확정 대기가 아니면 409 */
+export const cancelAcceptance = async (
+  id: string,
+  body: CancelAcceptanceRequest,
+): Promise<CancelAcceptanceResponse> => {
+  const response = await axiosInstance.post<{ data: CancelAcceptanceResponse }>(
+    `/applications/${id}/cancel`,
+    body,
   );
   return response.data.data;
 };

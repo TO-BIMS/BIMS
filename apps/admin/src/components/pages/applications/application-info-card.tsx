@@ -1,12 +1,19 @@
-import { CohortBadge } from '@repo/ui';
+import { CohortBadge, Notice } from '@repo/ui';
 
+import { ACCEPTANCE_CANCEL_TYPE_LABELS } from '@/lib/constants';
 import type { AdminApplicationDetail } from '@/lib/schema/applications';
-import { formatKstDateTime } from '@/lib/utils/date';
+import { formatDotDate, formatKstDateTime, toKstDate } from '@/lib/utils/date';
 
 import { ApplicationStatusBadge } from './application-status-badge';
 
-export const ApplicationInfoCard = ({ application }: { application: AdminApplicationDetail }) => {
-  const { reviewedAt, reviewedBy, decidedAt, decidedBy } = application;
+type ApplicationInfoCardProps = {
+  application: AdminApplicationDetail;
+  /** 방금 보낸 메일의 결과 경고가 떠 있으면 true */
+  hideEmailFailed: boolean;
+};
+
+export const ApplicationInfoCard = ({ application, hideEmailFailed }: ApplicationInfoCardProps) => {
+  const { reviewedAt, reviewedBy, decidedAt, decidedBy, invite, confirmedAt, cancel } = application;
 
   return (
     <section className="rounded-lg border-1 border-border-default bg-bg-surface p-24">
@@ -38,7 +45,44 @@ export const ApplicationInfoCard = ({ application }: { application: AdminApplica
             <dd>{`${formatKstDateTime(decidedAt)} · ${decidedBy?.name}`}</dd>
           </>
         )}
+        {invite && (
+          <>
+            <dt className="font-bold text-text-secondary">초대 링크</dt>
+            {invite.state === 'EXPIRED' ? (
+              <dd className="text-status-error-fg">초대 링크가 만료되었습니다.</dd>
+            ) : (
+              <dd>{formatDotDate(toKstDate(invite.expiresAt))}까지</dd>
+            )}
+          </>
+        )}
+        {confirmedAt && (
+          <>
+            <dt className="font-bold text-text-secondary">수강 확정</dt>
+            <dd>{formatKstDateTime(confirmedAt)}</dd>
+          </>
+        )}
+        {cancel && (
+          <>
+            <dt className="font-bold text-text-secondary">취소 구분</dt>
+            <dd>{ACCEPTANCE_CANCEL_TYPE_LABELS[cancel.type]}</dd>
+            {cancel.memo && (
+              <>
+                <dt className="font-bold text-text-secondary">취소 메모</dt>
+                <dd className="wrap-anywhere whitespace-pre-wrap">{cancel.memo}</dd>
+              </>
+            )}
+            <dt className="font-bold text-text-secondary">취소 처리</dt>
+            <dd>{`${formatKstDateTime(cancel.canceledAt)} · ${cancel.canceledBy.name}`}</dd>
+          </>
+        )}
       </dl>
+      {invite?.emailFailed && !hideEmailFailed && (
+        <Notice
+          tone="warning"
+          title="마지막 초대 메일이 전송되지 않았습니다. 초대 메일을 재발송해 주세요."
+          className="mt-16"
+        />
+      )}
     </section>
   );
 };

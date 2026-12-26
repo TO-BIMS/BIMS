@@ -5,8 +5,8 @@ import { APPLICATION_STATUS_LABELS } from '@/lib/constants';
 
 const STATUS_TONES = {
   SUBMITTED: 'brand',
-  REVIEWING: 'caution',
-  ACCEPTED: 'warning',
+  REVIEWING: 'warning',
+  ACCEPTED: 'caution',
   CONFIRMED: 'success',
   REJECTED: 'neutral',
   CANCELED: 'neutral',

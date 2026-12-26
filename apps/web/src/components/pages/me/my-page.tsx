@@ -55,7 +55,7 @@ export const MyPage = () => {
                 ))}
               </div>
               <p className="mt-8 text-13 leading-[18px] text-text-secondary">
-                합격 메일의 초대 링크로 연동한 기수예요.
+                합격 메일의 초대 링크에서 수강을 확정한 기수예요.
               </p>
             </div>
           )}

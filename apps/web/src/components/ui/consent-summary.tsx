@@ -8,7 +8,7 @@ type ConsentSummaryProps = {
   href: string;
 };
 
-/** 신청·문의·계정 연동 폼의 개인정보 동의 요약 */
+/** 신청·문의·수강 확정 폼의 개인정보 동의 요약 */
 export const ConsentSummary = ({ document, href }: ConsentSummaryProps) => (
   <div className="bg-bg-subtle p-20">
     <p className="text-15 leading-[22px] font-bold text-text-primary">개인정보 수집·이용 동의</p>

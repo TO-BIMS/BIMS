@@ -4,7 +4,7 @@ const STEPS = [
   { title: '신청서 제출', description: '지금 이 화면' },
   { title: '신청 완료 메일', description: '제출 직후 발송' },
   { title: '합격 · 불합격 안내', description: '이메일로 결과 안내' },
-  { title: '계정 연동', description: '합격 메일의 초대 링크로' },
+  { title: '수강 확정', description: '합격 메일의 초대 링크로' },
 ];
 
 export const ApplySteps = () => (
