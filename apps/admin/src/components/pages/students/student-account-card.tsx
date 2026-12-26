@@ -71,7 +71,7 @@ export const StudentAccountCard = ({ student, canEdit, resend }: StudentAccountC
           '연결된 계정이 없습니다.'
         )}
       </p>
-      {!member && invite?.emailFailed && !hasResendWarning && (
+      {!member && !isDropped && invite?.emailFailed && !hasResendWarning && (
         <Notice
           tone="warning"
           title="마지막 초대 메일이 전송되지 않았습니다. 초대 메일을 재발송해 주세요."

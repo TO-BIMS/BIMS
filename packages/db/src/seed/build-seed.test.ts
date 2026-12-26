@@ -100,7 +100,7 @@ describe('buildSeed 개수 (17번 명세)', () => {
     for (const student of c.students) {
       const application = applicationOf.get(String(student.applicationId))!;
       const confirmedAt = application.confirmedAt as Date;
-      expect(student.phone).toMatch(/^010-\d{4}-\d{4}$/);
+      expect(student.phone).toMatch(/^010\d{8}$/);
       expect(student.gender).toBeDefined();
       expect(student.createdAt).toEqual(confirmedAt);
       expect((application.createdAt as Date) < (application.decidedAt as Date)).toBe(true);

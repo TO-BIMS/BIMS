@@ -107,7 +107,7 @@ const pick = <T>(list: readonly T[], index: number): T => list[index % list.leng
 
 const email = (local: string) => `${local}@example.com`;
 
-const phone = (n: number) => `010-0000-${String(1000 + n).slice(-4)}`;
+const phone = (n: number) => `0100000${String(1000 + n).slice(-4)}`;
 
 export type BuildSeedOptions = {
   /** 초대 코드·QR 토큰 생성기. 기본값은 crypto.randomBytes(실행마다 다른 값). 테스트에서만 바꾼다 */

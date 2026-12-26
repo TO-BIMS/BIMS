@@ -35,7 +35,7 @@ export const StudentDetail = ({ id, attendancePage }: StudentDetailProps) => {
         </h1>
         {canEdit && <StudentDropActions student={student} />}
       </div>
-      {resend.data && !student.member && (
+      {resend.data && !student.member && student.status !== 'DROPPED' && (
         <EmailResultNotice type="resend" email={resend.data.email} />
       )}
       <div className="grid grid-cols-[4fr_5fr] items-start gap-20 *:min-w-0">
