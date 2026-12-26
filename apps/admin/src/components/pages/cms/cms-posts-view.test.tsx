@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { redirect } from 'next/navigation';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -8,7 +9,10 @@ import type { AdminCmsPostListItem, AdminCmsPostListQuery } from '@/lib/schema/c
 import { CmsPostsView } from './cms-posts-view';
 
 vi.mock('@/api/cms', () => ({ getCmsPosts: vi.fn(), deleteCmsPost: vi.fn() }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+  useSearchParams: () => new URLSearchParams('type=NEWS&page=2'),
+}));
 
 const POST: AdminCmsPostListItem = {
   id: 'post-1',
@@ -25,15 +29,15 @@ const POST: AdminCmsPostListItem = {
 let container: HTMLDivElement;
 let root: Root;
 
-/** 서버가 posts를 돌려준다고 정하고 화면을 그린다. total은 모든 쪽의 글 수 */
+/** 서버가 posts를 돌려준다고 정하고 화면을 그린다 */
 const renderView = async (
   posts: AdminCmsPostListItem[],
   query: AdminCmsPostListQuery = {},
-  total = posts.length,
+  page = { page: 1, limit: 20, total: posts.length, totalPages: 1 },
 ) => {
   vi.mocked(getCmsPosts).mockResolvedValue({
     data: posts,
-    page: { page: 1, limit: 20, total, totalPages: 1 },
+    page,
   });
   await act(async () =>
     root.render(
@@ -77,9 +81,9 @@ describe('CmsPostsView (09번, ADM-14)', () => {
     expect(container.textContent).toContain('검색 결과가 없습니다.');
   });
 
-  it('다른 쪽에 글이 남아 있으면 "전체 목록 보기"를 보인다', async () => {
-    await renderView([], { page: 2 }, 20);
-    expect(container.textContent).toContain('전체 목록 보기');
+  it('마지막 쪽의 글을 다 지웠으면 조건을 유지한 앞쪽으로 보낸다', async () => {
+    await renderView([], { page: 2 }, { page: 2, limit: 20, total: 20, totalPages: 1 });
+    expect(redirect).toHaveBeenCalledWith('/cms/posts?type=NEWS&page=1');
   });
 
   it('확인창에서 취소하면 글을 지우지 않는다', async () => {

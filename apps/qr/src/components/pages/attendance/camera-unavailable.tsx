@@ -2,8 +2,8 @@ import { Button, Icon } from '@repo/ui';
 
 /** 카메라 거부와 카메라 없음을 함께 안내한다(qr-scanner가 둘을 구분해 주지 않는다) */
 export const CameraUnavailable = ({ onRetry }: { onRetry: () => void }) => (
-  <div className="flex flex-1 items-center justify-center px-28 py-24">
-    <div className="flex w-full max-w-400 flex-col items-center text-center">
+  <div className="flex min-h-0 flex-1 overflow-y-auto px-28 py-24">
+    <div className="m-auto flex w-full max-w-400 flex-col items-center text-center">
       <span className="flex size-76 items-center justify-center rounded-full bg-bg-dark-card">
         <Icon type="alert-circle" className="size-34" />
       </span>

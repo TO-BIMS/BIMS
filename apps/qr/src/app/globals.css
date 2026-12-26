@@ -2,3 +2,6 @@
 @import '@repo/tailwind-config';
 
 /* 이 아래에 앱 전용 전역 스타일 */
+
+/* 휴대폰 가로 화면: 세로로 쌓으면 아래가 잘린다 */
+@custom-variant short-landscape (@media (orientation: landscape) and (max-height: 520px));

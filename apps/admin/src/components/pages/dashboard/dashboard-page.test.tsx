@@ -104,11 +104,15 @@ describe('DashboardPage: 역할 이름이 아니라 저장된 권한으로 판�
     expect(rows()[0]).toContain(label);
   });
 
-  it('게시판 신고를 누르면 게시판 관리의 신고 탭으로 간다', async () => {
+  it.each([
+    ['ATTENDANCE', '/attendance/unconfirmed'],
+    ['INQUIRIES', '/inquiries?status=OPEN'],
+    ['BOARD', '/cms/board?tab=reports'],
+  ] as const)('%s 줄을 누르면 %s로 간다', async (permission, href) => {
     vi.mocked(getPendingBlock).mockResolvedValueOnce(pending);
-    await renderPage('manager', ['BOARD']);
+    await renderPage('manager', [permission]);
     await vi.waitFor(() =>
-      expect(container.querySelector('li a')?.getAttribute('href')).toBe('/cms/board?tab=reports'),
+      expect(container.querySelector('li a')?.getAttribute('href')).toBe(href),
     );
   });
 
