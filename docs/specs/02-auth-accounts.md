@@ -43,7 +43,7 @@
 
 ## 관리자 계정
 
-- 관리자 계정은 **데모 계정 3개(super_admin·admin·manager)뿐**이다. prod에도 비공개 super_admin을 두지 않는다. 셋 다 접속 정보를 공개한다(super_admin 아이디 `super_admin@example.com`, 값은 `packages/db/src/seed/data/accounts.ts`).
+- 관리자 계정은 **데모 계정 3개(super_admin·admin·manager)뿐**이다. prod에도 비공개 super_admin을 두지 않는다. super_admin 아이디는 `super_admin@example.com`이다. 셋 다 비밀번호를 이력서와 포트폴리오로만 안내하고, 값은 환경 변수로 넣는다(17번 "시드 구현 메모") (2026-12-27 PM 결정).
 - dev는 `pnpm seed`, prod는 24시간 초기화(17번)가 만들고, 매번 원래 상태로 덮어쓴다.
 - **최초 로그인 비밀번호 강제 변경은 없다.** 여러 사람이 같은 데모 계정을 쓰기 때문(콘텐츠 기획서 4.2).
 - admin·manager 계정 생성·역할 부여·**삭제**는 super_admin만. super_admin 계정은 납품 때 개발사가 시드로 1개만 넣어 전달하므로 만들거나 지울 수 없다(2026-12-16 PM 결정).
@@ -76,7 +76,7 @@
 
 ## 데모 계정 보호 (MUST)
 
-데모 계정(관리자 3개, 공개 회원 `demo-student`·`member`)은 접속 정보를 공개하므로, 누가 로그인해도 계정을 망가뜨릴 수 없게 **서버에서** 막는다. 우리 API뿐 아니라 Better Auth 기본 경로를 직접 호출해도 막혀야 한다.
+데모 계정(관리자 3개, 공개 회원 `demo-student`·`member`)은 여러 사람이 접속 정보를 함께 쓰므로, 누가 로그인해도 계정을 망가뜨릴 수 없게 **서버에서** 막는다. 우리 API뿐 아니라 Better Auth 기본 경로를 직접 호출해도 막혀야 한다.
 
 - MUST: `isDemo` 계정은 비밀번호 변경·이메일 변경·삭제(탈퇴)가 불가하다 → 403 `DEMO_ACCOUNT_LOCKED` "데모 계정은 변경하거나 삭제할 수 없습니다."
 - MUST: 데모 super_admin을 포함해 누구도 다른 `isDemo` 계정의 역할 변경·비활성화(차단)·비밀번호 설정·정보 수정·삭제를 할 수 없다(403). 방문자가 만든 관리자 계정(`isDemo: false`)은 관리할 수 있다.

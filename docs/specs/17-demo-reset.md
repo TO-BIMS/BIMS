@@ -12,7 +12,7 @@
 - **방문자가 가입한 회원도 모두 지운다**(2026-12-18 PM 결정): 초기화는 회원 `user`·`session`·`account`를 전부 지우고 시드 회원을 다시 넣는다(개인정보처리방침의 "모든 정보는 24시간마다 초기화될 때 삭제"와 맞춤. 시드 회원과 같은 닉네임을 쓰는 방문자가 있어도 실패하지 않음). `pnpm seed`는 지금처럼 시드 회원만 바꾼다(dev의 팀원 계정 유지).
 - **방문자가 만든 관리자 계정**(`isDemo`가 아닌 `admin_user`)은 `admin_account`·`admin_session`과 함께 삭제한다.
 - `isDemo` 계정은 평소에도 비밀번호·이메일 변경·삭제가 막혀 있다(02번 "데모 계정 보호"). 덮어쓰기는 막히지 않은 경로로 바뀐 값까지 되돌리기 위한 것이다.
-- 관리자 데모 계정 3개(super_admin·admin·manager)와 공개 회원 계정의 접속 정보는 **모두 공개**한다. prod에도 비공개 super_admin은 두지 않는다.
+- 공개 회원 계정의 접속 정보는 **공개**한다. 관리자 데모 계정 3개(super_admin·admin·manager)의 비밀번호는 **이력서와 포트폴리오로만 안내**하고 코드, 기획 문서, 홍보 사이트에 적지 않는다 (2026-12-27 PM 결정). prod에도 비공개 super_admin은 두지 않는다.
 - 더미 개인정보는 가짜만: 이메일 `@example.com`, 전화번호 가상 번호, 이름은 흔한 가명.
 
 ## 대상 컬렉션
@@ -29,7 +29,7 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 
 | # | 컬렉션 | 내용 | 날짜 규칙 |
 | --- | --- | --- | --- |
-| 1 | admin_user | SA(`super_admin@example.com`), A, M 데모 각 1 (`isDemo: true`). 접속 정보 3개 모두 공개. 초기화 때 덮어쓰기 | - |
+| 1 | admin_user | SA(`super_admin@example.com`), A, M 데모 각 1 (`isDemo: true`). 비밀번호는 이력서와 포트폴리오로만 안내. 초기화 때 덮어쓰기 | - |
 | 2 | user (회원) | 데모 수강생 회원 1(진행 중 기수의 수강생, 로그인 정보 공개, `isDemo: true`), 일반 회원 1(로그인 정보 공개, `isDemo: true`), 게시판 작성자용 13명, 차단 회원 1(`status: BANNED`) | - |
 | 3 | courses | 3개 (FE, BE, 1개 추가). 과정마다 썸네일(`seed/courses/` 예시 이미지) (2026-12-20 PM 결정) | - |
 | 4 | cohorts | 모든 기수에 `classTime`과 강사진 1~2명(`seed/instructors/` 예시 이미지. 비율이 달라 강사 1명인 기수는 16:9 이미지 `seed/instructors/single-<번호>.webp`, 2명인 기수는 3:4 이미지 `seed/instructors/<번호>.webp`, 2026-12-21), 담당 클래스 매니저(데모 manager)·담당 관리자(데모 admin) 각 1명(2026-12-15). ① 모집 중: capacity 100, 포트폴리오 REQUIRED·자소서 OPTIONAL, `optionsLockedAt` 있음 ② 모집 중: 신청 없음(옵션 잠기지 않음) ③ 진행 중 ④ 모집 예정 ⑤ 종료 ⑥ BE 8기 진행 중 ⑦ AI 2기 진행 중(2026-12-16) | ①② recruitStart = reset−14d, recruitEnd = reset+90d, start = reset+100d / ③ start = reset−28d, end = reset+120d / ④ recruitStart = reset+30d / ⑤ end = reset−30d / ⑥⑦은 아래 "시드 구현 메모" |
@@ -50,8 +50,10 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 
 ## 시드 구현 메모 (`pnpm seed`, PR #10 기준)
 
-- **계정 상수**: 데모 계정 아이디·비밀번호는 팀 공용 코드 상수 `packages/db/src/seed/data/accounts.ts`에 있다. 누가 시드를 돌려도 비밀번호가 바뀌지 않는다.
-  - 관리자: `super_admin@example.com`(비밀번호 별도), `demo-admin@example.com`·`demo-manager@example.com`(같은 비밀번호)
+- **계정 상수**: 데모 계정 아이디와 회원 비밀번호는 팀 공용 코드 상수 `packages/db/src/seed/data/accounts.ts`에 있다. 관리자 비밀번호는 환경 변수에서 읽는다 (2026-12-27 PM 결정).
+  - 관리자: `super_admin@example.com`은 `SEED_SUPER_ADMIN_PASSWORD`, `demo-admin@example.com`·`demo-manager@example.com`은 `SEED_ADMIN_PASSWORD`(같은 비밀번호)
+  - MUST: 두 값은 02번 "관리자 비밀번호 규칙"을 지켜야 한다. 하나라도 없거나 규칙에 맞지 않으면 `pnpm seed`와 초기화 모두 **DB를 지우기 전에** 멈춘다. 오류에는 환경 변수 이름만 적고 값은 적지 않는다. 코드에 기본값을 두지 않는다.
+  - 저장소 기록에 남은 예전 비밀번호는 다시 쓰지 않는다. 운영과 개발의 값은 다르게 정한다.
   - 회원: `demo-student`(FE 16기 수강생), `member`(일반), `author01`~`author13` @example.com, 비밀번호 1종
   - `banned`(차단, 비공개 `isDemo: false`)는 **시드·초기화를 실행할 때마다 무작위 비밀번호**(`crypto.randomBytes`)를 넣는다. 아무도 로그인할 수 없게 하고 저장소에 비밀번호를 남기지 않기 위해서다(2026-12-14 PM 결정). 차단 화면은 데모 관리자가 `member`를 차단해서 확인한다(10번).
 - **고정 `_id`**: 문서 `_id`는 라벨 기반 고정값(`seedId`)이라 몇 번 실행해도 중복이 생기지 않는다. 관리자 데모 3개는 `_id` 기준 덮어쓰기(세션 유지), 그 외 `admin_user`는 삭제.
@@ -85,7 +87,8 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
 - [ ] 시드 게시판·뉴스·인터뷰의 본문과 댓글이 `seed-texts.md` 원문과 같고, "본문 예시입니다" 같은 자리 표시 문구가 없다.
 - [ ] 방문자가 만든 신청·글·문의는 사라지고, 방문자가 삭제한 시드 글은 돌아온다.
 - [ ] 모집 중 기수의 마감일이 항상 초기화일 + 약 90일이다.
-- [ ] 관리자 데모 계정으로 바로 로그인된다(비밀번호 그대로).
+- [ ] 관리자 데모 계정으로 바로 로그인된다(비밀번호는 환경 변수 값).
+- [ ] 관리자 비밀번호 환경 변수가 없으면 `pnpm seed`와 초기화가 아무것도 지우지 않고 실패한다(2026-12-27).
 - [ ] 데모 회원 계정의 닉네임·프로필 이미지·차단 상태·비밀번호가 초기화 후 시드 값으로 돌아온다.
 - [ ] 방문자가 바꾼 운영 설정은 기본값으로 돌아오고, 방문자의 감사 로그는 사라진다.
 - [ ] 방문자가 만든 관리자 계정은 초기화 후 사라지고, 데모 계정의 이메일·역할·활성 상태·비밀번호는 시드 값으로 돌아온다.
@@ -101,6 +104,7 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
   | `CRON_SECRET`이 없거나 `Authorization: Bearer <CRON_SECRET>`와 다름 | 401 `UNAUTHENTICATED` (아무것도 바꾸지 않음) |
   | 운영 환경이 아님(`VERCEL_ENV !== 'production'`) | 403 `FORBIDDEN` (아무것도 바꾸지 않음) |
   | 이미 실행 중 | 409 `CONFLICT` "초기화가 이미 실행 중입니다." |
+  | 관리자 비밀번호 환경 변수가 없거나 규칙에 맞지 않음 | 500 (DB와 파일을 바꾸지 않고 Sentry에 남김, 2026-12-27) |
   | 성공 | 200 `{ ok: true }`(`okSchema`) |
 
 - 하는 일(한 번의 요청에서 차례로): `buildSeed(resetAt)` 결과로 운영 DB를 다시 깔고, 데모 계정을 원래 상태로 덮어쓰고, R2 방문자 업로드를 지운 뒤 예시 PDF를 다시 올린다.
@@ -114,8 +118,9 @@ QR은 시간 제한 없이 상시 표시되고(08번), 데모 기수 ③은 매�
 - **자동 초기화는 납품할 때 켠다.** 개발 환경(dev)에는 필요 없다. `CRON_SECRET`을 등록하기 전에는 예약이 불러도 401로 끝난다. 납품 때 PM이 할 일:
   1. 운영 R2 키로 파일 목록 조회와 삭제가 되는지 확인한다(방문자 파일을 찾아 지우는 데 필요).
   2. Vercel의 admin 프로젝트 환경 변수(Production)에 `CRON_SECRET`을 등록한다(16자 이상 무작위 값). Vercel이 예약 요청에 이 값을 붙이므로 GitHub Environment가 아니라 **Vercel에 넣는 예외**다.
-  3. 운영에 배포한다(등록한 값은 새 배포부터 쓰인다). 배너가 있는 web·qr도 이때 함께 나가므로 **배포 전에 2번을 끝낸다**.
-  4. Vercel의 Cron Jobs 화면에 예약이 보이는지 확인하고, 한 번 실행해 결과와 걸린 시간을 확인한다.
+  3. GitHub production Environment의 secret에 `SEED_SUPER_ADMIN_PASSWORD`와 `SEED_ADMIN_PASSWORD`가 있는지 확인한다(2026-12-27).
+  4. 운영에 배포한다(등록한 값은 새 배포부터 쓰인다). 배너가 있는 web·qr도 이때 함께 나가므로 **배포 전에 2번과 3번을 끝낸다**.
+  5. Vercel의 Cron Jobs 화면에 예약이 보이는지 확인하고, 한 번 실행해 결과와 걸린 시간을 확인한다.
 - Atlas Scheduled Trigger와 `bims_seed` DB는 쓰지 않는다. 시드 정의는 `buildSeed` 하나뿐이다.
 
 ## TBD
