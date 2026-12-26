@@ -26,7 +26,7 @@ export const StudentAttendanceRow = ({
   onEdit,
 }: StudentAttendanceRowProps) => (
   <>
-    <tr className="h-52 border-t-1 border-border-divider text-14 text-text-primary">
+    <tr className="border-t-1 border-border-divider text-14 text-text-primary">
       <th scope="row" className="text-left font-normal">
         {formatDateWithWeekday(toKstDate(record.startAt))}
       </th>
@@ -60,7 +60,7 @@ export const StudentAttendanceRow = ({
       )}
     </tr>
     {record.comments.length > 0 && (
-      <tr>
+      <tr className="h-auto!">
         <td colSpan={canEdit ? 9 : 8} className="pr-20 pb-12">
           <ul className="flex flex-col gap-8">
             {record.comments.map(({ from, to, reason, by, at }) => (
