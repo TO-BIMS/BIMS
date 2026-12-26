@@ -2,6 +2,7 @@ export { adminStudentDetailSchema, type AdminStudentDetail } from './admin-stude
 export {
   adminStudentListItemSchema,
   type AdminStudentListItem,
+  type AdminStudentPage,
 } from './admin-student-list-item-schema';
 export {
   changeStudentStatusRequestSchema,

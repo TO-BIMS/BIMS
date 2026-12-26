@@ -28,7 +28,10 @@ export const StudentsBlock = () => {
   };
 
   return (
-    <DashboardCard title="수강생 현황" action={<CardLinkButton label="수강생 목록 이동" />}>
+    <DashboardCard
+      title="수강생 현황"
+      action={<CardLinkButton label="수강생 목록 이동" href="/students" />}
+    >
       {renderContent()}
     </DashboardCard>
   );

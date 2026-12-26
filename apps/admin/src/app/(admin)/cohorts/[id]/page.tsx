@@ -95,13 +95,15 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
       queryClient.prefetchQuery({ queryKey: courseKeys.list(), queryFn: listAdminCourses }),
     );
   }
-  const [cohort, canEditCohort, canEditSchedules, canEditAssignments] = await Promise.all([
-    toCohortDetail(record, role),
-    canAccess(role, 'COHORTS_EDIT'),
-    canAccess(role, 'SCHEDULES_EDIT'),
-    canAccess(role, 'ASSIGNMENTS'),
-    ...prefetches,
-  ]);
+  const [cohort, canEditCohort, canEditSchedules, canEditAssignments, canViewStudents] =
+    await Promise.all([
+      toCohortDetail(record, role),
+      canAccess(role, 'COHORTS_EDIT'),
+      canAccess(role, 'SCHEDULES_EDIT'),
+      canAccess(role, 'ASSIGNMENTS'),
+      canAccess(role, 'STUDENTS_VIEW'),
+      ...prefetches,
+    ]);
   const cohortBadge = `${cohort.courseCode} ${cohort.number}`;
 
   return (
@@ -134,7 +136,9 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
             }
           />
         )}
-        {tab === 'students' && <CohortStudentList cohortId={id} />}
+        {tab === 'students' && (
+          <CohortStudentList cohortId={id} canViewStudents={canViewStudents} />
+        )}
         {tab === 'calendar' && (
           <ScheduleCalendar cohortId={id} today={today} canEdit={canEditSchedules} />
         )}

@@ -1,9 +1,8 @@
 import { Badge, Button, cn } from '@repo/ui';
 
+import { AttendanceStatusBadge, ExitResultBadge } from '@/components/ui';
 import type { AttendanceRow } from '@/lib/schema/attendance';
 import { formatKstTime } from '@/lib/utils/date';
-
-import { AttendanceStatusBadge } from './attendance-status-badge';
 
 type AttendanceRowItemProps = {
   row: AttendanceRow;
@@ -40,15 +39,7 @@ export const AttendanceRowItem = ({ row, isNew, canEdit, onEdit }: AttendanceRow
       )}
     </td>
     <td>{row.checkOutAt ? formatKstTime(row.checkOutAt) : '-'}</td>
-    <td>
-      {row.exitResult === 'CHECKED_OUT' && (
-        <Badge tone="present" size="table">
-          퇴실
-        </Badge>
-      )}
-      {row.exitResult === 'EARLY_LEAVE' && <AttendanceStatusBadge status="EARLY_LEAVE" />}
-      {row.exitResult === null && '-'}
-    </td>
+    <td>{row.exitResult ? <ExitResultBadge result={row.exitResult} /> : '-'}</td>
     <td>{row.finalStatus ? <AttendanceStatusBadge status={row.finalStatus} /> : '-'}</td>
     <td className="text-13 text-text-secondary">
       {row.source === 'ADMIN' ? (

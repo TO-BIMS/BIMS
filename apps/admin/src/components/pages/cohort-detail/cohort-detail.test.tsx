@@ -120,10 +120,14 @@ const showMonitoring = async (monitor: CohortMonitorDetail) => {
   await render(<CohortMonitoring cohortId={ID} today="2026-12-24" />);
   await vi.waitFor(() => expect(cardTitles().length).toBeGreaterThan(0));
 };
-const showStudents = async (students: CohortStudent[], monitor = inProgress) => {
+const showStudents = async (
+  students: CohortStudent[],
+  monitor = inProgress,
+  canViewStudents = false,
+) => {
   vi.mocked(getCohortMonitor).mockResolvedValue(monitor);
   vi.mocked(getCohortStudents).mockResolvedValue(students);
-  await render(<CohortStudentList cohortId={ID} />);
+  await render(<CohortStudentList cohortId={ID} canViewStudents={canViewStudents} />);
   await vi.waitFor(() => expect(container.textContent).not.toContain('불러오는 중'));
 };
 
@@ -242,6 +246,16 @@ describe('수강생 목록 탭', () => {
     expect(cells[2]!.className).not.toContain('text-status');
     expect(cells[3]!.className).toContain('text-status-caution-fg');
     expect(cells[4]!.textContent).toBe('위험');
+  });
+
+  it('STUDENTS_VIEW 권한이 있을 때만 상세 보기 버튼과 안내가 보인다', async () => {
+    await showStudents([student]);
+    expect(container.querySelector('tbody a')).toBeNull();
+    expect(container.textContent).not.toContain('이메일과 전화번호는');
+
+    await showStudents([student], inProgress, true);
+    expect(container.querySelector('tbody a')?.getAttribute('href')).toBe(`/students/${RISK_ID}`);
+    expect(container.textContent).toContain('이메일과 전화번호는 수강생 상세에서 볼 수 있어요.');
   });
 
   it('수강생이 없으면 안내한다', async () => {

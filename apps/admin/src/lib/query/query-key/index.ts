@@ -12,3 +12,4 @@ export { inquiryKeys } from './inquiries';
 export { memberKeys } from './members';
 export { rolePermissionKeys } from './role-permissions';
 export { scheduleKeys } from './schedules';
+export { studentKeys } from './students';

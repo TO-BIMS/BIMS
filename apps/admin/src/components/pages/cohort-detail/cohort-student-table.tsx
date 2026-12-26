@@ -1,24 +1,23 @@
-import type { StudentStatus } from '@repo/db/constants';
-import { Badge, type BadgeProps } from '@repo/ui';
+import { Badge, buttonVariants } from '@repo/ui';
+import Link from 'next/link';
 
-import { STUDENT_STATUS_LABELS } from '@/lib/constants';
+import { StudentStatusBadge } from '@/components/ui';
 import type { CohortStudent } from '@/lib/schema/cohort-detail';
 import type { RiskStudent } from '@/lib/schema/dashboard';
-
-const STATUS_TONES: Record<StudentStatus, BadgeProps['tone']> = {
-  ENROLLED: 'present',
-  ON_LEAVE: 'warning',
-  COMPLETED: 'brand',
-  DROPPED: 'error',
-};
 
 type CohortStudentTableProps = {
   students: CohortStudent[];
   /** 모니터링의 위험 신호 명단. 걸린 항목만 색을 넣고 여기서 다시 판정하지 않는다 */
   risks: RiskStudent[];
+  /** STUDENTS_VIEW 권한. 없으면 수강생 상세로 가는 버튼을 숨긴다 (21번) */
+  canViewStudents: boolean;
 };
 
-export const CohortStudentTable = ({ students, risks }: CohortStudentTableProps) => {
+export const CohortStudentTable = ({
+  students,
+  risks,
+  canViewStudents,
+}: CohortStudentTableProps) => {
   const reasonsById = new Map(risks.map(({ studentId, reasons }) => [studentId, reasons]));
 
   return (
@@ -31,6 +30,7 @@ export const CohortStudentTable = ({ students, risks }: CohortStudentTableProps)
             <th className="w-[20%] px-12 py-12">누적 출석률</th>
             <th className="w-[20%] px-12 py-12">누적 지각</th>
             <th className="w-[15%] py-12 pr-20 pl-12">위험 신호</th>
+            {canViewStudents && <th className="w-112 py-12 pr-20 pl-12">관리</th>}
           </tr>
         </thead>
         <tbody>
@@ -42,9 +42,7 @@ export const CohortStudentTable = ({ students, risks }: CohortStudentTableProps)
                   {name}
                 </td>
                 <td className="px-12 py-10">
-                  <Badge tone={STATUS_TONES[status]} size="table">
-                    {STUDENT_STATUS_LABELS[status]}
-                  </Badge>
+                  <StudentStatusBadge status={status} size="table" />
                 </td>
                 {/* SPEC: 19 PM 결정(2026-12-24) 출석률이 없으면 지각도 비운다 */}
                 <td
@@ -72,6 +70,17 @@ export const CohortStudentTable = ({ students, risks }: CohortStudentTableProps)
                     </Badge>
                   )}
                 </td>
+                {canViewStudents && (
+                  <td className="py-10 pr-20 pl-12">
+                    <Link
+                      href={`/students/${id}`}
+                      aria-label={`${name} 상세 보기`}
+                      className={buttonVariants({ variant: 'secondary', size: 'table' })}
+                    >
+                      상세 보기
+                    </Link>
+                  </td>
+                )}
               </tr>
             );
           })}
