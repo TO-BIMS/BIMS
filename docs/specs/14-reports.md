@@ -131,7 +131,7 @@ type ReportExportListQuery = AdminPageQuery & { cohortId?: Id; type?: ReportType
 - 앱: admin(`/api/reports`, `/api/reports/preview`, `/api/reports/exports`). 셋 다 dev에 있다(#196). MSW를 새로 만들지 않는다.
 - 월별 출결 PDF는 한 달도 Preview에서 약 4초 걸린다. 만드는 동안 진행 중 표시를 하고 버튼을 막는다.
 - 기간 칸(2026-12-26 PM 결정): 월별 출결 현황은 "2026년 12월"처럼 연도와 월을 합친 선택 상자 하나다. 고른 기수의 개강한 달부터 종강한 달까지 보여 주고, 기본값은 이번 달(종강했으면 마지막 달, 개강 전이면 첫 달)이다. 개인별 출석률과 하차·중도 이탈 현황은 시작일 ~ 종료일이고 기본값은 이번 달 1일 ~ 말일이다. 수강생 명단은 기간 칸을 숨기고 `from`과 `to`에 오늘(KST)을 보낸다.
-- 미리보기(2026-12-26 PM 결정): PDF 도구 막대를 숨긴다. 안내는 PDF면 "실제 내보내기 파일과 같은 모양이에요.", Excel이면 "내용은 Excel 파일과 같고 모양은 달라요."다.
+- 미리보기(2026-12-26 PM 결정): PDF 도구 막대를 숨긴다. 안내는 PDF면 "실제 내보내기 파일과 같은 모양입니다.", Excel이면 "내용은 Excel 파일과 같고 모양은 다릅니다."다.
 - `POST /api/reports`·`/api/reports/preview`는 성공하면 JSON이 아니라 파일이다. BE가 없어 MSW로 만들 때도 같은 `Content-Type`·`Content-Disposition`으로 작은 파일을 돌려준다. 실패는 JSON `{ error }`다.
 
 ## 완료 기준
