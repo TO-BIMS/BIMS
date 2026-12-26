@@ -176,7 +176,7 @@ export const CourseForm = ({ course }: { course?: AdminCourse }) => {
 
   return (
     <div className="flex flex-col gap-24">
-      <div className="flex flex-col items-start gap-8">
+      <div className="flex flex-col items-start gap-16">
         <Link href="/courses" className={buttonVariants({ variant: 'link', className: 'text-15' })}>
           <Icon type="chevron-left" className="size-16" />
           과정 목록

@@ -29,7 +29,7 @@ const ApplicationDetailPage = async ({ params, searchParams }: PageProps<'/appli
   queryClient.setQueryData(applicationKeys.detail(id), await toDetail(doc));
 
   return (
-    <PageContainer variant="admin" className="flex flex-col gap-8">
+    <PageContainer variant="admin" className="flex flex-col gap-16">
       <Link
         href={list ? `/applications?${list}` : '/applications'}
         className={buttonVariants({ variant: 'link', className: 'self-start text-15' })}

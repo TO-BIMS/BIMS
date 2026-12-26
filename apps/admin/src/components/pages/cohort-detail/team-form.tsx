@@ -102,7 +102,7 @@ export const TeamForm = ({ cohort, teamProject, students, team }: TeamFormProps)
 
   return (
     <form onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-24">
-      <div className="flex flex-col items-start gap-8">
+      <div className="flex flex-col items-start gap-16">
         <Link href={backHref} className={buttonVariants({ variant: 'link', className: 'text-15' })}>
           <Icon type="chevron-left" className="size-16" />팀 프로젝트
         </Link>

@@ -47,6 +47,7 @@ export const ApplicationFilters = ({ query }: { query: ApplicationListQuery }) =
         </p>
         <SearchForm
           key={q}
+          size="xs"
           defaultValue={q}
           placeholder="이름 · 이메일 검색"
           onSearch={(value) => router.push(createApplicationHref(query, 'q', value))}

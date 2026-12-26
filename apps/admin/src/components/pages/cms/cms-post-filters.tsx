@@ -51,6 +51,7 @@ export const CmsPostFilters = () => {
       <div className="w-300">
         <SearchForm
           key={q}
+          size="xs"
           defaultValue={q}
           placeholder="제목으로 검색"
           onSearch={(value) => router.push(createHref('q', value))}
