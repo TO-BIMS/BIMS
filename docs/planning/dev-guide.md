@@ -1260,11 +1260,11 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 
 **`pnpm seed` 쓰는 법 (개발 DB)**
 
-- `apps/admin/.env.local`의 `MONGODB_URI`와 `R2_*` 값을 써요. 따로 넣을 환경 변수는 없어요.
+- `apps/admin/.env.local`의 `MONGODB_URI`와 `R2_*` 값, 그리고 관리자 데모 비밀번호 `SEED_SUPER_ADMIN_PASSWORD`와 `SEED_ADMIN_PASSWORD`를 써요. 비밀번호 값은 PM에게 받아요. 없으면 아무것도 지우지 않고 멈춰요(2026-12-27).
 - DB를 채운 뒤 포트폴리오·과제 예시 PDF 11개를 dev 비공개 버킷에 올려요. 그래서 시드 직후 관리자 화면에서 바로 내려받을 수 있어요(2026-12-16).
 - **development 클러스터에서만 실행돼요.** 접속 주소 호스트에 `-dev`가 없거나 비공개 버킷 이름에 `-dev-`가 없으면 거부해요. prod에는 쓰지 않아요.
 - dev DB는 팀 공용이라 시드를 돌리면 19개 컬렉션이 통째로 다시 깔려요(로그인 실패·공개 폼 횟수 기록 컬렉션은 비우기만 해요)(팀원 테스트 데이터, Preview·Staging 화면도 함께 바뀌어요). 시드가 아닌 회원 계정은 남지만 그 계정의 글·연결은 사라지고, 데모가 아닌 관리자 계정은 지워져요. **실행 전에 팀에 알려 주세요.**
-- 한 명이 시드하면 다른 팀원은 다시 돌릴 필요 없이 데모 계정(`packages/db/src/seed/data/accounts.ts`)으로 바로 로그인할 수 있어요.
+- 한 명이 시드하면 다른 팀원은 다시 돌릴 필요 없이 데모 계정으로 바로 로그인할 수 있어요. 아이디와 회원 비밀번호는 `packages/db/src/seed/data/accounts.ts`에 있고, 관리자 비밀번호는 `apps/admin/.env.local`에 있어요. 팀원마다 값이 다르면 마지막에 시드한 사람의 값으로 바뀌므로, PM에게 받은 값을 그대로 써요.
 - 두 명이 동시에 실행하면 중복 키 오류로 중간에 멈출 수 있어요. 한 번 더 실행하면 정상이에요.
 - 초대 코드·QR 토큰은 실행할 때마다 새로 만들어져요. 출력해 둔 QR과 적어 둔 초대 코드는 시드 후 다시 확인해요.
 
@@ -1470,6 +1470,7 @@ DISCORD_WEBHOOK_PR, DISCORD_WEBHOOK_DEPLOY
 MONGODB_URI, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 BETTER_AUTH_SECRET                  # web·qr 공용
 BETTER_AUTH_SECRET_ADMIN            # admin 전용 (공용 값으로 대체하지 않음)
+SEED_SUPER_ADMIN_PASSWORD, SEED_ADMIN_PASSWORD   # 관리자 데모 계정 비밀번호(17번). production에만 등록, 로컬은 apps/admin/.env.local
 RESEND_API_KEY                      # production에만 등록 (로컬은 받아 볼 사람의 .env.local)
 NEXT_PUBLIC_SENTRY_DSN_<APP>, SENTRY_AUTH_TOKEN   # production에만 등록
 
