@@ -506,7 +506,7 @@ export const buildSeed = (
   const dropped = (type: 'DROP_OUT' | 'PRE_START', reason: string, droppedAt: Date) => ({
     status: 'DROPPED',
     drop: { type, reason, droppedBy: adminId, droppedAt },
-    statusHistory: [{ from: 'ENROLLED', to: 'DROPPED', by: adminId, at: droppedAt }],
+    statusHistory: [{ from: 'ENROLLED', to: 'DROPPED', by: adminId, at: droppedAt, reason }],
   });
 
   // ① 접수 5 · 검토 중 3 · 확정 대기 3 · 수강 확정 2 · 합격 취소 1 · 불합격 2

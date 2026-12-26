@@ -129,6 +129,17 @@ describe('buildSeed 개수 (17번 명세)', () => {
     expect(c5Students.every((s) => s.status === 'COMPLETED')).toBe(true);
   });
 
+  it('하차한 수강생은 하차 이력에도 사유가 있다', () => {
+    const droppedStudents = c.students.filter((s) => s.status === 'DROPPED');
+    expect(droppedStudents.length).toBeGreaterThan(0);
+    for (const student of droppedStudents) {
+      const drop = student.drop as { reason: string };
+      expect(student.statusHistory).toEqual([
+        expect.objectContaining({ to: 'DROPPED', reason: drop.reason }),
+      ]);
+    }
+  });
+
   it('초대 코드: 확정 대기 유효 3·만료 1, 합격 취소 무효 1, 수강생의 사용됨 46', () => {
     const now = resetAt.getTime();
     const used = c.invite_codes.filter((i) => i.usedAt);
