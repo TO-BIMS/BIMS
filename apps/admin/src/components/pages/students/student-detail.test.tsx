@@ -8,6 +8,10 @@ import type { AdminStudentDetail, StudentAttendance } from '@/lib/schema/student
 import { StudentDetail } from './student-detail';
 
 vi.mock('@/api/students', () => ({ getStudent: vi.fn(), getStudentAttendance: vi.fn() }));
+// 보기 권한만 있는 관리자. 버튼은 student-detail-actions.test.tsx에서 본다
+vi.mock('@/hooks/admin-users', () => ({
+  useAdminMe: () => ({ data: { permissions: ['STUDENTS_VIEW'] } }),
+}));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('list=page%3D2'),
 }));
@@ -139,7 +143,7 @@ describe('수강생 상세 조회 (ADM-10)', () => {
     expect(findCard('수강생 정보')!.querySelector('a')?.getAttribute('href')).toBe(
       `/cohorts/${student.cohortId}`,
     );
-    expect(findCard('계정 연결')!.textContent).toContain('하늘코딩2026.12.10 14:30 연결');
+    expect(findCard('회원 계정')!.textContent).toContain('하늘코딩2026.12.10 14:30 연결');
     expect(findCard('관리자 메모')!.textContent).toContain('작성한 메모가 없습니다.');
   });
 
@@ -189,10 +193,10 @@ describe('수강생 상세 조회 (ADM-10)', () => {
   it('연결된 계정이 없고 마지막 메일이 가지 않았을 때만 재발송을 안내한다', async () => {
     const invite = { state: 'VALID', expiresAt: '2027-01-10T00:00:00.000Z' } as const;
     await show({ member: null, linkedAt: null, invite: { ...invite, emailFailed: false } });
-    expect(findCard('계정 연결')!.textContent).toBe('계정 연결연결된 계정이 없습니다.');
+    expect(findCard('회원 계정')!.textContent).toBe('회원 계정연결된 계정이 없습니다.');
 
     await show({ member: null, linkedAt: null, invite: { ...invite, emailFailed: true } });
-    expect(findCard('계정 연결')!.textContent).toContain(
+    expect(findCard('회원 계정')!.textContent).toContain(
       '마지막 초대 메일이 전송되지 않았습니다. 초대 메일을 재발송해 주세요.',
     );
   });

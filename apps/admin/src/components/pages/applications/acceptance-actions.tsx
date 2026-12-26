@@ -4,11 +4,11 @@ import { Button, useModal, type FormDrafts } from '@repo/ui';
 import { useState } from 'react';
 
 import { ApiError } from '@/api/core';
+import { DecisionModal } from '@/components/ui';
 import type { useCancelAcceptance, useResendInvite } from '@/hooks/applications';
 import type { AdminApplicationDetail } from '@/lib/schema/applications';
 
 import { CancelAcceptanceModal } from './cancel-acceptance-modal';
-import { DecisionModal } from './decision-modal';
 
 type AcceptanceActionsProps = {
   application: AdminApplicationDetail;

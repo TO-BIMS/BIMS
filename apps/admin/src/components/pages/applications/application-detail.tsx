@@ -3,7 +3,7 @@
 import { Button, buttonVariants, Notice, useModal } from '@repo/ui';
 import Link from 'next/link';
 
-import { ErrorState, ErrorToast } from '@/components/ui';
+import { DecisionModal, EmailResultNotice, ErrorState, ErrorToast } from '@/components/ui';
 import { useAdminMe } from '@/hooks/admin-users';
 import {
   useAcceptApplication,
@@ -17,8 +17,6 @@ import { useErrorToast } from '@/hooks/ui';
 
 import { AcceptanceActions } from './acceptance-actions';
 import { ApplicationInfoCard } from './application-info-card';
-import { DecisionModal } from './decision-modal';
-import { EmailResultNotice } from './email-result-notice';
 import { EssayCard } from './essay-card';
 import { PortfolioCard } from './portfolio-card';
 
