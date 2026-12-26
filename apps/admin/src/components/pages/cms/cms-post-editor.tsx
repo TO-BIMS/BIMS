@@ -203,7 +203,7 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
   return (
     <div className="flex flex-col gap-24">
       <div className="flex items-center justify-between">
-        <div className="flex flex-col items-start gap-8">
+        <div className="flex flex-col items-start gap-16">
           <Link
             href={listHref}
             className={buttonVariants({
@@ -226,9 +226,6 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
               onDeleted={() => router.replace(listHref)}
             />
           )}
-          <Button variant="secondary" onClick={openPreview}>
-            미리보기
-          </Button>
           {!post && (
             <Button
               variant="outline"
@@ -238,6 +235,9 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
               임시저장
             </Button>
           )}
+          <Button variant="secondary" onClick={openPreview}>
+            미리보기
+          </Button>
           {post?.status === 'PUBLISHED' && (
             <Button variant="outline" disabled={isSubmitDisabled} onClick={() => hidePost.mutate()}>
               비공개 처리
@@ -276,9 +276,10 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
         <ImageField
           control={control}
           name="thumbnailFile"
-          label="썸네일"
+          label="썸네일 (선택)"
           accept={ADMIN_IMAGE_TYPES.join(',')}
           previewUrl={post?.thumbnailUrl}
+          previewClassName="h-112 w-200"
           description="jpg · png · webp, 긴 변 1920px · 짧은 변 1080px 이하, 10MB 이하"
         />
         <div className="flex flex-col gap-8">

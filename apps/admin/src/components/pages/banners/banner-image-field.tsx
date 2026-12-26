@@ -1,6 +1,6 @@
 'use client';
 
-import { ImageField } from '@repo/ui';
+import { cn, ImageField } from '@repo/ui';
 import { useEffect, useState } from 'react';
 import { useWatch, type Control } from 'react-hook-form';
 
@@ -38,8 +38,15 @@ export const BannerImageField = ({
     };
   }, [file]);
 
+  // 시안 순서(이름 → 미리보기 → 버튼 → 안내)에 맞추려고 ImageField의 바깥 상자를 풀어(contents)
+  // 이름만 미리보기 위로 올리고, 안내는 버튼 아래 줄로 내린다
   return (
-    <div className={name === 'imageFile' ? 'w-873 shrink-0' : 'w-171 shrink-0'}>
+    <div
+      className={cn(
+        'flex shrink-0 flex-col gap-8 [&_button~span]:basis-full [&_label]:-order-1 [&>div:last-child]:contents',
+        name === 'imageFile' ? 'w-873' : 'w-171',
+      )}
+    >
       <BannerPreview
         device={name === 'imageFile' ? 'pc' : 'mobile'}
         imageUrl={fileUrl ?? savedUrl}
@@ -48,18 +55,16 @@ export const BannerImageField = ({
         title={values.title}
         description={values.description}
       />
-      <div className="mt-12">
-        <ImageField
-          control={control}
-          name={name}
-          label={label}
-          required
-          accept={ADMIN_IMAGE_TYPES.join(',')}
-          previewUrl={savedUrl}
-          previewClassName="hidden"
-          description={description}
-        />
-      </div>
+      <ImageField
+        control={control}
+        name={name}
+        label={label}
+        required
+        accept={ADMIN_IMAGE_TYPES.join(',')}
+        previewUrl={savedUrl}
+        previewClassName="hidden"
+        description={description}
+      />
     </div>
   );
 };

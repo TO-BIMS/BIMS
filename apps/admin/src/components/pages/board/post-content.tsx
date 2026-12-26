@@ -1,10 +1,11 @@
-import { cn, richTextContentClass } from '@repo/ui';
+import { cn, CohortBadge, richTextContentClass } from '@repo/ui';
 import { sanitizePostHtml } from '@repo/ui/html';
 
+import { WITHDRAWN_MEMBER_LABEL } from '@/lib/constants';
 import type { AdminPostDetail } from '@/lib/schema/board';
 import { formatKstDateTime } from '@/lib/utils/date';
 
-import { BoardAuthor } from './board-author';
+import { BoardAvatar } from './board-avatar';
 import { BoardVisibilityBadge } from './board-visibility-badge';
 
 // 서버가 지운 이미지 자리에 넣는 <span class="deleted-image">(12번)를 web 글 상세처럼 점선 상자로 그린다
@@ -40,18 +41,26 @@ export const PostContent = ({ post, commentId }: PostContentProps) => (
           <li
             key={comment.id}
             aria-current={comment.id === commentId || undefined}
-            className="border-t-1 border-border-divider p-16 aria-current:rounded-[12px] aria-current:border-transparent aria-current:bg-bg-brand"
+            className="flex items-start gap-12 border-t-1 border-border-divider p-16 aria-current:rounded-[12px] aria-current:border-transparent aria-current:bg-bg-brand"
           >
-            <div className="flex flex-wrap items-center gap-10 text-14 leading-[18px]">
-              <BoardAuthor author={comment.author} isHighlighted={comment.id === commentId} />
-              <time dateTime={comment.createdAt} className="text-text-secondary">
-                {formatKstDateTime(comment.createdAt)}
-              </time>
-              {comment.hiddenAt && <BoardVisibilityBadge hiddenAt={comment.hiddenAt} />}
+            <BoardAvatar author={comment.author} isHighlighted={comment.id === commentId} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-8 text-14 leading-[18px]">
+                <span className="font-bold text-text-primary">
+                  {comment.author.nickname ?? WITHDRAWN_MEMBER_LABEL}
+                </span>
+                {comment.author.badges.map((badge) => (
+                  <CohortBadge key={badge} badge={badge} />
+                ))}
+                <time dateTime={comment.createdAt} className="text-text-secondary">
+                  {formatKstDateTime(comment.createdAt)}
+                </time>
+                {comment.hiddenAt && <BoardVisibilityBadge hiddenAt={comment.hiddenAt} />}
+              </div>
+              <p className="mt-4 text-15 leading-[22px] wrap-break-word whitespace-pre-wrap text-text-primary">
+                {comment.content}
+              </p>
             </div>
-            <p className="mt-4 pl-40 text-15 leading-[22px] wrap-break-word whitespace-pre-wrap text-text-primary">
-              {comment.content}
-            </p>
           </li>
         ))}
       </ul>

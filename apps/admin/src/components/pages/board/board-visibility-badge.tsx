@@ -9,7 +9,7 @@ export const BoardVisibilityBadge = ({
   size = 'md',
 }: {
   hiddenAt: string | null;
-  size?: 'md' | 'table';
+  size?: 'sm' | 'md' | 'table';
 }) => {
   const visibility = hiddenAt ? 'HIDDEN' : 'VISIBLE';
 

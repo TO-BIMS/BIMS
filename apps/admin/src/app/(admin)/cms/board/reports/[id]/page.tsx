@@ -40,7 +40,7 @@ const CmsBoardReportPage = async ({
 
   return (
     <PageContainer variant="admin" className="flex flex-col gap-24">
-      <div className="flex flex-col items-start gap-8">
+      <div className="flex flex-col items-start gap-16">
         <Link
           href={`/cms/board?${list}`}
           className={buttonVariants({ variant: 'link', className: 'text-15' })}

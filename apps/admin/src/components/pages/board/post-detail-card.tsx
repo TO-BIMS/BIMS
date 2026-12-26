@@ -18,24 +18,24 @@ export const PostDetailCard = ({ post, listHref }: PostDetailCardProps) => {
   return (
     <section className="flex flex-col gap-24 rounded-[20px] border-1 border-border-default bg-bg-surface p-32">
       <dl className="grid grid-cols-[92px_1fr] gap-16 text-15 leading-[22px]">
-        <dt className="text-text-secondary">제목</dt>
+        <dt className="font-bold text-text-secondary">제목</dt>
         <dd className="break-all text-text-primary">{post.title}</dd>
-        <dt className="text-text-secondary">작성자</dt>
+        <dt className="font-bold text-text-secondary">작성자</dt>
         <dd className="break-all text-text-primary">
           {post.author.withdrawn
             ? WITHDRAWN_MEMBER_LABEL
             : `${post.author.nickname} · ${post.author.email}`}
         </dd>
-        <dt className="text-text-secondary">작성 시각</dt>
+        <dt className="font-bold text-text-secondary">작성 시각</dt>
         <dd className="text-text-primary">{formatKstDateTime(post.createdAt)}</dd>
-        <dt className="text-text-secondary">댓글 수</dt>
+        <dt className="font-bold text-text-secondary">댓글 수</dt>
         <dd className="text-text-primary">{post.commentCount}개</dd>
-        <dt className="self-center text-text-secondary">상태</dt>
+        <dt className="self-center font-bold text-text-secondary">상태</dt>
         <dd>
-          <BoardVisibilityBadge hiddenAt={post.hiddenAt} />
+          <BoardVisibilityBadge hiddenAt={post.hiddenAt} size="sm" />
         </dd>
       </dl>
-      <div className="flex gap-12">
+      <div className="flex gap-8">
         <Button onClick={() => mutate(!post.hiddenAt)} disabled={isPending}>
           {post.hiddenAt ? '숨김 해제' : '숨김'}
         </Button>
