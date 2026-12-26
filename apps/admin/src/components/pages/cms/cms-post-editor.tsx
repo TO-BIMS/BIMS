@@ -22,11 +22,10 @@ import { Controller, useForm } from 'react-hook-form';
 
 import { useCreateCmsPost, useHideCmsPost, usePublishCmsPost, useUpdateCmsPost } from '@/hooks/cms';
 import { useCohorts } from '@/hooks/cohorts';
-import { useUploadAdminImage } from '@/hooks/uploads';
+import { useCheckedImageUpload } from '@/hooks/uploads';
 import {
   ADMIN_IMAGE_EXTERNAL_MESSAGE,
   ADMIN_IMAGE_TYPES,
-  ADMIN_IMAGE_UPLOAD_MESSAGE,
   CMS_IMAGE_MAX,
   CMS_POST_TYPE_LABELS,
   CMS_PREVIEW_STORAGE_KEY,
@@ -36,7 +35,7 @@ import {
   type AdminCmsPostDetail,
   type CmsPostFormValues,
 } from '@/lib/schema/cms';
-import { isCmsImageSrc, validateAdminImage } from '@/lib/utils/image';
+import { isCmsImageSrc } from '@/lib/utils/image';
 
 import { CmsPostDeleteButton } from './cms-post-delete-button';
 import { CmsPostStatusLine } from './cms-post-status-line';
@@ -86,8 +85,8 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
   const updatePost = useUpdateCmsPost(post?.id ?? '');
   const publishPost = usePublishCmsPost(post?.id ?? '');
   const hidePost = useHideCmsPost(post?.id ?? '');
-  const uploadThumbnail = useUploadAdminImage('CMS_THUMBNAIL');
-  const uploadBodyImage = useUploadAdminImage('CMS_BODY');
+  const uploadThumbnail = useCheckedImageUpload('CMS_THUMBNAIL');
+  const uploadBodyImage = useCheckedImageUpload('CMS_BODY');
   // 이번에 올린 본문 이미지 키 (저장할 때 본문에 남은 것만 imageKeys로 보낸다)
   const uploadedKeys = useRef<string[]>([]);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -107,39 +106,21 @@ export const CmsPostEditor = ({ type, post }: { type: CmsPostType; post?: AdminC
 
   const handlePickImage = async (file: File) => {
     setImageError(null);
-    const invalidMessage = await validateAdminImage(file);
-    if (invalidMessage) {
-      setImageError(invalidMessage);
-      return null;
-    }
+    const uploaded = await uploadBodyImage.upload(file, setImageError);
+    if (!uploaded) return null;
 
-    try {
-      const { key, publicUrl } = await uploadBodyImage.mutateAsync(file);
-      uploadedKeys.current.push(key);
-      return publicUrl;
-    } catch {
-      setImageError(ADMIN_IMAGE_UPLOAD_MESSAGE);
-      return null;
-    }
+    uploadedKeys.current.push(uploaded.key);
+    return uploaded.publicUrl;
   };
 
   // 새 썸네일을 골랐으면 올리고 키를 돌려준다. 안 골랐으면 저장된 키, 실패하면 undefined
   const getThumbnailKey = async (file: File | null) => {
     if (!file) return post?.thumbnailKey ?? null;
 
-    const invalidMessage = await validateAdminImage(file);
-    if (invalidMessage) {
-      setError('thumbnailFile', { message: invalidMessage });
-      return undefined;
-    }
-
-    try {
-      const { key } = await uploadThumbnail.mutateAsync(file);
-      return key;
-    } catch {
-      setError('thumbnailFile', { message: ADMIN_IMAGE_UPLOAD_MESSAGE });
-      return undefined;
-    }
+    const uploaded = await uploadThumbnail.upload(file, (message) =>
+      setError('thumbnailFile', { message }),
+    );
+    return uploaded?.key;
   };
 
   const openPreview = () => {
