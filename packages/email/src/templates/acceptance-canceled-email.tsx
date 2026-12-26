@@ -9,39 +9,20 @@ type Props = { name: string; cohort: CohortRef };
 export const acceptanceCanceledEmail = ({ name, cohort }: Props) => {
   const { courseCode: course, number: cohortNo } = cohort;
   return {
-    subject: `[T/O Camp] ${course} ${cohortNo}기 합격 취소 안내 / Your acceptance has been canceled`,
+    subject: `[T/O Camp] ${course} ${cohortNo}기 합격 취소 안내`,
     body: (
-      <EmailLayout
-        korean={
-          <>
-            <Text style={textStyle}>
-              {name}님 안녕하세요, T/O Camp {course} {cohortNo}기에 지원해 주셔서 감사합니다.
-            </Text>
-            <Text style={textStyle}>
-              수강 확정이 이루어지지 않아 {course} {cohortNo}기 합격이 취소되었음을 안내드립니다.
-            </Text>
-            <Text style={textStyle}>
-              이전에 받으신 초대 링크는 더 이상 사용할 수 없습니다. 궁금한 점은 홈페이지의
-              문의하기로 알려 주세요.
-            </Text>
-          </>
-        }
-        english={
-          <>
-            <Text style={textStyle}>
-              Hello {name}, thank you for applying to T/O Camp {course} Cohort {cohortNo}.
-            </Text>
-            <Text style={textStyle}>
-              We are writing to let you know that your acceptance to {course} Cohort {cohortNo} has
-              been canceled because your enrollment was not confirmed.
-            </Text>
-            <Text style={textStyle}>
-              The invitation link you received can no longer be used. If you have any questions,
-              please contact us through our website.
-            </Text>
-          </>
-        }
-      />
+      <EmailLayout>
+        <Text style={textStyle}>
+          {name}님 안녕하세요, T/O Camp {course} {cohortNo}기에 지원해 주셔서 감사합니다.
+        </Text>
+        <Text style={textStyle}>
+          수강 확정이 이루어지지 않아 {course} {cohortNo}기 합격이 취소되었음을 안내드립니다.
+        </Text>
+        <Text style={textStyle}>
+          이전에 받으신 초대 링크는 더 이상 사용할 수 없습니다. 궁금한 점은 홈페이지의 문의하기로
+          알려 주세요.
+        </Text>
+      </EmailLayout>
     ),
   };
 };
