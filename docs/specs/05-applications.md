@@ -230,7 +230,7 @@ type CancelAcceptanceRequest = {
 
 - 앱: web(`/api/apply/[cohortId]`, `/api/applications`), admin(`/api/applications/...`).
 - 신청 목록(ADM-07)에 들어가면 기수 필터의 기본값은 **"모든 기수"**다(`cohortId`를 보내지 않음)(2026-12-18 PM 결정).
-- 상태 뱃지 색은 접수 파랑(brand), 검토 중 노랑(caution), 확정 대기 주황(warning), 수강 확정 초록(success), 불합격·합격 취소 회색(neutral)이고 목록과 상세가 같다. 대시보드의 "신청 접수"와 "검토 대기"를 누르면 그 상태로 거른 신청 목록으로 이동한다 (2026-12-26 PM 결정).
+- 상태 뱃지 색은 접수 파랑(brand), 검토 중 노랑(warning), 확정 대기 주황(caution), 수강 확정 초록(success), 불합격·합격 취소 회색(neutral)이고 목록과 상세가 같다. 대시보드의 "신청 접수"와 "검토 대기"를 누르면 그 상태로 거른 신청 목록으로 이동한다 (2026-12-26 PM 결정).
 - **이 명세 API 표의 BE(web·admin)는 초대 메일 재발송·합격 취소와 2026-12-26에 바뀐 응답을 빼고 모두 dev에 있다(#184, #155).** 새 FE 작업은 MSW 없이 이 BE 코드에 맞춘다.
 - 확정 대기 줄은 상태 뱃지 옆에 하나만 더 보여 준다. 우선순위는 "초대 만료"(`invite.state`가 `EXPIRED`) → "메일 미전송"(`invite.emailFailed`) → "승인 후 N일"(`decidedAt`부터 오늘까지 KST 날짜 차이, 0이면 "오늘 승인") (2026-12-26 PM 결정).
 - 409 `NOT_PENDING`이 오면 토스트로 알리고 상세를 다시 불러온다. 그사이 학생이 수강을 확정했을 수 있다.
