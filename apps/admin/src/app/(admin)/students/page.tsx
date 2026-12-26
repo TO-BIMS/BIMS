@@ -1,12 +1,16 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { StudentFilters, StudentsView } from '@/components/pages/students';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { cohortKeys, studentKeys } from '@/lib/query/query-key';
 import { studentListQuerySchema } from '@/lib/schema/students';
 import { listAdminCohorts } from '@/lib/server/cohorts';
 import { listStudents } from '@/lib/server/students';
+
+export const generateMetadata = (): Metadata => createPageMetadata('수강생 목록');
 
 const StudentsPage = async ({ searchParams }: PageProps<'/students'>) => {
   const { role } = await requirePageAccess('STUDENTS_VIEW');

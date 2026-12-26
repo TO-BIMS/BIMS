@@ -1,14 +1,19 @@
 import type { PageMeta } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { CmsPostList } from '@/components/pages/cms';
-import { CMS_PAGE_SIZE } from '@/lib/constants';
+import { CMS_PAGE_SIZE, CMS_POST_PAGES } from '@/lib/constants';
+import { createPageMetadata } from '@/lib/metadata';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { listCmsPosts } from '@/lib/server/cms';
 import { getListHref, getRawPage, isInvalidPage, resolvePage } from '@/lib/utils/pagination';
 import { normalizeSearchQuery } from '@/lib/utils/search';
+
+export const generateMetadata = (): Metadata =>
+  createPageMetadata({ title: CMS_POST_PAGES.NEWS.title, isIndexable: true });
 
 const NewsPage = async ({ searchParams }: PageProps<'/news'>) => {
   const { page, q } = await searchParams;

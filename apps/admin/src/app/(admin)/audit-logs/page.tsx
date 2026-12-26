@@ -1,11 +1,15 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { AuditLogFilter, AuditLogsView } from '@/components/pages/audit-logs';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { auditLogKeys } from '@/lib/query/query-key';
 import { auditLogListQuerySchema } from '@/lib/schema/audit-logs';
 import { listAuditLogs } from '@/lib/server/audit';
+
+export const generateMetadata = (): Metadata => createPageMetadata('감사 로그');
 
 const AuditLogsPage = async ({ searchParams }: PageProps<'/audit-logs'>) => {
   await requirePageAccess('super_admin');

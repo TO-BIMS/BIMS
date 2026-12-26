@@ -2,15 +2,19 @@ import { ApiError } from '@repo/api';
 import { idParam } from '@repo/db/schemas';
 import { buttonVariants, Icon, PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import { StudentDetail } from '@/components/pages/students';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { studentKeys } from '@/lib/query/query-key';
 import { studentAttendanceQuerySchema, type StudentAttendance } from '@/lib/schema/students';
 import { findStudent, getStudentAttendance, toDetail } from '@/lib/server/students';
 import { createStudentAttendanceHref } from '@/lib/utils/students';
+
+export const generateMetadata = (): Metadata => createPageMetadata('수강생 상세');
 
 const StudentDetailPage = async ({ params, searchParams }: PageProps<'/students/[id]'>) => {
   await requirePageAccess('STUDENTS_VIEW');

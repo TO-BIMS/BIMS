@@ -1,5 +1,6 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import {
   BoardFilters,
@@ -10,9 +11,12 @@ import {
   ReportsView,
 } from '@/components/pages/board';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { commentKeys, postKeys, reportKeys } from '@/lib/query/query-key';
 import { adminBoardReportListQuerySchema, adminPostListQuerySchema } from '@/lib/schema/board';
 import { listAdminComments, listAdminPosts, listAdminReports } from '@/lib/server/board';
+
+export const generateMetadata = (): Metadata => createPageMetadata('게시판 관리');
 
 const TAB_DESCRIPTIONS = {
   posts: '숨김 처리한 글은 공개 커뮤니티에서 보이지 않아요.',

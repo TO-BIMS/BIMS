@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 import 'server-only';
 
 import { apiErrors } from '@repo/api';
@@ -92,7 +94,8 @@ export const getCourseDetail = async (slug: string): Promise<CourseDetail> => {
   };
 };
 
-export const getCohortPage = async (slug: string, cohortNo: number): Promise<CohortPage> => {
+// generateMetadata와 page가 함께 불러도 한 요청에서 DB를 한 번만 읽는다
+export const getCohortPage = cache(async (slug: string, cohortNo: number): Promise<CohortPage> => {
   const course = await findVisibleCourse(slug);
   const cohort = await Cohort.findOne({
     courseId: course._id,
@@ -115,4 +118,4 @@ export const getCohortPage = async (slug: string, cohortNo: number): Promise<Coh
     applyHref: `/apply/${String(cohort._id)}`,
     interviews: interviews.data,
   };
-};
+});

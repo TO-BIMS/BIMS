@@ -1,5 +1,6 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import {
   HomeAbout,
@@ -11,9 +12,12 @@ import {
   HomeNews,
 } from '@/components/pages/home';
 import { HOME_INTERVIEW_COUNT, HOME_NEWS_COUNT } from '@/lib/constants';
+import { createPageMetadata } from '@/lib/metadata';
 import { bannerKeys, cmsPostKeys, courseKeys } from '@/lib/query/query-key';
 import { listBanners, listCmsPosts } from '@/lib/server/cms';
 import { listCourseCards } from '@/lib/server/courses';
+
+export const generateMetadata = (): Metadata => createPageMetadata({ isIndexable: true });
 
 const listLatest = async (type: 'INTERVIEW' | 'NEWS', limit: number) =>
   (await listCmsPosts({ type, page: 1, limit })).data;

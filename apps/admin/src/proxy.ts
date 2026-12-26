@@ -9,7 +9,7 @@ export const proxy = (request: NextRequest) => {
   return NextResponse.redirect(new URL('/login', request.url));
 };
 
-// 로그인 화면, API(401 JSON으로 응답), 정적 파일을 뺀 모든 화면
+// 로그인 화면, API(401 JSON으로 응답), 정적 파일, robots.txt를 뺀 모든 화면
 export const config = {
-  matcher: ['/((?!login$|api(?:/|$)|_next/|favicon\\.ico$).*)'],
+  matcher: ['/((?!login$|api(?:/|$)|_next/|favicon\\.ico$|robots\\.txt$).*)'],
 };

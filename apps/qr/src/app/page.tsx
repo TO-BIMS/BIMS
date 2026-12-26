@@ -1,13 +1,17 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { MessageCard, QrPage } from '@/components/pages/attendance';
 import { getMemberSession } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { qrKeys } from '@/lib/query/query-key';
 import { getQrMe } from '@/lib/server/attendance';
 import { getLoginUrl } from '@/lib/utils/auth';
+
+export const generateMetadata = (): Metadata => createPageMetadata('QR 출결');
 
 const HomePage = async () => {
   const requestHeaders = await headers();

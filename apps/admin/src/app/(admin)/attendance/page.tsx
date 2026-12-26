@@ -2,6 +2,7 @@ import { isoDateSchema } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import {
   AttendanceFilters,
@@ -9,6 +10,7 @@ import {
   AttendanceResult,
 } from '@/components/pages/attendance';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { attendanceKeys, cohortKeys } from '@/lib/query/query-key';
 import type { AttendanceOptions } from '@/lib/schema/attendance';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';
@@ -19,6 +21,8 @@ import {
 } from '@/lib/server/attendance';
 import { listAdminCohorts } from '@/lib/server/cohorts';
 import { pickSchedule } from '@/lib/utils/attendance';
+
+export const generateMetadata = (): Metadata => createPageMetadata('출결 현황');
 
 const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
   const { role } = await requirePageAccess('ATTENDANCE');

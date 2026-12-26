@@ -1,9 +1,13 @@
 import { PageContainer } from '@repo/ui';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { CourseForm } from '@/components/pages/courses';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { listAdminCourses } from '@/lib/server/courses';
+
+export const generateMetadata = (): Metadata => createPageMetadata('과정 수정');
 
 const CourseEditPage = async ({ params }: PageProps<'/courses/[id]/edit'>) => {
   await requirePageAccess('COURSES');

@@ -1,11 +1,15 @@
 import { buttonVariants, PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { CoursesView } from '@/components/pages/courses';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { courseKeys } from '@/lib/query/query-key';
 import { listAdminCourses } from '@/lib/server/courses';
+
+export const generateMetadata = (): Metadata => createPageMetadata('과정');
 
 const CoursesPage = async () => {
   await requirePageAccess('COURSES');

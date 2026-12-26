@@ -22,6 +22,9 @@ describe('admin proxy (03번)', () => {
       expect(isMatched(url), url).toBe(false);
     }
     expect(isMatched('/favicon.ico')).toBe(false);
+    // 로그인하지 않은 크롤러도 수집 금지 안내를 읽을 수 있어야 한다
+    expect(isMatched('/robots.txt')).toBe(false);
+    expect(isMatched('/robots.txt/other')).toBe(true);
   });
 
   it('쿠키가 없으면 returnTo 없이 로그인으로 보낸다', () => {

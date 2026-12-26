@@ -1,13 +1,17 @@
 import { PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { ReportExports, ReportForm } from '@/components/pages/reports';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { cohortKeys, reportExportKeys } from '@/lib/query/query-key';
 import { reportExportListQuerySchema } from '@/lib/schema/reports';
 import { listAdminCohorts } from '@/lib/server/cohorts';
 import { listReportExports } from '@/lib/server/reports';
+
+export const generateMetadata = (): Metadata => createPageMetadata('보고서 출력');
 
 const ReportsPage = async ({ searchParams }: PageProps<'/reports'>) => {
   const { role } = await requirePageAccess('REPORTS');
