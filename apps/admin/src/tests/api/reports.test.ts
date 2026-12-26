@@ -246,7 +246,8 @@ describe('보고서 API (14번)', () => {
 
   it('미리보기: 4종 모두 inline PDF, 기록과 감사 로그 없음', async () => {
     for (const type of ['MONTHLY_ATTENDANCE', 'ATTENDANCE_RATE', 'DROPOUTS', 'ROSTER']) {
-      const response = await post(preview, { ...body, type });
+      // 월별 출결 현황은 한 달씩만 받는다
+      const response = await post(preview, { ...body, from: '2026-12-01', type });
       expect(response.headers.get('Content-Type')).toBe('application/pdf');
       expect(response.headers.get('Content-Disposition')).toBe('inline');
       expect((await response.text()).slice(0, 5)).toBe('%PDF-');

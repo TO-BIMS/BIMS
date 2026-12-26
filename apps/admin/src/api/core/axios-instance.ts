@@ -28,6 +28,16 @@ const isApiErrorBody = (data: unknown): data is ApiErrorBody =>
   'error' in data &&
   typeof (data as ApiErrorBody).error?.code === 'string';
 
+/** 파일 요청(responseType: 'blob')은 실패 본문도 Blob으로 온다. JSON이 아니면 그대로 둔다 */
+const readErrorData = async (data: unknown): Promise<unknown> => {
+  if (!(data instanceof Blob)) return data;
+  try {
+    return JSON.parse(await data.text());
+  } catch {
+    return data;
+  }
+};
+
 /** 본문의 retryAfterSec는 0 이상의 정수일 때만 쓴다. 이상한 값이면 버리고 나머지 에러는 그대로 살린다 */
 const pickRetryAfterSec = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
@@ -41,9 +51,9 @@ export const axiosInstance = axios.create({
 
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     const status = error.response?.status ?? 0;
-    const data = error.response?.data;
+    const data = await readErrorData(error.response?.data);
 
     if (isApiErrorBody(data)) {
       return Promise.reject(

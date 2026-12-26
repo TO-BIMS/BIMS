@@ -981,17 +981,23 @@ export const buildSeed = (
   const reportExports = [
     { day: -3, type: 'MONTHLY_ATTENDANCE', format: 'PDF' },
     { day: -20, type: 'ROSTER', format: 'XLSX' },
-  ].map(({ day, type, format }, i) => ({
-    _id: seedId(`report:${i}`),
-    type,
-    cohortId: c3._id,
-    format,
-    periodFrom: at(day - 30),
-    periodTo: at(day),
-    exportedBy: adminId,
-    exportedAt: at(day, 17),
-    createdAt: at(day, 17),
-  }));
+  ].map(({ day, type, format }, i) => {
+    const [year, month, date] = utcToKstDate(at(day)).split('-').map(Number);
+    const lastDate = new Date(Date.UTC(year!, month!, 0)).getUTCDate();
+    // SPEC: 14 월별 출결 현황은 한 달(1일 ~ 말일)씩만 내보낸다 (2026-12-26 PM 결정)
+    const isMonthly = type === 'MONTHLY_ATTENDANCE';
+    return {
+      _id: seedId(`report:${i}`),
+      type,
+      cohortId: c3._id,
+      format,
+      periodFrom: at(isMonthly ? day - date! + 1 : day - 30),
+      periodTo: at(isMonthly ? day - date! + lastDate : day),
+      exportedBy: adminId,
+      exportedAt: at(day, 17),
+      createdAt: at(day, 17),
+    };
+  });
 
   addCoursework(
     'c6',

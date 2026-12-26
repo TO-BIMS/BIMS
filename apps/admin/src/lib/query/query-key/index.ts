@@ -10,6 +10,7 @@ export { courseKeys } from './courses';
 export { dashboardKeys } from './dashboard';
 export { inquiryKeys } from './inquiries';
 export { memberKeys } from './members';
+export { reportExportKeys, reportPreviewKeys } from './reports';
 export { rolePermissionKeys } from './role-permissions';
 export { scheduleKeys } from './schedules';
 export { studentKeys } from './students';
