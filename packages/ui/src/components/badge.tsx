@@ -16,7 +16,8 @@ const badgeStyles = cva('inline-flex shrink-0 items-center font-bold whitespace-
       ai: 'border-transparent bg-badge-ai text-text-primary',
       present:
         'border-attendance-present-border bg-attendance-present-bg text-attendance-present-text',
-      success: 'border-status-success-border bg-status-success-bg text-status-success-text',
+      success:
+        'border-attendance-present-border bg-attendance-present-bg text-attendance-present-text',
       warning: 'border-status-warning-border bg-status-warning-bg text-status-warning-fg',
       caution: 'border-status-caution-border bg-status-caution-bg text-status-caution-fg',
       error: 'border-status-error-border bg-status-error-bg text-status-error-fg',

@@ -16,7 +16,7 @@ export const MemberTable = ({ members, onManage }: MemberTableProps) => (
     <table className="w-full min-w-1080 table-fixed text-left text-14 text-text-body">
       <thead className="bg-bg-subtle text-13 text-text-secondary">
         <tr>
-          <th className="w-1/4 px-12 py-12">닉네임</th>
+          <th className="w-1/4 py-12 pr-12 pl-20">닉네임</th>
           <th className="w-1/4 px-12 py-12">이메일</th>
           <th className="px-12 py-12">기수</th>
           <th className="px-12 py-12">차단 일</th>
@@ -28,7 +28,9 @@ export const MemberTable = ({ members, onManage }: MemberTableProps) => (
       <tbody>
         {members.map((member) => (
           <tr key={member.id} className="border-t border-border-divider">
-            <td className="truncate px-12 py-12 font-bold text-text-primary">{member.nickname}</td>
+            <td className="truncate py-12 pr-12 pl-20 font-bold text-text-primary">
+              {member.nickname}
+            </td>
             <td className="truncate px-12 py-12">{member.email}</td>
             <td className="px-12 py-12">
               <div className="flex flex-wrap gap-4">

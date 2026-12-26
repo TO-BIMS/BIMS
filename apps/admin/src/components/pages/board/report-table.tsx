@@ -20,7 +20,7 @@ export const ReportTable = ({ reports }: { reports: AdminBoardReport[] }) => {
       <table className="w-full min-w-1080 table-fixed text-left text-14 text-text-body">
         <thead className="bg-bg-subtle text-13 text-text-secondary">
           <tr>
-            <th className="px-12 py-12">신고 대상</th>
+            <th className="py-12 pr-12 pl-20">신고 대상</th>
             <th className="w-[11%] px-12 py-12">작성자</th>
             <th className="w-[11%] px-12 py-12">신고자</th>
             <th className="w-[11%] px-12 py-12">신고 시각</th>
@@ -31,7 +31,7 @@ export const ReportTable = ({ reports }: { reports: AdminBoardReport[] }) => {
         <tbody>
           {reports.map((report) => (
             <tr key={report.id} className="border-t border-border-divider">
-              <td className="truncate px-12 py-12 font-bold text-text-primary">
+              <td className="truncate py-12 pr-12 pl-20 font-bold text-text-primary">
                 [{BOARD_REPORT_TARGET_LABELS[report.targetType]}]{' '}
                 {report.comment?.content ?? report.post.title}
               </td>
