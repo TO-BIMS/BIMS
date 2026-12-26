@@ -130,7 +130,7 @@ describe('팀 프로젝트 탭 (19번)', () => {
   it('차수가 없으면 안내를 보여 준다', async () => {
     vi.mocked(getTeamProjects).mockResolvedValue([]);
     await show();
-    expect(container.textContent).toContain('등록한 차수가 없어요.');
+    expect(container.textContent).toContain('등록한 차수가 없습니다.');
     expect(findButton('차수 수정')).toBeUndefined();
   });
 

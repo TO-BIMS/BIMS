@@ -64,8 +64,8 @@ const CalendarPage = async ({ searchParams }: PageProps<'/calendar'>) => {
         tone="info"
         title={
           canEdit
-            ? '출석 · 지각 · 조퇴 · 퇴실 판정은 이 일정의 시작 · 종료 시각을 기준으로 동작해요.'
-            : '조회만 가능해요'
+            ? '출석 · 지각 · 조퇴 · 퇴실 판정은 이 일정의 시작 · 종료 시각을 기준으로 동작합니다.'
+            : '조회만 가능합니다'
         }
       />
       <HydrationBoundary state={dehydrate(queryClient)}>

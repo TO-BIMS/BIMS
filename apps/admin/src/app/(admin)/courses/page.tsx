@@ -22,7 +22,7 @@ const CoursesPage = async () => {
         <div>
           <h1 className="font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">과정</h1>
           <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-            과정을 만들면 공개 사이트에 과정 상세 페이지가 생겨요.
+            과정을 만들면 공개 사이트에 과정 상세 페이지가 생깁니다.
           </p>
         </div>
         <Link href="/courses/new" className={buttonVariants({})}>

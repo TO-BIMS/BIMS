@@ -25,7 +25,7 @@ export const BOARD_REPORT_REASON_MAX = 300;
 export const POSTS_PER_PAGE = 10;
 
 // SPEC: 10 본문이 가득 찼을 때 이미지를 넣으려 하면 보이는 문구 (PM 결정 2026-12-18)
-export const BOARD_IMAGE_TEXT_FULL_MESSAGE = `본문이 ${POST_CONTENT_TEXT_MAX.toLocaleString('ko-KR')}자를 넘어 이미지를 넣을 수 없어요.`;
+export const BOARD_IMAGE_TEXT_FULL_MESSAGE = `본문이 ${POST_CONTENT_TEXT_MAX.toLocaleString('ko-KR')}자를 넘어 이미지를 넣을 수 없습니다.`;
 export const BOARD_IMAGE_COUNT_MESSAGE = `이미지는 ${BOARD_IMAGE_MAX}장까지 첨부할 수 있습니다`;
 export const BOARD_IMAGE_EXTERNAL_MESSAGE =
   '다른 사이트의 이미지는 붙여넣을 수 없습니다. 이미지 버튼으로 올려 주세요';

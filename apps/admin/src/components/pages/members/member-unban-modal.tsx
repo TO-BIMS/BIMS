@@ -44,7 +44,7 @@ export const MemberUnbanModal = ({ member, onClose }: MemberUnbanModalProps) => 
         </dl>
       )}
       <p className="text-13 leading-[20px] text-text-secondary">
-        차단을 해제하면 바로 커뮤니티 글 · 댓글을 쓸 수 있어요.
+        차단을 해제하면 바로 커뮤니티 글 · 댓글을 쓸 수 있습니다.
       </p>
       {error && <Notice tone="error" title={error.message} />}
     </ModalTemplate>

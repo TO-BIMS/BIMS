@@ -3,7 +3,7 @@ import { createMetadata } from '@repo/utils';
 import type { Metadata } from 'next';
 
 const DEFAULT_DESCRIPTION =
-  'T/O Camp는 팀 프로젝트용 데모 부트캠프예요. 과정 안내부터 수강신청, 수강 확정, QR 출결까지 체험할 수 있어요.';
+  'T/O Camp는 팀 프로젝트용 데모 부트캠프입니다. 과정 안내부터 수강신청, 수강 확정, QR 출결까지 체험할 수 있습니다.';
 
 type PageMetadata = {
   title?: string;

@@ -158,7 +158,7 @@ describe('수강 확정 폼', () => {
     await render('https://qr.example.com');
     await fillAndSubmit();
 
-    await vi.waitFor(() => expect(title()).toBe('수강이 확정되었어요'));
+    await vi.waitFor(() => expect(title()).toBe('수강이 확정되었습니다'));
     expect(document.activeElement).toBe(container.querySelector('h1'));
     expect(container.textContent).toContain('FE 16');
     expect(container.querySelector('a[href="/mypage"]')).not.toBeNull();
@@ -173,7 +173,7 @@ describe('수강 확정 폼', () => {
     await render(qrBaseUrl);
     await fillAndSubmit();
 
-    await vi.waitFor(() => expect(title()).toBe('수강이 확정되었어요'));
+    await vi.waitFor(() => expect(title()).toBe('수강이 확정되었습니다'));
     expect(container.textContent).not.toContain('QR 출결 열기');
   });
 

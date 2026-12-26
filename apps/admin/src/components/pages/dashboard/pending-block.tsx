@@ -25,7 +25,7 @@ export const PendingBlock = ({ permissions }: { permissions: AdminPermission[] }
       data.submitted !== null ||
       data.reviewing !== null;
     if (!hasItem) {
-      return <p className="text-14 text-text-secondary">볼 수 있는 항목이 없어요.</p>;
+      return <p className="text-14 text-text-secondary">볼 수 있는 항목이 없습니다.</p>;
     }
 
     return (

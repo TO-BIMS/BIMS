@@ -34,8 +34,8 @@ export const CohortCard = ({ cohort, isScanning, onScan }: CohortCardProps) => {
           </div>
         </div>
         <p className="mt-20 text-15 leading-[24px] break-keep text-text-body md:text-16">
-          PC 화면의 QR을 휴대폰으로 찍으면 입실·퇴실이 기록돼요. 첫 스캔은 입실, 두 번째 스캔은
-          퇴실이에요.
+          PC 화면의 QR을 휴대폰으로 찍으면 입실·퇴실이 기록됩니다. 첫 스캔은 입실, 두 번째 스캔은
+          퇴실입니다.
         </p>
         <div className="mt-20 flex flex-wrap items-center justify-between gap-x-16 gap-y-4 border-y-1 border-border-divider py-18">
           <span className="text-14 leading-[20px] font-bold text-text-secondary">오늘 수업</span>
@@ -74,7 +74,7 @@ export const CohortCard = ({ cohort, isScanning, onScan }: CohortCardProps) => {
           imageSettings={QR_LOGO}
           className="h-auto w-full max-w-380"
         />
-        <p className="text-13 leading-[18px] text-text-secondary">기수 출결 QR · 항상 표시돼요</p>
+        <p className="text-13 leading-[18px] text-text-secondary">기수 출결 QR · 항상 표시됩니다</p>
       </section>
     </div>
   );

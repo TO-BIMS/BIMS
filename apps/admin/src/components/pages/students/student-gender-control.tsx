@@ -46,7 +46,7 @@ export const StudentGenderControl = ({ student }: { student: AdminStudentDetail 
         }}
       />
       <span className="text-13 leading-[18px] text-text-secondary">
-        다른 값을 누르면 확인 창이 떠요
+        다른 값을 누르면 확인 창이 뜹니다
       </span>
       {modal}
     </div>

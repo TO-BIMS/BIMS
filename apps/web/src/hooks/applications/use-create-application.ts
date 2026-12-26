@@ -7,7 +7,7 @@ import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics';
 import type { ApplicationFormValues } from '@/lib/schema/applications';
 import { getPortfolioMime } from '@/lib/utils/applications';
 
-const UPLOAD_FAILED_MESSAGE = '파일을 올리지 못했어요. 다시 시도해 주세요.';
+const UPLOAD_FAILED_MESSAGE = '파일을 올리지 못했습니다. 다시 시도해 주세요.';
 
 /** 포트폴리오를 비공개 버킷 temp/에 올리고 key를 돌려준다 (12번 "업로드 흐름") */
 const uploadPortfolio = async (file: File) => {

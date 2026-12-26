@@ -66,7 +66,7 @@ export const StudentAttendanceSummary = ({
         </dl>
         <p className="mt-12 text-12 leading-[18px] text-text-secondary">
           출석률 = (수업일수 − 결석 − (지각 + 조퇴) ÷ 3의 몫) ÷ 수업일수 · 공결은 출석, 미확인은
-          결석으로 계산해요.
+          결석으로 계산합니다.
         </p>
       </>
     );

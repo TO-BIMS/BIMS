@@ -6,27 +6,27 @@ import { CourseTemplate, type TemplateContent } from './course-template';
 const CONTENT: TemplateContent = {
   hero: {
     titleLines: ['데이터와 모델을', '서비스로 만드는 AI 개발'],
-    description: '24주 동안 Python 기초부터 LLM 활용, 팀 프로젝트와 배포까지 함께해요.',
+    description: '24주 동안 Python 기초부터 LLM 활용, 팀 프로젝트와 배포까지 함께합니다.',
   },
   features: [
     {
       title: '데이터부터 배포까지',
-      description: 'Python과 데이터 분석에서 시작해 모델을 API로 만들고 직접 배포해요.',
+      description: 'Python과 데이터 분석에서 시작해 모델을 API로 만들고 직접 배포합니다.',
     },
     {
       title: '팀 프로젝트 두 번',
-      description: '기획·프론트엔드·백엔드 동료와 실제 협업 흐름으로 두 번의 프로젝트를 해요.',
+      description: '기획·프론트엔드·백엔드 동료와 실제 협업 흐름으로 두 번의 프로젝트를 합니다.',
     },
     {
       title: '코드 리뷰와 회고',
-      description: '매주 현업 멘토의 코드 리뷰와 회고로 습관처럼 성장해요.',
+      description: '매주 현업 멘토의 코드 리뷰와 회고로 습관처럼 성장합니다.',
     },
   ],
   curriculum: [
     {
       weeks: '1–4주',
       title: 'Python과 데이터 기초',
-      description: '데이터를 읽고 다루는 법부터 익혀요.',
+      description: '데이터를 읽고 다루는 법부터 익힙니다.',
       topics: [
         'Python 문법과 자료구조',
         'Pandas로 데이터 정리',
@@ -39,7 +39,7 @@ const CONTENT: TemplateContent = {
     {
       weeks: '5–10주',
       title: '머신러닝 · LLM 핵심',
-      description: '모델을 학습하고 LLM을 서비스에 붙이는 법을 배워요.',
+      description: '모델을 학습하고 LLM을 서비스에 붙이는 법을 배웁니다.',
       topics: [
         '머신러닝 모델 학습과 평가',
         'LLM API와 프롬프트 설계',
@@ -52,7 +52,7 @@ const CONTENT: TemplateContent = {
     {
       weeks: '11–16주',
       title: '팀 프로젝트 ①',
-      description: '기획 · 프론트엔드 · 백엔드 동료와 4인 1팀으로 만들어요.',
+      description: '기획 · 프론트엔드 · 백엔드 동료와 4인 1팀으로 만듭니다.',
       topics: [
         '기획서와 데이터 수집 계획',
         '백엔드와 API 명세 맞추기',
@@ -65,7 +65,7 @@ const CONTENT: TemplateContent = {
     {
       weeks: '17–24주',
       title: '팀 프로젝트 ② · 취업 준비',
-      description: '서비스를 다듬고 나를 설명하는 자료를 만들어요.',
+      description: '서비스를 다듬고 나를 설명하는 자료를 만듭니다.',
       topics: [
         '모델 성능 평가와 개선',
         '비용 · 응답 속도 측정',
@@ -81,7 +81,7 @@ const CONTENT: TemplateContent = {
       weeks: '11–16주 · 6주',
       title: '팀 프로젝트 ① · 기획부터 배포까지',
       description:
-        '주제를 정하고 데이터를 모은 뒤, 프론트엔드·백엔드 동료와 API를 맞추며 AI 기능을 하나씩 완성해요. 매주 스프린트 리뷰에서 멘토의 피드백을 받고, 마지막 주에는 실제 도메인에 배포해 시연회에서 발표해요.',
+        '주제를 정하고 데이터를 모은 뒤, 프론트엔드·백엔드 동료와 API를 맞추며 AI 기능을 하나씩 완성합니다. 매주 스프린트 리뷰에서 멘토의 피드백을 받고, 마지막 주에는 실제 도메인에 배포해 시연회에서 발표합니다.',
       methods: ['AI 2 + FE 1 + BE 1 · 4인 1팀', '주 1회 스프린트 리뷰', '현업 멘토 코드 리뷰'],
       results: ['데이터 수집 · 정제 기록', '모델 평가 리포트', '배포된 서비스 URL', '팀 회고 문서'],
       examples: [
@@ -103,7 +103,7 @@ const CONTENT: TemplateContent = {
       weeks: '17–24주 · 8주',
       title: '팀 프로젝트 ② · 실사용자 운영',
       description:
-        '디자이너까지 함께하는 5인 팀으로 2주마다 새 버전을 내보내고, 실제 사용자의 질문과 피드백으로 답변 품질을 확인해요. 응답 속도와 비용을 측정해서 고치고 평가 데이터셋으로 서비스를 단단하게 다듬은 뒤, 기업 담당자 앞에서 최종 발표를 해요.',
+        '디자이너까지 함께하는 5인 팀으로 2주마다 새 버전을 내보내고, 실제 사용자의 질문과 피드백으로 답변 품질을 확인합니다. 응답 속도와 비용을 측정해서 고치고 평가 데이터셋으로 서비스를 단단하게 다듬은 뒤, 기업 담당자 앞에서 최종 발표를 합니다.',
       methods: ['AI 2 + FE 1 + BE 1 + 디자이너', '2주 단위 릴리스', '기업 담당자 발표 2회'],
       results: [
         '사용자 피드백 반영 기록',

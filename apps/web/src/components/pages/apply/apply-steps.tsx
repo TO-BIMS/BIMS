@@ -9,7 +9,9 @@ const STEPS = [
 
 export const ApplySteps = () => (
   <section className="rounded-lg border-1 border-border-default bg-bg-surface p-24">
-    <h2 className="text-16 leading-[24px] font-bold text-text-primary">신청 후 이렇게 진행돼요</h2>
+    <h2 className="text-16 leading-[24px] font-bold text-text-primary">
+      신청 후 이렇게 진행됩니다
+    </h2>
     <ol className="mt-18 flex flex-col gap-18">
       {STEPS.map(({ title, description }, index) => (
         <li key={title} className="flex gap-14">

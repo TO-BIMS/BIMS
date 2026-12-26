@@ -31,7 +31,7 @@ const CmsMembersPage = async ({ searchParams }: PageProps<'/cms/members'>) => {
           회원 관리
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          차단된 회원은 커뮤니티에 글과 댓글을 쓸 수 없어요.
+          차단된 회원은 커뮤니티에 글과 댓글을 쓸 수 없습니다.
         </p>
       </div>
       <MemberFilters query={query} />

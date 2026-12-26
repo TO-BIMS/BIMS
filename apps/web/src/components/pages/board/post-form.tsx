@@ -151,7 +151,7 @@ export const PostForm = ({
         <div className="flex items-start justify-between gap-12">
           <p className="text-13 leading-[18px] text-text-secondary">
             이미지는 jpg·png·webp·gif, 장당 {MEMBER_IMAGE_MAX_MB}MB, 글당 {BOARD_IMAGE_MAX}장까지
-            올릴 수 있어요
+            올릴 수 있습니다
           </p>
           <span
             className={`shrink-0 text-13 leading-[18px] tabular-nums ${isContentTooLong ? 'text-status-error-fg' : 'text-text-muted'}`}

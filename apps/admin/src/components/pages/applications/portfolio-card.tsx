@@ -74,7 +74,7 @@ export const PortfolioCard = ({ application }: { application: AdminApplicationDe
       )}
       {portfolio && !decidedAt && (
         <p className="mt-16 text-13 leading-[20px] text-text-secondary">
-          합격 · 불합격을 처리하면 파일은 바로 삭제돼요.
+          합격 · 불합격을 처리하면 파일은 바로 삭제됩니다.
         </p>
       )}
       <ErrorToast message={message} />

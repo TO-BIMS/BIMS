@@ -56,7 +56,7 @@ export const ScanLayer = ({ cohort, onRead, onClose }: ScanLayerProps) => {
                   PC 화면의 QR을 네모 안에 맞춰 주세요
                 </p>
                 <p className="mt-8 text-14 leading-[20px] text-text-inverse-muted">
-                  자동으로 인식해요. 판정은 서버 시각 기준이에요.
+                  자동으로 인식합니다. 판정은 서버 시각 기준입니다.
                 </p>
               </div>
             </div>

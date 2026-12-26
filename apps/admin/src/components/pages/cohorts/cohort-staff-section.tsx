@@ -44,7 +44,7 @@ export const CohortStaffSection = ({ control, cohort }: CohortStaffSectionProps)
           data.filter(({ role }) => role === 'admin'),
           cohort?.admins,
         )}
-        description="manager · admin 활성 계정에서 최대 10명까지 고를 수 있어요. 담당자로 지정해도 권한은 그대로예요."
+        description="manager · admin 활성 계정에서 최대 10명까지 고를 수 있습니다. 담당자로 지정해도 권한은 그대로입니다."
       />
     </section>
   );

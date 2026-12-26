@@ -46,7 +46,7 @@ export const NicknameForm = ({ nickname }: { nickname: string }) => {
           required
           size="sm"
           autoComplete="nickname"
-          description="커뮤니티 글 · 댓글에 표시돼요. 2~12자, 한글·영문·숫자만 쓸 수 있어요"
+          description="커뮤니티 글 · 댓글에 표시됩니다. 2~12자, 한글·영문·숫자만 쓸 수 있습니다"
         />
         <Button
           type="submit"
@@ -57,7 +57,7 @@ export const NicknameForm = ({ nickname }: { nickname: string }) => {
         </Button>
       </div>
       <p role="status" className="text-13 leading-[18px] text-status-success-text">
-        {updateMe.isSuccess && isUnchanged ? '닉네임을 저장했어요.' : ''}
+        {updateMe.isSuccess && isUnchanged ? '닉네임을 저장했습니다.' : ''}
       </p>
     </form>
   );

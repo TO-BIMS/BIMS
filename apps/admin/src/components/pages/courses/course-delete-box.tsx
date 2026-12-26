@@ -48,7 +48,7 @@ export const CourseDeleteBox = ({ course, disabled }: CourseDeleteBoxProps) => {
       </Button>
       {hasCohorts && (
         <p className="text-13 leading-[18px] text-text-secondary">
-          기수가 있는 과정은 삭제할 수 없어요. 비공개로 전환할 수 있어요.
+          기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다.
         </p>
       )}
       {modal}

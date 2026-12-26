@@ -38,7 +38,7 @@ const StudentsPage = async ({ searchParams }: PageProps<'/students'>) => {
           수강생 목록
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          수강을 확정한 지원자가 수강생으로 등록돼요.
+          수강을 확정한 지원자가 수강생으로 등록됩니다.
         </p>
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>

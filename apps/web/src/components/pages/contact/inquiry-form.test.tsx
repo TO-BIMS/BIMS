@@ -133,7 +133,7 @@ describe('InquiryForm', () => {
     await fillAndSubmit();
 
     await passSeconds(1);
-    expect(notice()).toBe('잠시 후 다시 시도해 주세요.약 2분 후 다시 시도할 수 있어요');
+    expect(notice()).toBe('잠시 후 다시 시도해 주세요.약 2분 후 다시 시도할 수 있습니다');
     expect(submitButton().disabled).toBe(true);
 
     await passSeconds(60);

@@ -78,10 +78,10 @@ export const CohortInstructorsSection = ({ form, savedCount }: CohortInstructors
         </Button>
       </div>
       <p className="text-13 leading-[18px] text-text-secondary">
-        강사 이름과 소개 이미지를 등록해요. 드래그해서 순서를 바꿀 수 있어요. 이미지: jpg·png·webp,
-        긴 변 1920px·짧은 변 1080px 이하, 10MB 이하
+        강사 이름과 소개 이미지를 등록합니다. 드래그해서 순서를 바꿀 수 있습니다. 이미지:
+        jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하
         <br />
-        강사가 1명이면 16:9(권장 1920×1080), 2명 이상이면 3:4(권장 1080×1440) 비율이어야 해요.
+        강사가 1명이면 16:9(권장 1920×1080), 2명 이상이면 3:4(권장 1080×1440) 비율이어야 합니다.
       </p>
       <DndContext
         id="instructor-order"

@@ -86,7 +86,7 @@ const ProjectCard = ({ project, order }: { project: Project; order: number }) =>
 
 export const TemplateProjects = ({ projects }: { projects: Project[] }) => (
   <section>
-    <SectionTitle eyebrow="PROJECTS" title="팀 프로젝트 2회, 이렇게 진행해요" />
+    <SectionTitle eyebrow="PROJECTS" title="팀 프로젝트 2회, 이렇게 진행합니다" />
     <ol className="mt-20 flex flex-col gap-24">
       {projects.map((project, index) => (
         <ProjectCard key={project.title} project={project} order={index + 1} />

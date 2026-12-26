@@ -89,8 +89,8 @@ const AttendancePage = async ({ searchParams }: PageProps<'/attendance'>) => {
         />
       </HydrationBoundary>
       <p className="text-13 leading-[18px] text-text-secondary">
-        시간은 한국 시간, 판정은 서버 시각 기준이에요. 수강생 이름만 표시하고 다른 개인정보는 보여
-        주지 않아요.
+        시간은 한국 시간, 판정은 서버 시각 기준입니다. 수강생 이름만 표시하고 다른 개인정보는 보여
+        주지 않습니다.
       </p>
     </PageContainer>
   );

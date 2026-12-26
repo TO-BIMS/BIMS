@@ -32,7 +32,7 @@ vi.mock('@/hooks/admin-users', () => ({
   useAdminUserOptions: () => ({ data: [] }),
 }));
 
-const NOTICE = '작성하던 내용을 불러왔어요.';
+const NOTICE = '작성하던 내용을 불러왔습니다.';
 const RESET = '처음부터 다시 작성';
 const COHORT_ID = '64b0000000000000000000a1';
 const AT = '2026-12-16T00:00:00.000Z';

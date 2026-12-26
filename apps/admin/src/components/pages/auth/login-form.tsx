@@ -82,7 +82,7 @@ export const LoginForm = () => {
         </div>
       </form>
       <p className="mt-20 text-center text-13 leading-[20px] text-text-secondary">
-        관리자 계정은 super_admin만 만들 수 있어요.
+        관리자 계정은 super_admin만 만들 수 있습니다.
       </p>
     </section>
   );

@@ -22,7 +22,7 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
     <ModalTemplate
       isPending={isPending}
       title="답변 보내기"
-      description={`${email}로 답변 메일이 발송돼요.`}
+      description={`${email}로 답변 메일이 발송됩니다.`}
       actions={
         <>
           <Button
@@ -60,7 +60,7 @@ export const ReplyForm = ({ inquiryId, email }: ReplyFormProps) => {
           />
           <div className="flex flex-wrap items-center justify-between gap-12">
             <p className="text-13 leading-[20px] text-text-secondary">
-              보낸 답변은 수정할 수 없어요.
+              보낸 답변은 수정할 수 없습니다.
             </p>
             <Button type="submit" disabled={isPending}>
               답변 보내기

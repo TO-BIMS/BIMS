@@ -3,7 +3,7 @@ import { getRiskReasonText } from '@/lib/utils/dashboard';
 
 export const RiskList = ({ risks }: { risks: RiskStudent[] }) => {
   if (risks.length === 0) {
-    return <p className="text-14 text-text-secondary">위험 신호 수강생이 없어요.</p>;
+    return <p className="text-14 text-text-secondary">위험 신호 수강생이 없습니다.</p>;
   }
 
   return (

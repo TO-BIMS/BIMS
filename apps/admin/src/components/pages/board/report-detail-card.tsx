@@ -58,9 +58,9 @@ export const ReportDetailCard = ({ report }: { report: AdminBoardReport }) => {
         <>
           <p className="text-13 leading-[20px] text-text-secondary">
             승인하면 글 · 댓글이 사용자 화면에서 숨겨지고, 같은 대상의 대기 중인 다른 신고도 함께
-            승인돼요.
+            승인됩니다.
             <br />
-            반려하면 이 신고만 반려돼요.
+            반려하면 이 신고만 반려됩니다.
           </p>
           <div className="flex gap-8">
             <Button onClick={() => mutate('approve')} disabled={isPending}>

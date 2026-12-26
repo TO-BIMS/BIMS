@@ -148,7 +148,7 @@ describe('미확인 출결 페이지 (08번, ADM-12)', () => {
     expect(rowTexts()).toHaveLength(4);
 
     await renderPage({ courseId: 'AI' });
-    expect(resultSection().textContent).toBe('확정할 미확인 출결이 없어요.');
+    expect(resultSection().textContent).toBe('확정할 미확인 출결이 없습니다.');
   });
 
   it('과정을 바꾸면 기수는 모든 기수로 돌아가고 고른 값을 주소에 남긴다', async () => {

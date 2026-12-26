@@ -136,7 +136,7 @@ export const ReportForm = ({ today }: { today: string }) => {
               control={control}
               name="maskPhone"
               label="전화번호 마스킹"
-              description="010-****-0000 형태로 내보내요."
+              description="010-****-0000 형태로 내보냅니다."
             />
           )}
         </div>

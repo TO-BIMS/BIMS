@@ -25,7 +25,7 @@ export const InquiryWrite = () => {
             <Link href="/board" className="font-bold text-text-link hover:underline">
               커뮤니티
             </Link>
-            가 더 빨라요.
+            가 더 빠릅니다.
           </>
         }
         className="mb-18 md:mb-28"

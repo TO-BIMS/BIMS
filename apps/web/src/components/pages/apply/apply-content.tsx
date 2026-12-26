@@ -36,7 +36,9 @@ export const ApplyContent = ({ course, cohort, options }: ApplyFormData) => {
       <PageHeading
         label="APPLY"
         title="수강신청"
-        description={isOpen && '회원·비회원 구분 없이 같은 폼으로 신청해요. 로그인은 필요 없어요.'}
+        description={
+          isOpen && '회원·비회원 구분 없이 같은 폼으로 신청합니다. 로그인은 필요 없습니다.'
+        }
         className="mb-18 md:mb-28"
       />
       {/* SPEC: 05 모집 기간이 아니면 안내 카드만 보여 준다 (2026-12-22 PM 결정) */}
@@ -48,8 +50,8 @@ export const ApplyContent = ({ course, cohort, options }: ApplyFormData) => {
             <ApplyCohortCard course={course} cohort={cohort} />
             <ApplySteps />
             <div className="rounded-md bg-bg-brand px-20 py-16 text-14 leading-[22px] text-text-body">
-              <p className="font-bold text-text-primary">회원가입 없이 신청할 수 있어요.</p>
-              <p>같은 이메일로 같은 기수에 중복 신청은 할 수 없어요.</p>
+              <p className="font-bold text-text-primary">회원가입 없이 신청할 수 있습니다.</p>
+              <p>같은 이메일로 같은 기수에 중복 신청은 할 수 없습니다.</p>
             </div>
           </aside>
         </div>

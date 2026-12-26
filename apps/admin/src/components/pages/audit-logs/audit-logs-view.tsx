@@ -24,7 +24,7 @@ export const AuditLogsView = ({ query }: { query: AuditLogListQuery }) => {
   if (data.data.length === 0) {
     return (
       <EmptyState
-        title="감사 로그가 없어요."
+        title="감사 로그가 없습니다."
         description={query.action && '다른 작업 종류를 골라 보세요.'}
       />
     );

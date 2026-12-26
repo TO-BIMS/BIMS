@@ -22,7 +22,7 @@ type MonthlyAttendanceChartProps = {
 export const MonthlyAttendanceChart = ({ months }: MonthlyAttendanceChartProps) => {
   const rates = months.flatMap(({ rate }) => (rate === null ? [] : [rate]));
   if (rates.length === 0) {
-    return <p className="text-14 text-text-secondary">아직 출석 기록이 없어요.</p>;
+    return <p className="text-14 text-text-secondary">아직 출석 기록이 없습니다.</p>;
   }
 
   // 평소에는 70~100%, 70%보다 낮은 달이 있으면 아래로 늘린다 (2026-12-24 PM 결정)

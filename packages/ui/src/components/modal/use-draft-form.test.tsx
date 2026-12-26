@@ -72,7 +72,7 @@ const fill = (name: string, value: string) =>
     field(name).dispatchEvent(new Event('input', { bubbles: true }));
   });
 const values = () => [field('title').value, field('memo').value];
-const hasNotice = () => dialog().textContent!.includes('작성하던 내용을 불러왔어요.');
+const hasNotice = () => dialog().textContent!.includes('작성하던 내용을 불러왔습니다.');
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

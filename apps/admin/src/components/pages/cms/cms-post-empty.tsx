@@ -24,7 +24,7 @@ export const CmsPostEmpty = ({ type, isFiltered }: CmsPostEmptyProps) => {
   return (
     <EmptyState
       icon="document"
-      title="아직 작성된 글이 없어요."
+      title="아직 작성된 글이 없습니다."
       description={`글쓰기로 첫 ${CMS_POST_TYPE_LABELS[type]}를 올려 보세요.`}
       action={
         <Link

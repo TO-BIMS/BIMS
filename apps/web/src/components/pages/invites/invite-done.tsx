@@ -26,9 +26,9 @@ export const InviteDone = ({ cohortBadge, qrBaseUrl, isJustLinked }: InviteDoneP
   return (
     <ResultCard
       tone="success"
-      title={isJustLinked ? '수강이 확정되었어요' : '이미 수강을 확정했습니다.'}
+      title={isJustLinked ? '수강이 확정되었습니다' : '이미 수강을 확정했습니다.'}
       titleRef={titleRef}
-      description={isJustLinked ? '이제 QR 출결과 기수 커뮤니티를 이용할 수 있어요.' : undefined}
+      description={isJustLinked ? '이제 QR 출결과 기수 커뮤니티를 이용할 수 있습니다.' : undefined}
     >
       <div className="mt-12">
         <CohortBadge badge={cohortBadge} />

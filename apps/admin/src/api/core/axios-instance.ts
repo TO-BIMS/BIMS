@@ -70,7 +70,7 @@ axiosInstance.interceptors.response.use(
         message:
           status === 0
             ? '네트워크 연결을 확인해 주세요.'
-            : '일시적인 오류가 발생했어요. 잠시 후 다시 시도해 주세요.',
+            : '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
       }),
     );
   },

@@ -250,7 +250,7 @@ describe('CourseForm: 과정 수정 (04번, ADM-04)', () => {
     await render(<CourseForm course={{ ...course, cohortCount: 1 }} />);
     expect(findButton(container, '과정 삭제')!.disabled).toBe(true);
     expect(container.textContent).toContain(
-      '기수가 있는 과정은 삭제할 수 없어요. 비공개로 전환할 수 있어요.',
+      '기수가 있는 과정은 삭제할 수 없습니다. 비공개로 전환할 수 있습니다.',
     );
   });
 

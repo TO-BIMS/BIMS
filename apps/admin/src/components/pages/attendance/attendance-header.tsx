@@ -16,7 +16,7 @@ export const AttendanceHeader = () => {
           출결 현황
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          QR로 스캔하면 몇 초 안에 이 표에 반영돼요.
+          QR로 스캔하면 몇 초 안에 이 표에 반영됩니다.
         </p>
       </div>
       <Link href="/attendance/unconfirmed" className={buttonVariants({ variant: 'secondary' })}>

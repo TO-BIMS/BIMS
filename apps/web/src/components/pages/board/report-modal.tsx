@@ -73,7 +73,7 @@ export const ReportModal = ({ drafts, targetId, onClose, onSubmit }: ReportModal
     <ModalTemplate
       isPending={isSubmitting}
       title="신고하기"
-      description="운영진이 확인한 뒤 처리해요."
+      description="운영진이 확인한 뒤 처리합니다."
       actions={
         <>
           {/* 버튼 줄은 모달 틀에 있어 form 속성으로 아래 폼을 제출한다 */}

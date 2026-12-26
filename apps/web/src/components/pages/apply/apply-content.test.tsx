@@ -150,7 +150,7 @@ describe('ApplyContent', () => {
       expect(container.textContent).toContain('모집 기간이 아닙니다');
       expect(container.querySelector('h1')?.textContent).toBe('수강신청');
       expect(container.querySelector('form, aside, button')).toBeNull();
-      expect(container.textContent).not.toContain('로그인은 필요 없어요');
+      expect(container.textContent).not.toContain('로그인은 필요 없습니다');
     },
   );
 });
@@ -226,7 +226,7 @@ describe('수강신청 제출', () => {
     await act(async () => failUpload());
 
     await vi.waitFor(() =>
-      expect(errorOf('portfolio')).toBe('파일을 올리지 못했어요. 다시 시도해 주세요.'),
+      expect(errorOf('portfolio')).toBe('파일을 올리지 못했습니다. 다시 시도해 주세요.'),
     );
     expect(createApplication).not.toHaveBeenCalled();
     expect(topNotice()).toBeNull();
@@ -304,7 +304,7 @@ describe('수강신청 제출', () => {
 
     await passSeconds(1);
     expect(submitButton().nextElementSibling?.textContent).toBe(
-      '잠시 후 다시 시도해 주세요.약 2분 후 다시 시도할 수 있어요',
+      '잠시 후 다시 시도해 주세요.약 2분 후 다시 시도할 수 있습니다',
     );
     expect(topNotice()).toBeNull();
     expect(submitButton().disabled).toBe(true);

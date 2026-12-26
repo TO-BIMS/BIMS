@@ -85,7 +85,7 @@ export const BanModal = ({ memberId, nickname, drafts, onClose }: BanModalProps)
     >
       {draftNotice}
       <p className="text-15 leading-[22px] text-text-body">
-        <strong className="text-text-primary">{nickname}</strong> 회원의 글 · 댓글 작성을 막아요.
+        <strong className="text-text-primary">{nickname}</strong> 회원의 글 · 댓글 작성을 막습니다.
       </p>
       <form id={formId} onSubmit={handleSubmit(save)} noValidate className="flex flex-col gap-20">
         <TextareaField
@@ -115,7 +115,7 @@ export const BanModal = ({ memberId, nickname, drafts, onClose }: BanModalProps)
         {!dateError && <FieldError message={error?.message} />}
       </form>
       <p className="text-13 leading-[18px] text-text-secondary">
-        차단한 회원은 커뮤니티 글 · 댓글을 쓸 수 없고, 회원 관리에서 해제할 수 있어요.
+        차단한 회원은 커뮤니티 글 · 댓글을 쓸 수 없고, 회원 관리에서 해제할 수 있습니다.
       </p>
     </ModalTemplate>
   );

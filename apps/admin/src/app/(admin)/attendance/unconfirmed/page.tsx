@@ -45,7 +45,7 @@ const UnconfirmedAttendancePage = async ({
           미확인 출결
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          입실이나 퇴실 기록이 없는 출결이에요. 확인 후 확정해 주세요.
+          입실이나 퇴실 기록이 없는 출결입니다. 확인 후 확정해 주세요.
         </p>
       </header>
       <HydrationBoundary state={dehydrate(queryClient)}>

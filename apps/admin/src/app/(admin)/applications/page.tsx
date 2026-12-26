@@ -39,7 +39,7 @@ const ApplicationsPage = async ({ searchParams }: PageProps<'/applications'>) =>
           신청 목록
         </h1>
         <p className="mt-4 text-14 leading-[20px] text-text-secondary">
-          처리하면 포트폴리오 파일은 바로 삭제되고, 결과는 신청자에게 이메일로 안내돼요.
+          처리하면 포트폴리오 파일은 바로 삭제되고, 결과는 신청자에게 이메일로 안내됩니다.
         </p>
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>

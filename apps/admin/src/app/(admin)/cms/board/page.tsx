@@ -19,9 +19,10 @@ import { listAdminComments, listAdminPosts, listAdminReports } from '@/lib/serve
 export const generateMetadata = (): Metadata => createPageMetadata('게시판 관리');
 
 const TAB_DESCRIPTIONS = {
-  posts: '숨김 처리한 글은 공개 커뮤니티에서 보이지 않아요.',
-  comments: '숨김 처리한 댓글은 공개 커뮤니티에서 보이지 않아요.',
-  reports: '승인한 신고의 글 · 댓글은 사용자 화면에서 숨겨져요. 처리한 신고는 다시 바꿀 수 없어요.',
+  posts: '숨김 처리한 글은 공개 커뮤니티에서 보이지 않습니다.',
+  comments: '숨김 처리한 댓글은 공개 커뮤니티에서 보이지 않습니다.',
+  reports:
+    '승인한 신고의 글 · 댓글은 사용자 화면에서 숨겨집니다. 처리한 신고는 다시 바꿀 수 없습니다.',
 };
 
 const CmsBoardPage = async ({ searchParams }: PageProps<'/cms/board'>) => {

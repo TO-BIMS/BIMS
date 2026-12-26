@@ -27,7 +27,7 @@ export const SubmissionTable = ({
 
   if (isPending) return <BlockLoading />;
   if (!rows) return <ErrorState message={error.message} onRetry={() => refetch()} />;
-  if (rows.length === 0) return <EmptyState title="등록된 수강생이 없어요." />;
+  if (rows.length === 0) return <EmptyState title="등록된 수강생이 없습니다." />;
 
   return (
     <div className="flex flex-col gap-16">
@@ -95,7 +95,7 @@ export const SubmissionTable = ({
         </table>
       </div>
       <p className="text-13 leading-[18px] text-text-secondary">
-        {rows.length}명 · 이름순 · 파일은 수강생이 올린 경우에만 보여요.
+        {rows.length}명 · 이름순 · 파일은 수강생이 올린 경우에만 보입니다.
       </p>
     </div>
   );

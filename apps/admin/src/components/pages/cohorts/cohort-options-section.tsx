@@ -31,11 +31,11 @@ export const CohortOptionsSection = ({ control, isLocked }: CohortOptionsSection
     {isLocked ? (
       <p className="flex items-center gap-6 text-13 leading-[18px] font-bold text-status-warning-fg">
         <Icon type="lock" className="size-14" />
-        잠김 · 첫 신청이 들어와 모집 옵션을 바꿀 수 없어요.
+        잠김 · 첫 신청이 들어와 모집 옵션을 바꿀 수 없습니다.
       </p>
     ) : (
       <p className="text-13 leading-[18px] text-text-secondary">
-        첫 신청이 들어오면 모집 옵션이 잠겨요.
+        첫 신청이 들어오면 모집 옵션이 잠깁니다.
       </p>
     )}
   </section>
