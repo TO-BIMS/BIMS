@@ -80,10 +80,8 @@ describe('useCheckedImageUpload', () => {
     let uploading: ReturnType<typeof hook.upload> | undefined;
     await act(async () => {
       uploading = hook.upload(FILE, onError);
-      // TanStack Query는 상태를 setTimeout으로 모아 알린다
-      await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(hook.isPending).toBe(true);
+    await vi.waitFor(() => expect(hook.isPending).toBe(true));
 
     await act(async () => {
       finishUpload();
