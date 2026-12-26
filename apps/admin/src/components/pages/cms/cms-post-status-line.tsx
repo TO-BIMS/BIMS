@@ -1,12 +1,11 @@
 import type { AdminCmsPostDetail } from '@/lib/schema/cms';
-import { formatDotDate, formatKstDateTime, toKstDate } from '@/lib/utils/date';
+import { formatKstDateTime, toKstDate } from '@/lib/utils/date';
 
 import { CmsPostStatusBadge } from './cms-post-status-badge';
 
 const getDateText = (post: AdminCmsPostDetail) => {
   if (post.status === 'DRAFT') return `마지막 저장 ${formatKstDateTime(post.updatedAt)}`;
-  if (post.status === 'HIDDEN')
-    return post.hiddenAt && `비공개 처리 ${formatDotDate(toKstDate(post.hiddenAt))}`;
+  if (post.status === 'HIDDEN') return post.hiddenAt && `비공개 처리 ${toKstDate(post.hiddenAt)}`;
   return post.publishedAt && `게시 ${formatKstDateTime(post.publishedAt)}`;
 };
 

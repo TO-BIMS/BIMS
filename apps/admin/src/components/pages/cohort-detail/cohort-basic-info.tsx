@@ -1,18 +1,27 @@
 import { DashboardCard } from '@/components/ui';
 import type { AdminCohortDetail } from '@/lib/schema/cohorts';
 import { formatClassTime } from '@/lib/utils/cohorts';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 
 const joinNames = (people: { name: string }[]) => people.map(({ name }) => name).join(', ') || '-';
 
+// 좁은 칸에서 날짜가 하이픈 뒤에서 나뉘지 않고 '~' 뒤에서만 줄이 바뀐다
+const renderPeriod = (start: string, end: string) => (
+  <>
+    <span className="whitespace-nowrap">{start} ~</span>{' '}
+    <span className="whitespace-nowrap">{end}</span>
+  </>
+);
+
 export const CohortBasicInfo = ({ cohort }: { cohort: AdminCohortDetail }) => {
-  const recruitStart = formatDotDate(toKstDate(cohort.recruitStartAt));
-  const recruitEnd = formatDotDate(toKstDate(cohort.recruitEndAt));
   const items = [
-    { label: '모집 기간', value: `${recruitStart} ~ ${recruitEnd}` },
+    {
+      label: '모집 기간',
+      value: renderPeriod(toKstDate(cohort.recruitStartAt), toKstDate(cohort.recruitEndAt)),
+    },
     {
       label: '교육 기간',
-      value: `${formatDotDate(cohort.startDate)} ~ ${formatDotDate(cohort.endDate)}`,
+      value: renderPeriod(cohort.startDate, cohort.endDate),
     },
     { label: '수업 시간', value: formatClassTime(cohort.classTime) },
     { label: '강사진', value: joinNames(cohort.instructors) },

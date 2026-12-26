@@ -153,11 +153,11 @@ describe('모니터링: 상태에 맞는 항목만 그린다 (19번)', () => {
       '수료 · 수강 확정 현황',
       '지원 내역',
     ]);
-    expect(container.textContent).toContain('이번 주 · 12.21 (월) ~ 12.27 (일)');
+    expect(container.textContent).toContain('이번 주 · 12-21 (월) ~ 12-27 (일)');
     expect(container.textContent).toContain('48/30');
     expect(container.textContent).toContain('160%');
     // 수업이 없던 달은 0%로 보이지 않는다
-    expect(container.textContent).toContain('2026.11 수업 없음');
+    expect(container.textContent).toContain('2026-11 수업 없음');
     // 과제·팀 프로젝트를 쓰지 않으면 그 줄이 없다
     expect(container.textContent).not.toContain('과제');
     expect(container.textContent).not.toContain('프로젝트 진척');

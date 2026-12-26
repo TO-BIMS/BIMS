@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 
 import { DdayBadge } from '@/components/ui';
 import type { CohortMonitor } from '@/lib/schema/cohort-detail';
-import { formatDotDate } from '@/lib/utils/date';
 
 import { CardLinkButton } from './card-link-button';
 
@@ -45,7 +44,7 @@ export const CohortCard = ({
       <h3 className="font-heading text-16 font-bold text-text-primary">{cohort.name}</h3>
       <Badge tone={statusTone}>{status}</Badge>
       {dday !== null && <DdayBadge dday={dday} />}
-      <span className="mr-auto text-12 text-text-secondary">{formatDotDate(endDate)}</span>
+      <span className="mr-auto text-12 text-text-secondary">{endDate}</span>
       <CardLinkButton label="상세 보기" href={`/cohorts/${cohort.id}`} />
     </header>
     <div className="grid grid-cols-3 divide-x divide-border-divider">{children}</div>

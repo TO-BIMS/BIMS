@@ -121,10 +121,10 @@ describe('미확인 출결 페이지 (08번, ADM-12)', () => {
     await renderPage();
     expect(getUnconfirmed).toHaveBeenCalledWith();
     expect(rowTexts()).toEqual([
-      '강예린FE 16기2026.12.11입실 없음확정',
-      '장도현FE 16기2026.12.10퇴실 없음확정',
-      '오유나FE 15기2026.12.10입실 없음확정',
-      '권시우BE 8기2026.12.09퇴실 없음확정',
+      '강예린FE 16기2026-12-11입실 없음확정',
+      '장도현FE 16기2026-12-10퇴실 없음확정',
+      '오유나FE 15기2026-12-10입실 없음확정',
+      '권시우BE 8기2026-12-09퇴실 없음확정',
     ]);
     const selects = container.querySelectorAll('select');
     expect([...selects].map((select) => select.selectedOptions[0]?.text)).toEqual([
@@ -140,7 +140,7 @@ describe('미확인 출결 페이지 (08번, ADM-12)', () => {
     expect(rowTexts()).toHaveLength(3);
 
     await renderPage({ courseId: 'FE', cohortId: 'FE 16기', reason: 'NO_CHECK_OUT' });
-    expect(rowTexts()).toEqual(['장도현FE 16기2026.12.10퇴실 없음확정']);
+    expect(rowTexts()).toEqual(['장도현FE 16기2026-12-10퇴실 없음확정']);
   });
 
   it('모르는 사유는 무시하고, 맞는 항목이 없으면 안내를 보여 준다', async () => {
@@ -177,12 +177,12 @@ describe('미확인 출결 페이지 (08번, ADM-12)', () => {
   it('확정을 누르면 미확인 사유와 조퇴를 포함한 결과 5개가 있는 출결 확정 모달이 열린다', async () => {
     await renderPage();
     const button = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="장도현 2026.12.10 출결 확정"]',
+      'button[aria-label="장도현 2026-12-10 출결 확정"]',
     )!;
     act(() => button.click());
     const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.querySelector('h2')?.textContent).toBe('출결 확정');
-    expect(dialog.textContent).toContain('장도현 · 2026.12.10 (목) · 퇴실 없음');
+    expect(dialog.textContent).toContain('장도현 · 2026-12-10 (목) · 퇴실 없음');
     expect(dialog.textContent).not.toContain('지금 결과');
     const labels = [...dialog.querySelectorAll('label')].map((label) => label.textContent);
     expect(labels).toEqual(expect.arrayContaining(['출석', '지각', '조퇴', '결석', '공결']));

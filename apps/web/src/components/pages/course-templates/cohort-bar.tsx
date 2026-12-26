@@ -1,9 +1,9 @@
 import { Badge, Select, TrackMark } from '@repo/ui';
 import { useRouter } from 'next/navigation';
 
+import { DatePeriod } from '@/components/ui';
 import { RECRUIT_STATE_LABELS } from '@/lib/constants';
 import type { CohortPage, CohortSummary } from '@/lib/schema/courses';
-import { formatDate } from '@/lib/utils/date';
 
 import { ApplyButton } from './apply-button';
 
@@ -25,7 +25,7 @@ export const CohortBar = ({ cohort, cohorts }: CohortBarProps) => {
               {course.name}
             </p>
             <p className="text-13 leading-[20px] text-text-secondary">
-              모집 기간 {formatDate(cohort.recruitStartAt)} ~ {formatDate(cohort.recruitEndAt)}
+              모집 기간 <DatePeriod start={cohort.recruitStartAt} end={cohort.recruitEndAt} />
             </p>
           </div>
           <Badge tone={recruitState === 'CLOSED' ? 'neutral' : 'brand'}>

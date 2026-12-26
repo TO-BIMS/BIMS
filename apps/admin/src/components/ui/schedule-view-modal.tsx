@@ -3,7 +3,7 @@ import { Badge, Button, ModalTemplate } from '@repo/ui';
 import { SCHEDULE_TYPE_LABELS } from '@/lib/constants';
 import { scheduleTypeSchema, type Schedule } from '@/lib/schema/schedules';
 import {
-  formatDotDateWithWeekday,
+  formatDateWithWeekday,
   formatKstDateTime,
   formatKstTime,
   toKstDate,
@@ -11,12 +11,12 @@ import {
 
 type ScheduleViewModalProps = { schedule: Schedule; onClose: () => void };
 
-/** 같은 날이면 '2026.12.16 (수) 09:00 ~ 18:00', 여러 날이면 시작·끝을 모두 쓴다 */
+/** 같은 날이면 '2026-12-16 (수) 09:00 ~ 18:00', 여러 날이면 시작·끝을 모두 쓴다 */
 const formatPeriod = ({ startAt, endAt }: Schedule) => {
   const date = toKstDate(startAt);
   if (date !== toKstDate(endAt))
     return `${formatKstDateTime(startAt)} ~ ${formatKstDateTime(endAt)}`;
-  return `${formatDotDateWithWeekday(date)} ${formatKstTime(startAt)} ~ ${formatKstTime(endAt)}`;
+  return `${formatDateWithWeekday(date)} ${formatKstTime(startAt)} ~ ${formatKstTime(endAt)}`;
 };
 
 /** SCHEDULES_EDIT 권한이 없는 관리자가 일정을 누르면 글로만 보여 준다(담당 팀원 결정, 04번 "읽기 전용") */

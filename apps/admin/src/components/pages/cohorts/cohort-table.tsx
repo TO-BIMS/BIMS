@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { CohortChip, CohortEditButton, CohortStatusBadge, ListTable } from '@/components/ui';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 
 type CohortTableProps = {
   cohorts: AdminCohortListItem[];
@@ -38,7 +38,7 @@ export const CohortTable = ({ cohorts, canEdit, isSuperAdmin }: CohortTableProps
             {cohort.acceptedCount}/{cohort.capacity}
           </td>
           <td className="px-12 py-12">{cohort.applicationCount ?? '-'}</td>
-          <td className="px-12 py-12">{formatDotDate(toKstDate(cohort.createdAt))}</td>
+          <td className="px-12 py-12">{toKstDate(cohort.createdAt)}</td>
           <td className="px-12 py-12">
             <CohortStatusBadge status={cohort.status} size="table" />
           </td>

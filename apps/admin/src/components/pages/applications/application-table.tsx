@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { ListTable } from '@/components/ui';
 import type { AdminApplicationListItem } from '@/lib/schema/applications';
 import { createApplicationDetailHref } from '@/lib/utils/applications';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 
 import { ApplicationStatusBadge } from './application-status-badge';
 
@@ -63,7 +63,7 @@ export const ApplicationTable = ({ applications }: ApplicationTableProps) => {
             <td className="px-12 py-12">
               <CohortBadge badge={application.cohortBadge} size="table" />
             </td>
-            <td className="px-12 py-12">{formatDotDate(toKstDate(application.createdAt))}</td>
+            <td className="px-12 py-12">{toKstDate(application.createdAt)}</td>
             <td className="px-12 py-12">{renderStatusBadge(application)}</td>
             <td className="py-12 pr-20 pl-12">
               <Link

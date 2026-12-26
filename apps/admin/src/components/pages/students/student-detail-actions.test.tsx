@@ -148,7 +148,7 @@ const show = async (
     ),
   );
   // 출결 표가 가장 늦게 나온다
-  await vi.waitFor(() => expect(container.textContent).toContain('2026.12.14 (월)'));
+  await vi.waitFor(() => expect(container.textContent).toContain('2026-12-14 (월)'));
 };
 /** 화면에 보이는 버튼 이름. 비활성이면 뒤에 "(비활성)"을 붙인다 */
 const readButtons = () =>
@@ -484,7 +484,7 @@ describe('메모와 출결 (ADM-10)', () => {
     vi.mocked(getStudentAttendance).mockClear();
     vi.mocked(getStudent).mockClear();
     await click('수정', container);
-    expect(getDialog()!.textContent).toContain('김하늘 · 2026.12.14 (월)');
+    expect(getDialog()!.textContent).toContain('김하늘 · 2026-12-14 (월)');
     await clickLabel('공결');
     await type('dialog textarea', '병원 진료');
     await clickInDialog('저장');

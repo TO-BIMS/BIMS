@@ -48,7 +48,7 @@ export const CmsPostArticle = ({
       {cohortBadge && <CohortBadge badge={cohortBadge} />}
       {isNew && <Badge tone="brand">NEW</Badge>}
       <time dateTime={publishedAt} className="text-14 leading-[18px] text-text-secondary">
-        {utcToKstDate(new Date(publishedAt)).replaceAll('-', '.')}
+        {utcToKstDate(new Date(publishedAt))}
       </time>
     </div>
 

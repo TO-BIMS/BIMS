@@ -2,7 +2,7 @@ import type { AdminPermission, AdminRole } from '@repo/db/constants';
 import type { IsoDate } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
 
-import { formatDotDateWithWeekday } from '@/lib/utils/date';
+import { formatDateWithWeekday } from '@/lib/utils/date';
 
 import { CohortsBlock } from './cohorts-block';
 import { PendingBlock } from './pending-block';
@@ -24,7 +24,7 @@ export const DashboardPage = ({ role, permissions, today }: DashboardPageProps) 
   <PageContainer variant="admin" className="flex flex-col gap-24">
     <header className="flex items-center justify-between">
       <h1 className="font-heading text-24 font-bold text-text-primary">대시보드</h1>
-      <p className="text-14 text-text-secondary">{formatDotDateWithWeekday(today)}</p>
+      <p className="text-14 text-text-secondary">{formatDateWithWeekday(today)}</p>
     </header>
 
     <div className="grid grid-cols-3 gap-16">

@@ -42,7 +42,7 @@ afterEach(() => {
 
 describe('CmsPostStatusLine', () => {
   it('임시저장 글은 마지막 저장 시각(KST)을 보여 준다', () => {
-    expect(renderLine(POST)).toContain('마지막 저장 2026.12.11 10:00');
+    expect(renderLine(POST)).toContain('마지막 저장 2026-12-11 10:00');
   });
 
   it('게시된 글은 게시 시각을 보여 준다', () => {
@@ -51,12 +51,12 @@ describe('CmsPostStatusLine', () => {
       status: 'PUBLISHED',
       publishedAt: '2026-12-12T03:30:00.000Z',
     });
-    expect(text).toContain('게시 2026.12.12 12:30');
+    expect(text).toContain('게시 2026-12-12 12:30');
   });
 
   it('비공개 글은 비공개 처리 날짜를 보여 준다', () => {
     const text = renderLine({ ...POST, status: 'HIDDEN', hiddenAt: '2026-12-13T16:00:00.000Z' });
-    expect(text).toContain('비공개 처리 2026.12.14');
+    expect(text).toContain('비공개 처리 2026-12-14');
   });
 
   it('비공개 처리 기록이 없으면 날짜 없이 상태만 보여 준다', () => {

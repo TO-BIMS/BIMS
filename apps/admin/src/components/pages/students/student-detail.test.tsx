@@ -143,7 +143,7 @@ describe('수강생 상세 조회 (ADM-10)', () => {
     expect(findCard('수강생 정보')!.querySelector('a')?.getAttribute('href')).toBe(
       `/cohorts/${student.cohortId}`,
     );
-    expect(findCard('회원 계정')!.textContent).toContain('하늘코딩2026.12.10 14:30 연결');
+    expect(findCard('회원 계정')!.textContent).toContain('하늘코딩2026-12-10 14:30 연결');
     expect(findCard('관리자 메모')!.textContent).toContain('작성한 메모가 없습니다.');
   });
 
@@ -179,11 +179,11 @@ describe('수강생 상세 조회 (ADM-10)', () => {
     await show();
     const card = findCard('전체 출결 기록')!;
     expect(card.querySelector('tbody tr')!.textContent).toBe(
-      '2026.12.14 (월)09:00 ~ 18:00----공결관리자 수정',
+      '2026-12-14 (월)09:00 ~ 18:00----공결관리자 수정',
     );
     expect([...card.querySelectorAll('li')].map((item) => item.textContent)).toEqual([
-      '관리자 이수진의 코멘트결석 → 공결 · 병원 진료 증빙 제출2026.12.16 10:20',
-      '관리자 이수진의 코멘트기록 없음 → 결석 · 연락이 닿지 않음2026.12.15 10:20',
+      '관리자 이수진의 코멘트결석 → 공결 · 병원 진료 증빙 제출2026-12-16 10:20',
+      '관리자 이수진의 코멘트기록 없음 → 결석 · 연락이 닿지 않음2026-12-15 10:20',
     ]);
     expect(card.querySelector('nav a')?.getAttribute('href')).toBe(
       `/students/${student.id}?list=page%3D2&attendancePage=2`,

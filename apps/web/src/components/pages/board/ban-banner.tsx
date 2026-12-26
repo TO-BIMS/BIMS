@@ -11,9 +11,10 @@ export const BanBanner = () => {
 
   if (!user || !isBanned) return null;
 
-  // 만료일이 있으면 "YYYY.MM.DD까지"(KST), 없으면 "해제 시까지" (docs/specs/10 "밴")
+  // 만료일이 있으면 "YYYY-MM-DD까지"(KST), 없으면 "해제 시까지" (docs/specs/10 "밴")
   const period = user.ban?.expiresAt ? `${formatDate(user.ban.expiresAt)}까지` : '해제 시까지';
-  const periodMessage = `${period} 이용이 제한됩니다.`;
+  // 하이픈 뒤에 줄바꿈 방지 문자(U+2060)를 넣어 날짜가 두 줄로 나뉘지 않게 한다
+  const periodMessage = `${period.replaceAll('-', '-\u2060')} 이용이 제한됩니다.`;
 
   return (
     <Notice

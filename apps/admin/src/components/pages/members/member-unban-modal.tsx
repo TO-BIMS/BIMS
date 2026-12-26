@@ -5,7 +5,7 @@ import { Button, ModalTemplate, Notice } from '@repo/ui';
 import { ModalCancelButton } from '@/components/ui';
 import { useUnbanMember } from '@/hooks/members';
 import type { MemberListItem } from '@/lib/schema/members';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 import { formatBanUntil } from '@/lib/utils/members';
 
 type MemberUnbanModalProps = { member: MemberListItem; onClose: () => void };
@@ -38,7 +38,7 @@ export const MemberUnbanModal = ({ member, onClose }: MemberUnbanModalProps) => 
             {member.ban.reason}
           </dd>
           <dt className="text-text-secondary">차단 일자</dt>
-          <dd className="text-text-primary">{formatDotDate(toKstDate(member.ban.bannedAt))}</dd>
+          <dd className="text-text-primary">{toKstDate(member.ban.bannedAt)}</dd>
           <dt className="text-text-secondary">만료일</dt>
           <dd className="text-text-primary">{formatBanUntil(member.ban.expiresAt)}</dd>
         </dl>

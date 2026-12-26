@@ -2,7 +2,7 @@ import { Button, CohortBadge } from '@repo/ui';
 
 import { ListTable } from '@/components/ui';
 import type { MemberListItem } from '@/lib/schema/members';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 import { formatBanUntil } from '@/lib/utils/members';
 
 import { MemberStatusBadge } from './member-status-badge';
@@ -41,9 +41,7 @@ export const MemberTable = ({ members, onManage }: MemberTableProps) => (
                 : '-'}
             </div>
           </td>
-          <td className="px-12 py-12">
-            {member.ban ? formatDotDate(toKstDate(member.ban.bannedAt)) : '-'}
-          </td>
+          <td className="px-12 py-12">{member.ban ? toKstDate(member.ban.bannedAt) : '-'}</td>
           <td className="px-12 py-12">{member.ban ? formatBanUntil(member.ban.expiresAt) : '-'}</td>
           <td className="px-12 py-12">
             <MemberStatusBadge status={member.status} />

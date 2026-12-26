@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { CohortChip, ListTable } from '@/components/ui';
 import type { AdminCmsPostListItem } from '@/lib/schema/cms';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 
 import { CmsPostDeleteButton } from './cms-post-delete-button';
 import { CmsPostStatusBadge } from './cms-post-status-badge';
@@ -38,7 +38,7 @@ export const CmsPostTable = ({ posts }: { posts: AdminCmsPostListItem[] }) => (
           <td className="px-12 py-12">
             <CmsPostStatusBadge status={post.status} size="table" />
           </td>
-          <td className="px-12 py-12">{formatDotDate(toKstDate(post.updatedAt))}</td>
+          <td className="px-12 py-12">{toKstDate(post.updatedAt)}</td>
           <td className="px-12 py-12">{post.author.name}</td>
           <td className="py-12 pr-20 pl-12">
             <div className="flex gap-8">

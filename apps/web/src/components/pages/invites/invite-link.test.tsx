@@ -92,7 +92,7 @@ describe('수강 확정 폼', () => {
     const consent = getConsentDocument('LINK');
 
     for (const line of consent.summary) expect(container.textContent).toContain(line);
-    expect(container.textContent).toContain('v1.0 · 2026.12.15 시행');
+    expect(container.textContent).toContain('v1.0 · 2026-12-15 시행');
     const link = container.querySelector('a[href="/legal/link"]');
     expect(link?.getAttribute('target')).toBe('_blank');
   });

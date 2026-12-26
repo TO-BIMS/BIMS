@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { ListTable } from '@/components/ui';
 import { UNCONFIRMED_REASON_LABELS } from '@/lib/constants';
 import type { UnconfirmedItem } from '@/lib/schema/attendance';
-import { formatDotDate } from '@/lib/utils/date';
 
 const REASON_COLORS = {
   NO_CHECK_IN: 'text-status-error-fg',
@@ -40,7 +39,7 @@ export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: Unconfirm
             {item.studentName}
           </th>
           <td className="text-text-body">{item.cohortName}</td>
-          <td className="text-text-body">{formatDotDate(item.date)}</td>
+          <td className="text-text-body">{item.date}</td>
           <td className={cn('font-bold', REASON_COLORS[item.reason])}>
             {UNCONFIRMED_REASON_LABELS[item.reason]}
           </td>
@@ -49,7 +48,7 @@ export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: Unconfirm
               <Button
                 variant="secondary"
                 size="table"
-                aria-label={`${item.studentName} ${formatDotDate(item.date)} 출결 확정`}
+                aria-label={`${item.studentName} ${item.date} 출결 확정`}
                 onClick={() => onConfirm(item)}
               >
                 확정

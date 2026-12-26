@@ -7,7 +7,6 @@ import { useSearchParams } from 'next/navigation';
 import { BlockLoading, ErrorState, ErrorToast } from '@/components/ui';
 import { useTeamProjects } from '@/hooks/cohort-detail';
 import { useErrorToast } from '@/hooks/ui';
-import { formatDotDate } from '@/lib/utils/date';
 
 import { CohortDetailTabs } from './cohort-detail-tabs';
 import { RoundTabs } from './round-tabs';
@@ -107,7 +106,7 @@ export const CohortTeamProjects = ({ cohortId, cohortBadge, canEdit }: CohortTea
               {current.title}
             </h2>
             <p className="shrink-0 text-14 text-text-secondary">
-              {formatDotDate(current.startDate)} ~ {formatDotDate(current.endDate)}
+              {current.startDate} ~ {current.endDate}
             </p>
           </div>
           {current.teams.length === 0 ? (

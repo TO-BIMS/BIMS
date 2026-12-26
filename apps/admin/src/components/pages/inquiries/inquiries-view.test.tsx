@@ -84,6 +84,23 @@ it('보던 문의가 목록에서 빠져 빈 쪽이 되어도 옮기지 않고 �
   expect(container.querySelector('textarea')?.value).toBe('쓰던 답변');
 });
 
+it('목록에는 유형, 관련 과정, 날짜가 나오고 관련 과정이 없으면 그 항목을 뺀다', async () => {
+  const course = { id: '64b0000000000000000000c1', name: '프론트엔드 과정' };
+  vi.mocked(getInquiries).mockResolvedValue({
+    data: [inquiry, { ...inquiry, id: '64b0000000000000000000a2', type: 'CURRICULUM', course }],
+    page: { page: 1, limit: 20, total: 2, totalPages: 1 },
+  });
+  await act(async () => {
+    await queryClient.refetchQueries();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  const lines = [...container.querySelectorAll('li button')].map(
+    (button) => button.querySelector('span > span:last-child')?.textContent,
+  );
+  expect(lines).toEqual(['기타 · 2026-12-20', '커리큘럼 · 프론트엔드 과정 · 2026-12-20']);
+});
+
 describe('InquiriesView 재조회 실패', () => {
   it.each([
     ['목록', getInquiries],

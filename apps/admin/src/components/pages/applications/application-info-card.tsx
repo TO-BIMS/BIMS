@@ -1,7 +1,7 @@
 import { CohortBadge, Notice } from '@repo/ui';
 
 import type { AdminApplicationDetail } from '@/lib/schema/applications';
-import { formatDotDate, formatKstDateTime, toKstDate } from '@/lib/utils/date';
+import { formatKstDateTime, toKstDate } from '@/lib/utils/date';
 
 import { ApplicationStatusBadge } from './application-status-badge';
 
@@ -38,7 +38,7 @@ export const ApplicationInfoCard = ({ application, hideEmailFailed }: Applicatio
             {invite.state === 'EXPIRED' ? (
               <dd className="text-status-error-fg">초대 링크가 만료되었습니다.</dd>
             ) : (
-              <dd>{formatDotDate(toKstDate(invite.expiresAt))}까지</dd>
+              <dd>{toKstDate(invite.expiresAt)}까지</dd>
             )}
           </>
         )}
