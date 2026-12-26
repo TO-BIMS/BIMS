@@ -18,7 +18,7 @@ export const CohortDetailHeader = ({ cohort, canEdit, isSuperAdmin }: CohortDeta
 
   return (
     <header className="flex items-end justify-between gap-24">
-      <div className="flex min-w-0 flex-col items-start gap-8">
+      <div className="flex min-w-0 flex-col items-start gap-16">
         <Link href="/cohorts" className={buttonVariants({ variant: 'link', className: 'text-15' })}>
           <Icon type="chevron-left" className="size-16" />
           기수 목록

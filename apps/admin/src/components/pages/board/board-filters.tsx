@@ -35,6 +35,7 @@ export const BoardFilters = ({ tab }: { tab: 'posts' | 'comments' }) => {
         </p>
         <SearchForm
           key={q}
+          size="xs"
           defaultValue={q}
           placeholder={tab === 'posts' ? '제목 · 작성자 검색' : '내용 · 작성자 검색'}
           onSearch={(value) => router.push(createBoardHref(searchParams, 'q', value))}

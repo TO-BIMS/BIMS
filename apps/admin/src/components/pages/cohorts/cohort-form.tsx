@@ -140,7 +140,7 @@ export const CohortForm = ({ cohort, isSuperAdmin, webUrl }: CohortFormProps) =>
   return (
     <div className="flex flex-col gap-24">
       <div className="flex items-end justify-between gap-24">
-        <div className="flex flex-col items-start gap-8">
+        <div className="flex flex-col items-start gap-16">
           <Link
             href="/cohorts"
             className={buttonVariants({ variant: 'link', className: 'text-15' })}

@@ -35,6 +35,7 @@ export const MemberFilters = ({ query }: { query: MemberListQuery }) => {
         </p>
         <SearchForm
           key={q}
+          size="xs"
           defaultValue={q}
           placeholder="닉네임 · 이메일 검색"
           onSearch={(value) => router.push(createMemberHref(query, 'q', value))}
