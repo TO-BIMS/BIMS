@@ -52,6 +52,7 @@
 type TodayCohort = {
   cohortId: Id
   cohortName: string
+  cohortBadge: string           // 기수 뱃지 'FE 16' (10번 "기수 뱃지" 표기, 2026-12-26)
   courseCode: string
   state: 'NO_CLASS' | 'BEFORE' | 'IN_CLASS' | 'ENDED'
   isTeamProject: boolean
@@ -96,7 +97,8 @@ type WeekItem = {
   type: Schedule['type']          // 04번
   title: string                   // 서버가 만든 문구 그대로 표시
   cohortId: Id | null
-  cohortName: string | null       // null이면 "전체"
+  cohortName: string | null
+  cohortBadge: string | null      // 기수 뱃지 'FE 16', null이면 "전체" (10번 "기수 뱃지" 표기, 2026-12-26)
   canceledAt: IsoDateTime | null  // CLASS만. 있으면 제목 옆에 캘린더처럼 "휴강" 뱃지(2026-12-18 PM 결정)
 }
 type WeekBlock = { from: IsoDate; to: IsoDate; items: WeekItem[] }  // 날짜 순

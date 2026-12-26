@@ -17,7 +17,7 @@
 | --- | --- |
 | 로그인 안 됨 | 코드 상태 확인 후 "로그인" / "회원가입" 버튼. 둘 다 `returnTo=/invite/<code>` |
 | 로그인됨 | "OOO(닉네임) 계정으로 T/O Camp FE 16기 수강을 확정합니다" + 전화번호·성별 입력 + 개인정보 동의 + **"수강 확정하기"** 버튼 |
-| 확정 완료 | "수강이 확정되었어요" + "이제 QR 출결과 기수 커뮤니티를 이용할 수 있어요." + 기수 뱃지 |
+| 확정 완료 | "수강이 확정되었어요" + "이제 QR 출결과 기수 커뮤니티를 이용할 수 있어요." + 기수 뱃지("FE 16") |
 | 코드 무효·만료·사용됨 | 상태별 안내 문구, 입력 폼 숨김. **만료·무효**는 "재발급이 필요하면 문의하기로 요청해 주세요" 안내 + 문의하기(`/contact`) 링크. 관리자는 문의를 보고 신청 상세(05번)에서 재발송 |
 
 ## API (web)
@@ -70,6 +70,7 @@ type InviteSummary = { state: InviteState; expiresAt: IsoDateTime; emailFailed: 
 type InviteInfo = {
   state: InviteState        // 신청이 CANCELED이거나 수강생이 DROPPED면 REVOKED
   cohortName: string
+  cohortBadge: string       // 기수 뱃지 'FE 16' (10번 "기수 뱃지" 표기, 2026-12-26)
   expiresAt: IsoDateTime
   linkedToMe: boolean       // 로그인 회원이 이 코드로 지금 연결돼 있는 본인이면 true. 연결이 해제됐거나 비로그인이면 false
 }

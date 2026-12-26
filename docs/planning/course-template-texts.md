@@ -66,10 +66,10 @@
 
 | 프로젝트 | 예시 이름 | 뱃지 | 설명 | 이미지 |
 | --- | --- | --- | --- | --- |
-| ① | 스터디메이트 | FE 15기 | 동네 스터디 모임을 찾고 출석을 기록하는 서비스 | `template-project-1.webp` |
-| ① | 냉장고 파먹기 | FE 14기 | 남은 재료를 입력하면 레시피를 추천해 주는 웹앱 | `template-project-2.webp` |
-| ② | 예약 노트 | FE 15기 | 동네 카페 사장님을 위한 예약 · 대기 관리 대시보드 | `template-project-3.webp` |
-| ② | 펫닥 지도 | FE 14기 | 지금 문 연 동물병원을 지도에서 찾는 서비스 | `template-project-4.webp` |
+| ① | 스터디메이트 | FE 15 | 동네 스터디 모임을 찾고 출석을 기록하는 서비스 | `template-project-1.webp` |
+| ① | 냉장고 파먹기 | FE 14 | 남은 재료를 입력하면 레시피를 추천해 주는 웹앱 | `template-project-2.webp` |
+| ② | 예약 노트 | FE 15 | 동네 카페 사장님을 위한 예약 · 대기 관리 대시보드 | `template-project-3.webp` |
+| ② | 펫닥 지도 | FE 14 | 지금 문 연 동물병원을 지도에서 찾는 서비스 | `template-project-4.webp` |
 
 ### ⑧ FAQ
 
@@ -114,10 +114,10 @@
 
 | 프로젝트 | 예시 이름 | 뱃지 | 설명 | 이미지 |
 | --- | --- | --- | --- | --- |
-| ① | 스터디메이트 | BE 7기 | 동네 스터디 모임을 찾고 출석을 기록하는 서비스 | `template-project-1.webp` |
-| ① | 냉장고 파먹기 | BE 6기 | 남은 재료를 입력하면 레시피를 추천해 주는 웹앱 | `template-project-2.webp` |
-| ② | 예약 노트 | BE 7기 | 동네 카페 사장님을 위한 예약 · 대기 관리 대시보드 | `template-project-3.webp` |
-| ② | 펫닥 지도 | BE 6기 | 지금 문 연 동물병원을 지도에서 찾는 서비스 | `template-project-4.webp` |
+| ① | 스터디메이트 | BE 7 | 동네 스터디 모임을 찾고 출석을 기록하는 서비스 | `template-project-1.webp` |
+| ① | 냉장고 파먹기 | BE 6 | 남은 재료를 입력하면 레시피를 추천해 주는 웹앱 | `template-project-2.webp` |
+| ② | 예약 노트 | BE 7 | 동네 카페 사장님을 위한 예약 · 대기 관리 대시보드 | `template-project-3.webp` |
+| ② | 펫닥 지도 | BE 6 | 지금 문 연 동물병원을 지도에서 찾는 서비스 | `template-project-4.webp` |
 
 ### ⑧ FAQ
 
@@ -162,10 +162,10 @@
 
 | 프로젝트 | 예시 이름 | 뱃지 | 설명 | 이미지 |
 | --- | --- | --- | --- | --- |
-| ① | 스터디메이트 | AI 1기 | 출석 패턴을 분석해 맞는 스터디를 추천하는 서비스 | `template-project-1.webp` |
-| ① | 냉장고 파먹기 | AI 1기 | 냉장고 사진으로 재료를 인식해 레시피를 추천하는 웹앱 | `template-project-2.webp` |
-| ② | 예약 노트 | AI 1기 | 예약 데이터로 붐비는 시간을 예측하는 카페 대시보드 | `template-project-3.webp` |
-| ② | 펫닥 지도 | AI 1기 | 증상을 물으면 가까운 동물병원을 안내하는 챗봇 | `template-project-4.webp` |
+| ① | 스터디메이트 | AI 1 | 출석 패턴을 분석해 맞는 스터디를 추천하는 서비스 | `template-project-1.webp` |
+| ① | 냉장고 파먹기 | AI 1 | 냉장고 사진으로 재료를 인식해 레시피를 추천하는 웹앱 | `template-project-2.webp` |
+| ② | 예약 노트 | AI 1 | 예약 데이터로 붐비는 시간을 예측하는 카페 대시보드 | `template-project-3.webp` |
+| ② | 펫닥 지도 | AI 1 | 증상을 물으면 가까운 동물병원을 안내하는 챗봇 | `template-project-4.webp` |
 
 ### ⑧ FAQ
 

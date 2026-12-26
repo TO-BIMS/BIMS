@@ -174,6 +174,7 @@ type AdminApplicationListItem = {
   id: Id
   cohortId: Id
   cohortName: string
+  cohortBadge: string       // 기수 뱃지 'FE 16' (10번 "기수 뱃지" 표기, 2026-12-26)
   name: string
   email: string
   status: ApplicationStatus

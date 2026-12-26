@@ -102,6 +102,7 @@ type AdminStudentListItem = {
   id: Id
   cohortId: Id
   cohortName: string
+  cohortBadge: string       // '<과정 code> <기수 number>'. 예: 'FE 16' (2026-12-16, 목록에도 2026-12-26)
   name: string
   email: string
   status: StudentStatus
@@ -114,7 +115,6 @@ type StudentListQuery = AdminPageQuery & {
 }
 
 type AdminStudentDetail = AdminStudentListItem & {
-  cohortBadge: string       // '<과정 code> <기수 number>'. 예: 'FE 16' (2026-12-16)
   phone: string | null      // 숫자만. 화면에서 010-1234-5678로 표시
   gender: 'MALE' | 'FEMALE' | null
   linkedAt: IsoDateTime | null
