@@ -1476,6 +1476,7 @@ NEXT_PUBLIC_SENTRY_DSN_<APP>, SENTRY_AUTH_TOKEN   # production에만 등록
 
 # GitHub Environments - 설정값: variable
 APP_BASE_URL, QR_BASE_URL, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX
+ABOUT_BASE_URL                      # 홍보 사이트 공유 이미지 주소. production에만 등록
 BETTER_AUTH_URL_WEB, BETTER_AUTH_URL_QR, BETTER_AUTH_URL_ADMIN
 R2_BUCKET_PUBLIC, R2_BUCKET_PRIVATE, R2_PUBLIC_URL
 # NEXT_PUBLIC_R2_PUBLIC_URL(web·admin)은 따로 등록하지 않음: 배포 워크플로가 vars.R2_PUBLIC_URL 값을 이 이름으로 넣는다
@@ -1487,12 +1488,13 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 | --- | --- | --- |
 | `APP_BASE_URL` | https://bims.kr | https://dev.bims.kr |
 | `QR_BASE_URL` | https://qr.bims.kr | (없음: qr Staging 없음) |
+| `ABOUT_BASE_URL` | https://about.bims.kr | (없음: about Staging 없음) |
 | `BETTER_AUTH_URL_WEB` / `_QR` / `_ADMIN` | https://bims.kr / https://qr.bims.kr / https://admin.bims.kr | https://dev.bims.kr (WEB만) |
 | `AUTH_COOKIE_DOMAIN` | bims.kr | dev.bims.kr |
 | `AUTH_COOKIE_PREFIX` | web | web-staging |
 
 - 앱마다 다른 값은 이름 뒤에 `_<APP>`(`WEB`, `ADMIN`, `QR`, `ABOUT`)을 붙여 등록하고, 배포 워크플로가 앱별로 골라 앱 공통 이름(`BETTER_AUTH_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_PROJECT`)으로 넣어요. 앱 코드와 `.env.example`은 공통 이름만 써요.
-- **Preview**는 주소·쿠키 값(`BETTER_AUTH_URL`, `APP_BASE_URL`, `QR_BASE_URL`, `AUTH_COOKIE_*`)을 넣지 않아요. Vercel이 만든 랜덤 URL을 그대로 쓰고(Better Auth가 요청 주소로 추론), 쿠키는 host-only예요. development Environment의 주소·쿠키 variable은 Staging만 써요.
+- **Preview**는 주소·쿠키 값(`BETTER_AUTH_URL`, `APP_BASE_URL`, `QR_BASE_URL`, `ABOUT_BASE_URL`, `AUTH_COOKIE_*`)을 넣지 않아요. Vercel이 만든 랜덤 URL을 그대로 쓰고(Better Auth가 요청 주소로 추론), 쿠키는 host-only예요. development Environment의 주소·쿠키 variable은 Staging만 써요.
 
 - 앱 Secrets는 GitHub Environments에 등록하고 배포 job에서 주입해요(빌드는 환경 변수로, 런타임은 `vercel deploy --prebuilt --env`). Vercel 프로젝트 환경 변수에는 등록하지 않아요. 예외는 `CRON_SECRET` 하나예요(admin 프로젝트의 Production, Vercel Cron이 요청에 붙이는 값, 17번).
 - production Environment는 main 브랜치만 배포 허용 + PM 승인
