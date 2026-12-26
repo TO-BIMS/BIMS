@@ -222,7 +222,7 @@ const form = useForm<InquiryFormValues>({
 - 페이지네이션은 `page.totalPages >= 2`일 때만 그린다(00번). `@repo/ui`의 `Pagination`을 쓰고, 화면용 페이지네이션을 새로 만들거나 복사하지 않는다.
 - web 목록의 잘못된 쪽 번호(`?page=999`, `?page=abc`)는 목록을 미리 받는 `page.tsx`에서 `isInvalidPage`로 확인하고 `redirect(getListHref(...))`로 1쪽에 보낸다. 검색어는 유지하고, 목록 조회에 실패했을 때는 옮기지 않는다(2026-12-26, #439).
 - 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
-- admin의 목록 표는 `ListTable`(`apps/admin/src/components/ui/list-table.tsx`)로 만든다. 테두리, 머리글 색, 왼쪽 첫 칸 여백 20px을 여기서 정하므로 화면마다 다시 넣지 않는다. 브라우저 창 너비 1200px에서 가로 스크롤이나 잘린 버튼이 없어야 한다(2026-12-27 PM 결정).
+- admin의 목록 표는 `ListTable`(`apps/admin/src/components/ui/list-table.tsx`)로 만든다. 테두리, 머리글 색, 왼쪽 첫 칸 여백 20px, 줄 높이(머리글 50px, 본문 60px)를 여기서 정하므로 화면마다 다시 넣지 않는다. 글이 여러 줄이면 60px보다 커진다. 이 표를 쓰지 않는 대시보드의 금일 출결 표도 같은 높이를 쓴다. 브라우저 창 너비 1200px에서 가로 스크롤이나 잘린 버튼이 없어야 한다(2026-12-27 PM 결정).
 - 여러 화면에 반복되는 요소는 `@repo/ui`에 있는 것을 쓰고 앱에 새로 만들지 않는다(2026-12-20 PM 결정, #222).
   - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 목록 표의 상태는 너비가 고정된 `table`(72×28)을 쓴다(2026-12-24 PM 결정). 표 안의 기수 뱃지도 `CohortBadge size="table"`로 크기를 맞춘다(2026-12-27 PM 결정). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다. 기수 뱃지는 "FE 16"처럼 영문과 숫자만 쓰고 서버가 준 `cohortBadge`·`badges`를 그대로 보여 준다. `cohortName`을 넣지 않는다(10번 "기수 뱃지", 2026-12-26 PM 결정).
   - `FilterTabs`: 주소로 이동하는 알약 탭. `count`는 빨간 원 안 흰 숫자이고 0이면 숨긴다. Next 앱은 `linkComponent`에 `Link`를 넘긴다.
