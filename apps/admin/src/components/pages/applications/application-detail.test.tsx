@@ -58,6 +58,7 @@ const submitted: AdminApplicationDetail = {
   invite: null,
   confirmedAt: null,
   studentId: null,
+  inviteExpiredAts: [],
   cancel: null,
 };
 const reviewing: AdminApplicationDetail = {
@@ -78,6 +79,11 @@ let root: Root;
 
 const findButton = (text: string) =>
   [...document.querySelectorAll('button')].find((button) => button.textContent === text);
+/** 처리 이력 표의 줄. 칸은 일시, 내용, 처리자 */
+const getHistory = () =>
+  [...container.querySelectorAll('tbody tr')].map((row) =>
+    [...row.querySelectorAll('td')].map((cell) => cell.textContent),
+  );
 const click = (text: string) => act(async () => findButton(text)!.click());
 const render = async (application: AdminApplicationDetail) => {
   vi.mocked(getApplication).mockResolvedValue(application);
@@ -116,7 +122,7 @@ describe('신청 상세 (ADM-08)', () => {
     expect(container.textContent).toContain('2026.12.10 14:22');
     expect(container.textContent).toContain('4.2MB');
     expect(container.textContent).toContain('8 / 1000자');
-    expect(container.textContent).not.toContain('김운영');
+    expect(getHistory()).toEqual([['2026-12-10 / 14:22', '신청 접수', '지원자']]);
   });
 
   it('제출하지 않은 항목은 없다고 안내한다', async () => {
@@ -139,7 +145,7 @@ describe('신청 상세 (ADM-08)', () => {
     vi.mocked(getApplication).mockReturnValue(new Promise(() => {}));
     await act(async () => finish(reviewing));
     await vi.waitFor(() => expect(findButton('검토 시작')).toBeUndefined());
-    expect(container.textContent).toContain('2026.12.11 10:00 · 김운영');
+    expect(getHistory()[0]).toEqual(['2026-12-11 / 10:00', '검토 시작', '김운영']);
     expect(reviewApplication).toHaveBeenCalledTimes(1);
   });
 
@@ -159,7 +165,7 @@ describe('신청 상세 (ADM-08)', () => {
     await render(rejected);
     expect(findButton('다운로드')).toBeUndefined();
     expect(container.textContent).not.toContain('파일은 바로 삭제됩니다');
-    expect(container.textContent).toContain('2026.12.12 10:00 · 김운영');
+    expect(getHistory()[0]).toEqual(['2026-12-12 / 10:00', '불합격', '김운영']);
   });
 
   it('삭제된 파일은 "파일 삭제됨"으로 보여 준다', async () => {
@@ -500,9 +506,11 @@ describe('확정 대기 관리 (ADM-08)', () => {
     });
     // 확인창이 닫힌 바로 다음에 결과가 그려진다
     await vi.waitFor(() => expect(status()).toBe('처리는 완료됐지만 메일 발송에 실패했습니다.'));
-    for (const text of ['연락 없음', '세 번 연락함', '2026.12.14 10:05 · 김운영']) {
-      expect(container.textContent).toContain(text);
-    }
+    expect(getHistory()[0]).toEqual([
+      '2026-12-14 / 10:05',
+      '합격 취소 (연락 없음 · 세 번 연락함)',
+      '김운영',
+    ]);
     expect(findButton('합격 취소')).toBeUndefined();
   });
 
@@ -538,7 +546,7 @@ describe('확정 대기 관리 (ADM-08)', () => {
         expect(container.querySelector('[role="alert"]')?.textContent).toBe(message),
       );
       expect(dialog()).toBeNull();
-      expect(container.textContent).toContain('2026.12.13 09:12');
+      expect(getHistory()[0]).toEqual(['2026-12-13 / 09:12', '수강 확정', '지원자']);
       expect(findButton('초대 메일 재발송')).toBeUndefined();
     },
   );

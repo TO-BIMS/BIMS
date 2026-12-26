@@ -36,6 +36,7 @@ describe('05번 admin', () => {
         decidedBy: ADMIN,
         confirmedAt: AT,
         studentId: ID,
+        inviteExpiredAts: [AT],
         cancel: null,
       }).success,
     ).toBe(true);
@@ -50,6 +51,7 @@ describe('05번 admin', () => {
         decidedBy: null,
         confirmedAt: null,
         studentId: null,
+        inviteExpiredAts: [],
         cancel: null,
       }).success,
     ).toBe(true);

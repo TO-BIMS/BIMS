@@ -1,14 +1,14 @@
 'use client';
 
-import { EmailResultNotice, ErrorState } from '@/components/ui';
+import { EmailResultNotice, ErrorState, HistoryCard } from '@/components/ui';
 import { useAdminMe } from '@/hooks/admin-users';
 import { useResendStudentInvite, useStudent } from '@/hooks/students';
+import { createStudentHistory } from '@/lib/utils/students';
 
 import { StudentAccountCard } from './student-account-card';
 import { StudentAttendanceCard } from './student-attendance-card';
 import { StudentAttendanceSummary } from './student-attendance-summary';
 import { StudentDropActions } from './student-drop-actions';
-import { StudentHistoryCard } from './student-history-card';
 import { StudentInfoCard } from './student-info-card';
 import { StudentMemoCard } from './student-memo-card';
 
@@ -51,7 +51,7 @@ export const StudentDetail = ({ id, attendancePage }: StudentDetailProps) => {
         page={attendancePage}
         canEdit={me?.permissions.includes('ATTENDANCE') ?? false}
       />
-      <StudentHistoryCard student={student} />
+      <HistoryCard title="이력" entries={createStudentHistory(student)} />
     </div>
   );
 };

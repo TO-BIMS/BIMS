@@ -8,7 +8,7 @@ import { BlockLoading, ErrorState, ListTable } from '@/components/ui';
 import { useReportExports } from '@/hooks/reports';
 import { REPORT_FORMAT_LABELS, REPORT_TITLES } from '@/lib/constants';
 import type { ReportExportListQuery } from '@/lib/schema/reports';
-import { formatKstDateTime } from '@/lib/utils/date';
+import { formatKstDateTimeCell } from '@/lib/utils/date';
 import { formatReportPeriod } from '@/lib/utils/reports';
 
 // 쪽을 바꿔도 표를 보던 높이를 유지한다
@@ -29,7 +29,7 @@ export const ReportExports = ({ query }: { query: ReportExportListQuery }) => {
         <ListTable className="rounded-md">
           <thead>
             <tr>
-              <th className="w-[17%] py-12 pr-12">일시</th>
+              <th className="w-[19%] py-12 pr-12">일시</th>
               <th className="w-[22%] px-12 py-12">보고서</th>
               <th className="px-12 py-12">기수 · 기간</th>
               <th className="w-[11%] px-12 py-12">형식</th>
@@ -39,8 +39,8 @@ export const ReportExports = ({ query }: { query: ReportExportListQuery }) => {
           <tbody>
             {data.data.map((item) => (
               <tr key={item.id} className="border-t border-border-divider">
-                <td className="py-12 pr-12">
-                  {formatKstDateTime(item.exportedAt)}
+                <td className="py-12 pr-12 whitespace-nowrap">
+                  {formatKstDateTimeCell(item.exportedAt)}
                 </td>
                 <td className="px-12 py-12 font-bold text-text-primary">
                   {REPORT_TITLES[item.type]}

@@ -298,8 +298,8 @@ it('내보내기 기록: 일시(KST), 보고서, 기수 · 기간, 형식, 이�
     [...row.querySelectorAll('td')].map((cell) => cell.textContent),
   );
   expect(rows).toEqual([
-    ['2026.12.26 10:24', '월별 출결 현황', 'FE 16기 · 2026.12', 'PDF', '이수진'],
-    ['2026.12.26 10:24', '수강생 명단', 'FE 16기', 'Excel', '이수진'],
+    ['2026-12-26 / 10:24', '월별 출결 현황', 'FE 16기 · 2026.12', 'PDF', '이수진'],
+    ['2026-12-26 / 10:24', '수강생 명단', 'FE 16기', 'Excel', '이수진'],
   ]);
   expect(container.querySelector('a[href="/reports?page=2"]')).not.toBeNull();
 });

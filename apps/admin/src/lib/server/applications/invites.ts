@@ -56,6 +56,27 @@ export const findInviteSummaries = async (applicationIds: ApplicationRecord['_id
   return latest;
 };
 
+/** 쓰이지 않고 만료된 초대의 만료 시각. 만료 전에 무효가 됐거나 수강 확정 뒤에 만료된 코드는 뺀다 */
+// SPEC: 05 신청 상세의 처리 이력 (2026-12-27 PM 결정)
+export const findInviteExpiredAts = async ({ _id, confirmedAt }: ApplicationRecord) => {
+  const invites = await InviteCode.find(
+    { applicationId: _id },
+    { usedAt: 1, revokedAt: 1, expiresAt: 1 },
+  )
+    .sort({ expiresAt: 1 })
+    .lean<InviteCodeDoc[]>();
+  const now = new Date();
+  return invites
+    .filter(
+      ({ usedAt, revokedAt, expiresAt }) =>
+        !usedAt &&
+        expiresAt < now &&
+        (!revokedAt || expiresAt < revokedAt) &&
+        (!confirmedAt || expiresAt < confirmedAt),
+    )
+    .map((invite) => invite.expiresAt.toISOString());
+};
+
 /** 새 초대 코드와 링크. DB에는 아직 저장하지 않는다 */
 export const newInvite = () => {
   const baseUrl = process.env.APP_BASE_URL;

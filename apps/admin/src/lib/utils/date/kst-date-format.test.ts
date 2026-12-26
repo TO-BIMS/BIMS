@@ -2,6 +2,7 @@ import {
   formatDotDate,
   formatDotDateWithWeekday,
   formatKstDateTime,
+  formatKstDateTimeCell,
   formatKstMonthDayTime,
   formatKstTime,
   formatMonthDayWithWeekday,
@@ -25,4 +26,8 @@ it('날짜를 점으로 나누고 요일을 붙인다', () => {
   expect(formatDotDate('2026-12-16')).toBe('2026.12.16');
   expect(formatDotDateWithWeekday('2026-12-16')).toBe('2026.12.16 (수)');
   expect(formatMonthDayWithWeekday('2026-12-20')).toBe('12.20 (일)');
+});
+
+it('formatKstDateTimeCell: 한국 시간으로 해가 넘어가면 다음 해로 보인다', () => {
+  expect(formatKstDateTimeCell('2026-12-31T15:30:00.000Z')).toBe('2027-01-01 / 00:30');
 });
