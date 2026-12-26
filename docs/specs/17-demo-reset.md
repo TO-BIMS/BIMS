@@ -53,7 +53,7 @@ applications, students, invite_codes, assignments, assignment_submissions, team_
 - **계정 상수**: 데모 계정 아이디와 회원 비밀번호는 팀 공용 코드 상수 `packages/db/src/seed/data/accounts.ts`에 있다. 관리자 비밀번호는 환경 변수에서 읽는다 (2026-12-27 PM 결정).
   - 관리자: `super_admin@example.com`은 `SEED_SUPER_ADMIN_PASSWORD`, `demo-admin@example.com`·`demo-manager@example.com`은 `SEED_ADMIN_PASSWORD`(같은 비밀번호)
   - MUST: 두 값은 02번 "관리자 비밀번호 규칙"을 지켜야 한다. 하나라도 없거나 규칙에 맞지 않으면 `pnpm seed`와 초기화 모두 **DB를 지우기 전에** 멈춘다. 오류에는 환경 변수 이름만 적고 값은 적지 않는다. 코드에 기본값을 두지 않는다.
-  - 저장소 기록에 남은 예전 비밀번호는 다시 쓰지 않는다. 운영과 개발의 값은 다르게 정한다.
+  - 저장소 기록에 남은 예전 비밀번호는 다시 쓰지 않는다. 운영과 개발은 같은 값을 써도 된다(2026-12-27 PM 결정).
   - 회원: `demo-student`(FE 16기 수강생), `member`(일반), `author01`~`author13` @example.com, 비밀번호 1종
   - `banned`(차단, 비공개 `isDemo: false`)는 **시드·초기화를 실행할 때마다 무작위 비밀번호**(`crypto.randomBytes`)를 넣는다. 아무도 로그인할 수 없게 하고 저장소에 비밀번호를 남기지 않기 위해서다(2026-12-14 PM 결정). 차단 화면은 데모 관리자가 `member`를 차단해서 확인한다(10번).
 - **고정 `_id`**: 문서 `_id`는 라벨 기반 고정값(`seedId`)이라 몇 번 실행해도 중복이 생기지 않는다. 관리자 데모 3개는 `_id` 기준 덮어쓰기(세션 유지), 그 외 `admin_user`는 삭제.
