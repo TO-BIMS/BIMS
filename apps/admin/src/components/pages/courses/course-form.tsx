@@ -20,15 +20,14 @@ import { useForm } from 'react-hook-form';
 import { ApiError } from '@/api/core';
 import { ModalCancelButton } from '@/components/ui';
 import { useCreateCourse, useUpdateCourse } from '@/hooks/courses';
-import { useUploadAdminImage } from '@/hooks/uploads';
-import { ADMIN_IMAGE_TYPES, ADMIN_IMAGE_UPLOAD_MESSAGE } from '@/lib/constants';
+import { useCheckedImageUpload } from '@/hooks/uploads';
+import { ADMIN_IMAGE_TYPES } from '@/lib/constants';
 import {
   courseFormSchema,
   type AdminCourse,
   type CourseFormValues,
   type UpdateCourseRequest,
 } from '@/lib/schema/courses';
-import { validateAdminImage } from '@/lib/utils/image';
 
 import { CourseDeleteBox } from './course-delete-box';
 import { CourseSlugField } from './course-slug-field';
@@ -57,7 +56,7 @@ export const CourseForm = ({ course }: { course?: AdminCourse }) => {
   const createCourse = useCreateCourse();
   // 등록 화면은 id가 없지만 훅은 늘 같은 순서로 불러야 해서 빈 값을 넘긴다(등록에서는 부르지 않음)
   const updateCourse = useUpdateCourse(course?.id ?? '');
-  const uploadThumbnail = useUploadAdminImage('COURSE_THUMBNAIL');
+  const uploadThumbnail = useCheckedImageUpload('COURSE_THUMBNAIL');
   const saveError = createCourse.error ?? updateCourse.error;
   const {
     control,
@@ -92,19 +91,10 @@ export const CourseForm = ({ course }: { course?: AdminCourse }) => {
 
   /** 올린 키. 실패하면 칸에 오류를 붙이고 undefined */
   const upload = async (file: File) => {
-    const invalidMessage = await validateAdminImage(file);
-    if (invalidMessage) {
-      setError('thumbnailFile', { message: invalidMessage }, { shouldFocus: true });
-      return undefined;
-    }
-
-    try {
-      const { key } = await uploadThumbnail.mutateAsync(file);
-      return key;
-    } catch {
-      setError('thumbnailFile', { message: ADMIN_IMAGE_UPLOAD_MESSAGE }, { shouldFocus: true });
-      return undefined;
-    }
+    const uploaded = await uploadThumbnail.upload(file, (message) =>
+      setError('thumbnailFile', { message }, { shouldFocus: true }),
+    );
+    return uploaded?.key;
   };
 
   const save = async ({ thumbnailFile, visibility, ...values }: CourseFormValues) => {
