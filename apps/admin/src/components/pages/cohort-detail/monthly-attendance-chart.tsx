@@ -32,7 +32,7 @@ export const MonthlyAttendanceChart = ({ months }: MonthlyAttendanceChartProps) 
   const ticks = [];
   for (let tick = axisMin; tick <= 100; tick += step) ticks.push(tick);
 
-  const data = months.map(({ month, rate }) => ({ label: month.slice(2).replace('-', '.'), rate }));
+  const data = months.map(({ month, rate }) => ({ label: month.slice(2), rate }));
 
   return (
     <>
@@ -82,7 +82,7 @@ export const MonthlyAttendanceChart = ({ months }: MonthlyAttendanceChartProps) 
       <ul className="sr-only">
         {months.map(({ month, rate }) => (
           <li key={month}>
-            {month.replace('-', '.')} {rate === null ? '수업 없음' : `${rate}%`}
+            {month} {rate === null ? '수업 없음' : `${rate}%`}
           </li>
         ))}
       </ul>

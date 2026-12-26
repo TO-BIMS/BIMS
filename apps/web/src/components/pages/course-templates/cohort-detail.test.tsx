@@ -90,7 +90,7 @@ describe('CohortDetail 모집 상태', () => {
     expect(disabledLabels()).toEqual([]);
     expect(container.textContent).toContain('FE 16기 모집이 진행 중입니다');
     expect(container.textContent).toContain(
-      '모집 마감 2027.02.28 · 회원가입 없이 바로 신청할 수 있습니다.',
+      '모집 마감 2027-02-28 · 회원가입 없이 바로 신청할 수 있습니다.',
     );
   });
 

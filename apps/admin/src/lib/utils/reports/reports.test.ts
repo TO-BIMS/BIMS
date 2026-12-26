@@ -29,10 +29,10 @@ describe('보고서의 달', () => {
 });
 
 it.each([
-  ['MONTHLY_ATTENDANCE', '2026-12-01', '2026-12-31', '2026.12'],
-  ['MONTHLY_ATTENDANCE', '2026-11-23', '2026-12-23', '2026.11 ~ 2026.12'],
-  ['ATTENDANCE_RATE', '2026-12-01', '2026-12-31', '2026.12.01 ~ 2026.12.31'],
-  ['DROPOUTS', '2026-12-01', '2026-12-01', '2026.12.01 ~ 2026.12.01'],
+  ['MONTHLY_ATTENDANCE', '2026-12-01', '2026-12-31', '2026-12'],
+  ['MONTHLY_ATTENDANCE', '2026-11-23', '2026-12-23', '2026-11 ~ 2026-12'],
+  ['ATTENDANCE_RATE', '2026-12-01', '2026-12-31', '2026-12-01 ~ 2026-12-31'],
+  ['DROPOUTS', '2026-12-01', '2026-12-01', '2026-12-01 ~ 2026-12-01'],
   ['ROSTER', '2026-12-26', '2026-12-26', null],
 ] as const)('기록의 기간: %s %s ~ %s', (type, periodFrom, periodTo, text) => {
   expect(formatReportPeriod({ type, periodFrom, periodTo })).toBe(text);

@@ -1,8 +1,7 @@
 export { diffIsoDates } from './diff-iso-dates';
 export { getWeekRange } from './get-week-range';
 export {
-  formatDotDate,
-  formatDotDateWithWeekday,
+  formatDateWithWeekday,
   formatKstDateTime,
   formatKstDateTimeCell,
   formatKstMonthDayTime,

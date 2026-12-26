@@ -119,7 +119,7 @@ afterEach(() => {
 describe('신청 상세 (ADM-08)', () => {
   it('신청 정보, 파일 크기, 자소서 글자 수를 보여 준다', async () => {
     await render(submitted);
-    expect(container.textContent).toContain('2026.12.10 14:22');
+    expect(container.textContent).toContain('2026-12-10 14:22');
     expect(container.textContent).toContain('4.2MB');
     expect(container.textContent).toContain('8 / 1000자');
     expect(getHistory()).toEqual([['2026-12-10 / 14:22', '신청 접수', '지원자']]);
@@ -414,7 +414,7 @@ describe('확정 대기 관리 (ADM-08)', () => {
     await render(waiting);
     expect(findButton('초대 메일 재발송')?.disabled).toBe(false);
     expect(findButton('합격 취소')?.disabled).toBe(false);
-    expect(container.textContent).toContain('2027.01.09까지');
+    expect(container.textContent).toContain('2027-01-09까지');
     expect(container.textContent).not.toContain(LAST_EMAIL_FAILED);
   });
 

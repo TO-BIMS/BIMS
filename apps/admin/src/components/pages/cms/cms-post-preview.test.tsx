@@ -41,7 +41,7 @@ describe('CmsPostPreview', () => {
     expect(container.textContent).toContain('미리보기 · 아직 게시된 화면이 아닙니다.');
     expect(container.querySelector('h1')?.textContent).toBe('12월 설명회 안내');
     expect(container.textContent).toContain('본문입니다');
-    expect(container.textContent).toContain('2026.12.12');
+    expect(container.textContent).toContain('2026-12-12');
   });
 
   it('본문의 위험한 HTML은 지우고 그린다', () => {

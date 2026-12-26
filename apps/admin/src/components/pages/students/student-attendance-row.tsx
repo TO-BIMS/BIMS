@@ -4,7 +4,7 @@ import { AttendanceStatusBadge, ExitResultBadge } from '@/components/ui';
 import { ATTENDANCE_STATUS_LABELS } from '@/lib/constants';
 import type { StudentAttendanceRecord } from '@/lib/schema/students';
 import {
-  formatDotDateWithWeekday,
+  formatDateWithWeekday,
   formatKstDateTime,
   formatKstTime,
   toKstDate,
@@ -28,7 +28,7 @@ export const StudentAttendanceRow = ({
   <>
     <tr className="h-52 border-t-1 border-border-divider text-14 text-text-primary">
       <th scope="row" className="text-left font-normal">
-        {formatDotDateWithWeekday(toKstDate(record.startAt))}
+        {formatDateWithWeekday(toKstDate(record.startAt))}
       </th>
       <td className="text-text-secondary">
         {formatKstTime(record.startAt)} ~ {formatKstTime(record.endAt)}
@@ -50,7 +50,7 @@ export const StudentAttendanceRow = ({
           <Button
             variant="secondary"
             size="table"
-            aria-label={`${formatDotDateWithWeekday(toKstDate(record.startAt))} 출결 수정`}
+            aria-label={`${formatDateWithWeekday(toKstDate(record.startAt))} 출결 수정`}
             disabled={isDropped}
             onClick={onEdit}
           >

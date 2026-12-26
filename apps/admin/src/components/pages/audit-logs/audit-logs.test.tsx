@@ -71,7 +71,7 @@ describe('감사 로그 (20번, ADM-23)', () => {
     await renderLogs([log], query);
     expect(getAuditLogs).toHaveBeenCalledWith(query);
     expect([...container.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
-      '12.16 11:42',
+      '12-16 11:42',
       '데모 관리자 (admin)',
       'FE 17기 신청 검토 시작',
     ]);

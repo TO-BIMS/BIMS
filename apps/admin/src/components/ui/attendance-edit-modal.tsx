@@ -20,7 +20,7 @@ import {
   updateAttendanceRequestSchema,
   type UpdateAttendanceRequest,
 } from '@/lib/schema/attendance';
-import { formatDotDateWithWeekday, formatKstTime } from '@/lib/utils/date';
+import { formatDateWithWeekday, formatKstTime } from '@/lib/utils/date';
 
 const RESULT_OPTIONS = (['PRESENT', 'LATE', 'EARLY_LEAVE', 'ABSENT', 'EXCUSED'] as const).map(
   (value) => ({ value, label: ATTENDANCE_STATUS_LABELS[value] }),
@@ -113,7 +113,7 @@ export const AttendanceEditModal = ({
     >
       {draftNotice}
       <p className="rounded-[10px] bg-bg-subtle px-14 py-12 text-14 leading-[20px] text-text-body">
-        {studentName} · {formatDotDateWithWeekday(date)} ·{' '}
+        {studentName} · {formatDateWithWeekday(date)} ·{' '}
         {reasonLabel ? (
           <strong className="text-text-primary">{reasonLabel}</strong>
         ) : (

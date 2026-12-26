@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { ListTable } from '@/components/ui';
 import type { AdminPostListItem } from '@/lib/schema/board';
 import { createBoardDetailHref } from '@/lib/utils/board';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 
 import { BoardAuthorName } from './board-author-name';
 import { BoardVisibilityBadge } from './board-visibility-badge';
@@ -33,7 +33,7 @@ export const PostTable = ({ posts }: { posts: AdminPostListItem[] }) => {
             <td className="truncate px-12 py-12">
               <BoardAuthorName author={post.author} />
             </td>
-            <td className="px-12 py-12">{formatDotDate(toKstDate(post.createdAt))}</td>
+            <td className="px-12 py-12">{toKstDate(post.createdAt)}</td>
             <td className="px-12 py-12">
               <BoardVisibilityBadge hiddenAt={post.hiddenAt} size="table" />
             </td>

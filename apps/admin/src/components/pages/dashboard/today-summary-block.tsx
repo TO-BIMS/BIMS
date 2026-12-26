@@ -2,7 +2,7 @@
 
 import { BlockLoading, DashboardCard, ErrorState } from '@/components/ui';
 import { useTodayBlock } from '@/hooks/dashboard';
-import { formatDotDateWithWeekday } from '@/lib/utils/date';
+import { formatDateWithWeekday } from '@/lib/utils/date';
 
 import { TodayCohortTable } from './today-cohort-table';
 import { TodaySummaryTotal } from './today-summary-total';
@@ -37,7 +37,7 @@ export const TodaySummaryBlock = ({ className }: { className?: string }) => {
       title="금일 출결 요약 · 진행 중 기수"
       action={
         data && (
-          <span className="text-12 text-text-secondary">{formatDotDateWithWeekday(data.date)}</span>
+          <span className="text-12 text-text-secondary">{formatDateWithWeekday(data.date)}</span>
         )
       }
     >

@@ -27,7 +27,7 @@ export const ConsentSummary = ({ document, href }: ConsentSummaryProps) => (
         자세히 보기 ↗
       </Link>
       <span className="text-text-secondary">
-        v{document.version} · {document.effectiveDate.replaceAll('-', '.')} 시행
+        v{document.version} · {document.effectiveDate} 시행
       </span>
     </div>
   </div>

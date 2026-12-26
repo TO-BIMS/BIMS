@@ -204,7 +204,7 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
   it('하루 3개부터는 2개만 보이고 "+N개 더"로 모두 본다', async () => {
     await renderPage();
     await click('+1개 더');
-    expect(dialog()?.querySelector('h2')?.textContent).toBe('12.24 (목) 일정 3개');
+    expect(dialog()?.querySelector('h2')?.textContent).toBe('12-24 (목) 일정 3개');
   });
 
   it('다음 달로 옮기면 그 달 범위로 다시 불러온다', async () => {
@@ -320,7 +320,7 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
     expect(findButton('일정 등록')).toBeUndefined();
     await click('연차·병가 · 데모 관리자');
     expect(dialog()?.querySelector('h2')?.textContent).toBe('일정 보기전체');
-    expect(dialog()?.textContent).toContain('2026.12.16 (수) 09:00 ~ 18:00');
+    expect(dialog()?.textContent).toContain('2026-12-16 (수) 09:00 ~ 18:00');
     expect(dialog()?.querySelector('input')).toBeNull();
     expect(getAdminUserOptions).not.toHaveBeenCalled();
   });

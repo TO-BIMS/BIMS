@@ -82,7 +82,7 @@ describe('MembersView: 회원 관리 목록 (10번 ADM-17)', () => {
 
   it('차단 일은 가입일이 아니라 차단한 한국 날짜이고 "차단 해제"가 보인다', async () => {
     await render([banned]);
-    expect(cellTexts().slice(3)).toEqual(['2026.12.11', '해제 시까지', '차단', '차단 해제']);
+    expect(cellTexts().slice(3)).toEqual(['2026-12-11', '해제 시까지', '차단', '차단 해제']);
   });
 
   it('확인창에서 사유를 보여 주고, 해제에 성공하면 닫고 목록을 새로 받는다', async () => {

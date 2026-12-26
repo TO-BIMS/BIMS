@@ -187,7 +187,7 @@ describe('기수 목록 (ADM-05)', () => {
 
   it('정원은 합격 인원/정원, 볼 수 없는 신청 수는 "-", 생성 일자는 KST로 보여 준다', async () => {
     await renderList();
-    expect(rows()[0]!.slice(0, 6)).toEqual(['FE 16기', 'FE', '18/30', '48', '2026.11.20', '모집']);
+    expect(rows()[0]!.slice(0, 6)).toEqual(['FE 16기', 'FE', '18/30', '48', '2026-11-20', '모집']);
     expect(rows()[1]![3]).toBe('-');
   });
 

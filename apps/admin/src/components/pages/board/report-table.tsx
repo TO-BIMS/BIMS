@@ -8,7 +8,7 @@ import { ListTable } from '@/components/ui';
 import { BOARD_REPORT_TARGET_LABELS } from '@/lib/constants';
 import type { AdminBoardReport } from '@/lib/schema/board';
 import { createBoardReportHref } from '@/lib/utils/board';
-import { formatDotDate, toKstDate } from '@/lib/utils/date';
+import { toKstDate } from '@/lib/utils/date';
 
 import { BoardAuthorName } from './board-author-name';
 import { ReportStatusBadge } from './report-status-badge';
@@ -41,7 +41,7 @@ export const ReportTable = ({ reports }: { reports: AdminBoardReport[] }) => {
             <td className="truncate px-12 py-12">
               <BoardAuthorName author={report.reporter} />
             </td>
-            <td className="px-12 py-12">{formatDotDate(toKstDate(report.createdAt))}</td>
+            <td className="px-12 py-12">{toKstDate(report.createdAt)}</td>
             <td className="px-12 py-12">
               <ReportStatusBadge status={report.status} />
             </td>
