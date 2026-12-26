@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deleteAllMembers } from './auth-users';
 import { buildSeed } from './build-seed';
@@ -71,7 +71,9 @@ vi.mock('../models', () => {
     TeamProject: model,
   };
 });
-vi.mock('better-auth/crypto', () => ({ hashPassword: async () => 'hash' }));
+vi.mock('better-auth/crypto', () => ({
+  hashPassword: async (password: string) => `hash:${password}`,
+}));
 
 const now = new Date('2026-12-18T19:00:00.000Z');
 const seed = buildSeed(now);
@@ -80,6 +82,8 @@ const seedAdmin = seed.adminUsers[0]!;
 const ids = (name: string) => (store[name] ?? []).map((doc) => String(doc._id)).sort();
 
 beforeEach(() => {
+  vi.stubEnv('SEED_SUPER_ADMIN_PASSWORD', 'Fake-super-1');
+  vi.stubEnv('SEED_ADMIN_PASSWORD', 'Fake-admin-1');
   for (const name of Object.keys(store)) delete store[name];
   store.user = [
     { _id: 'visitor', name: '방문자', email: 'visitor@example.com' },
@@ -93,6 +97,10 @@ beforeEach(() => {
   store.board_posts = [{ _id: 'visitor-post' }];
   store.email_daily_counts = [{ date: '2026-12-18', count: 3 }];
   store.job_locks = [{ name: 'demo-reset' }];
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe('fillDatabase (pnpm seed와 데모 초기화 공용)', () => {
@@ -141,6 +149,34 @@ describe('fillDatabase (pnpm seed와 데모 초기화 공용)', () => {
     }
     expect(seed.collections.banners[0]).not.toHaveProperty('createdAt');
     expect(store.banners?.[0]).toMatchObject({ createdAt: now, updatedAt: now });
+  });
+
+  it('관리자 비밀번호는 환경 변수 값으로 넣는다 (admin·manager는 같은 값)', async () => {
+    await fillDatabase(seed, now);
+    const passwords = seed.adminUsers.map(
+      (u) => store.admin_account?.find((a) => String(a.userId) === String(u._id))?.password,
+    );
+    expect(passwords).toEqual(['hash:Fake-super-1', 'hash:Fake-admin-1', 'hash:Fake-admin-1']);
+  });
+
+  it.each([
+    ['없음', undefined],
+    ['빈 값', ''],
+    ['9자', 'Fake-pw-1'],
+    ['대문자 없음', 'fake-admin-1'],
+    ['숫자 없음', 'Fake-admin-x'],
+    ['특수문자 없음', 'Fakeadmin11'],
+  ])('관리자 비밀번호가 %s이면 이름만 알리고 아무것도 지우지 않는다', async (_, value) => {
+    const before = structuredClone(store);
+    for (const name of ['SEED_SUPER_ADMIN_PASSWORD', 'SEED_ADMIN_PASSWORD']) {
+      vi.stubEnv('SEED_SUPER_ADMIN_PASSWORD', 'Fake-super-1');
+      vi.stubEnv('SEED_ADMIN_PASSWORD', 'Fake-admin-1');
+      vi.stubEnv(name, value);
+      await expect(fillDatabase(seed, now)).rejects.toThrow(
+        new Error(`${name} 환경 변수가 없거나 관리자 비밀번호 규칙에 맞지 않습니다.`),
+      );
+      expect(structuredClone(store)).toEqual(before);
+    }
   });
 
   it('메일 발송 수와 작업 잠금은 건드리지 않는다', async () => {

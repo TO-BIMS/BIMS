@@ -53,6 +53,7 @@ jobs:
         BETTER_AUTH_SECRET BETTER_AUTH_URL AUTH_COOKIE_DOMAIN AUTH_COOKIE_PREFIX APP_BASE_URL QR_BASE_URL
         RESEND_API_KEY EMAIL_FROM NEXT_PUBLIC_GTM_ID NEXT_PUBLIC_SENTRY_DSN
         SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
+        SEED_SUPER_ADMIN_PASSWORD SEED_ADMIN_PASSWORD
       # 비밀값은 secrets, 설정값은 vars(GitHub Environment). 앱별로 다른 값은 _<APP> 접미사에서 골라
       # 앱 공통 이름으로 넣는다(dev-guide 부록 B).
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
@@ -78,6 +79,9 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_ORG: ${{ vars.SENTRY_ORG }}
       SENTRY_PROJECT: ${{ vars[format('SENTRY_PROJECT_{0}', matrix.key)] }}
+      # 관리자 데모 계정 비밀번호(17번 데모 초기화). admin만 쓴다
+      SEED_SUPER_ADMIN_PASSWORD: ${{ secrets.SEED_SUPER_ADMIN_PASSWORD }}
+      SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
     steps:
       - name: Check secrets
         id: check

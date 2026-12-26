@@ -5,7 +5,11 @@ import { connectDB, getMongoDb } from '../lib/connect';
 import * as models from '../models';
 import { replaceMemberUsers, resetAdminUsers } from './auth-users';
 import type { SeedData } from './build-seed';
-import { SEED_MEMBER_ACCOUNTS, SEED_MEMBER_PASSWORD, seedAdminPassword } from './data/accounts';
+import {
+  readSeedAdminPasswords,
+  SEED_MEMBER_ACCOUNTS,
+  SEED_MEMBER_PASSWORD,
+} from './data/accounts';
 
 const MODEL_BY_COLLECTION: Record<keyof SeedData['collections'], { syncIndexes: () => unknown }> = {
   courses: models.Course,
@@ -35,6 +39,7 @@ const MODEL_BY_COLLECTION: Record<keyof SeedData['collections'], { syncIndexes: 
  * 시드가 아닌 회원은 건드리지 않는다(초기화는 이 함수 전에 deleteAllMembers를 부른다). 넣은 개수를 돌려준다.
  */
 export const fillDatabase = async (seed: SeedData, now: Date) => {
+  const adminPasswords = readSeedAdminPasswords();
   await connectDB();
   const db = getMongoDb();
   const counts: Record<string, number> = {};
@@ -68,7 +73,12 @@ export const fillDatabase = async (seed: SeedData, now: Date) => {
       ? randomBytes(24).toString('base64url')
       : SEED_MEMBER_PASSWORD;
   counts['user (회원)'] = await replaceMemberUsers(db, seed.memberUsers, memberPassword, now);
-  const admins = await resetAdminUsers(db, seed.adminUsers, (u) => seedAdminPassword(u.email), now);
+  const admins = await resetAdminUsers(
+    db,
+    seed.adminUsers,
+    (u) => adminPasswords.get(u.email)!,
+    now,
+  );
   counts.admin_user = admins.kept;
   counts['삭제한 데모 외 관리자'] = admins.removed;
   return counts;

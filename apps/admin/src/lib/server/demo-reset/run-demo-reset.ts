@@ -2,7 +2,13 @@ import 'server-only';
 
 import { ApiError } from '@repo/api';
 import { connectDB, getMongoDb, JobLock } from '@repo/db';
-import { buildSeed, deleteAllMembers, fillDatabase, seedFiles } from '@repo/db/seed';
+import {
+  buildSeed,
+  deleteAllMembers,
+  fillDatabase,
+  readSeedAdminPasswords,
+  seedFiles,
+} from '@repo/db/seed';
 
 import { deleteVisitorFiles, uploadSeedFiles } from '@/lib/storage';
 
@@ -42,6 +48,8 @@ const resetFiles = async (seed: ReturnType<typeof buildSeed>) => {
 
 /** 데모 초기화 (17번 "실행 방식"). 다시 실행하면 언제나 시드 상태로 돌아온다 */
 export const runDemoReset = async () => {
+  // fillDatabase도 확인하지만, 그 전에 회원을 지우므로 여기서 먼저 멈춘다
+  readSeedAdminPasswords();
   const now = new Date();
   await connectDB();
   const expiresAt = await acquireLock(now);
