@@ -10,7 +10,7 @@ const AVATAR_CLASSES = new Map([
 
 type BoardAvatarProps = { author: AdminBoardAuthor; isHighlighted: boolean };
 
-/** 댓글 작성자의 첫 글자 원. 색은 첫 기수 뱃지("FE 16기")의 과정 색 */
+/** 댓글 작성자의 첫 글자 원. 색은 첫 기수 뱃지("FE 16")의 과정 색 */
 export const BoardAvatar = ({ author, isHighlighted }: BoardAvatarProps) => {
   const course = author.badges[0]?.split(' ')[0] ?? '';
 

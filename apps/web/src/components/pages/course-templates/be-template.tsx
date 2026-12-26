@@ -87,13 +87,13 @@ const CONTENT: TemplateContent = {
       examples: [
         {
           name: '스터디메이트',
-          badge: 'BE 7기',
+          badge: 'BE 7',
           description: '동네 스터디 모임을 찾고 출석을 기록하는 서비스',
           image: 'template-project-1.webp',
         },
         {
           name: '냉장고 파먹기',
-          badge: 'BE 6기',
+          badge: 'BE 6',
           description: '남은 재료를 입력하면 레시피를 추천해 주는 웹앱',
           image: 'template-project-2.webp',
         },
@@ -114,13 +114,13 @@ const CONTENT: TemplateContent = {
       examples: [
         {
           name: '예약 노트',
-          badge: 'BE 7기',
+          badge: 'BE 7',
           description: '동네 카페 사장님을 위한 예약 · 대기 관리 대시보드',
           image: 'template-project-3.webp',
         },
         {
           name: '펫닥 지도',
-          badge: 'BE 6기',
+          badge: 'BE 6',
           description: '지금 문 연 동물병원을 지도에서 찾는 서비스',
           image: 'template-project-4.webp',
         },

@@ -80,6 +80,7 @@ const schedule = (fields: Partial<Schedule>): Schedule => ({
   id: 'schedule-1',
   cohortId: 'cohort-fe16',
   cohortName: 'FE 16기',
+  cohortBadge: 'FE 16',
   adminUser: null,
   type: 'SPECIAL',
   title: '현직자 멘토링',

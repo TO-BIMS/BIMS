@@ -15,16 +15,18 @@ const InvitePage = async ({ params }: PageProps<'/invite/[code]'>) => {
 
   const renderContent = () => {
     if (!invite) return <InviteUnavailable reason="NOT_FOUND" />;
-    const { cohortName, linkedToMe, state } = invite;
+    const { cohortName, cohortBadge, linkedToMe, state } = invite;
     if (linkedToMe) {
-      return <InviteDone cohortName={cohortName} qrBaseUrl={qrBaseUrl} isJustLinked={false} />;
+      return <InviteDone cohortBadge={cohortBadge} qrBaseUrl={qrBaseUrl} isJustLinked={false} />;
     }
     if (state !== 'VALID') return <InviteUnavailable reason={state} />;
-    if (!session) return <InviteLogin code={code} cohortName={cohortName} />;
+    if (!session)
+      return <InviteLogin code={code} cohortName={cohortName} cohortBadge={cohortBadge} />;
     return (
       <InviteLink
         code={code}
         cohortName={cohortName}
+        cohortBadge={cohortBadge}
         nickname={session.user.name}
         qrBaseUrl={qrBaseUrl}
       />

@@ -24,6 +24,7 @@ const canceledClass: Schedule = {
   id: '64b0000000000000000000b1',
   cohortId: COHORT_ID,
   cohortName: 'FE 16기',
+  cohortBadge: 'FE 16',
   adminUser: null,
   type: 'CLASS',
   title: '정규 수업',

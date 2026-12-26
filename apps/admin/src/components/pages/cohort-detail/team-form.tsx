@@ -29,7 +29,7 @@ import { AutoNumber } from './auto-number';
 import { TeamMembersSection } from './team-members-section';
 
 type TeamFormProps = {
-  cohort: { id: string; name: string };
+  cohort: { id: string; badge: string };
   teamProject: TeamProject;
   /** 이 기수의 수강생(하차 포함) */
   students: CohortStudent[];
@@ -108,9 +108,10 @@ export const TeamForm = ({ cohort, teamProject, students, team }: TeamFormProps)
         </Link>
         <h1 className="flex items-center gap-12 font-ibm-plex text-26 leading-[36px] font-bold text-text-primary">
           {team ? '팀 수정' : '팀 등록'}
-          <Badge tone="brand">
-            {cohort.name} · {teamProject.round}차
-          </Badge>
+          <span className="flex gap-6">
+            <Badge tone="brand">{cohort.badge}</Badge>
+            <Badge tone="brand">{teamProject.round}차</Badge>
+          </span>
         </h1>
       </div>
 

@@ -20,6 +20,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth', () => ({ getMemberSession: vi.fn(), requireActiveMember: vi.fn() }));
 vi.mock('@repo/db', () => ({
   connectDB: vi.fn(async () => ({ connection: { transaction } })),
+  getCohortBadges: vi.fn(async () => new Map([[COHORT_ID, 'FE 16']])),
   InviteCode: { findOne: vi.fn(), updateOne: vi.fn() },
   Application: { findById: vi.fn(), updateOne: vi.fn() },
   Student: { findById: vi.fn(), exists: vi.fn(), create: vi.fn(), updateOne: vi.fn() },
@@ -98,6 +99,7 @@ describe('GET /api/invites/[code]', () => {
     expect((await get()).data).toEqual({
       state: 'VALID',
       cohortName: 'FE 16기',
+      cohortBadge: 'FE 16',
       expiresAt: expect.any(String),
       linkedToMe: false,
     });

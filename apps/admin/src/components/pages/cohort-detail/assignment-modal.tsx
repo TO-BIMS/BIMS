@@ -25,7 +25,7 @@ import { AutoNumber } from './auto-number';
 
 type AssignmentModalProps = {
   cohortId: string;
-  cohortName: string;
+  cohortBadge: string;
   /** null이면 등록 */
   assignment: Assignment | null;
   round: number;
@@ -38,7 +38,7 @@ type AssignmentModalProps = {
 /** 과제 등록·수정. useModal의 내용으로 쓴다 */
 export const AssignmentModal = ({
   cohortId,
-  cohortName,
+  cohortBadge,
   assignment,
   round,
   onSaved,
@@ -77,7 +77,7 @@ export const AssignmentModal = ({
       title={
         <>
           {assignment ? '과제 수정' : '과제 등록'}
-          <Badge tone="brand">{cohortName}</Badge>
+          <Badge tone="brand">{cohortBadge}</Badge>
         </>
       }
       actions={

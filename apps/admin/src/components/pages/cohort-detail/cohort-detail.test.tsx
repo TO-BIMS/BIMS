@@ -62,6 +62,7 @@ const inProgress: CohortMonitorDetail = {
   today: {
     cohortId: ID,
     cohortName: 'FE 16기',
+    cohortBadge: 'FE 16',
     courseCode: 'FE',
     state: 'IN_CLASS',
     isTeamProject: false,

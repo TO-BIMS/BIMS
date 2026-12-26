@@ -17,7 +17,7 @@ const TYPE_LABELS = {
 type WeekItemRowProps = {
   item: WeekItem;
   isToday: boolean;
-  /** 기수 하나만 보는 화면은 기수 이름을 뺀다 */
+  /** 기수 하나만 보는 화면은 기수 뱃지를 뺀다 */
   showCohort?: boolean;
 };
 
@@ -31,6 +31,6 @@ export const WeekItemRow = ({ item, isToday, showCohort = true }: WeekItemRowPro
       <span className="text-text-primary">{item.title}</span>
       {item.canceledAt !== null && <Badge tone="error">휴강</Badge>}
     </span>
-    {showCohort && <Badge>{item.cohortName ?? '전체'}</Badge>}
+    {showCohort && <Badge>{item.cohortBadge ?? '전체'}</Badge>}
   </li>
 );

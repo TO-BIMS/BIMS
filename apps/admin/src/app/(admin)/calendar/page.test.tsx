@@ -61,6 +61,7 @@ const schedule = (fields: Partial<Schedule>): Schedule => ({
   id: 'event-1',
   cohortId: null,
   cohortName: null,
+  cohortBadge: null,
   adminUser: null,
   type: 'SPECIAL',
   title: '온라인 설명회',
@@ -80,6 +81,7 @@ const MAIN_SCHEDULES = [
     id: null,
     cohortId: cohort.id,
     cohortName: 'FE 16기',
+    cohortBadge: 'FE 16',
     type: 'TEAM_PROJECT',
     title: 'FE 16기 2차 팀 프로젝트 시작',
     startAt: '2026-12-16T15:00:00.000Z',
@@ -110,6 +112,7 @@ const LESSON = schedule({
   id: 'lesson-17',
   cohortId: cohort.id,
   cohortName: 'FE 16기',
+  cohortBadge: 'FE 16',
   type: 'CLASS',
   title: 'FE 16기 정규 수업',
   startAt: '2026-12-17T00:00:00.000Z',
@@ -248,7 +251,7 @@ describe('캘린더 화면 (04번, ADM-06)', () => {
     vi.mocked(updateSchedule).mockResolvedValue({ updatedCount: 3 });
     await renderPage({ courseId: 'course-fe', cohortId: cohort.id });
     await click('수업 · 09:00 ~ 18:00');
-    expect(dialog()?.querySelector('h2')?.textContent).toBe('일정 수정FE 16기');
+    expect(dialog()?.querySelector('h2')?.textContent).toBe('일정 수정FE 16');
     await typeInto(dialog()!.querySelector('input[name="title"]')!, '특별 수업');
     await click('저장');
     expect(dialog()?.querySelector('h2')?.textContent).toBe('반복 일정 수정');

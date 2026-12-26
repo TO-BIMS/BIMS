@@ -2,9 +2,11 @@ import { TrackMark } from '@repo/ui';
 
 import { TrackBox } from '@/components/ui';
 
-/** 수강할 기수. API에 과정 코드가 없어 기수 이름('FE 16기')의 앞 글자로 색을 정한다 */
-export const InviteCohortBox = ({ cohortName }: { cohortName: string }) => {
-  const [code = ''] = cohortName.split(' ');
+type InviteCohortBoxProps = { cohortName: string; cohortBadge: string };
+
+/** 수강할 기수. API에 과정 코드가 없어 기수 뱃지('FE 16')의 앞 글자로 색을 정한다 */
+export const InviteCohortBox = ({ cohortName, cohortBadge }: InviteCohortBoxProps) => {
+  const [code = ''] = cohortBadge.split(' ');
 
   return (
     <TrackBox code={code} className="flex gap-14 p-18">

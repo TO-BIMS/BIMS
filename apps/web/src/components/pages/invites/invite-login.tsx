@@ -3,10 +3,10 @@ import Link from 'next/link';
 
 import { InviteCohortBox } from './invite-cohort-box';
 
-type InviteLoginProps = { code: string; cohortName: string };
+type InviteLoginProps = { code: string; cohortName: string; cohortBadge: string };
 
 /** WEB-15 로그인 전. 로그인·회원가입을 마치면 이 초대 링크로 돌아온다 */
-export const InviteLogin = ({ code, cohortName }: InviteLoginProps) => {
+export const InviteLogin = ({ code, cohortName, cohortBadge }: InviteLoginProps) => {
   const returnTo = encodeURIComponent(`/invite/${code}`);
 
   return (
@@ -17,7 +17,7 @@ export const InviteLogin = ({ code, cohortName }: InviteLoginProps) => {
       <p className="mt-6 mb-22 text-center text-15 leading-[22px] break-keep text-text-secondary">
         로그인하거나 회원가입한 뒤 수강을 확정해 주세요.
       </p>
-      <InviteCohortBox cohortName={cohortName} />
+      <InviteCohortBox cohortName={cohortName} cohortBadge={cohortBadge} />
       <div className="mt-22 flex flex-col gap-10">
         <Link href={`/login?returnTo=${returnTo}`} className={buttonVariants({ size: 'xl' })}>
           로그인

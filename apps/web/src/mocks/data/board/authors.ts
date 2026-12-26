@@ -12,13 +12,13 @@ export const mockAuthors: Record<string, BoardAuthor> = {
   // 연동 수강생: 기수 뱃지
   [MOCK_AUTHOR_IDS.badge]: {
     nickname: '코딩하는고양이',
-    badges: ['FE 16기'],
+    badges: ['FE 16'],
     withdrawn: false,
     image: null,
   },
   [MOCK_AUTHOR_IDS.multiBadge]: {
     nickname: '두번째수강',
-    badges: ['BE 3기', 'FE 16기'],
+    badges: ['BE 3', 'FE 16'],
     withdrawn: false,
     image: null,
   },

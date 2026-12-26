@@ -66,7 +66,7 @@ export const TemplateHero = ({ cohort, content }: TemplateHeroProps) => {
             {RECRUIT_STATE_LABELS[cohort.recruitState]}
           </Badge>
           <Badge tone={templateKey} size="md">
-            {cohort.cohortName}
+            {cohort.course.code} {cohort.number}
           </Badge>
         </div>
         <h1 className="mt-20 font-ibm-plex text-30 leading-[36px] font-bold break-keep text-text-primary min-[1024px]:text-48 min-[1024px]:leading-[58px]">

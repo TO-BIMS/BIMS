@@ -157,6 +157,7 @@ describe('수강생 관리 API (07번)', () => {
       id: ID,
       cohortId: COHORT_ID,
       cohortName: 'FE 16기',
+      cohortBadge: 'FE 16',
       name: '홍길동',
       email: 'hong@example.com',
       status: 'ENROLLED',

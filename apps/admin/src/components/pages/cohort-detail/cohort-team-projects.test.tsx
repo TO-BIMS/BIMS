@@ -79,7 +79,7 @@ const show = async (canEdit = true) => {
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <CohortTeamProjects cohortId={ID} cohortName="FE 16기" canEdit={canEdit} />
+        <CohortTeamProjects cohortId={ID} cohortBadge="FE 16" canEdit={canEdit} />
       </QueryClientProvider>,
     ),
   );

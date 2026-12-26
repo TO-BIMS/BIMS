@@ -88,7 +88,7 @@ const show = async (canEdit = true) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
-        <CohortAssignments cohortId={ID} cohortName="FE 16기" canEdit={canEdit} />
+        <CohortAssignments cohortId={ID} cohortBadge="FE 16" canEdit={canEdit} />
       </QueryClientProvider>,
     ),
   );

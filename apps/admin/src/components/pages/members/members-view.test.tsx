@@ -13,7 +13,7 @@ const active: MemberListItem = {
   id: '64b0000000000000000000a1',
   email: 'member@example.com',
   nickname: '회원',
-  badges: ['FE 16기'],
+  badges: ['FE 16'],
   status: 'ACTIVE',
   ban: null,
   isDemo: false,

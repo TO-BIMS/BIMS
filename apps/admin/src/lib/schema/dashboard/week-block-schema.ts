@@ -13,6 +13,8 @@ export const weekItemSchema = z.object({
   /** null = 전체 일정 */
   cohortId: idSchema.nullable(),
   cohortName: z.string().nullable(),
+  /** 기수 뱃지. 예: 'FE 16', 전체 일정이면 null (10번 "기수 뱃지") */
+  cohortBadge: z.string().nullable(),
   /** CLASS만. 있으면 제목 옆에 "휴강" 뱃지 */
   canceledAt: isoDateTimeSchema.nullable(),
 });

@@ -36,6 +36,7 @@ const submitted: AdminApplicationDetail = {
   id: '64b0000000000000000000a1',
   cohortId: '64b0000000000000000000c1',
   cohortName: 'FE 17기',
+  cohortBadge: 'FE 17',
   name: '박서연',
   email: 'seoyeon@example.com',
   status: 'SUBMITTED',

@@ -5,6 +5,7 @@ import {
   Application,
   Cohort,
   connectDB,
+  getCohortBadges,
   InviteCode,
   Student,
   type ApplicationDoc,
@@ -73,9 +74,15 @@ const findCohortName = async (cohortId: ApplicationRecord['cohortId']) => {
 /** 링크 GET은 아무것도 바꾸지 않는다 (06번 MUST) */
 export const getInviteInfo = async (code: string, userId?: string): Promise<InviteInfo> => {
   const invitation = await findInvitation(code);
+  const { cohortId } = invitation.application;
+  const [cohortName, cohortBadges] = await Promise.all([
+    findCohortName(cohortId),
+    getCohortBadges([cohortId]),
+  ]);
   return {
     state: stateOf(invitation, new Date()),
-    cohortName: await findCohortName(invitation.application.cohortId),
+    cohortName,
+    cohortBadge: cohortBadges.get(String(cohortId))!,
     expiresAt: invitation.invite.expiresAt.toISOString(),
     linkedToMe: isLinkedTo(invitation, userId),
   };

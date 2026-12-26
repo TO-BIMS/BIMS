@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ requirePageAccess: vi.fn() }));
+vi.mock('@repo/db', () => ({ getCohortBadges: async () => new Map([[ID, 'FE 16']]) }));
 vi.mock('@/lib/server/cohorts', () => ({ findCohort: vi.fn() }));
 vi.mock('@/lib/server/cohort-detail', async () => ({
   getTeamFormData: (await import('@/lib/server/cohort-detail/get-team-form-data')).getTeamFormData,
@@ -33,7 +34,7 @@ const openEdit = (teamId = '팀', teamProjectId = '차수') =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(findCohort).mockResolvedValue({ name: 'FE 16기' } as never);
+  vi.mocked(findCohort).mockResolvedValue({ _id: ID } as never);
   vi.mocked(listTeamProjects).mockResolvedValue([{ id: '차수', teams: [{ id: '팀' }] }] as never);
   vi.mocked(listCohortStudents).mockResolvedValue([]);
 });
@@ -44,7 +45,7 @@ describe('팀 등록·수정 페이지 주소 (ADM-22)', () => {
     const page = await openEdit();
     expect(vi.mocked(requirePageAccess).mock.calls).toEqual([['ASSIGNMENTS'], ['ASSIGNMENTS']]);
     expect(page.props.children.props).toMatchObject({
-      cohort: { id: ID, name: 'FE 16기' },
+      cohort: { id: ID, badge: 'FE 16' },
       team: { id: '팀' },
     });
   });

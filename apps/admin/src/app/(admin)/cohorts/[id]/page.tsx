@@ -102,6 +102,7 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
     canAccess(role, 'ASSIGNMENTS'),
     ...prefetches,
   ]);
+  const cohortBadge = `${cohort.courseCode} ${cohort.number}`;
 
   return (
     <PageContainer variant="admin" className="flex flex-col gap-24">
@@ -114,10 +115,14 @@ const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[i
         <CohortBasicInfo cohort={cohort} />
         <CohortMonitoring cohortId={id} today={today} />
         {tab === 'assignments' && (
-          <CohortAssignments cohortId={id} cohortName={cohort.name} canEdit={canEditAssignments} />
+          <CohortAssignments cohortId={id} cohortBadge={cohortBadge} canEdit={canEditAssignments} />
         )}
         {tab === 'team-projects' && (
-          <CohortTeamProjects cohortId={id} cohortName={cohort.name} canEdit={canEditAssignments} />
+          <CohortTeamProjects
+            cohortId={id}
+            cohortBadge={cohortBadge}
+            canEdit={canEditAssignments}
+          />
         )}
         {(tab === 'students' || tab === 'calendar') && (
           <CohortDetailTabs

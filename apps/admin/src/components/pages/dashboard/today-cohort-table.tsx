@@ -19,7 +19,7 @@ export const TodayCohortTable = ({ cohorts }: { cohorts: TodayCohort[] }) => (
       {cohorts.map((cohort) => (
         <tr key={cohort.cohortId} className="border-b border-border-divider">
           <td className="py-10">
-            <CohortChip courseCode={cohort.courseCode} label={cohort.cohortName} />
+            <CohortChip courseCode={cohort.courseCode} label={cohort.cohortBadge} />
           </td>
           <td className="py-10">
             <span className="font-bold text-text-primary">{getTodayStateLabel(cohort)}</span>

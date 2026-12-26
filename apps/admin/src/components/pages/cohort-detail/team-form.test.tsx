@@ -76,7 +76,7 @@ const show = (team?: Team) =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <TeamForm
-          cohort={{ id: '기수', name: 'FE 16기' }}
+          cohort={{ id: '기수', badge: 'FE 16' }}
           teamProject={teamProject}
           students={students}
           team={team}

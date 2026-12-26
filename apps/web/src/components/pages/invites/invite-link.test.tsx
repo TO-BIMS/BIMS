@@ -42,7 +42,13 @@ const render = (qrBaseUrl?: string) =>
   act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
-        <InviteLink code={CODE} cohortName="FE 16기" nickname="베카" qrBaseUrl={qrBaseUrl} />
+        <InviteLink
+          code={CODE}
+          cohortName="FE 16기"
+          cohortBadge="FE 16"
+          nickname="베카"
+          qrBaseUrl={qrBaseUrl}
+        />
       </QueryClientProvider>,
     ),
   );
@@ -154,7 +160,7 @@ describe('수강 확정 폼', () => {
 
     await vi.waitFor(() => expect(title()).toBe('수강이 확정되었어요'));
     expect(document.activeElement).toBe(container.querySelector('h1'));
-    expect(container.textContent).toContain('FE 16기');
+    expect(container.textContent).toContain('FE 16');
     expect(container.querySelector('a[href="/mypage"]')).not.toBeNull();
     expect(container.querySelector('a[href="https://qr.example.com"]')?.textContent).toBe(
       'QR 출결 열기',
