@@ -2,7 +2,7 @@
 
 import { Button, ModalTemplate, Notice } from '@repo/ui';
 
-import { ModalCancelButton } from '@/components/ui';
+import { ModalCancelButton } from './modal-cancel-button';
 
 const MODAL_TEXTS = {
   accept: {
@@ -33,14 +33,14 @@ type DecisionModalProps = {
   type: keyof typeof MODAL_TEXTS;
   email: string;
   isPending: boolean;
-  /** 이미 처리된 신청이면 true. 재발송은 확정 대기가 아니면 true */
+  /** 지금 상태에서 할 수 없으면 true */
   isDisabled: boolean;
   errorMessage?: string;
   onConfirm: () => void;
   onClose: () => void;
 };
 
-/** 승인·불합격·초대 메일 재발송 확인창. 처리하면 버튼이 사라지므로 상세 화면에서 연다 (05번) */
+/** 승인·불합격·초대 메일 재발송 확인창. 신청 상세(ADM-08)와 수강생 상세(ADM-10)가 함께 쓴다 (05·07번) */
 export const DecisionModal = ({
   type,
   email,

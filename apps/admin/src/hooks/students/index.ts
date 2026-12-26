@@ -1,3 +1,12 @@
+export { useChangeStudentStatus } from './use-change-student-status';
+export { useCreateStudentMemo } from './use-create-student-memo';
+export { useDeleteStudentMemo } from './use-delete-student-memo';
+export { useDropStudent } from './use-drop-student';
+export { useRefreshStudent } from './use-refresh-student';
+export { useResendStudentInvite } from './use-resend-student-invite';
+export { useRestoreStudent } from './use-restore-student';
 export { useStudent } from './use-student';
 export { useStudentAttendance } from './use-student-attendance';
 export { useStudents } from './use-students';
+export { useUnlinkStudent } from './use-unlink-student';
+export { useUpdateStudent } from './use-update-student';

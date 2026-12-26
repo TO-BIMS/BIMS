@@ -25,3 +25,4 @@ export {
   type StudentAttendance,
   type StudentAttendanceRecord,
 } from './student-attendance-schema';
+export { studentInfoFormSchema, type StudentInfoFormValues } from './student-info-form-schema';

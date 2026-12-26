@@ -1,18 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 
 import { updateAttendance } from '@/api/attendance';
-import { attendanceKeys, dashboardKeys } from '@/lib/query/query-key';
+import { useRefreshStudent } from '@/hooks/students';
 
 export const useUpdateAttendance = () => {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshStudent();
 
-  return useMutation({
-    mutationFn: updateAttendance,
-    // 대시보드에도 출결 인원과 미확인 건수가 나온다
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: attendanceKeys.all }),
-        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
-      ]),
-  });
+  // 그사이 수강생이 하차해 409가 나도 최신 상태를 보여 준다
+  return useMutation({ mutationFn: updateAttendance, onSettled: refresh });
 };
