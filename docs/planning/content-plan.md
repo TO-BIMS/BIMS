@@ -634,7 +634,7 @@ QR 출결에서 중요한 쪽은 스캔하는 수강생보다 **결과를 받는
 
 ### 7.4 이메일 템플릿
 
-모든 메일은 **공통 안내문 → 본문(한국어) → 본문(영어) → 바닥글** 순서입니다. 받는 사람이 해외 이메일 주소를 쓸 수 있으므로 한국어와 영어를 함께 씁니다. `{{ }}`는 발송할 때 실제 값으로 바뀝니다.
+모든 메일은 **공통 안내문 → 본문 → 바닥글** 순서입니다. 제목, 본문, 바닥글은 한국어로만 쓰고, 영어는 맨 위 공통 안내문에만 둡니다(2026-12-27 PM 결정). `{{ }}`는 발송할 때 실제 값으로 바뀝니다.
 
 | 변수 | 내용 | 예시 |
 | --- | --- | --- |
@@ -652,79 +652,53 @@ QR 출결에서 중요한 쪽은 스캔하는 수강생보다 **결과를 받는
 **공통 바닥글 (모든 메일 맨 아래)**
 
 > T/O Camp는 팀 프로젝트용 가상 부트캠프이며, 이 서비스의 모든 데이터는 24시간마다 자동으로 초기화됩니다. 이 메일은 발신 전용입니다.
->
-> T/O Camp is a fictional bootcamp created for a team project. All data in this service is automatically reset every 24 hours. This is a send-only address.
 
 **① 신청 완료**
 
-- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 지원이 접수되었습니다 / Your application has been received`
+- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 지원이 접수되었습니다`
 
 > {{name}}님 안녕하세요, T/O Camp {{course}} {{cohortNo}}기에 지원해 주셔서 감사합니다.  
 > 지원서가 정상적으로 접수되었습니다. 검토가 끝나면 이 이메일로 결과를 안내해 드리겠습니다.  
 > 본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.
->
-> Hello {{name}}, thank you for applying to T/O Camp {{course}} Cohort {{cohortNo}}.  
-> Your application has been successfully submitted. We will send you the result to this email address once the review is complete.  
-> If you did not apply, please ignore this email.
 
 **② 합격 + 초대 링크**
 
-- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 합격을 축하드립니다 / Congratulations on your acceptance`
+- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 합격을 축하드립니다`
 
 > {{name}}님 안녕하세요, T/O Camp {{course}} {{cohortNo}}기에 지원해 주셔서 감사합니다.  
 > {{course}} {{cohortNo}}기에 **합격**하신 것을 진심으로 축하드립니다.  
 > 아래 버튼을 눌러 회원가입 또는 로그인한 뒤, 전화번호와 성별을 입력하고 "수강 확정하기"를 눌러 주세요. 수강을 확정해야 수강생으로 등록됩니다.  
 > [ 수강 확정하기 ] ({{inviteLink}})  
 > 이 링크는 한 번만 사용할 수 있으며 {{expiresAt}}까지 유효합니다. 다른 사람과 공유하지 마세요.
->
-> Hello {{name}}, thank you for applying to T/O Camp {{course}} Cohort {{cohortNo}}.  
-> Congratulations! You have been **accepted** to {{course}} Cohort {{cohortNo}}.  
-> Click the button below, sign up or log in, enter your phone number and gender, and press "Confirm enrollment". You will be enrolled once you confirm.  
-> [ Confirm my enrollment ] ({{inviteLink}})  
-> This link can be used only once and is valid until {{expiresAt}}. Please do not share it with anyone.
 
 **③ 불합격**
 
-- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 지원 결과 안내 / Your application result`
+- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 지원 결과 안내`
 
 > {{name}}님 안녕하세요, T/O Camp {{course}} {{cohortNo}}기에 지원해 주셔서 감사합니다.  
 > 신중히 검토했지만, 아쉽게도 이번 기수에서는 함께하지 못하게 되었습니다.  
 > 보내 주신 관심에 깊이 감사드리며, 다음 모집에서 다시 뵐 수 있기를 바랍니다.
->
-> Hello {{name}}, thank you for applying to T/O Camp {{course}} Cohort {{cohortNo}}.  
-> After careful review, we regret to inform you that we are unable to offer you a place in this cohort.  
-> We truly appreciate your interest and hope to see you again in a future recruitment.
 
 **④ 문의 답변**
 
-- 제목: `[T/O Camp] 문의하신 내용에 답변드립니다 / Reply to your inquiry`
+- 제목: `[T/O Camp] 문의하신 내용에 답변드립니다`
 
 > {{name}}님 안녕하세요, T/O Camp에 문의해 주셔서 감사합니다.  
 > 남겨 주신 문의에 아래와 같이 답변드립니다.  
 > · 문의 유형: {{inquiryType}}  
 > · 문의 내용: {{inquiryContent}}  
 > · 답변: {{answer}}
->
-> Hello {{name}}, thank you for contacting T/O Camp.  
-> Here is our reply to your inquiry.  
-> · Type: {{inquiryType}}  
-> · Your inquiry: {{inquiryContent}}  
-> · Reply: {{answer}}
 
 **⑤ 합격 취소** (2026-12-26 PM 결정)
 
-- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 합격 취소 안내 / Your acceptance has been canceled`
+- 제목: `[T/O Camp] {{course}} {{cohortNo}}기 합격 취소 안내`
 
 > {{name}}님 안녕하세요, T/O Camp {{course}} {{cohortNo}}기에 지원해 주셔서 감사합니다.
 > 수강 확정이 이루어지지 않아 {{course}} {{cohortNo}}기 합격이 취소되었음을 안내드립니다.
 > 이전에 받으신 초대 링크는 더 이상 사용할 수 없습니다. 궁금한 점은 홈페이지의 문의하기로 알려 주세요.
->
-> Hello {{name}}, thank you for applying to T/O Camp {{course}} Cohort {{cohortNo}}.
-> We are writing to let you know that your acceptance to {{course}} Cohort {{cohortNo}} has been canceled because your enrollment was not confirmed.
-> The invitation link you received can no longer be used. If you have any questions, please contact us through our website.
 
 - 합격 취소 메일은 구분(본인 거절 / 연락 없음)과 관계없이 같은 내용이고, 구분과 메모는 메일에 넣지 않습니다.
-- 문의 답변은 관리자가 쓴 내용을 그대로 넣으므로, 영어 문의에는 관리자가 영어로 답변을 쓰면 됩니다. 문의 유형은 영어 본문에서 Course application, Curriculum, Cost and funding, Other로 바꿔 씁니다.
+- 문의 답변은 관리자가 쓴 내용을 그대로 넣으므로, 영어 문의에는 관리자가 영어로 답변을 쓰면 됩니다.
 
 ---
 
