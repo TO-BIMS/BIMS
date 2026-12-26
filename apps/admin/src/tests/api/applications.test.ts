@@ -494,7 +494,29 @@ describe('확정 대기 신청: 초대 재발송과 합격 취소 (05번, 2026-1
         canceledAt: canceledAt.toISOString(),
       },
     });
-    // 확정 대기가 아닌 신청의 코드는 조회하지 않는다
-    expect(InviteCode.find).toHaveBeenLastCalledWith({ applicationId: { $in: [] } });
+    // 확정 대기가 아닌 신청은 초대 상태를 조회하지 않는다
+    expect(InviteCode.find).toHaveBeenCalledWith({ applicationId: { $in: [] } });
+  });
+
+  const BEFORE = new Date('2026-01-01T00:00:00Z');
+  const EXPIRED = new Date('2026-01-02T00:00:00Z');
+  const AFTER = new Date('2026-01-03T00:00:00Z');
+  it.each([
+    ['만료된 채로 둔 초대', {}, {}, true],
+    ['만료 뒤 재발송이나 합격 취소', { revokedAt: AFTER }, {}, true],
+    ['만료 뒤 새 초대로 수강 확정', { revokedAt: AFTER }, { confirmedAt: AFTER }, true],
+    ['만료 전 재발송이나 합격 취소', { revokedAt: BEFORE }, {}, false],
+    ['쓰인 코드', { usedAt: BEFORE }, {}, false],
+    ['유효한 코드', { expiresAt: new Date(Date.now() + 60_000) }, {}, false],
+    ['수강 확정 뒤 만료된 코드', {}, { confirmedAt: BEFORE }, false],
+  ])('상세의 초대 만료 기록: %s', async (_, invite, fields, included) => {
+    mockCodes([code({ code: 'secret', expiresAt: EXPIRED, ...invite })]);
+    mockStatus('CANCELED', fields);
+    const body = await read(
+      await getOne(new Request(`http://localhost/api/applications/${ID}`), ctx),
+    );
+    expect(body.data.inviteExpiredAts).toEqual(included ? [EXPIRED.toISOString()] : []);
+    expect(InviteCode.find).toHaveBeenCalledWith({ applicationId: ID }, expect.anything());
+    expect(JSON.stringify(body)).not.toContain('secret');
   });
 });

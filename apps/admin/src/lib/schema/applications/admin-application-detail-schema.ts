@@ -26,6 +26,8 @@ export const adminApplicationDetailSchema = adminApplicationListItemSchema.exten
   confirmedAt: isoDateTimeSchema.nullable(),
   /** CONFIRMED일 때만 */
   studentId: idSchema.nullable(),
+  /** 쓰이지 않고 만료된 초대들의 만료 시각. 처리 이력에 쓴다 */
+  inviteExpiredAts: z.array(isoDateTimeSchema),
   cancel: z
     .object({
       type: z.enum(ACCEPTANCE_CANCEL_TYPES),

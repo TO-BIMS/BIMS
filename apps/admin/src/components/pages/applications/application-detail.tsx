@@ -3,7 +3,13 @@
 import { Button, buttonVariants, Notice, useModal } from '@repo/ui';
 import Link from 'next/link';
 
-import { DecisionModal, EmailResultNotice, ErrorState, ErrorToast } from '@/components/ui';
+import {
+  DecisionModal,
+  EmailResultNotice,
+  ErrorState,
+  ErrorToast,
+  HistoryCard,
+} from '@/components/ui';
 import { useAdminMe } from '@/hooks/admin-users';
 import {
   useAcceptApplication,
@@ -14,6 +20,7 @@ import {
   useReviewApplication,
 } from '@/hooks/applications';
 import { useErrorToast } from '@/hooks/ui';
+import { createApplicationHistory } from '@/lib/utils/applications';
 
 import { AcceptanceActions } from './acceptance-actions';
 import { ApplicationInfoCard } from './application-info-card';
@@ -136,6 +143,7 @@ export const ApplicationDetail = ({ id }: { id: string }) => {
         <PortfolioCard application={application} />
       </div>
       <EssayCard essay={application.essay} />
+      <HistoryCard title="처리 이력" entries={createApplicationHistory(application)} />
       {acceptModal.modal}
       {rejectModal.modal}
       <ErrorToast message={message} />

@@ -21,7 +21,10 @@ export const AttendanceRowItem = ({ row, isNew, canEdit, onEdit }: AttendanceRow
   >
     <th
       scope="row"
-      className={cn('px-20 text-left font-bold', isNew && 'border-l-4 border-action-primary pl-16')}
+      className={cn(
+        'pr-12 text-left font-bold',
+        isNew && 'shadow-[inset_4px_0_0_var(--color-action-primary)]',
+      )}
     >
       {row.studentName}
       {isNew && (

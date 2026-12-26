@@ -14,7 +14,7 @@ import type { InviteSummary } from '@/lib/schema/invites';
 import { findAdminNames } from '@/lib/server/admin-users';
 import { createDownloadUrl } from '@/lib/storage';
 
-import { findInviteSummaries } from './invites';
+import { findInviteExpiredAts, findInviteSummaries } from './invites';
 
 type ObjectId = ApplicationDoc['cohortId'];
 export type ApplicationRecord = ApplicationDoc & { _id: ObjectId; createdAt: Date };
@@ -52,10 +52,11 @@ const toListItem = (
 });
 
 export const toDetail = async (doc: ApplicationRecord): Promise<AdminApplicationDetail> => {
-  const [cohortNames, cohortBadges, invites, adminNames] = await Promise.all([
+  const [cohortNames, cohortBadges, invites, inviteExpiredAts, adminNames] = await Promise.all([
     findCohortNames([doc.cohortId]),
     getCohortBadges([doc.cohortId]),
     findPendingInvites([doc]),
+    findInviteExpiredAts(doc),
     findAdminNames([doc.reviewedBy, doc.decidedBy, doc.cancel?.canceledBy]),
   ]);
   const ref = (id: ObjectId | null | undefined) =>
@@ -78,6 +79,7 @@ export const toDetail = async (doc: ApplicationRecord): Promise<AdminApplication
     decidedBy: ref(doc.decidedBy),
     confirmedAt: doc.confirmedAt?.toISOString() ?? null,
     studentId: doc.studentId ? String(doc.studentId) : null,
+    inviteExpiredAts,
     cancel: cancel
       ? {
           type: cancel.type,

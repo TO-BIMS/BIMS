@@ -12,9 +12,7 @@ import { redirectToLastPage } from '@/lib/utils/pagination';
 import { ApplicationEmpty } from './application-empty';
 import { ApplicationTable } from './application-table';
 
-type ApplicationsViewProps = { query: ApplicationListQuery; today: string };
-
-export const ApplicationsView = ({ query, today }: ApplicationsViewProps) => {
+export const ApplicationsView = ({ query }: { query: ApplicationListQuery }) => {
   const { data, isPending, isLoadingError, error, refetch } = useApplications(query);
 
   if (isPending) return <p className="text-15 text-text-secondary">신청을 불러오는 중입니다…</p>;
@@ -30,7 +28,7 @@ export const ApplicationsView = ({ query, today }: ApplicationsViewProps) => {
 
   return (
     <div className="flex flex-col gap-20">
-      <ApplicationTable applications={data.data} today={today} />
+      <ApplicationTable applications={data.data} />
       <Pagination
         linkComponent={Link}
         currentPage={data.page.page}

@@ -17,7 +17,7 @@ export const CourseRow = ({ course, onError }: CourseRowProps) => {
 
   return (
     <tr className="border-t border-border-divider">
-      <td className="truncate py-12 pr-12 pl-20 font-bold text-text-primary" title={course.name}>
+      <td className="truncate py-12 pr-12 font-bold text-text-primary" title={course.name}>
         {course.name}
       </td>
       <td className="px-12 py-12">{course.cohortCount}개</td>

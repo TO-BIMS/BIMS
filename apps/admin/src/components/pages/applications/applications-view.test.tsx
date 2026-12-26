@@ -34,7 +34,7 @@ const render = (query: Partial<ApplicationListQuery> = {}) =>
   act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <ApplicationsView query={{ page: 1, limit: 20, ...query }} today="2026-12-26" />
+        <ApplicationsView query={{ page: 1, limit: 20, ...query }} />
       </QueryClientProvider>,
     ),
   );
@@ -59,13 +59,12 @@ afterEach(() => {
 });
 
 describe('신청 목록 (ADM-07)', () => {
-  it('포트폴리오는 처리 전 "있음", 처리 뒤 "파일 삭제됨", 제출하지 않았으면 "없음"이다', async () => {
+  it('줄마다 신청 내용과 목록 조건을 유지한 상세 보기 링크를 보여 준다', async () => {
     mockList([
       application,
       { ...application, id: '64b0000000000000000000a2', status: 'REVIEWING' },
       { ...application, id: '64b0000000000000000000a3', status: 'ACCEPTED' },
       { ...application, id: '64b0000000000000000000a4', status: 'REJECTED' },
-      { ...application, id: '64b0000000000000000000a5', status: 'REJECTED', hasPortfolio: false },
     ]);
     await render();
     await waitForText('박서연');
@@ -79,28 +78,19 @@ describe('신청 목록 (ADM-07)', () => {
       'FE 17',
       '2026.12.11',
       '접수',
-      '있음',
       '상세 보기',
     ]);
-    expect(rows.map((row) => row.slice(4, 6))).toEqual([
-      ['접수', '있음'],
-      ['검토 중', '있음'],
-      ['확정 대기', '파일 삭제됨'],
-      ['불합격', '파일 삭제됨'],
-      ['불합격', '없음'],
-    ]);
+    expect(rows.map((row) => row[4])).toEqual(['접수', '검토 중', '확정 대기', '불합격']);
     expect(container.querySelector('tbody a')?.getAttribute('href')).toBe(
       `/applications/${application.id}?list=${encodeURIComponent('status=REVIEWING&page=2')}`,
     );
     expect(container.querySelector('nav')).toBeNull();
   });
 
-  it('확정 대기 줄은 초대 만료 → 메일 미전송 → 승인 후 지난 날 중 하나만 더 보여 준다', async () => {
+  it('확정 대기 줄은 초대 만료 → 메일 미전송 → 확정 대기 중 하나만 보여 준다', async () => {
     const accepted: AdminApplicationListItem = {
       ...application,
       status: 'ACCEPTED',
-      // KST로 12월 23일
-      decidedAt: '2026-12-22T15:00:00.000Z',
       invite: { state: 'VALID', expiresAt: '2027-01-21T15:00:00.000Z', emailFailed: false },
     };
     mockList([
@@ -111,8 +101,7 @@ describe('신청 목록 (ADM-07)', () => {
       },
       { ...accepted, id: '2', invite: { ...accepted.invite!, emailFailed: true } },
       { ...accepted, id: '3' },
-      { ...accepted, id: '4', decidedAt: '2026-12-25T15:00:00.000Z' },
-      { ...accepted, id: '5', status: 'CONFIRMED', invite: null },
+      { ...accepted, id: '4', status: 'CONFIRMED', invite: null },
     ]);
     await render();
     await waitForText('박서연');
@@ -120,13 +109,7 @@ describe('신청 목록 (ADM-07)', () => {
     const statuses = [...container.querySelectorAll('tbody tr')].map(
       (row) => row.querySelectorAll('td')[4]!.textContent,
     );
-    expect(statuses).toEqual([
-      '확정 대기초대 만료',
-      '확정 대기메일 미전송',
-      '확정 대기승인 후 3일',
-      '확정 대기오늘 승인',
-      '수강 확정',
-    ]);
+    expect(statuses).toEqual(['초대 만료', '메일 미전송', '확정 대기', '수강 확정']);
   });
 
   it('2쪽 이상이면 조건을 유지한 페이지네이션을 보여 준다', async () => {

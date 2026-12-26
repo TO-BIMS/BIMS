@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ComponentProps } from 'react';
 
-import { AttendanceEditModal, BlockLoading, ErrorState } from '@/components/ui';
+import { AttendanceEditModal, BlockLoading, ErrorState, ListTable } from '@/components/ui';
 import { useStudentAttendance } from '@/hooks/students';
 import type { AdminStudentDetail, StudentAttendanceRecord } from '@/lib/schema/students';
 import { toKstDate } from '@/lib/utils/date';
@@ -59,41 +59,39 @@ export const StudentAttendanceCard = ({ student, page, canEdit }: StudentAttenda
 
     return (
       <div className="flex flex-col gap-20">
-        <div className="overflow-hidden rounded-md border-1 border-border-default">
-          <table className="w-full table-fixed text-left">
-            <thead>
-              <tr className="h-44 bg-bg-subtle text-13 text-text-secondary">
-                <th className="pl-20">날짜</th>
-                <th className="w-[13%]">수업 시간</th>
-                <th className="w-[9%]">입실 시각</th>
-                <th className="w-[10%]">입실 결과</th>
-                <th className="w-[9%]">퇴실 시각</th>
-                <th className="w-[10%]">퇴실 결과</th>
-                <th className="w-[10%]">최종 결과</th>
-                <th className="w-[10%]">출처</th>
-                {canEdit && (
-                  <th className="w-104">
-                    <span className="sr-only">수정</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {records.data.map((record) => (
-                <StudentAttendanceRow
-                  key={record.scheduleId}
-                  record={record}
-                  canEdit={canEdit}
-                  isDropped={student.status === 'DROPPED'}
-                  onEdit={() => {
-                    setEditing(record);
-                    editModal.open();
-                  }}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ListTable className="rounded-md">
+          <thead>
+            <tr className="h-44">
+              <th>날짜</th>
+              <th className="w-[13%]">수업 시간</th>
+              <th className="w-[9%]">입실 시각</th>
+              <th className="w-[10%]">입실 결과</th>
+              <th className="w-[9%]">퇴실 시각</th>
+              <th className="w-[10%]">퇴실 결과</th>
+              <th className="w-[10%]">최종 결과</th>
+              <th className="w-[10%]">출처</th>
+              {canEdit && (
+                <th className="w-104">
+                  <span className="sr-only">수정</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {records.data.map((record) => (
+              <StudentAttendanceRow
+                key={record.scheduleId}
+                record={record}
+                canEdit={canEdit}
+                isDropped={student.status === 'DROPPED'}
+                onEdit={() => {
+                  setEditing(record);
+                  editModal.open();
+                }}
+              />
+            ))}
+          </tbody>
+        </ListTable>
         <Pagination
           linkComponent={PageLink}
           currentPage={records.page.page}

@@ -27,7 +27,7 @@ export const StudentAttendanceRow = ({
 }: StudentAttendanceRowProps) => (
   <>
     <tr className="h-52 border-t-1 border-border-divider text-14 text-text-primary">
-      <th scope="row" className="pl-20 text-left font-normal">
+      <th scope="row" className="text-left font-normal">
         {formatDotDateWithWeekday(toKstDate(record.startAt))}
       </th>
       <td className="text-text-secondary">
@@ -61,7 +61,7 @@ export const StudentAttendanceRow = ({
     </tr>
     {record.comments.length > 0 && (
       <tr>
-        <td colSpan={canEdit ? 9 : 8} className="px-20 pb-12">
+        <td colSpan={canEdit ? 9 : 8} className="pr-20 pb-12">
           <ul className="flex flex-col gap-8">
             {record.comments.map(({ from, to, reason, by, at }) => (
               <li

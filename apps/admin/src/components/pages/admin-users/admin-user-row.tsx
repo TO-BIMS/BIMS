@@ -23,7 +23,7 @@ export const AdminUserRow = ({ user, onNotice }: AdminUserRowProps) => {
 
   return (
     <tr className="border-t border-border-divider">
-      <td className="truncate py-12 pr-12 pl-20 font-bold text-text-primary" title={user.name}>
+      <td className="truncate py-12 pr-12 font-bold text-text-primary" title={user.name}>
         {user.name}
       </td>
       <td className="truncate px-12 py-12" title={user.email}>

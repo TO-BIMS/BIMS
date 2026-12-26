@@ -4,6 +4,7 @@ export {
   formatDotDate,
   formatDotDateWithWeekday,
   formatKstDateTime,
+  formatKstDateTimeCell,
   formatKstMonthDayTime,
   formatKstTime,
   formatMonthDayWithWeekday,
