@@ -2,13 +2,17 @@ import { ApiError } from '@repo/api';
 import { idParam } from '@repo/db/schemas';
 import { buttonVariants, Icon, PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { PostContentView } from '@/components/pages/board';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { postKeys } from '@/lib/query/query-key';
 import { getAdminPostDetail } from '@/lib/server/board';
+
+export const generateMetadata = (): Metadata => createPageMetadata('게시글 상세');
 
 const CmsBoardDetailPage = async ({
   params,

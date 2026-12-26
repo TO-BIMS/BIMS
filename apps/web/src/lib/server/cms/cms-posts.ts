@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 import 'server-only';
 
 import { apiErrors, buildPageMeta } from '@repo/api';
@@ -60,10 +62,11 @@ export const listCmsPosts = async ({ type, page, limit, q }: ListQuery) => {
   };
 };
 
-export const getCmsPostDetail = async (id: string): Promise<CmsPostDetail> => {
+// generateMetadata와 page가 함께 불러도 한 요청에서 DB를 한 번만 읽는다
+export const getCmsPostDetail = cache(async (id: string): Promise<CmsPostDetail> => {
   await connectDB();
   const post = await CmsPost.findOne({ _id: id, status: 'PUBLISHED' }).lean<PublishedPost>();
   if (!post) throw apiErrors.notFound();
   const badges = await getCohortBadges([post.cohortId]);
   return { ...toCard(post, badges), contentHtml: toDisplayHtml(post.contentHtml) };
-};
+});

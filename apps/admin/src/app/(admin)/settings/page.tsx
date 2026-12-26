@@ -1,10 +1,14 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { SettingsView } from '@/components/pages/settings';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { settingsKeys } from '@/lib/query/query-key';
 import { getOperationSettings } from '@/lib/server/settings';
+
+export const generateMetadata = (): Metadata => createPageMetadata('운영 설정');
 
 const SettingsPage = async () => {
   await requirePageAccess('super_admin');

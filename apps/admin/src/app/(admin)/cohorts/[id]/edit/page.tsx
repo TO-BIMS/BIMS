@@ -2,14 +2,18 @@ import { ApiError } from '@repo/api';
 import { idSchema } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
 import { CohortForm } from '@/components/pages/cohorts';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { adminUserKeys, courseKeys } from '@/lib/query/query-key';
 import { listAdminUserOptions } from '@/lib/server/admin-users';
 import { findCohort, toCohortDetail } from '@/lib/server/cohorts';
 import { listAdminCourses } from '@/lib/server/courses';
+
+export const generateMetadata = (): Metadata => createPageMetadata('기수 수정');
 
 const CohortEditPage = async ({ params }: PageProps<'/cohorts/[id]/edit'>) => {
   const { role } = await requirePageAccess('COHORTS_EDIT');

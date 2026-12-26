@@ -1,12 +1,16 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { InquiriesView, InquiryFilters } from '@/components/pages/inquiries';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { courseKeys, inquiryKeys } from '@/lib/query/query-key';
 import { inquiryListQuerySchema, type AdminInquiryPage } from '@/lib/schema/inquiries';
 import { listAdminCourses } from '@/lib/server/courses';
 import { findInquiry, listInquiries, toDetail } from '@/lib/server/inquiries';
+
+export const generateMetadata = (): Metadata => createPageMetadata('문의');
 
 const Page = async ({ searchParams }: PageProps<'/inquiries'>) => {
   await requirePageAccess('INQUIRIES');

@@ -1,9 +1,14 @@
 import { PageContainer } from '@repo/ui';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { SignupForm } from '@/components/pages/auth';
 import { getMemberSession, isSafeReturnTo } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
+
+export const generateMetadata = (): Metadata =>
+  createPageMetadata({ title: '회원가입', isIndexable: false });
 
 type SignupPageProps = { searchParams: Promise<{ returnTo?: string | string[] }> };
 

@@ -2,13 +2,17 @@ import { ApiError } from '@repo/api';
 import { idParam } from '@repo/db/schemas';
 import { buttonVariants, Icon, PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ReportReviewView } from '@/components/pages/board';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { postKeys, reportKeys } from '@/lib/query/query-key';
 import { getAdminPostDetail, getAdminReport } from '@/lib/server/board';
+
+export const generateMetadata = (): Metadata => createPageMetadata('신고 검토');
 
 const CmsBoardReportPage = async ({
   params,

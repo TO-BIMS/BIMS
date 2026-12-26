@@ -1,15 +1,19 @@
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { DashboardPage } from '@/components/pages/dashboard';
 import { getAdminSession, hasAdminRole } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { dashboardKeys } from '@/lib/query/query-key';
 import { listAuditLogs } from '@/lib/server/audit';
 import { getWeekBlock } from '@/lib/server/cohort-detail';
 import { getCohortsBlock, getStudentsBlock, getTodayBlock } from '@/lib/server/dashboard';
 import { getPermissionsOf } from '@/lib/server/role-permissions';
+
+export const generateMetadata = (): Metadata => createPageMetadata('대시보드');
 
 // SPEC: 15 대시보드는 홈(/)에 둔다 (PM 결정)
 const HomePage = async () => {

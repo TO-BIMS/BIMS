@@ -1,13 +1,17 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { UnconfirmedFilters, UnconfirmedResult } from '@/components/pages/attendance';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { attendanceKeys, cohortKeys } from '@/lib/query/query-key';
 import { unconfirmedItemSchema } from '@/lib/schema/attendance';
 import { listUnconfirmed } from '@/lib/server/attendance';
 import { listAdminCohorts } from '@/lib/server/cohorts';
 import { canAccess } from '@/lib/server/role-permissions';
+
+export const generateMetadata = (): Metadata => createPageMetadata('미확인 출결');
 
 const UnconfirmedAttendancePage = async ({
   searchParams,

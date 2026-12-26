@@ -1,11 +1,15 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { CmsPostFilters, CmsPostsView } from '@/components/pages/cms';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { cmsPostKeys } from '@/lib/query/query-key';
 import { adminCmsPostListQuerySchema } from '@/lib/schema/cms';
 import { listAdminCmsPosts } from '@/lib/server/cms';
+
+export const generateMetadata = (): Metadata => createPageMetadata('뉴스 · 인터뷰');
 
 const CmsPostListPage = async ({ searchParams }: PageProps<'/cms/posts'>) => {
   await requirePageAccess('CMS');

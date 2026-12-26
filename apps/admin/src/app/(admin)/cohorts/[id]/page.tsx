@@ -3,6 +3,7 @@ import { idSchema } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/components/pages/cohort-detail';
 import { CalendarCreateButton, ScheduleCalendar } from '@/components/ui';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { cohortDetailKeys, cohortKeys, courseKeys, scheduleKeys } from '@/lib/query/query-key';
 import type { Assignment } from '@/lib/schema/cohort-detail';
 import {
@@ -30,6 +32,8 @@ import { listAdminCourses } from '@/lib/server/courses';
 import { canAccess } from '@/lib/server/role-permissions';
 import { listSchedules } from '@/lib/server/schedules';
 import { getMonthRange } from '@/lib/utils/schedules';
+
+export const generateMetadata = (): Metadata => createPageMetadata('기수 상세');
 
 const CohortDetailPage = async ({ params, searchParams }: PageProps<'/cohorts/[id]'>) => {
   const { role } = await requirePageAccess();

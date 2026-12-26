@@ -2,13 +2,17 @@ import { ApiError } from '@repo/api';
 import { idParam } from '@repo/db/schemas';
 import { buttonVariants, Icon, PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ApplicationDetail } from '@/components/pages/applications';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { applicationKeys } from '@/lib/query/query-key';
 import { findApplication, toDetail } from '@/lib/server/applications';
+
+export const generateMetadata = (): Metadata => createPageMetadata('신청 상세');
 
 const ApplicationDetailPage = async ({ params, searchParams }: PageProps<'/applications/[id]'>) => {
   await requirePageAccess('APPLICATIONS');

@@ -1,10 +1,12 @@
 import { Notice, PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { CalendarFilters } from '@/components/pages/calendar';
 import { CalendarCreateButton, ScheduleCalendar } from '@/components/ui';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { cohortKeys, courseKeys, scheduleKeys } from '@/lib/query/query-key';
 import type { AdminCohortListItem } from '@/lib/schema/cohorts';
 import { listAdminCohorts } from '@/lib/server/cohorts';
@@ -12,6 +14,8 @@ import { listAdminCourses } from '@/lib/server/courses';
 import { canAccess } from '@/lib/server/role-permissions';
 import { listSchedules } from '@/lib/server/schedules';
 import { getMonthRange } from '@/lib/utils/schedules';
+
+export const generateMetadata = (): Metadata => createPageMetadata('캘린더');
 
 const CalendarPage = async ({ searchParams }: PageProps<'/calendar'>) => {
   const { role } = await requirePageAccess();

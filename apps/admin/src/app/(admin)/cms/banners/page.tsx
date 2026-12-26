@@ -1,10 +1,14 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { BannerAddButton, BannersView } from '@/components/pages/banners';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { bannerKeys } from '@/lib/query/query-key';
 import { listAdminBanners } from '@/lib/server/cms';
+
+export const generateMetadata = (): Metadata => createPageMetadata('Hero 배너');
 
 const CmsBannersPage = async () => {
   await requirePageAccess('CMS');

@@ -1,10 +1,15 @@
 import { idSchema } from '@repo/db/schemas';
 import { PageContainer } from '@repo/ui';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { ApplyDone } from '@/components/pages/apply';
+import { createPageMetadata } from '@/lib/metadata';
 import { getApplyForm } from '@/lib/server/applications';
 import { nullOnApiError } from '@/lib/server/errors';
+
+export const generateMetadata = (): Metadata =>
+  createPageMetadata({ title: '지원 접수 완료', isIndexable: false });
 
 const ApplyDonePage = async ({ params }: PageProps<'/apply/[cohort-id]/done'>) => {
   const { 'cohort-id': cohortId } = await params;

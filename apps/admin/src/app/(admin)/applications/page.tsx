@@ -1,13 +1,17 @@
 import { PageContainer } from '@repo/ui';
 import { utcToKstDate } from '@repo/utils';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { ApplicationFilters, ApplicationsView } from '@/components/pages/applications';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { applicationKeys, cohortKeys } from '@/lib/query/query-key';
 import { applicationListQuerySchema } from '@/lib/schema/applications';
 import { listApplications } from '@/lib/server/applications';
 import { listAdminCohorts } from '@/lib/server/cohorts';
+
+export const generateMetadata = (): Metadata => createPageMetadata('신청 목록');
 
 const ApplicationsPage = async ({ searchParams }: PageProps<'/applications'>) => {
   const { role } = await requirePageAccess('APPLICATIONS');

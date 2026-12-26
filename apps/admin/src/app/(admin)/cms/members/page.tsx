@@ -1,11 +1,15 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { MemberFilters, MembersView } from '@/components/pages/members';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { memberKeys } from '@/lib/query/query-key';
 import { memberListQuerySchema } from '@/lib/schema/members';
 import { listMembers } from '@/lib/server/members';
+
+export const generateMetadata = (): Metadata => createPageMetadata('회원 관리');
 
 const CmsMembersPage = async ({ searchParams }: PageProps<'/cms/members'>) => {
   await requirePageAccess('MEMBERS');

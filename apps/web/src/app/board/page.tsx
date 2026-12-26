@@ -1,12 +1,17 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { PostList } from '@/components/pages/board';
+import { createPageMetadata } from '@/lib/metadata';
 import { postKeys } from '@/lib/query/query-key';
 import type { PostPage } from '@/lib/schema/board';
 import { listPosts } from '@/lib/server/board';
 import { getListHref, getRawPage, isInvalidPage, resolvePage } from '@/lib/utils/pagination';
 import { normalizeSearchQuery } from '@/lib/utils/search';
+
+export const generateMetadata = (): Metadata =>
+  createPageMetadata({ title: '커뮤니티', isIndexable: true });
 
 const BoardPage = async ({ searchParams }: PageProps<'/board'>) => {
   const { page, q } = await searchParams;

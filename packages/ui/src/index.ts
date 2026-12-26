@@ -76,3 +76,4 @@ export {
   type RichTextAlignment,
   type RichTextStyleOption,
 } from './lib/rich-text-style-options';
+export { OG_IMAGE_SRC, SITE_ICONS } from './lib/site-images';

@@ -1,13 +1,17 @@
 import { PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 
 import { AdminUserCreateButton, AdminUsersView } from '@/components/pages/admin-users';
 import { RolePermissionsSection } from '@/components/pages/role-permissions';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { adminUserKeys, rolePermissionKeys } from '@/lib/query/query-key';
 import { listAdminUsers } from '@/lib/server/admin-users';
 import { getRolePermissions } from '@/lib/server/role-permissions';
+
+export const generateMetadata = (): Metadata => createPageMetadata('관리자 계정');
 
 const AdminsPage = async () => {
   await requirePageAccess('super_admin');

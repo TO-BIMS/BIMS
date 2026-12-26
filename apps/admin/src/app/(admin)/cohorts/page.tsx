@@ -1,13 +1,17 @@
 import { buttonVariants, PageContainer } from '@repo/ui';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { CohortsView } from '@/components/pages/cohorts';
 import { requirePageAccess } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { cohortKeys, courseKeys } from '@/lib/query/query-key';
 import { listAdminCohorts } from '@/lib/server/cohorts';
 import { listAdminCourses } from '@/lib/server/courses';
 import { canAccess } from '@/lib/server/role-permissions';
+
+export const generateMetadata = (): Metadata => createPageMetadata('기수');
 
 const CohortsPage = async () => {
   const { role } = await requirePageAccess();

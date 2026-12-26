@@ -1,13 +1,18 @@
 import { idParam } from '@repo/db/schemas';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { PostEdit } from '@/components/pages/board';
 import { requireActiveMember } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { postKeys } from '@/lib/query/query-key';
 import { getPostDetail } from '@/lib/server/board';
 import { nullOnApiError } from '@/lib/server/errors';
+
+export const generateMetadata = (): Metadata =>
+  createPageMetadata({ title: '글 수정', isIndexable: false });
 
 const BoardEditPage = async ({ params }: PageProps<'/board/[id]/edit'>) => {
   const { id } = await params;

@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 import 'server-only';
 
 import { apiErrors } from '@repo/api';
@@ -24,7 +26,8 @@ export const findApplyCohort = async (cohortId: string) => {
   return { cohort, course };
 };
 
-export const getApplyForm = async (cohortId: string): Promise<ApplyForm> => {
+// generateMetadata와 page가 함께 불러도 한 요청에서 DB를 한 번만 읽는다
+export const getApplyForm = cache(async (cohortId: string): Promise<ApplyForm> => {
   const { cohort, course } = await findApplyCohort(cohortId);
   return {
     course: {
@@ -36,4 +39,4 @@ export const getApplyForm = async (cohortId: string): Promise<ApplyForm> => {
     cohort: toSummary(cohort, new Date()),
     options: { portfolio: cohort.options.portfolio, essay: cohort.options.essay },
   };
-};
+});

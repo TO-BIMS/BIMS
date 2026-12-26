@@ -1,4 +1,9 @@
 import { Button, PageContainer } from '@repo/ui';
+import type { Metadata } from 'next';
+
+import { createPageMetadata } from '@/lib/metadata';
+
+export const generateMetadata = (): Metadata => createPageMetadata();
 
 const HomePage = () => (
   <PageContainer>

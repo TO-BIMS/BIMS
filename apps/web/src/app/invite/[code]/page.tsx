@@ -1,10 +1,16 @@
 import { PageContainer } from '@repo/ui';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 
 import { InviteDone, InviteLink, InviteLogin, InviteUnavailable } from '@/components/pages/invites';
 import { getMemberSession } from '@/lib/auth';
+import { createPageMetadata } from '@/lib/metadata';
 import { nullOnApiError } from '@/lib/server/errors';
 import { getInviteInfo } from '@/lib/server/invites';
+
+// 초대 코드와 기수 이름은 메타에 넣지 않는다
+export const generateMetadata = (): Metadata =>
+  createPageMetadata({ title: '수강 확정', isIndexable: false });
 
 const InvitePage = async ({ params }: PageProps<'/invite/[code]'>) => {
   const { code } = await params;
