@@ -15,6 +15,21 @@ describe('14번 보고서 요청', () => {
     expect(reportRequestSchema.safeParse({ ...body, to: '2025-12-31' }).success).toBe(false);
   });
 
+  it('월별 출결 현황만 같은 달이어야 하고, 미리보기도 같다', () => {
+    const monthly = { ...body, type: 'MONTHLY_ATTENDANCE', from: '2026-12-01', to: '2026-12-31' };
+    for (const schema of [reportRequestSchema, reportPreviewRequestSchema]) {
+      expect(schema.safeParse(monthly).success).toBe(true);
+      // 같은 12월이어도 해가 다르면 안 된다
+      for (const from of ['2026-11-30', '2025-12-31']) {
+        const messages = schema.safeParse({ ...monthly, from }).error?.issues.map((i) => i.message);
+        expect(messages).toContain('월별 출결 현황은 한 달씩 내보낼 수 있습니다.');
+      }
+      for (const type of ['ATTENDANCE_RATE', 'DROPOUTS', 'ROSTER']) {
+        expect(schema.safeParse({ ...body, type, to: '2027-01-01' }).success).toBe(true);
+      }
+    }
+  });
+
   it('note trim 0~1000자, maskPhone 선택', () => {
     expect(reportRequestSchema.safeParse({ ...body, note: 'a'.repeat(1001) }).success).toBe(false);
     expect(reportRequestSchema.safeParse({ ...body, maskPhone: false }).success).toBe(true);

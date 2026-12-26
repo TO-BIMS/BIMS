@@ -15,6 +15,8 @@ import PostsPage from '@/app/(admin)/cms/posts/page';
 import CohortsPage from '@/app/(admin)/cohorts/page';
 import InquiriesPage from '@/app/(admin)/inquiries/page';
 import HomePage from '@/app/(admin)/page';
+import ReportsPage from '@/app/(admin)/reports/page';
+import ReportPreviewPage from '@/app/(admin)/reports/preview/page';
 import PreviewPage from '@/app/cms/preview/page';
 import { auth } from '@/lib/auth/auth';
 import { dashboardKeys } from '@/lib/query/query-key';
@@ -59,6 +61,8 @@ const PAGES = [
   ['/attendance', 'ATTENDANCE', () => AttendancePage(props)],
   ['/attendance/unconfirmed', 'ATTENDANCE', () => UnconfirmedPage(props)],
   ['/inquiries', 'INQUIRIES', () => InquiriesPage(props)],
+  ['/reports', 'REPORTS', () => ReportsPage(props)],
+  ['/reports/preview', 'REPORTS', () => ReportPreviewPage()],
 ] as const;
 
 beforeEach(() => {

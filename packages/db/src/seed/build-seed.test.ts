@@ -1,3 +1,4 @@
+import { kstDateToUtc } from '@repo/utils';
 import { describe, expect, it } from 'vitest';
 
 import { OperationSettings } from '../models/operation-settings';
@@ -583,4 +584,14 @@ describe('schedules source (04번 수업 일정 자동 생성)', () => {
     expect(others.length).toBeGreaterThan(0);
     expect(others.every((s) => s.source === 'MANUAL' && s.recurrenceId === undefined)).toBe(true);
   });
+});
+
+it.each([
+  ['2026-12-26', '2026-12-01', '2026-12-31'],
+  // 3일 전이 지난달이면 지난달
+  ['2027-03-02', '2027-02-01', '2027-02-28'],
+])('월별 출결 기록의 기간은 내보낸 달의 1일 ~ 말일 (%s 초기화)', (resetDate, from, to) => {
+  const { collections } = buildSeed(new Date(`${resetDate}T13:00:00+09:00`));
+  const record = collections.report_exports!.find((item) => item.type === 'MONTHLY_ATTENDANCE')!;
+  expect([record.periodFrom, record.periodTo]).toEqual([kstDateToUtc(from), kstDateToUtc(to)]);
 });

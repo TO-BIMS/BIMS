@@ -1,4 +1,10 @@
-import { adminRefSchema, idSchema, isoDateSchema, isoDateTimeSchema } from '@repo/db/schemas';
+import {
+  adminRefSchema,
+  idSchema,
+  isoDateSchema,
+  isoDateTimeSchema,
+  pageResponse,
+} from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { reportExportFormatSchema } from './report-export-format-schema';
@@ -17,4 +23,8 @@ export const reportExportSchema = z.object({
   exportedAt: isoDateTimeSchema,
 });
 
+/** GET /api/reports/exports 응답 */
+const reportExportPageSchema = pageResponse(reportExportSchema);
+
 export type ReportExport = z.infer<typeof reportExportSchema>;
+export type ReportExportPage = z.infer<typeof reportExportPageSchema>;
