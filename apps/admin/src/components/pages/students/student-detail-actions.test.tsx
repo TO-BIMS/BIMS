@@ -394,6 +394,34 @@ describe('회원 계정 (ADM-10)', () => {
     expect(container.textContent).not.toContain(LAST_EMAIL_FAILED);
   });
 
+  it('하차한 수강생에게는 마지막 메일 실패 안내를 숨긴다', async () => {
+    await show({ ...unlinked, status: 'DROPPED', drop });
+    expect(container.textContent).toContain('하차한 수강생입니다. 먼저 복귀 처리해 주세요.');
+    expect(container.textContent).not.toContain(LAST_EMAIL_FAILED);
+  });
+
+  it('재발송에 실패한 뒤 하차 처리하면 위쪽 경고도 사라진다', async () => {
+    vi.mocked(resendStudentInvite).mockResolvedValue({
+      inviteExpiresAt: '2027-01-10T00:00:00.000Z',
+      email: 'FAILED',
+    });
+    vi.mocked(dropStudent).mockResolvedValue(student);
+    await show(unlinked);
+    await click('초대 메일 재발송');
+    await clickInDialog('재발송');
+    await waitForClose();
+    await vi.waitFor(() => expect(container.querySelector('[role="status"]')).not.toBeNull());
+
+    vi.mocked(getStudent).mockResolvedValue({ ...student, ...unlinked, status: 'DROPPED', drop });
+    await click('DROP 처리', container);
+    await clickLabel('하차');
+    await type('dialog textarea', '개인 사정');
+    await clickInDialog('DROP 처리');
+    await waitForClose();
+    await vi.waitFor(() => expect(readButtons()).toContain('복귀'));
+    expect(container.querySelector('[role="status"]')).toBeNull();
+  });
+
   it('60초 안에 다시 보내면 서버 문구를 창 안에 보여 준다', async () => {
     const message = '방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요.';
     vi.mocked(resendStudentInvite).mockRejectedValue(
