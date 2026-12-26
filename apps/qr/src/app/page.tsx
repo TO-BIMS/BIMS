@@ -1,14 +1,44 @@
-import { Button, PageContainer } from '@repo/ui';
+import { PageContainer } from '@repo/ui';
+import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
-const HomePage = () => (
-  <PageContainer>
-    <div className="flex min-h-screen flex-col items-center justify-center gap-24 p-24">
-      <h1 className="text-32 font-bold">BIMS QR 출결</h1>
-      {/* 세팅 확인용: 개발자 도구에서 100px × 100px인지 확인 (400px이면 Tailwind px 설정이 안 불러와진 것) */}
-      <div data-testid="px-check" className="h-100 w-100 bg-neutral-900" />
-      <Button>@repo/ui Button</Button>
-    </div>
-  </PageContainer>
-);
+import { MessageCard, QrPage } from '@/components/pages/attendance';
+import { getMemberSession } from '@/lib/auth';
+import { qrKeys } from '@/lib/query/query-key';
+import { getQrMe } from '@/lib/server/attendance';
+import { getLoginUrl } from '@/lib/utils/auth';
+
+const HomePage = async () => {
+  const requestHeaders = await headers();
+  const session = await getMemberSession(requestHeaders);
+  const loginUrl = getLoginUrl();
+
+  // proxy.ts는 쿠키만 본다. 세션이 만료되고 쿠키만 남은 경우를 여기서 막는다
+  if (!session && loginUrl) redirect(loginUrl);
+  if (!session) {
+    return (
+      <PageContainer>
+        <MessageCard title="로그인이 필요합니다." />
+      </PageContainer>
+    );
+  }
+
+  // Route Handler와 같이 QR_BASE_URL이 없는 Preview는 요청 주소로 만든다
+  const requestOrigin = `${requestHeaders.get('x-forwarded-proto') ?? 'http'}://${requestHeaders.get('host')}`;
+  const queryClient = new QueryClient();
+  await queryClient.prefetchQuery({
+    queryKey: qrKeys.me,
+    queryFn: () => getQrMe(session.user.id, process.env.QR_BASE_URL || requestOrigin),
+  });
+
+  return (
+    <PageContainer>
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <QrPage webBaseUrl={process.env.APP_BASE_URL ?? ''} loginUrl={loginUrl} />
+      </HydrationBoundary>
+    </PageContainer>
+  );
+};
 
 export default HomePage;
