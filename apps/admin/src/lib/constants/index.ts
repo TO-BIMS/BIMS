@@ -1,6 +1,7 @@
 export { ADMIN_MENU, type AdminMenuItem } from './admin-menu';
 export * from './applications';
 export * from './attendance';
+export * from './audit-logs';
 export * from './auth';
 export * from './board';
 export * from './cms';

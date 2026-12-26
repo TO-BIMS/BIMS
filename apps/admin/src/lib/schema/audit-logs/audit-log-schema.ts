@@ -1,5 +1,5 @@
 import { ADMIN_ROLES, AUDIT_ACTIONS } from '@repo/db/constants';
-import { adminRefSchema, idSchema, isoDateTimeSchema } from '@repo/db/schemas';
+import { adminRefSchema, idSchema, isoDateTimeSchema, pageResponse } from '@repo/db/schemas';
 import { z } from 'zod';
 
 /** 20번 `AuditLog` (GET /api/audit-logs → Page, 최신순, super_admin) */
@@ -12,4 +12,8 @@ export const auditLogSchema = z.object({
   createdAt: isoDateTimeSchema,
 });
 
+/** GET /api/audit-logs 응답 */
+const auditLogPageSchema = pageResponse(auditLogSchema);
+
 export type AuditLog = z.infer<typeof auditLogSchema>;
+export type AuditLogPage = z.infer<typeof auditLogPageSchema>;

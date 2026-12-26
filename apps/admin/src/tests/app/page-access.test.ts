@@ -1,9 +1,10 @@
 import { OperationSettings } from '@repo/db';
-import { DEFAULT_ROLE_PERMISSIONS } from '@repo/db/constants';
+import { ADMIN_PERMISSIONS, DEFAULT_ROLE_PERMISSIONS } from '@repo/db/constants';
 import { QueryClient } from '@tanstack/react-query';
 
 import AttendancePage from '@/app/(admin)/attendance/page';
 import UnconfirmedPage from '@/app/(admin)/attendance/unconfirmed/page';
+import AuditLogsPage from '@/app/(admin)/audit-logs/page';
 import CalendarPage from '@/app/(admin)/calendar/page';
 import BannerEditPage from '@/app/(admin)/cms/banners/[id]/edit/page';
 import BannerNewPage from '@/app/(admin)/cms/banners/new/page';
@@ -17,9 +18,10 @@ import InquiriesPage from '@/app/(admin)/inquiries/page';
 import HomePage from '@/app/(admin)/page';
 import ReportsPage from '@/app/(admin)/reports/page';
 import ReportPreviewPage from '@/app/(admin)/reports/preview/page';
+import SettingsPage from '@/app/(admin)/settings/page';
 import PreviewPage from '@/app/cms/preview/page';
 import { auth } from '@/lib/auth/auth';
-import { dashboardKeys } from '@/lib/query/query-key';
+import { auditLogKeys, dashboardKeys } from '@/lib/query/query-key';
 
 // 권한 판정은 진짜를 쓰고, 세션과 저장된 권한만 가짜로 바꾼다. 미리 가져오기는 불렀는지만 본다
 vi.mock('server-only', () => ({}));
@@ -91,6 +93,51 @@ describe.each(PAGES)('화면 접근: %s (%s)', (_path, permission, open) => {
     savePermissions(others, [permission]);
     await expect(open()).resolves.toBeDefined();
   });
+});
+
+describe.each([
+  ['/audit-logs', () => AuditLogsPage(props)],
+  ['/settings', () => SettingsPage()],
+])('super_admin 화면 접근: %s', (_path, open) => {
+  it('세션이 없으면 로그인 화면으로 보내고 미리 가져오지 않는다', async () => {
+    loginAs(null);
+    await expect(open()).rejects.toThrow(/^이동 \/login$/);
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['admin', 'manager'])('모든 권한을 켠 %s도 대시보드로 보낸다', async (role) => {
+    loginAs(role);
+    savePermissions([...ADMIN_PERMISSIONS], [...ADMIN_PERMISSIONS]);
+    await expect(open()).rejects.toThrow(/^이동 \/$/);
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
+  it('super_admin은 들어온다', async () => {
+    loginAs('super_admin');
+    await expect(open()).resolves.toBeDefined();
+    expect(prefetch).toHaveBeenCalledOnce();
+  });
+});
+
+it.each([
+  [
+    { action: 'REPORT', page: '2' },
+    { action: 'REPORT', page: 2, limit: 20 },
+  ],
+  [
+    { action: 'WRONG', page: '2' },
+    { page: 1, limit: 20 },
+  ],
+  [
+    { action: 'REPORT', page: '0' },
+    { page: 1, limit: 20 },
+  ],
+] as const)('감사 로그 주소 %j는 %j로 조회한다', async (searchParams, query) => {
+  loginAs('super_admin');
+  await AuditLogsPage({ searchParams: Promise.resolve(searchParams) } as never);
+  expect(prefetch).toHaveBeenCalledWith(
+    expect.objectContaining({ queryKey: auditLogKeys.list(query) }),
+  );
 });
 
 describe('모든 관리자에게 열린 화면', () => {
