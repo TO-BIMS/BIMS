@@ -446,10 +446,13 @@ describe('확정 대기 관리 (ADM-08)', () => {
 
       await vi.waitFor(() => expect(dialog()).toBeNull());
       expect(resendInvite).toHaveBeenCalledExactlyOnceWith(waiting.id);
-      expect(status()).toBe(message);
-      expect(container.textContent).not.toContain(LAST_EMAIL_FAILED);
-      // 다시 보낼 수 있다
-      expect(findButton('초대 메일 재발송')?.disabled).toBe(false);
+      // 확인창이 닫힌 바로 다음에 결과가 그려진다
+      await vi.waitFor(() => {
+        expect(status()).toBe(message);
+        expect(container.textContent).not.toContain(LAST_EMAIL_FAILED);
+        // 다시 보낼 수 있다
+        expect(findButton('초대 메일 재발송')?.disabled).toBe(false);
+      });
     },
   );
 
@@ -495,7 +498,8 @@ describe('확정 대기 관리 (ADM-08)', () => {
       type: 'NO_RESPONSE',
       memo: '세 번 연락함',
     });
-    expect(status()).toBe('처리는 완료됐지만 메일 발송에 실패했습니다.');
+    // 확인창이 닫힌 바로 다음에 결과가 그려진다
+    await vi.waitFor(() => expect(status()).toBe('처리는 완료됐지만 메일 발송에 실패했습니다.'));
     for (const text of ['연락 없음', '세 번 연락함', '2026.12.14 10:05 · 김운영']) {
       expect(container.textContent).toContain(text);
     }
