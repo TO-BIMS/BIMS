@@ -1,4 +1,5 @@
 import {
+  adminRefSchema,
   classTimeSchema,
   isoDateTimeSchema,
   publicUrlSchema,
@@ -16,6 +17,10 @@ export const adminCohortDetailSchema = adminCohortListItemSchema.extend({
   instructors: z.array(
     z.object({ name: z.string(), imageKey: storageKeySchema, imageUrl: publicUrlSchema }),
   ),
+  /** 담당 클래스 매니저 */
+  classManagers: z.array(adminRefSchema),
+  /** 담당 관리자 */
+  admins: z.array(adminRefSchema),
   options: z.object({ portfolio: recruitOptionSchema, essay: recruitOptionSchema }),
   optionsLockedAt: isoDateTimeSchema.nullable(),
   /** '/courses/<slug>/<number>' */

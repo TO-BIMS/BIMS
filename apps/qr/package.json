@@ -7,7 +7,9 @@
     "node": ">=26 <27"
   },
   "scripts": {
+    "predev": "pnpm --filter @repo/ui icons",
     "dev": "next dev --port 3002",
+    "prebuild": "pnpm --filter @repo/ui icons",
     "build": "next build",
     "start": "next start --port 3002",
     "lint": "eslint .",
@@ -25,8 +27,11 @@
     "@tanstack/react-query": "^5.108.6",
     "axios": "^1.22.0",
     "next": "^16.5.0",
+    "qr-scanner": "^1.4.2",
+    "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

@@ -1,35 +1,29 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 
-import { useCurrentUser } from '@/hooks/auth';
+import { PageHeading } from '@/components/ui';
 import { useCreatePost } from '@/hooks/board';
 import { getSubmitErrorMessage } from '@/lib/utils/board';
 
 import { PostForm } from './post-form';
-import { LoadingState } from './status-message';
 
 export const PostWrite = () => {
   const router = useRouter();
-  const { canWrite, isPending } = useCurrentUser();
   const createPost = useCreatePost();
-  const isForbidden = !isPending && !canWrite;
-
-  // 비로그인·밴은 목록으로 돌려보낸다 (비로그인은 proxy.ts가 로그인으로 먼저 보낸다, docs/specs/03)
-  useEffect(() => {
-    if (isForbidden) router.replace('/board');
-  }, [isForbidden, router]);
-
-  if (isPending) return <LoadingState message="회원 정보를 확인하는 중입니다…" />;
-  if (isForbidden) return null;
 
   return (
     <section>
-      <h1 className="mb-24 text-24 leading-[32px] font-bold">게시글 작성</h1>
+      <PageHeading
+        label="COMMUNITY"
+        title="글쓰기"
+        description="커뮤니티 이용 규칙을 지켜 주세요. 규칙을 어기면 이용이 제한될 수 있습니다."
+        className="mb-18 md:mb-28"
+      />
       <PostForm
         submitLabel="등록하기"
-        isSubmitting={createPost.isPending}
+        // 성공한 뒤 상세로 옮겨 가는 동안에도 막아 두 번 등록되지 않게 한다
+        isSubmitting={createPost.isPending || createPost.isSuccess}
         errorMessage={
           createPost.isError
             ? getSubmitErrorMessage(

@@ -7,7 +7,8 @@ import { Resend } from 'resend';
 
 import { countEmailToday } from './count-email-today';
 
-type EmailKind = 'applicationReceived' | 'accepted' | 'rejected' | 'inquiryReply';
+type EmailKind =
+  'applicationReceived' | 'accepted' | 'rejected' | 'acceptanceCanceled' | 'inquiryReply';
 
 type SendEmailInput = { kind: EmailKind; to: string; subject: string; body: ReactElement };
 
@@ -26,8 +27,14 @@ export const sendEmail = async ({
   body,
 }: SendEmailInput): Promise<EmailResult> => {
   const apiKey = process.env.RESEND_API_KEY;
-  // 키가 없는 환경(Preview·Staging, 키 없는 로컬)은 세지 않는다
-  if (!apiKey) return 'SKIPPED_NO_KEY';
+  // 키가 없으면 세지 않는다
+  if (!apiKey) {
+    // Preview·Staging, 키 없는 로컬
+    if (process.env.VERCEL_ENV !== 'production') return 'SKIPPED_NO_KEY';
+    // SPEC: 13 운영에서 키가 없으면 설정 실수이므로 발송 실패로 처리하고 보고한다 (2026-12-21 PM 결정)
+    reportFailure(kind, 'missing_api_key');
+    return 'FAILED';
+  }
 
   try {
     // 실패한 발송도 1통으로 센다

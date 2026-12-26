@@ -16,6 +16,8 @@ type BetterAuthAdminUser = {
   role?: string | null;
   isDemo?: boolean | null;
   banned?: boolean | null;
+  /** 삭제한 계정(이름만 남김). 목록에서 빼고 대상 API는 404 */
+  deletedAt?: Date | null;
   createdAt: Date;
 };
 
@@ -34,10 +36,11 @@ export const findAdminUser = async (id: string) => {
   return (await ctx.internalAdapter.findUserById(id)) as BetterAuthAdminUser | null;
 };
 
-/** 대상 계정을 찾고, 바꿀 수 없는 계정이면 막는다(데모 → super_admin 순서) */
+/** 대상 계정을 찾고, 바꿀 수 없는 계정이면 막는다(없음·삭제됨 404 → 데모 → super_admin 순서) */
+// SPEC: 02 PM 결정(2026-12-16) 삭제된 계정은 PATCH·비밀번호 변경·삭제 모두 없는 계정처럼 404
 export const findEditableAdminUser = async (id: string) => {
   const user = await findAdminUser(id);
-  if (!user) {
+  if (!user || user.deletedAt) {
     throw apiErrors.notFound();
   }
   if (user.isDemo) {

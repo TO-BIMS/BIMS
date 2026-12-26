@@ -1,0 +1,71 @@
+import { Button, buttonVariants, cn } from '@repo/ui';
+import Link from 'next/link';
+
+import { ListTable } from '@/components/ui';
+import { UNCONFIRMED_REASON_LABELS } from '@/lib/constants';
+import type { UnconfirmedItem } from '@/lib/schema/attendance';
+
+const REASON_COLORS = {
+  NO_CHECK_IN: 'text-status-error-fg',
+  NO_CHECK_OUT: 'text-status-warning-fg',
+} as const;
+
+type UnconfirmedTableProps = {
+  items: UnconfirmedItem[];
+  /** STUDENTS_VIEW 권한. 없으면 수강생 상세(ADM-10)로 가는 버튼을 숨긴다 (21번) */
+  canViewStudent: boolean;
+  onConfirm: (item: UnconfirmedItem) => void;
+};
+
+export const UnconfirmedTable = ({ items, canViewStudent, onConfirm }: UnconfirmedTableProps) => (
+  <ListTable>
+    <thead>
+      <tr>
+        <th className="pr-12">이름</th>
+        <th>기수</th>
+        <th>수업일</th>
+        <th>미확인 사유</th>
+        <th>처리</th>
+      </tr>
+    </thead>
+    <tbody>
+      {items.map((item) => (
+        <tr
+          // 한 수강생이 여러 날 미확인일 수 있어 수업까지 묶는다
+          key={`${item.scheduleId}:${item.studentId}`}
+          className="border-t-1 border-border-divider text-14 text-text-primary"
+        >
+          <th scope="row" className="pr-12 text-left font-bold">
+            {item.studentName}
+          </th>
+          <td className="text-text-body">{item.cohortName}</td>
+          <td className="text-text-body">{item.date}</td>
+          <td className={cn('font-bold', REASON_COLORS[item.reason])}>
+            {UNCONFIRMED_REASON_LABELS[item.reason]}
+          </td>
+          <td>
+            <div className="flex items-center gap-8">
+              <Button
+                variant="secondary"
+                size="table"
+                aria-label={`${item.studentName} ${item.date} 출결 확정`}
+                onClick={() => onConfirm(item)}
+              >
+                확정
+              </Button>
+              {canViewStudent && (
+                <Link
+                  href={`/students/${item.studentId}`}
+                  aria-label={`${item.studentName} 수강생 정보`}
+                  className={buttonVariants({ variant: 'secondary', size: 'table' })}
+                >
+                  수강생 정보
+                </Link>
+              )}
+            </div>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </ListTable>
+);

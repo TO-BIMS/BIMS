@@ -1,4 +1,5 @@
 export { adminCourseSchema, type AdminCourse } from './admin-course-schema';
+export { courseFormSchema, type CourseFormValues } from './course-form-schema';
 export {
   createCourseRequestSchema,
   type CreateCourseRequest,

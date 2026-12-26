@@ -1,9 +1,12 @@
 'use client';
 
 import { shouldRetryQuery } from '@repo/utils';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useState, type ReactNode } from 'react';
+
+// 기본값(setTimeout)이면 isPending이 화면에 늦게 반영돼, 거의 동시에 두 번 누를 때 요청이 두 번 간다
+notifyManager.setScheduler(queueMicrotask);
 
 export const QueryProvider = ({ children }: { children: ReactNode }) => {
   const [queryClient] = useState(

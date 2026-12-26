@@ -9,8 +9,8 @@
 - 매개변수와 그 프로퍼티 재할당 금지(`no-param-reassign`, props: true). 예외 이름: `acc`, `el`, `form`, `element`. 새 객체를 만들어 반환한다.
 - `const` 우선, `var` 금지, `===`만.
 - 안 쓰는 인자는 `_` 접두사(`_req`).
-- `console.log`, `console.info` 쓰지 않는다. 로컬은 warn이지만 CI(`CI=true`)는 error로 올린다(권장 설정). `console.warn`, `console.error`는 허용. 유일한 예외: `lib/email` 1차 알림 스텁(`// eslint-disable-next-line no-console`).
-- 주의: 받은 설정은 `**/*.{js,mjs}`만 검사한다. TS 적용(typescript-eslint, Next 플러그인)은 `packages/eslint-config`에서 진행 예정. 규칙을 바꿀 일이 생기면 앱에서 덮어쓰지 말고 사람에게 묻는다.
+- `console.log`, `console.info` 쓰지 않는다. 로컬은 warn이지만 CI(`CI=true`)는 error로 올린다(권장 설정). `console.warn`, `console.error`는 허용. 유일한 예외: `packages/email/src/notify.ts`의 개발 모드 합격 메일(초대 링크) 로그 한 줄(`// eslint-disable-next-line no-console`).
+- 공통 설정 `packages/eslint-config`가 `**/*.{js,mjs,ts,tsx}`를 검사한다(typescript-eslint, `func-style` 포함). 규칙을 바꿀 일이 생기면 앱에서 덮어쓰지 말고 사람에게 묻는다.
 
 ## 함수는 화살표 함수로 (MUST, 프로젝트 전체)
 
@@ -82,7 +82,7 @@ import 순서 (그룹 사이 빈 줄, Prettier가 정렬하므로 이 순서로 
 - 범위 밖(예: `top-400`)만 임의 값 `top-[400px]`.
 - 소수 키(`p-0.5`), `px` 키, 분수(`w-1/2`)는 기본 rem·%라 쓰지 않는다. 비율이 필요하면 `w-full`, `w-[50%]`.
 - `text-N`은 line-height를 바꾸지 않는다. 줄 높이는 `leading-[Npx]`로 지정한다(`leading-*`, `rounded-*`, `tracking-*`는 확장되지 않은 기본값).
-- 브레이크포인트는 `sm` 480px, `md` 800px, `lg` 1920px만 있다(`xl`, `2xl` 없음). 모바일 우선.
+- 브레이크포인트는 `sm` 480px, `md` 800px, `lg` 1920px만 있다(`xl`, `2xl` 없음). 모바일 우선. 단, admin은 PC 화면만 만들어 브레이크포인트 클래스를 쓰지 않는다(2026-12-21 PM 결정).
 - 클래스 조합은 `cn()`(clsx + tailwind-merge), 변형은 CVA.
 - 버전: **Tailwind v4**. px 확장 설정은 공용 패키지 `packages/tailwind-config`(`@repo/tailwind-config`)에 있다. 패키지의 `shared-styles.css`가 `@import 'tailwindcss'`, `@config './tailwind.config.js'`, `@source '../ui/src'`를 담고 있다.
 - 각 앱 `src/app/globals.css`는 `@import '@repo/tailwind-config';` 한 줄로 시작한다. 앱에서 `@config`나 상대 경로로 설정을 직접 불러오지 않는다.

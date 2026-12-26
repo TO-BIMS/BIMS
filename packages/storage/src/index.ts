@@ -7,3 +7,4 @@ export * from './objects';
 export * from './presign';
 export { publicUrl } from './public-url';
 export * from './rules';
+export * from './seed';

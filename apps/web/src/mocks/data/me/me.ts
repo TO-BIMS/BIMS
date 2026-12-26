@@ -8,7 +8,7 @@ const ACTIVE_ME: Me = {
   email: 'member@example.com',
   nickname: '테스트유저',
   image: null,
-  badges: ['FE 16기'],
+  badges: ['FE 16'],
   status: 'ACTIVE',
   ban: null,
   isDemo: true,

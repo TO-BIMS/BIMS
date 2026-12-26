@@ -3,12 +3,13 @@ import 'server-only';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { getMongoClient, getMongoDb } from '@repo/db';
 import { betterAuth } from 'better-auth';
-import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { nextCookies, toNextJsHandler } from 'better-auth/next-js';
 import { admin } from 'better-auth/plugins';
 
 import { ADMIN_PASSWORD_MIN, ADMIN_SESSION_HOURS } from '@/lib/constants/auth';
 
+import { blockAdminPluginPaths } from './block-admin-plugin-paths';
 import { demoAccountLocked, demoLockedTargetId, isDemoSelfLockedRequest } from './demo-guard';
 import { checkLoginBlocked, recordLoginResult } from './login-failures';
 import { ac, roles } from './permissions';
@@ -29,6 +30,8 @@ export const auth = betterAuth({
       // 데모 계정(접속 정보 공개): 역할과 관계없이 비밀번호·이메일 변경, 역할 변경, 비활성화, 삭제 불가.
       // 값은 시드만 쓴다. 바꾸는 API는 두지 않는다(DEMO_ACCOUNT_LOCKED, 02번)
       isDemo: { type: 'boolean', required: false, defaultValue: false, input: false },
+      // 삭제한 계정(02번 "관리자 계정 삭제"). 값은 DELETE /api/admin-users/[id]만 쓴다
+      deletedAt: { type: 'date', required: false, input: false },
     },
   },
   session: {
@@ -62,6 +65,13 @@ export const auth = betterAuth({
           throw demoAccountLocked();
         }
       }
+      // SPEC: 02 PM 결정(2026-12-14) 관리자 본인 비밀번호 변경은 없다. 데모 검사 뒤라 데모 계정은 DEMO_ACCOUNT_LOCKED가 먼저
+      if (ctx.path === '/change-password') {
+        throw new APIError('FORBIDDEN', {
+          code: 'FORBIDDEN',
+          message: '관리자 비밀번호는 super_admin만 변경할 수 있습니다.',
+        });
+      }
       // MUST: 누구도(데모 super_admin 포함) isDemo 계정의 비밀번호·역할·활성 상태를 바꾸거나 지울 수 없다.
       // 방문자가 만든 관리자 계정(isDemo false)은 관리할 수 있다.
       const targetId = demoLockedTargetId(ctx.path, ctx.body);
@@ -92,5 +102,5 @@ export const auth = betterAuth({
 
 export type AdminSession = typeof auth.$Infer.Session;
 
-/** `/api/auth/[...all]/route.ts`에서 쓰는 핸들러 */
-export const adminAuthHandler = toNextJsHandler(auth);
+/** `/api/auth/[...all]/route.ts`에서 쓰는 핸들러. admin 플러그인 경로는 막는다(02번, #175) */
+export const adminAuthHandler = blockAdminPluginPaths(toNextJsHandler(auth));

@@ -4,10 +4,18 @@ import { SCHEDULE_SOURCES, SCHEDULE_TYPES } from '../constants/enums';
 
 const scheduleSchema = new Schema(
   {
-    /** 공통 일정이면 null */
+    /** 전체 일정이면 null. CLASS는 필수 (04번) */
     cohortId: { type: Schema.Types.ObjectId, ref: 'Cohort', default: null },
     type: { type: String, enum: SCHEDULE_TYPES, required: true },
-    title: { type: String, required: true },
+    /** LEAVE(연차·병가)의 대상 관리자 */
+    adminUserId: { type: Schema.Types.ObjectId },
+    /** LEAVE는 저장하지 않는다. 조회할 때 관리자 이름을 넣는다 (04번) */
+    title: {
+      type: String,
+      required(this: { type?: string }) {
+        return this.type !== 'LEAVE';
+      },
+    },
     startAt: { type: Date, required: true },
     endAt: { type: Date, required: true },
     /** 반복 일정 묶음 (반복은 개별 문서로 펼쳐 저장) */

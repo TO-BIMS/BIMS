@@ -17,11 +17,11 @@ describe('postFormSchema (docs/specs/10 게시판 규칙)', () => {
     ).toBe(false);
   });
 
-  it('본문은 HTML 태그를 뺀 글자 수로 1~10,000자', () => {
+  it('본문은 HTML 태그를 뺀 글자 수로 1~2,000자', () => {
     expect(postFormSchema.safeParse({ title: '제목', contentHtml: '<p></p>' }).success).toBe(false);
-    const max = `<p><strong>${'가'.repeat(10_000)}</strong></p>`;
+    const max = `<p><strong>${'가'.repeat(2_000)}</strong></p>`;
     expect(postFormSchema.safeParse({ title: '제목', contentHtml: max }).success).toBe(true);
-    const over = `<p>${'가'.repeat(10_001)}</p>`;
+    const over = `<p>${'가'.repeat(2_001)}</p>`;
     expect(postFormSchema.safeParse({ title: '제목', contentHtml: over }).success).toBe(false);
   });
 

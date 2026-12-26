@@ -1,8 +1,11 @@
 export { adminCmsPostDetailSchema, type AdminCmsPostDetail } from './admin-cms-post-detail-schema';
 export {
   adminCmsPostListItemSchema,
+  adminCmsPostPageSchema,
   type AdminCmsPostListItem,
+  type AdminCmsPostPage,
 } from './admin-cms-post-list-item-schema';
+export { cmsPostFormSchema, type CmsPostFormValues } from './cms-post-form-schema';
 export {
   adminCmsPostListQuerySchema,
   type AdminCmsPostListQuery,

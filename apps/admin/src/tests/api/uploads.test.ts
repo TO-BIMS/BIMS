@@ -28,12 +28,12 @@ const banner = { purpose: 'BANNER', fileName: 'b.webp', mime: 'image/webp', size
 beforeEach(() => vi.mocked(requireAdmin).mockReset());
 
 describe('POST /api/uploads/admin', () => {
-  it('admin+만 허용한다', async () => {
+  it('purpose에 맞는 권한을 확인한다', async () => {
     await POST(post(banner), ctx);
-    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin', 'admin']);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'CMS');
   });
 
-  it('manager는 403 FORBIDDEN, 비로그인은 401', async () => {
+  it('권한이 없으면 403 FORBIDDEN, 비로그인은 401', async () => {
     vi.mocked(requireAdmin).mockRejectedValueOnce(apiErrors.forbidden());
     expect((await POST(post(banner), ctx)).status).toBe(403);
     vi.mocked(requireAdmin).mockRejectedValueOnce(apiErrors.unauthenticated());

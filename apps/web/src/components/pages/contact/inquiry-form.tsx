@@ -1,0 +1,174 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { INQUIRY_CONTENT_MAX_LENGTH } from '@repo/db/constants';
+import {
+  Button,
+  CheckboxField,
+  HoneypotField,
+  Notice,
+  SelectField,
+  TextareaField,
+  TextField,
+  type SelectOption,
+} from '@repo/ui';
+import { getRemainingMinutes } from '@repo/utils';
+import { useForm, useWatch, type FieldPath } from 'react-hook-form';
+
+import { ApiError } from '@/api/core';
+import { ConsentSummary } from '@/components/ui';
+import { getConsentDocument } from '@/content/legal';
+import { useCourses } from '@/hooks/courses';
+import { useRetryAfter } from '@/hooks/form';
+import { useCreateInquiry } from '@/hooks/inquiries';
+import {
+  inquiryFormSchema,
+  type InquiryFormInput,
+  type InquiryFormValues,
+} from '@/lib/schema/inquiries';
+
+const INQUIRY_TYPE_OPTIONS: SelectOption[] = [
+  { value: 'APPLY', label: '수강 신청' },
+  { value: 'CURRICULUM', label: '커리큘럼' },
+  { value: 'COST', label: '비용·지원금' },
+  { value: 'ETC', label: '기타' },
+];
+
+const consent = getConsentDocument('INQUIRY');
+
+export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
+  const form = useForm<InquiryFormInput, unknown, InquiryFormValues>({
+    resolver: zodResolver(inquiryFormSchema),
+    mode: 'onBlur',
+    // 16번: 동의는 미리 체크하지 않는다
+    defaultValues: {
+      name: '',
+      email: '',
+      courseId: null,
+      content: '',
+      agreeInquiry: false,
+      realEmailConfirmed: false,
+      website: '',
+    },
+  });
+
+  const createInquiry = useCreateInquiry();
+
+  const { data: courses = [] } = useCourses();
+
+  const { remainingSec, startRetryAfter } = useRetryAfter();
+
+  const [agreeInquiry, realEmailConfirmed] = useWatch({
+    control: form.control,
+    name: ['agreeInquiry', 'realEmailConfirmed'],
+  });
+
+  const showServerError = (error: Error) => {
+    if (!(error instanceof ApiError)) return;
+    if (error.code === 'RATE_LIMITED') startRetryAfter(error.retryAfterSec ?? 0);
+    for (const [field, message] of Object.entries(error.fields ?? {})) {
+      form.setError(field as FieldPath<InquiryFormInput>, { message });
+    }
+  };
+
+  const onSubmit = (values: InquiryFormValues) =>
+    createInquiry.mutate(values, { onSuccess, onError: showServerError });
+
+  const error = createInquiry.error instanceof ApiError ? createInquiry.error : null;
+  const isRateLimited = error?.code === 'RATE_LIMITED';
+
+  return (
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="flex flex-col gap-20 rounded-[20px] border-1 border-border-default bg-bg-surface p-20 md:p-40"
+    >
+      <TextField
+        control={form.control}
+        name="name"
+        label="성함"
+        required
+        placeholder="이름을 입력하세요"
+      />
+
+      <TextField
+        control={form.control}
+        name="email"
+        label="답변받을 이메일"
+        required
+        type="email"
+        placeholder="example@example.com"
+      />
+
+      <div className="grid gap-20 md:grid-cols-2">
+        <SelectField
+          control={form.control}
+          name="type"
+          label="문의 유형"
+          required
+          placeholder="선택하세요"
+          options={INQUIRY_TYPE_OPTIONS}
+          description="문의 유형: 수강 신청 · 커리큘럼 · 비용·지원금 · 기타"
+        />
+
+        <SelectField
+          control={form.control}
+          name="courseId"
+          label="관련 과정"
+          placeholder="선택 안 함"
+          options={courses.map((course) => ({ value: course.id, label: course.name }))}
+        />
+      </div>
+      <TextareaField
+        control={form.control}
+        name="content"
+        label="문의 내용"
+        required
+        rows={5}
+        maxLength={INQUIRY_CONTENT_MAX_LENGTH}
+        placeholder="문의 내용을 입력하세요"
+      />
+      <div className="overflow-hidden rounded-md border-1 border-border-default">
+        <ConsentSummary document={consent} href="/legal/inquiry" />
+        <div className="flex flex-col gap-12 px-20 py-16">
+          <CheckboxField
+            control={form.control}
+            name="agreeInquiry"
+            label="개인정보 수집·이용에 동의합니다"
+            required
+          />
+          <CheckboxField
+            control={form.control}
+            name="realEmailConfirmed"
+            label="실제로 사용하는 이메일 주소를 입력했습니다."
+            required
+            description="문의 답변 메일이 이 주소로 실제 발송됩니다."
+          />
+        </div>
+      </div>
+      <HoneypotField control={form.control} name="website" />
+      {error && !error.fields && !isRateLimited && <Notice tone="error" title={error.message} />}
+      <Button
+        type="submit"
+        disabled={
+          !agreeInquiry || !realEmailConfirmed || createInquiry.isPending || remainingSec > 0
+        }
+      >
+        {createInquiry.isPending ? '접수 중…' : '문의 접수하기'}
+      </Button>
+      <div role="status">
+        {isRateLimited && (remainingSec > 0 || !error?.retryAfterSec) && (
+          <Notice
+            tone="warning"
+            title={error?.message ?? ''}
+            description={
+              remainingSec > 0
+                ? `약 ${getRemainingMinutes(remainingSec)}분 후 다시 시도할 수 있습니다`
+                : undefined
+            }
+          />
+        )}
+      </div>
+    </form>
+  );
+};

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { countHtmlImages } from './count-html-images';
+import { getHtmlText } from './get-html-text';
 import { getHtmlTextLength } from './get-html-text-length';
 import { DELETED_IMAGE_HTML, replaceImageKeysWithUrls } from './replace-image-keys-with-urls';
 import { replaceImageUrlsWithKeys } from './replace-image-urls-with-keys';
@@ -53,6 +54,13 @@ describe('replaceImageKeysWithUrls (toDisplayHtml)', () => {
   it('이미 전체 주소인 src는 그대로 둔다', () => {
     const html = '<img src="https://example.com/a.png"><img src="data:image/png;base64,AA">';
     expect(replaceImageKeysWithUrls(html, BASE)).toBe(html);
+  });
+});
+
+describe('getHtmlText', () => {
+  it('태그를 빼고 문자를 되돌린다. 되돌린 결과를 다시 풀지 않는다', () => {
+    expect(getHtmlText('<p>a &amp; b&nbsp;</p>')).toBe('a & b');
+    expect(getHtmlText('<p>&amp;lt;b&gt;</p>')).toBe('&lt;b>');
   });
 });
 

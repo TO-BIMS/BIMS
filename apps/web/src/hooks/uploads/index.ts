@@ -1,1 +1,1 @@
-export { useUploadBoardImage } from './use-upload-board-image';
+export { useUploadMemberImage } from './use-upload-member-image';

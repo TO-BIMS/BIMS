@@ -1,9 +1,22 @@
-import { idSchema, isoDateTimeSchema, pageResponse, storageKeySchema } from '@repo/db/schemas';
+import {
+  idSchema,
+  isoDateTimeSchema,
+  optionalQueryText,
+  pageQuerySchema,
+  pageResponse,
+  publicUrlSchema,
+  storageKeySchema,
+} from '@repo/db/schemas';
 import { z } from 'zod';
 
 import { BOARD_IMAGE_COUNT_MESSAGE, BOARD_IMAGE_MAX } from '@/lib/constants';
 
 import { postFormSchema } from './post-form-schemas';
+
+/** 10번 `PostListQuery` (GET /api/board/posts). q는 제목·작성자 닉네임 부분 일치 */
+export const postListQuerySchema = pageQuerySchema.extend({ q: optionalQueryText });
+
+export type PostListQuery = z.input<typeof postListQuerySchema>;
 
 /** 10번 `BoardAuthor` */
 export const boardAuthorSchema = z.object({
@@ -12,6 +25,9 @@ export const boardAuthorSchema = z.object({
   /** 연동 수강생의 기수 이름(DROPPED 제외, 기수 시작일 오름차순). 아니면 []. 탈퇴면 [] */
   badges: z.array(z.string()),
   withdrawn: z.boolean(),
+  // SPEC: 10 PM 결정(2026-12-22, #327) 작성자 프로필 이미지를 보낸다
+  /** 없거나 탈퇴면 null. 밴 중이어도 그대로 보낸다 */
+  image: publicUrlSchema.nullable(),
 });
 
 export type BoardAuthor = z.infer<typeof boardAuthorSchema>;

@@ -1,18 +1,37 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
+import { Cohort, Schedule } from '@repo/db';
 import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PATCH } from '@/app/api/admin-users/[id]/route';
-import { POST as changePassword } from '@/app/api/admin-users/me/password/route';
+import { POST as setPassword } from '@/app/api/admin-users/[id]/password/route';
+import { DELETE as deleteUser, PATCH } from '@/app/api/admin-users/[id]/route';
 import { GET as getMe } from '@/app/api/admin-users/me/route';
 import { POST as createUser, GET as listUsers } from '@/app/api/admin-users/route';
 import { auth, requireAdmin } from '@/lib/auth';
+import { recordAudit } from '@/lib/server/audit';
 
 const findUserById = vi.fn();
+const collections = {
+  admin_user: { updateOne: vi.fn() },
+  admin_account: { deleteMany: vi.fn() },
+  admin_session: { deleteMany: vi.fn() },
+};
+const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('tx'));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/audit', () => ({ recordAudit: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
+vi.mock('@repo/db', () => ({
+  connectDB: async () => ({ connection: { transaction } }),
+  getMongoDb: () => ({ collection: (name: keyof typeof collections) => collections[name] }),
+  toObjectId: (id: string) => id,
+  Cohort: { updateMany: vi.fn() },
+  Schedule: { deleteMany: vi.fn() },
+}));
+vi.mock('@/lib/server/role-permissions', () => ({
+  getPermissionsOf: vi.fn(async () => ['CMS']),
+}));
 vi.mock('@/lib/auth', () => ({
   requireAdmin: vi.fn(),
   auth: {
@@ -25,7 +44,8 @@ vi.mock('@/lib/auth', () => ({
       setRole: vi.fn(),
       banUser: vi.fn(),
       unbanUser: vi.fn(),
-      changePassword: vi.fn(),
+      setUserPassword: vi.fn(),
+      revokeUserSessions: vi.fn(),
     },
   },
 }));
@@ -43,6 +63,12 @@ const manager = { id: ID, email: 'm@example.com', name: '매니저', role: 'mana
 const loginAs = (user: Record<string, unknown>, role = 'super_admin') =>
   vi.mocked(requireAdmin).mockResolvedValue({ session: { user }, role } as never);
 
+const expectAudit = (summary: string) =>
+  expect(recordAudit).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ role: 'super_admin' }),
+    { action: 'ADMIN_USER', targetId: ID, summary },
+  );
+
 beforeEach(() => {
   vi.clearAllMocks();
   loginAs({ id: 'aaaaaaaaaaaaaaaaaaaaaaaa', email: 's@example.com', name: '관리자', isDemo: true });
@@ -58,6 +84,7 @@ describe('GET /api/admin-users/me', () => {
         name: '관리자',
         role: 'super_admin',
         isDemo: true,
+        permissions: ['CMS'],
       },
     });
   });
@@ -72,7 +99,7 @@ describe('GET·POST /api/admin-users', () => {
   it('목록은 super_admin만, 생성순으로 요청하고 active = !banned', async () => {
     api.listUsers.mockResolvedValue({ users: [{ ...manager, banned: true }], total: 1 } as never);
     const response = await listUsers(new Request('http://localhost'), ctx());
-    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), ['super_admin']);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'super_admin');
     expect(api.listUsers.mock.calls[0]?.[0]).toMatchObject({
       query: { sortBy: 'createdAt', sortDirection: 'asc', limit: 1000 },
     });
@@ -95,6 +122,7 @@ describe('GET·POST /api/admin-users', () => {
     expect(api.createUser.mock.calls[0]?.[0]).toMatchObject({
       body: { email: 'new@example.com', password: 'Abcdefgh1!', role: 'admin' },
     });
+    expectAudit('관리자 계정 1개 생성 (매니저)');
   });
 
   it('super_admin 역할로는 만들 수 없다 → 400', async () => {
@@ -115,6 +143,7 @@ describe('GET·POST /api/admin-users', () => {
       code: 'EMAIL_TAKEN',
       message: '이미 사용 중인 이메일입니다.',
     });
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 });
 
@@ -130,6 +159,17 @@ describe('PATCH /api/admin-users/[id]', () => {
     expect(api.setRole.mock.calls[0]?.[0]).toMatchObject({ body: { userId: ID, role: 'admin' } });
     expect(api.banUser.mock.calls[0]?.[0]).toMatchObject({ body: { userId: ID } });
     expect((await read(response)).data).toMatchObject({ role: 'admin', active: false });
+    expectAudit('관리자 계정 1개 역할·활성 변경 (매니저)');
+  });
+
+  it.each([
+    [{ role: 'admin' }, '역할 변경'],
+    [{ active: true }, '활성화'],
+    [{ active: false }, '비활성화'],
+  ])('%j 감사 로그는 "%s"', async (body, label) => {
+    findUserById.mockResolvedValue(manager);
+    await patch(body);
+    expectAudit(`관리자 계정 1개 ${label} (매니저)`);
   });
 
   it('active true면 unban', async () => {
@@ -145,6 +185,7 @@ describe('PATCH /api/admin-users/[id]', () => {
     expect(response.status).toBe(403);
     expect((await read(response)).error?.code).toBe('DEMO_ACCOUNT_LOCKED');
     expect(api.banUser).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 
   it('super_admin 대상 → 403 FORBIDDEN', async () => {
@@ -164,40 +205,133 @@ describe('PATCH /api/admin-users/[id]', () => {
   });
 });
 
-describe('POST /api/admin-users/me/password', () => {
-  const body = { currentPassword: 'Old1234!@#', newPassword: 'Newpass123!' };
+describe('POST /api/admin-users/[id]/password', () => {
+  const post = (body: unknown) => setPassword(json('POST', body), ctx({ id: ID }));
+  const body = { newPassword: 'Newpass123!' };
 
-  it('성공하면 다른 기기 세션을 끊도록 요청한다', async () => {
-    loginAs({ id: 'u', isDemo: false }, 'manager');
-    const response = await changePassword(json('POST', body), ctx());
+  it('super_admin만, 비밀번호를 바꾸고 대상 계정의 모든 세션을 끊는다', async () => {
+    findUserById.mockResolvedValue(manager);
+    const response = await post(body);
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'super_admin');
     expect(await read(response)).toEqual({ data: { ok: true } });
-    expect(api.changePassword.mock.calls[0]?.[0]).toMatchObject({
-      body: { ...body, revokeOtherSessions: true },
+    expect(api.setUserPassword.mock.calls[0]?.[0]).toMatchObject({
+      body: { userId: ID, newPassword: 'Newpass123!' },
     });
+    expect(api.revokeUserSessions.mock.calls[0]?.[0]).toMatchObject({ body: { userId: ID } });
+    expectAudit('관리자 계정 1개 비밀번호 변경 (매니저)');
   });
 
-  it('데모 계정 → 403 DEMO_ACCOUNT_LOCKED', async () => {
-    const response = await changePassword(json('POST', body), ctx());
+  it('admin·manager가 부르면 403 FORBIDDEN', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    const response = await post(body);
+    expect(response.status).toBe(403);
+    expect(api.setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it('없는 계정 → 404', async () => {
+    findUserById.mockResolvedValue(null);
+    expect((await post(body)).status).toBe(404);
+  });
+
+  it('데모 계정 대상 → 403 DEMO_ACCOUNT_LOCKED', async () => {
+    findUserById.mockResolvedValue({ ...manager, isDemo: true });
+    const response = await post(body);
     expect((await read(response)).error?.code).toBe('DEMO_ACCOUNT_LOCKED');
-    expect(api.changePassword).not.toHaveBeenCalled();
+    expect(api.setUserPassword).not.toHaveBeenCalled();
   });
 
-  it('현재 비밀번호가 틀리면 400 INVALID_PASSWORD', async () => {
-    loginAs({ id: 'u', isDemo: false }, 'manager');
-    api.changePassword.mockRejectedValue(
-      APIError.from('BAD_REQUEST', { code: 'INVALID_PASSWORD', message: 'Invalid password' }),
-    );
-    const response = await changePassword(json('POST', body), ctx());
-    expect(response.status).toBe(400);
-    expect((await read(response)).error).toEqual({
-      code: 'INVALID_PASSWORD',
-      message: '현재 비밀번호가 올바르지 않습니다.',
-    });
+  it('super_admin 대상 → 403 FORBIDDEN', async () => {
+    findUserById.mockResolvedValue({ ...manager, role: 'super_admin' });
+    const response = await post(body);
+    expect((await read(response)).error?.code).toBe('FORBIDDEN');
+    expect(api.setUserPassword).not.toHaveBeenCalled();
   });
 
   it('새 비밀번호가 규칙에 맞지 않으면 400', async () => {
-    loginAs({ id: 'u', isDemo: false }, 'manager');
-    const response = await changePassword(json('POST', { ...body, newPassword: 'short' }), ctx());
-    expect(response.status).toBe(400);
+    expect((await post({ newPassword: 'short' })).status).toBe(400);
+  });
+});
+
+describe('GET /api/admin-users 삭제한 계정', () => {
+  it('삭제한 계정은 목록에 없다', async () => {
+    api.listUsers.mockResolvedValue({
+      users: [manager, { ...manager, id: 'bbbbbbbbbbbbbbbbbbbbbbbb', deletedAt: createdAt }],
+      total: 2,
+    } as never);
+    const body = await read(await listUsers(new Request('http://localhost'), ctx()));
+    expect((body.data as { id: string }[]).map((user) => user.id)).toEqual([ID]);
+  });
+});
+
+describe('DELETE /api/admin-users/[id]', () => {
+  const remove = () =>
+    deleteUser(new Request('http://localhost', { method: 'DELETE' }), ctx({ id: ID }));
+
+  it('이름만 남기고 지운다: 로그인 정보·세션 삭제, 담당 기수에서 빼고 연차·병가 삭제 (한 트랜잭션)', async () => {
+    findUserById.mockResolvedValue(manager);
+    const response = await remove();
+    expect(response.status).toBe(200);
+    expect(await read(response)).toEqual({ data: { ok: true } });
+    expect(requireAdmin).toHaveBeenCalledWith(expect.any(Headers), 'super_admin');
+    expect(transaction).toHaveBeenCalledTimes(1);
+    // 지우기 전 이름("(삭제됨)" 없음)
+    expectAudit('관리자 계정 1개 삭제 (매니저)');
+    expect(collections.admin_user.updateOne.mock.calls[0]?.slice(0, 2)).toEqual([
+      { _id: ID },
+      {
+        $set: {
+          deletedAt: expect.any(Date),
+          email: `deleted+${ID}@deleted.local`,
+          name: '매니저(삭제됨)',
+          updatedAt: expect.any(Date),
+        },
+      },
+    ]);
+    expect(collections.admin_account.deleteMany).toHaveBeenCalledWith(
+      { userId: ID },
+      { session: 'tx' },
+    );
+    expect(collections.admin_session.deleteMany).toHaveBeenCalledWith(
+      { userId: ID },
+      { session: 'tx' },
+    );
+    expect(Cohort.updateMany).toHaveBeenCalledWith(
+      { $or: [{ classManagerIds: ID }, { adminIds: ID }] },
+      { $pull: { classManagerIds: ID, adminIds: ID } },
+      { session: 'tx' },
+    );
+    expect(Schedule.deleteMany).toHaveBeenCalledWith(
+      { type: 'LEAVE', adminUserId: ID },
+      { session: 'tx' },
+    );
+  });
+
+  it('없는 계정·이미 삭제한 계정 → 404, 데모 → 403 DEMO_ACCOUNT_LOCKED, super_admin → 403 FORBIDDEN', async () => {
+    findUserById.mockResolvedValueOnce(null);
+    expect((await remove()).status).toBe(404);
+    findUserById.mockResolvedValueOnce({ ...manager, deletedAt: createdAt });
+    expect((await remove()).status).toBe(404);
+    findUserById.mockResolvedValueOnce({ ...manager, isDemo: true });
+    expect((await read(await remove())).error?.code).toBe('DEMO_ACCOUNT_LOCKED');
+    findUserById.mockResolvedValueOnce({ ...manager, role: 'super_admin' });
+    expect((await read(await remove())).error?.code).toBe('FORBIDDEN');
+    expect(transaction).not.toHaveBeenCalled();
+    expect(recordAudit).not.toHaveBeenCalled();
+  });
+
+  it('admin·manager가 부르면 403', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(apiErrors.forbidden());
+    expect((await remove()).status).toBe(403);
+  });
+
+  it('삭제한 계정은 PATCH·비밀번호 변경도 404', async () => {
+    findUserById.mockResolvedValue({ ...manager, deletedAt: createdAt });
+    const patched = await PATCH(json('PATCH', { role: 'admin' }), ctx({ id: ID }));
+    expect(patched.status).toBe(404);
+    const password = await setPassword(
+      json('POST', { newPassword: 'Newpass123!' }),
+      ctx({ id: ID }),
+    );
+    expect(password.status).toBe(404);
   });
 });

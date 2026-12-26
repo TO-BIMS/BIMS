@@ -16,7 +16,7 @@ const ControlledEditor = (args: RichTextEditorProps) => {
   return (
     <div className="flex w-640 flex-col gap-12">
       <RichTextEditor {...args} value={value} onChange={setValue} />
-      <pre className="text-12 whitespace-pre-wrap text-neutral-500">{value}</pre>
+      <pre className="text-12 whitespace-pre-wrap text-text-secondary">{value}</pre>
     </div>
   );
 };
@@ -42,6 +42,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Board: Story = {
   args: {
+    maxLength: 2000,
     maxImages: 5,
     onPickImage: readAsDataUrl,
     isImageSrcAllowed: (src) => src.startsWith('data:image/'),
@@ -56,6 +57,15 @@ export const Board: Story = {
   },
 };
 
+/** CMS(뉴스·인터뷰): 게시판 기능에 제목(H2·H3)·인용을 더한다 */
+export const Cms: Story = {
+  args: {
+    ...Board.args,
+    value: '<h2>지원 방법</h2><p>홈페이지에서 신청해 주세요.</p>',
+    features: { ...Board.args?.features, heading: true, blockquote: true },
+  },
+};
+
 /** 기본 기능만: 굵게·기울임·목록·링크·이미지 */
 export const Basic: Story = {
   args: { maxImages: 5, onPickImage: readAsDataUrl },
@@ -67,4 +77,27 @@ export const TextOnly: Story = {
 
 export const Invalid: Story = {
   args: { ariaInvalid: true, value: '' },
+};
+
+const BlurValidatedEditor = (args: RichTextEditorProps) => {
+  const [value, setValue] = useState(args.value);
+  const [blurredEmpty, setBlurredEmpty] = useState(false);
+  return (
+    <div className="flex w-640 flex-col gap-12">
+      <RichTextEditor
+        {...args}
+        value={value}
+        onChange={setValue}
+        onBlur={() => setBlurredEmpty(value === '')}
+        ariaInvalid={blurredEmpty}
+      />
+      {blurredEmpty && <p className="text-14 text-status-error-fg">본문을 입력해 주세요.</p>}
+    </div>
+  );
+};
+
+/** 폼 onBlur 검증: 비운 채 에디터 밖을 누르면 오류가 보인다. 툴바를 누를 때는 불리지 않는다 */
+export const ValidateOnBlur: Story = {
+  args: { value: '' },
+  render: (args) => <BlurValidatedEditor {...args} />,
 };

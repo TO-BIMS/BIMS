@@ -1,39 +1,53 @@
+import { utcToKstDate } from '@repo/utils';
 import type { Types } from 'mongoose';
 
 import type {
   AdminRole,
+  ApplicationStatus,
   AttendanceFinalStatus,
+  AuditAction,
   ConsentKind,
   InquiryStatus,
 } from '../constants/enums';
+import { KOREAN_HOLIDAYS } from '../constants/holidays';
 import { LEGAL_VERSIONS } from '../constants/legal';
+import { DEFAULT_OPERATION_SETTINGS } from '../constants/limits';
 import { SEED_ADMIN_ACCOUNTS, SEED_MEMBER_ACCOUNTS } from './data/accounts';
 import {
+  ASSIGNMENT_TITLES,
   AUTHOR_NICKNAMES,
   BANNERS,
+  BOARD_BODIES,
+  BOARD_COMMENTS,
+  BOARD_REPORTS,
   BOARD_TITLES,
-  COMMENT_TEXTS,
   COMMON_HOLIDAYS,
   COURSES,
   INQUIRIES,
   INSTRUCTORS,
+  INTERVIEW_BODIES,
   INTERVIEW_TITLES,
+  NEWS_BODIES,
   NEWS_TITLES,
   PERSON_NAMES,
   PROJECT_SCHEDULES,
   SAMPLE_ESSAY,
   SPECIAL_SCHEDULES,
-  toHtml,
+  TEAM_IDEAS,
+  TEAM_MEMO,
+  TEAM_ROLES,
 } from './data/texts';
 import {
   addDays,
   addMinutes,
   createRandom,
   kstAt,
+  kstWeekday,
   randomToken,
   seedId,
   type SeedRandom,
 } from './helpers';
+import { SAMPLE_ASSIGNMENT_PDF, SAMPLE_PORTFOLIO_PDF } from './sample-pdf';
 
 // 17번 명세 "시드 데이터 목록"을 resetAt 기준 상대 날짜로 만든다. DB에 접근하지 않는 순수 함수.
 // 데모 초기화(17번, 프로젝트 후반)에서 그대로 재사용한다.
@@ -70,8 +84,14 @@ export type SeedData = {
     cms_posts: SeedDoc[];
     board_posts: SeedDoc[];
     board_comments: SeedDoc[];
+    board_reports: SeedDoc[];
     inquiries: SeedDoc[];
     report_exports: SeedDoc[];
+    assignments: SeedDoc[];
+    assignment_submissions: SeedDoc[];
+    team_projects: SeedDoc[];
+    audit_logs: SeedDoc[];
+    operation_settings: SeedDoc[];
   };
 };
 
@@ -87,7 +107,7 @@ const pick = <T>(list: readonly T[], index: number): T => list[index % list.leng
 
 const email = (local: string) => `${local}@example.com`;
 
-const phone = (n: number) => `010-0000-${String(1000 + n).slice(-4)}`;
+const phone = (n: number) => `0100000${String(1000 + n).slice(-4)}`;
 
 export type BuildSeedOptions = {
   /** 초대 코드·QR 토큰 생성기. 기본값은 crypto.randomBytes(실행마다 다른 값). 테스트에서만 바꾼다 */
@@ -114,6 +134,7 @@ export const buildSeed = (
   );
   const superAdminId = adminUsers[0]!._id;
   const adminId = adminUsers[1]!._id;
+  const managerId = adminUsers[2]!._id;
 
   // ── 회원 ──────────────────────────────────────────────────────────
   const memberConsents = (agreedAt: Date) =>
@@ -137,38 +158,69 @@ export const buildSeed = (
 
   const { demoStudent, general, banned } = SEED_MEMBER_ACCOUNTS;
   const demoStudentUser = member('demo-student', demoStudent.email, demoStudent.name, -40, true);
-  const generalUser = member('general', general.email, general.name, -20, true);
+  const generalUser = member('general', general.email, general.name, -40, true);
   const authorUsers = AUTHOR_NICKNAMES.map((nickname, i) =>
-    member(`author-${i}`, email(`author${String(i + 1).padStart(2, '0')}`), nickname, -38 + i),
+    member(
+      `author-${i}`,
+      email(`author${String(i + 1).padStart(2, '0')}`),
+      nickname,
+      -38 + (i % 6),
+    ),
   );
   const bannedUser: SeedAuthUser = {
     ...member('banned', banned.email, banned.name, -25),
     status: 'BANNED',
     ban: { reason: '게시판 운영 정책 위반(도배)', bannedBy: adminId, bannedAt: at(-5) },
   };
-  const memberUsers: SeedAuthUser[] = [demoStudentUser, generalUser, ...authorUsers, bannedUser];
+  // ③ FE 16기 수강생 4명 · ① FE 17기 수강생 2명의 회원
+  const feUsers = Array.from({ length: 6 }, (_, i) =>
+    member(`student-${i}`, email(`student0${i + 1}`), `fe수강생0${i + 1}`, i < 4 ? -37 : -1),
+  );
+  // ⑥ BE 8기 · ⑦ AI 2기 수강생 10명씩의 회원
+  const classmates = (prefix: string, joinedDay: number) =>
+    Array.from({ length: 10 }, (_, i) => {
+      const no = String(i + 1).padStart(2, '0');
+      const local = `${prefix}-student${no}`;
+      return member(local, email(local), `${prefix}수강생${no}`, joinedDay);
+    });
+  const beUsers = classmates('be', -155);
+  const aiUsers = classmates('ai', -105);
+  const memberUsers: SeedAuthUser[] = [
+    demoStudentUser,
+    generalUser,
+    ...authorUsers,
+    ...feUsers,
+    ...beUsers,
+    ...aiUsers,
+    bannedUser,
+  ];
 
   // ── 과정 ──────────────────────────────────────────────────────────
   const courses: SeedDoc[] = COURSES.map((course, i) => ({
     _id: seedId(`course:${course.code}`),
     ...course,
+    // 파일은 QA 때 올린다(17번). 강사 이미지와 같은 방식
+    thumbnailKey: `seed/courses/${i}.webp`,
     order: i,
     isVisible: true,
     createdAt: at(-365),
   }));
   const [fe, be, ai] = courses as [SeedDoc, SeedDoc, SeedDoc];
 
-  // ── 기수 ① ~ ⑤ ───────────────────────────────────────────────────
+  // ── 기수 ① ~ ⑦ ───────────────────────────────────────────────────
   const classTime = { days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], start: '09:00', end: '18:00' };
   const instructors = (offset: number, count: number) =>
     Array.from({ length: count }, (_, i) => ({
       name: pick(INSTRUCTORS, offset + i),
-      imageKey: `seed/instructors/${(offset + i) % INSTRUCTORS.length}.webp`,
+      // 1명은 16:9, 2명은 3:4라 파일이 다르다(17번)
+      imageKey: `seed/instructors/${count === 1 ? 'single-' : ''}${(offset + i) % INSTRUCTORS.length}.webp`,
       order: i,
     }));
   const cohort = (label: string, fields: Record<string, unknown>): SeedDoc => ({
     _id: seedId(`cohort:${label}`),
     classTime,
+    classManagerIds: [managerId],
+    adminIds: [adminId],
     ...fields,
   });
 
@@ -247,11 +299,40 @@ export const buildSeed = (
     options: { portfolio: 'OFF', essay: 'OPTIONAL' },
     optionsLockedAt: at(-275),
   });
-  const cohorts = [c1, c2, c3, c4, c5];
+  // ⑥·⑦ 진행 중: 과정별 월별 출석률 그래프에 BE·AI 선이 나오게 한다(17번, PM 2026-12-16)
+  const c6 = cohort('6', {
+    courseId: be._id,
+    number: 8,
+    name: 'BE 8기',
+    capacity: 20,
+    recruitStartAt: at(-220),
+    recruitEndAt: at(-160, 23, 59),
+    startDate: at(-150),
+    endDate: at(30),
+    status: 'IN_PROGRESS',
+    instructors: instructors(2, 1),
+    options: { portfolio: 'OPTIONAL', essay: 'OFF' },
+    optionsLockedAt: at(-215),
+  });
+  const c7 = cohort('7', {
+    courseId: ai._id,
+    number: 2,
+    name: 'AI 2기',
+    capacity: 15,
+    recruitStartAt: at(-170),
+    recruitEndAt: at(-110, 23, 59),
+    startDate: at(-100),
+    endDate: at(80),
+    status: 'IN_PROGRESS',
+    instructors: instructors(3, 2),
+    options: { portfolio: 'OFF', essay: 'REQUIRED' },
+    optionsLockedAt: at(-165),
+  });
+  const cohorts = [c1, c2, c3, c4, c5, c6, c7];
 
   // ── 일정 ──────────────────────────────────────────────────────────
   const CANCELED_DAY = -7;
-  // 04번 수업 일정 자동 생성: 교육 기간 × 수업 요일(③은 매일)의 CLASS 일정을 AUTO로 만들고 recurrenceId로 묶는다.
+  // 04번 수업 일정 자동 생성: 교육 기간 × 수업 요일(③은 매일, ⑤⑥⑦은 월~금)의 CLASS 일정을 AUTO로 만들고 기수마다 recurrenceId로 묶는다.
   const classRecurrenceId = seedId('recurrence:c3-class');
   const classSchedules: SeedDoc[] = [];
   for (let day = -28; day <= 120; day += 1) {
@@ -267,7 +348,45 @@ export const buildSeed = (
       ...(day === CANCELED_DAY ? { canceledAt: at(CANCELED_DAY - 3, 10) } : {}),
     });
   }
+  // ⑤ 종료 기수도 기수 상세·월별 출석률을 볼 수 있게 교육 기간 전체를 넣는다(17번, PM 2026-12-15)
+  // 04번 공휴일: ⑤⑥⑦의 공휴일 수업은 휴강으로 만든다(출결도 없음). ③은 예외로 그대로 둔다(17번, 2026-12-16)
+  const weekdayClasses = (label: string, cohortDoc: SeedDoc, from: number, to: number) => {
+    const docs: SeedDoc[] = [];
+    for (let day = from; day <= to; day += 1) {
+      const weekday = kstWeekday(resetAt, day);
+      if (weekday === 0 || weekday === 6) continue;
+      docs.push({
+        _id: seedId(`schedule:${label}-class:${day}`),
+        cohortId: cohortDoc._id,
+        type: 'CLASS',
+        title: `${String(cohortDoc.name)} 정규 수업`,
+        startAt: at(day, 9),
+        endAt: at(day, 18),
+        recurrenceId: seedId(`recurrence:${label}-class`),
+        source: 'AUTO',
+        ...(KOREAN_HOLIDAYS[utcToKstDate(at(day))] ? { canceledAt: resetAt } : {}),
+      });
+    }
+    return docs;
+  };
+  const endedClassSchedules = weekdayClasses('c5', c5, -210, -30);
+  const beClassSchedules = weekdayClasses('c6', c6, -150, 30);
+  const aiClassSchedules = weekdayClasses('c7', c7, -100, 80);
+  // 초기화 요일과 관계없이 이번 주(월~일) 주요 일정이 3개 이상 보이게 한다
+  const monday = -((kstWeekday(resetAt, 0) + 6) % 7);
+  const thisWeekSchedules: SeedDoc[] = [
+    { type: 'LEAVE', cohortId: null, adminUserId: adminId, day: 2, from: 9, to: 18 },
+    { type: 'SPECIAL', title: '채용 연계 기업 설명회', cohortId: null, day: 3, from: 14, to: 16 },
+    { type: 'PROJECT', title: '팀 프로젝트 멘토링', cohortId: c3._id, day: 4, from: 15, to: 17 },
+  ].map(({ day, from, to, ...fields }, i) => ({
+    _id: seedId(`schedule:this-week:${i}`),
+    ...fields,
+    startAt: at(monday + day, from),
+    endAt: at(monday + day, to),
+    source: 'MANUAL',
+  }));
   const extraSchedules: SeedDoc[] = [
+    ...thisWeekSchedules,
     ...SPECIAL_SCHEDULES.map((title, i) => ({
       _id: seedId(`schedule:special:${i}`),
       cohortId: c3._id,
@@ -292,11 +411,17 @@ export const buildSeed = (
       type: 'HOLIDAY',
       title,
       startAt: at(10 + i * 30),
-      endAt: at(11 + i * 30),
+      endAt: at(10 + i * 30, 23, 59),
       source: 'MANUAL',
     })),
   ];
-  const schedules = [...classSchedules, ...extraSchedules];
+  const schedules = [
+    ...classSchedules,
+    ...endedClassSchedules,
+    ...beClassSchedules,
+    ...aiClassSchedules,
+    ...extraSchedules,
+  ];
 
   // ── 신청 · 수강생 · 초대 코드 ──────────────────────────────────────
   let nameIndex = 0;
@@ -311,181 +436,240 @@ export const buildSeed = (
     return doc;
   };
 
-  // ① SUBMITTED 8 (포트폴리오 + 자소서), ACCEPTED 2, REJECTED 2
-  const c1Statuses = [
-    ...Array<string>(8).fill('SUBMITTED'),
-    'ACCEPTED',
-    'ACCEPTED',
-    'REJECTED',
-    'REJECTED',
-  ];
-  c1Statuses.forEach((status, i) => {
-    const createdAt = i === 0 ? firstApplicationAt : at(-10 + (i % 10), 10 + (i % 8));
-    const name = nextName();
-    const decided = status !== 'SUBMITTED';
-    const appDoc = addApplication(`c1:${i}`, {
-      cohortId: c1._id,
-      name,
-      email: email(`applicant${String(i + 1).padStart(2, '0')}`),
-      // 파일은 데모 초기화 때 공개 버킷 seed/ → 비공개 버킷 applications/로 복사한다(17번)
-      portfolio: {
-        key: `applications/seed-portfolio-${i + 1}.pdf`,
-        fileName: `포트폴리오_${name}.pdf`,
-        size: 1_200_000 + i * 10_000,
-        mime: 'application/pdf',
-        ...(decided ? { deletedAt: at(-2, 15) } : {}),
-      },
-      essay: SAMPLE_ESSAY,
-      status,
-      consent: consent('APPLICATION', createdAt),
-      createdAt,
-      ...(decided ? { decidedBy: adminId, decidedAt: at(-2, 15) } : {}),
+  const addInvite = (label: string, application: SeedDoc, fields: Record<string, unknown>) =>
+    inviteCodes.push({
+      _id: seedId(`invite:${label}`),
+      code: token(24),
+      applicationId: application._id,
+      cohortId: application.cohortId,
+      ...fields,
     });
-    if (status === 'ACCEPTED') {
-      const studentId = seedId(`student:c1:${i}`);
-      appDoc.studentId = studentId;
-      students.push({
-        _id: studentId,
-        cohortId: c1._id,
-        applicationId: appDoc._id,
-        name,
-        email: appDoc.email,
-        userId: null,
-        status: 'ENROLLED',
-        statusHistory: [],
-        infoHistory: [],
-        createdAt: at(-2, 15),
+
+  type ConfirmedInput = {
+    cohortId: SeedDoc['_id'];
+    /** 연결된 회원. 없으면 계정 연결이 끊긴 수강생이고 fallbackEmail을 쓴다 */
+    user?: SeedAuthUser;
+    fallbackEmail?: string;
+    appliedAt: Date;
+    acceptedAt: Date;
+    confirmedAt: Date;
+    /** 종료 기수(⑤)는 초대 코드를 만들지 않는다 */
+    withoutInvite?: boolean;
+    application?: Record<string, unknown>;
+    student?: Record<string, unknown>;
+  };
+  /** 수강을 확정한 신청과 그때 생긴 수강생, 사용된 초대 코드 */
+  const addConfirmed = (label: string, input: ConfirmedInput): SeedDoc => {
+    const { cohortId, user, appliedAt, acceptedAt, confirmedAt } = input;
+    const studentNo = students.length;
+    const studentId = seedId(`student:${label}`);
+    const person = { name: nextName(), email: user?.email ?? input.fallbackEmail };
+    const application = addApplication(label, {
+      cohortId,
+      ...person,
+      status: 'CONFIRMED',
+      decidedBy: adminId,
+      decidedAt: acceptedAt,
+      confirmedAt,
+      studentId,
+      consent: consent('APPLICATION', appliedAt),
+      createdAt: appliedAt,
+      ...input.application,
+    });
+    if (!input.withoutInvite) {
+      addInvite(label, application, {
+        expiresAt: addDays(acceptedAt, 30),
+        usedAt: confirmedAt,
+        ...(user ? { usedBy: user._id } : {}),
+        createdAt: acceptedAt,
       });
     }
-  });
-
-  // ③ 20명: 인증 14(데모 수강생 + 작성자 13), 미인증 3(유효 코드), 만료 코드 1, DROP 2
-  const c3Linked = [demoStudentUser, ...authorUsers];
-  type C3Kind = 'LINKED' | 'VALID_CODE' | 'EXPIRED_CODE' | 'DROP_OUT' | 'PRE_START';
-  const c3Kinds: C3Kind[] = [
-    ...Array<C3Kind>(c3Linked.length).fill('LINKED'),
-    'VALID_CODE',
-    'VALID_CODE',
-    'VALID_CODE',
-    'EXPIRED_CODE',
-    'DROP_OUT',
-    'PRE_START',
-  ];
-  const c3Students: SeedDoc[] = [];
-  c3Kinds.forEach((kind, i) => {
-    const linkedUser = kind === 'LINKED' ? c3Linked[i] : undefined;
-    const name = nextName();
-    const studentEmail = linkedUser
-      ? linkedUser.email
-      : email(`student${String(i + 1).padStart(2, '0')}`);
-    const appDoc = addApplication(`c3:${i}`, {
-      cohortId: c3._id,
-      name,
-      email: studentEmail,
-      essay: SAMPLE_ESSAY,
-      status: 'ACCEPTED',
-      decidedBy: adminId,
-      decidedAt: at(-38, 11),
-      consent: consent('APPLICATION', at(-85 + i, 10)),
-      createdAt: at(-85 + i, 10),
-    });
-    const studentId = seedId(`student:c3:${i}`);
-    appDoc.studentId = studentId;
-    const linkedAt = at(-27 + (i % 5), 20);
     const student: SeedDoc = {
       _id: studentId,
-      cohortId: c3._id,
-      applicationId: appDoc._id,
-      name,
-      email: studentEmail,
-      userId: linkedUser ? linkedUser._id : null,
+      cohortId,
+      applicationId: application._id,
+      ...person,
+      phone: phone(studentNo),
+      gender: studentNo % 2 === 0 ? 'MALE' : 'FEMALE',
+      userId: user?._id ?? null,
+      ...(user ? { linkedAt: confirmedAt } : {}),
+      linkConsent: consent('LINK', confirmedAt),
       status: 'ENROLLED',
       statusHistory: [],
       infoHistory: [],
-      createdAt: at(-38, 11),
+      createdAt: confirmedAt,
+      ...input.student,
     };
-    if (linkedUser) {
-      Object.assign(student, {
-        phone: phone(i),
-        gender: i % 2 === 0 ? 'MALE' : 'FEMALE',
-        linkedAt,
-        linkConsent: consent('LINK', linkedAt),
-      });
-      inviteCodes.push({
-        _id: seedId(`invite:c3:${i}`),
-        code: token(24),
-        studentId,
-        cohortId: c3._id,
-        expiresAt: addDays(at(-38, 11), 30),
-        usedAt: linkedAt,
-        usedBy: linkedUser._id,
-        createdAt: at(-38, 11),
-      });
-    }
-    if (kind === 'VALID_CODE') {
-      inviteCodes.push({
-        _id: seedId(`invite:c3:${i}`),
-        code: token(24),
-        studentId,
-        cohortId: c3._id,
-        expiresAt: at(30),
-        createdAt: at(0),
-      });
-    }
-    if (kind === 'EXPIRED_CODE') {
-      inviteCodes.push({
-        _id: seedId(`invite:c3:${i}`),
-        code: token(24),
-        studentId,
-        cohortId: c3._id,
-        expiresAt: at(-1),
-        createdAt: at(-31),
-      });
-    }
-    if (kind === 'DROP_OUT' || kind === 'PRE_START') {
-      const droppedAt = kind === 'DROP_OUT' ? at(-10, 17) : at(-30, 11);
-      Object.assign(student, {
-        status: 'DROPPED',
-        drop: {
-          type: kind,
-          reason: kind === 'DROP_OUT' ? '개인 사정(취업)' : '개강 전 수강 취소',
-          droppedBy: adminId,
-          droppedAt,
-        },
-        statusHistory: [{ from: 'ENROLLED', to: 'DROPPED', by: adminId, at: droppedAt }],
-      });
-    }
     students.push(student);
-    c3Students.push(student);
+    return student;
+  };
+  const dropped = (type: 'DROP_OUT' | 'PRE_START', reason: string, droppedAt: Date) => ({
+    status: 'DROPPED',
+    drop: { type, reason, droppedBy: adminId, droppedAt },
+    statusHistory: [{ from: 'ENROLLED', to: 'DROPPED', by: adminId, at: droppedAt, reason }],
+  });
+
+  // ① 접수 5 · 검토 중 3 · 확정 대기 3 · 수강 확정 2 · 합격 취소 1 · 불합격 2
+  const c1Statuses: ApplicationStatus[] = [
+    ...Array<ApplicationStatus>(5).fill('SUBMITTED'),
+    ...Array<ApplicationStatus>(3).fill('REVIEWING'),
+    ...Array<ApplicationStatus>(3).fill('ACCEPTED'),
+    ...Array<ApplicationStatus>(2).fill('CONFIRMED'),
+    'CANCELED',
+    'REJECTED',
+    'REJECTED',
+  ];
+  const c1DecidedAt = at(-2, 15);
+  const c1CanceledAt = at(-1, 17);
+  c1Statuses.forEach((status, i) => {
+    const label = `c1:${i}`;
+    const createdAt = i === 0 ? firstApplicationAt : at(-10 + (i % 8), 10 + (i % 8));
+    const decided = status !== 'SUBMITTED' && status !== 'REVIEWING';
+    const documents = {
+      // 파일은 pnpm seed가 비공개 버킷에 올린다(seed-files.ts)
+      portfolio: {
+        key: `applications/seed-portfolio-${i + 1}.pdf`,
+        fileName: `포트폴리오_${pick(PERSON_NAMES, nameIndex)}.pdf`,
+        size: SAMPLE_PORTFOLIO_PDF.length,
+        mime: 'application/pdf',
+        ...(decided ? { deletedAt: c1DecidedAt } : {}),
+      },
+      essay: SAMPLE_ESSAY,
+    };
+    if (status === 'CONFIRMED') {
+      addConfirmed(label, {
+        cohortId: c1._id,
+        // ③ 4명 다음의 회원 2명
+        user: feUsers[i - 7],
+        appliedAt: createdAt,
+        acceptedAt: c1DecidedAt,
+        confirmedAt: at(-1, 20),
+        application: documents,
+      });
+      return;
+    }
+    const application = addApplication(label, {
+      cohortId: c1._id,
+      name: nextName(),
+      email: email(`applicant${String(i + 1).padStart(2, '0')}`),
+      ...documents,
+      status,
+      consent: consent('APPLICATION', createdAt),
+      createdAt,
+      ...(status === 'REVIEWING' ? { reviewedBy: adminId, reviewedAt: at(0, 0, 30) } : {}),
+      ...(decided ? { decidedBy: adminId, decidedAt: c1DecidedAt } : {}),
+      ...(status === 'CANCELED'
+        ? { cancel: { type: 'NO_RESPONSE', canceledBy: adminId, canceledAt: c1CanceledAt } }
+        : {}),
+    });
+    if (status === 'ACCEPTED' || status === 'CANCELED') {
+      addInvite(label, application, {
+        expiresAt: addDays(c1DecidedAt, 30),
+        createdAt: c1DecidedAt,
+        ...(status === 'CANCELED' ? { revokedAt: c1CanceledAt } : {}),
+      });
+    }
+  });
+
+  // ③ 20명: 재적 18(데모 수강생 + 작성자 13 + 회원 4), DROP_OUT 1, PRE_START 1. 확정은 모두 개강 전
+  const c3Users = [demoStudentUser, ...authorUsers, ...feUsers.slice(0, 4)];
+  const c3Drops = [
+    dropped('DROP_OUT', '개인 사정(취업)', at(-10, 17)),
+    dropped('PRE_START', '개강 전 수강 취소', at(-30, 11)),
+  ];
+  const c3Students = Array.from({ length: 20 }, (_, i) =>
+    addConfirmed(`c3:${i}`, {
+      cohortId: c3._id,
+      user: c3Users[i],
+      fallbackEmail: email(`c3-student${i + 1}`),
+      appliedAt: at(-85 + i, 10),
+      acceptedAt: at(-38, 11),
+      confirmedAt: at(-32 + (i % 3), 20),
+      application: { essay: SAMPLE_ESSAY },
+      student: c3Drops[i - c3Users.length],
+    }),
+  );
+  // ③ 재적 수강생 2명에게 관리자 메모 1건씩 (17번 7번 행, 2026-12-16)
+  ['노트북 고장으로 대여 장비 사용 중', '다음 주 중 진로 면담 예정'].forEach((content, i) => {
+    c3Students[i]!.memos = [
+      { _id: seedId(`memo:c3:${i}`), content, by: adminId, at: at(-3 + i, 10) },
+    ];
+  });
+  // ③ 확정 대기 1건: 초대가 만료됐다. 만료돼도 재발송과 합격 취소를 할 수 있다 (05번)
+  const expiredApplication = addApplication('c3:expired', {
+    cohortId: c3._id,
+    name: nextName(),
+    email: email('c3-pending'),
+    essay: SAMPLE_ESSAY,
+    status: 'ACCEPTED',
+    decidedBy: adminId,
+    decidedAt: at(-38, 11),
+    consent: consent('APPLICATION', at(-65, 10)),
+    createdAt: at(-65, 10),
+  });
+  addInvite('c3:expired', expiredApplication, {
+    expiresAt: addDays(at(-38, 11), 30),
+    createdAt: at(-38, 11),
   });
 
   // ⑤ COMPLETED 15명
-  for (let i = 0; i < 15; i += 1) {
-    const name = nextName();
-    const appDoc = addApplication(`c5:${i}`, {
+  const c5Students = Array.from({ length: 15 }, (_, i) =>
+    addConfirmed(`c5:${i}`, {
       cohortId: c5._id,
-      name,
-      email: email(`alumni${String(i + 1).padStart(2, '0')}`),
-      status: 'ACCEPTED',
-      decidedBy: adminId,
-      decidedAt: at(-218, 11),
-      consent: consent('APPLICATION', at(-270 + i, 10)),
-      createdAt: at(-270 + i, 10),
-    });
-    const studentId = seedId(`student:c5:${i}`);
-    appDoc.studentId = studentId;
-    students.push({
-      _id: studentId,
-      cohortId: c5._id,
-      applicationId: appDoc._id,
-      name,
-      email: appDoc.email,
-      userId: null,
-      status: 'COMPLETED',
-      statusHistory: [{ from: 'ENROLLED', to: 'COMPLETED', by: adminId, at: at(-30, 18) }],
-      infoHistory: [],
-      createdAt: at(-218, 11),
-    });
+      fallbackEmail: email(`alumni${String(i + 1).padStart(2, '0')}`),
+      appliedAt: at(-270 + i, 10),
+      acceptedAt: at(-218, 11),
+      confirmedAt: at(-215, 20),
+      withoutInvite: true,
+      student: {
+        status: 'COMPLETED',
+        statusHistory: [{ from: 'ENROLLED', to: 'COMPLETED', by: adminId, at: at(-30, 18) }],
+      },
+    }),
+  );
+
+  // ⑥·⑦ 12명씩: 회원 연결 10, 계정 연결이 끊긴 재적 1(다시 연결 체험용), DROP_OUT 1
+  const addOngoingStudents = (
+    label: string,
+    cohortDoc: SeedDoc,
+    users: SeedAuthUser[],
+    startDay: number,
+  ) =>
+    Array.from({ length: 12 }, (_, i) =>
+      addConfirmed(`${label}:${i}`, {
+        cohortId: cohortDoc._id,
+        user: users[i],
+        fallbackEmail: email(`${label}-student${i + 1}`),
+        appliedAt: at(startDay - 60 + i, 10),
+        acceptedAt: at(startDay - 9, 11),
+        confirmedAt: at(startDay - 3, 20),
+        student:
+          i === 11 ? dropped('DROP_OUT', '개인 사정(이사)', at(startDay + 40, 17)) : undefined,
+      }),
+    );
+  const c6Students = addOngoingStudents('c6', c6, beUsers, -150);
+  const c7Students = addOngoingStudents('c7', c7, aiUsers, -100);
+
+  // ③·⑤·⑥·⑦ 불합격 5건씩: 기수 상세의 지원 내역용
+  for (const { label, cohortId, appliedDay, decidedDay } of [
+    { label: 'c3', cohortId: c3._id, appliedDay: -70, decidedDay: -38 },
+    { label: 'c5', cohortId: c5._id, appliedDay: -250, decidedDay: -218 },
+    { label: 'c6', cohortId: c6._id, appliedDay: -190, decidedDay: -159 },
+    { label: 'c7', cohortId: c7._id, appliedDay: -140, decidedDay: -109 },
+  ]) {
+    for (let i = 0; i < 5; i += 1) {
+      const createdAt = at(appliedDay + i, 14);
+      addApplication(`${label}:rejected:${i}`, {
+        cohortId,
+        name: nextName(),
+        email: email(`${label}-rejected${i + 1}`),
+        status: 'REJECTED',
+        decidedBy: adminId,
+        decidedAt: at(decidedDay, 11),
+        consent: consent('APPLICATION', createdAt),
+        createdAt,
+      });
+    }
   }
 
   // ── 기수 QR (기수마다 1개) ─────────────────────────────────────────
@@ -496,8 +680,8 @@ export const buildSeed = (
     createdAt: at(-90),
   }));
 
-  // ── 출결: ③의 지난 4주 CLASS 일정 (오늘은 비워 둠) ──────────────────
-  const attendances = buildAttendances({
+  // ── 출결: ③의 지난 4주(오늘은 비워 둠), ⑤의 교육 기간 전체, ⑥·⑦의 어제까지 ────────────
+  const ongoingAttendances = buildAttendances({
     random,
     at,
     students: c3Students,
@@ -507,35 +691,183 @@ export const buildSeed = (
     cohortId: c3._id,
     adminId,
   });
+  const attendances = [
+    ...ongoingAttendances,
+    ...buildAttendances({
+      random,
+      at,
+      students: c5Students,
+      schedules: endedClassSchedules.filter((s) => !s.canceledAt),
+      cohortId: c5._id,
+      adminId,
+    }),
+    ...[
+      { students: c6Students, schedules: beClassSchedules, cohortId: c6._id },
+      { students: c7Students, schedules: aiClassSchedules, cohortId: c7._id },
+    ].flatMap((ongoing) =>
+      buildAttendances({
+        random,
+        at,
+        ...ongoing,
+        schedules: ongoing.schedules.filter((s) => !s.canceledAt && (s.startAt as Date) < at(0)),
+        adminId,
+        statusLimits: LONG_COURSE_LIMITS,
+      }),
+    ),
+  ];
+
+  // ── 수업 과제 · 팀 프로젝트 (19번) ─────────────────────────────────
+  const assignments: SeedDoc[] = [];
+  const assignmentSubmissions: SeedDoc[] = [];
+  const teamProjects: SeedDoc[] = [];
+  const addCoursework = (
+    label: string,
+    cohortDoc: SeedDoc,
+    cohortStudents: SeedDoc[],
+    // missing: 앞에서부터 제출하지 않은 인원
+    tasks: { dueDay: number; missing: number }[],
+    projects: { startDay: number; endDay: number; progress: number[] }[],
+  ) => {
+    const members = cohortStudents.filter((s) => s.status !== 'DROPPED');
+    tasks.forEach(({ dueDay, missing }, taskIndex) => {
+      const round = taskIndex + 1;
+      const assignmentId = seedId(`assignment:${label}:${round}`);
+      assignments.push({
+        _id: assignmentId,
+        cohortId: cohortDoc._id,
+        round,
+        title: pick(ASSIGNMENT_TITLES, taskIndex),
+        description: '저장소 주소와 실행 화면을 함께 제출해 주세요.',
+        dueAt: at(dueDay, 23, 59),
+        createdAt: at(dueDay - 10, 10),
+      });
+      const submittedAt = at(Math.min(dueDay, -1), 17);
+      members.slice(missing).forEach((student, i) => {
+        // 파일은 pnpm seed가 비공개 버킷에 올린다(seed-files.ts)
+        const hasFile = label === 'c3' && round === 1 && i < 3;
+        assignmentSubmissions.push({
+          _id: seedId(`submission:${label}:${round}:${String(student._id)}`),
+          assignmentId,
+          cohortId: cohortDoc._id,
+          studentId: student._id,
+          submittedAt,
+          source: 'ADMIN',
+          checkedBy: adminId,
+          createdAt: submittedAt,
+          ...(hasFile
+            ? {
+                file: {
+                  key: `assignments/seed-assignment-${i + 1}.pdf`,
+                  fileName: `1차과제_${String(student.name)}.pdf`,
+                  size: SAMPLE_ASSIGNMENT_PDF.length,
+                  mime: 'application/pdf',
+                },
+              }
+            : {}),
+        });
+      });
+    });
+    projects.forEach(({ startDay, endDay, progress }, projectIndex) => {
+      const round = projectIndex + 1;
+      teamProjects.push({
+        _id: seedId(`team-project:${label}:${round}`),
+        cohortId: cohortDoc._id,
+        round,
+        title: `${round}차 팀 프로젝트`,
+        startDate: at(startDay),
+        endDate: at(endDay),
+        createdAt: at(startDay - 3, 10),
+        teams: progress.map((value, teamIndex) => {
+          const { name, ...idea } = pick(TEAM_IDEAS, projectIndex + teamIndex);
+          const slug = `https://example.com/${label}-${round}-team${teamIndex + 1}`;
+          return {
+            _id: seedId(`team:${label}:${round}:${teamIndex}`),
+            number: teamIndex + 1,
+            ...(name ? { name } : {}),
+            ...idea,
+            repoUrl: `${slug}/repo`,
+            ...(value === 100 ? { siteUrl: slug } : {}),
+            progress: value,
+            ...(teamIndex === 0 ? { memo: TEAM_MEMO } : {}),
+            members: members
+              .filter((_, i) => i % progress.length === teamIndex)
+              .map((student, i) => ({ studentId: student._id, role: pick(TEAM_ROLES, i) })),
+          };
+        }),
+      });
+    });
+  };
+  addCoursework(
+    'c3',
+    c3,
+    c3Students,
+    [
+      { dueDay: -14, missing: 1 },
+      { dueDay: -4, missing: 3 },
+      { dueDay: 7, missing: 12 },
+    ],
+    [
+      { startDay: -18, endDay: -8, progress: [100, 100, 100, 100] },
+      { startDay: -3, endDay: 18, progress: [35, 20, 45, 30] },
+    ],
+  );
+  addCoursework(
+    'c5',
+    c5,
+    c5Students,
+    [
+      { dueDay: -170, missing: 0 },
+      { dueDay: -110, missing: 1 },
+      { dueDay: -50, missing: 0 },
+    ],
+    [
+      { startDay: -150, endDay: -120, progress: [100, 100, 100] },
+      { startDay: -70, endDay: -35, progress: [100, 100, 90] },
+    ],
+  );
 
   // ── CMS ───────────────────────────────────────────────────────────
   const banners = BANNERS.map((banner, i) => ({
     _id: seedId(`banner:${i}`),
     imageKey: `seed/banners/${i + 1}.webp`,
+    mobileImageKey: `seed/banners/mobile-${i + 1}.webp`,
+    textColor: 'DARK',
     ...banner,
+    // 4번 풀스택 배너는 과정 페이지가 없어 뉴스 2번으로 연결한다
+    ...(i === 3 ? { linkUrl: `/news/${seedId('cms:NEWS:1')}` } : {}),
     order: i,
     isActive: true,
   }));
 
   const cmsStatus = (title: string) =>
     title.startsWith('[임시저장]') ? 'DRAFT' : title.startsWith('[숨김]') ? 'HIDDEN' : 'PUBLISHED';
+  // INTERVIEW_TITLES와 같은 순서의 주인공 기수 → 카드 뱃지 "BE 8" (09번, seed-texts.md 4절)
+  const interviewCohorts = [c5, c6, c3, c7, c5, c5, c5, c6, c6, c7, c5];
   const cmsPosts = [
-    ...NEWS_TITLES.map((title, i) => ({ type: 'NEWS', title, i })),
-    ...INTERVIEW_TITLES.map((title, i) => ({ type: 'INTERVIEW', title, i })),
-  ].map(({ type, title, i }) => {
+    ...NEWS_TITLES.map((title, i) => ({ type: 'NEWS', title, body: NEWS_BODIES[i]!, i })),
+    ...INTERVIEW_TITLES.map((title, i) => ({
+      type: 'INTERVIEW',
+      title,
+      body: INTERVIEW_BODIES[i]!,
+      i,
+    })),
+  ].map(({ type, title, body, i }) => {
     const status = cmsStatus(title);
-    const publishedAt = status === 'DRAFT' ? undefined : at(-3 - i * 9, 10);
+    // 인터뷰는 주인공이 수료(FE 15기)하거나 첫 팀 프로젝트를 마친 뒤에 게시되도록 간격을 좁힌다 (17번)
+    const publishedAt = status === 'DRAFT' ? undefined : at(-3 - i * (type === 'NEWS' ? 9 : 2), 10);
     return {
       _id: seedId(`cms:${type}:${i}`),
       type,
       title: title.replace(/^\[(임시저장|숨김)\] /, ''),
-      contentHtml: toHtml(`${title.replace(/^\[(임시저장|숨김)\] /, '')} 본문 예시입니다.`),
+      contentHtml: body.join(''),
       thumbnailKey: `seed/cms/${type.toLowerCase()}-${i + 1}.webp`,
+      ...(type === 'INTERVIEW' ? { cohortId: interviewCohorts[i]!._id } : {}),
       imageKeys: [],
       status,
       authorId: superAdminId,
       createdAt: publishedAt ?? at(-1, 16),
       ...(publishedAt ? { publishedAt } : {}),
+      ...(status === 'HIDDEN' ? { hiddenAt: at(-1, 9) } : {}),
     };
   });
 
@@ -549,7 +881,7 @@ export const buildSeed = (
       authorId: withdrawn ? null : pick(boardAuthors, i)._id,
       authorWithdrawn: withdrawn,
       title,
-      contentHtml: toHtml(`${title} — 본문 예시입니다.`),
+      contentHtml: BOARD_BODIES[i]!.join(''),
       imageKeys: [],
       createdAt: at(-1 - ((i * 2) % 30), 12 + (i % 9)),
       ...(hidden ? { hiddenAt: at(-1, 9), hiddenBy: adminId } : {}),
@@ -557,17 +889,38 @@ export const buildSeed = (
   });
   const boardComments: SeedDoc[] = [];
   boardPosts.forEach((post, postIndex) => {
-    const count = 1 + (postIndex % 4);
-    for (let i = 0; i < count; i += 1) {
+    BOARD_COMMENTS[postIndex]!.forEach((content, i) => {
       boardComments.push({
         _id: seedId(`comment:${postIndex}:${i}`),
         postId: post._id,
         authorId: pick(boardAuthors, postIndex + i + 3)._id,
         authorWithdrawn: false,
-        content: pick(COMMENT_TEXTS, postIndex + i),
+        content,
         createdAt: addMinutes(post.createdAt as Date, 30 + i * 45),
       });
-    }
+    });
+  });
+  // 신고 (10번 "신고"). 승인된 신고의 대상(15번 글)은 위에서 이미 숨김이다
+  const boardReports: SeedDoc[] = BOARD_REPORTS.map((report, i) => {
+    const postIndex = report.post - 1;
+    const targetId = report.comment
+      ? seedId(`comment:${postIndex}:${report.comment - 1}`)
+      : seedId(`board:${postIndex}`);
+    const reporter = boardAuthors.find((user) => user.name === report.reporter)!;
+    // 15번 글 숨김(하루 전 9시)보다 앞선 시각
+    const createdAt = at(-2, 10 + i);
+    const handled = report.status !== 'PENDING';
+    return {
+      _id: seedId(`board-report:${i}`),
+      targetType: report.comment ? 'COMMENT' : 'POST',
+      targetId,
+      postId: seedId(`board:${postIndex}`),
+      reporterId: reporter._id,
+      reason: report.reason,
+      status: report.status,
+      createdAt,
+      ...(handled ? { handledBy: adminId, handledAt: addMinutes(createdAt, 60) } : {}),
+    };
   });
 
   // ── 문의 ──────────────────────────────────────────────────────────
@@ -628,17 +981,81 @@ export const buildSeed = (
   const reportExports = [
     { day: -3, type: 'MONTHLY_ATTENDANCE', format: 'PDF' },
     { day: -20, type: 'ROSTER', format: 'XLSX' },
-  ].map(({ day, type, format }, i) => ({
-    _id: seedId(`report:${i}`),
-    type,
-    cohortId: c3._id,
-    format,
-    periodFrom: at(day - 30),
-    periodTo: at(day),
-    exportedBy: adminId,
-    exportedAt: at(day, 17),
-    createdAt: at(day, 17),
+  ].map(({ day, type, format }, i) => {
+    const [year, month, date] = utcToKstDate(at(day)).split('-').map(Number);
+    const lastDate = new Date(Date.UTC(year!, month!, 0)).getUTCDate();
+    // SPEC: 14 월별 출결 현황은 한 달(1일 ~ 말일)씩만 내보낸다 (2026-12-26 PM 결정)
+    const isMonthly = type === 'MONTHLY_ATTENDANCE';
+    return {
+      _id: seedId(`report:${i}`),
+      type,
+      cohortId: c3._id,
+      format,
+      periodFrom: at(isMonthly ? day - date! + 1 : day - 30),
+      periodTo: at(isMonthly ? day - date! + lastDate : day),
+      exportedBy: adminId,
+      exportedAt: at(day, 17),
+      createdAt: at(day, 17),
+    };
+  });
+
+  addCoursework(
+    'c6',
+    c6,
+    c6Students,
+    [
+      { dueDay: -110, missing: 0 },
+      { dueDay: -60, missing: 1 },
+      { dueDay: -12, missing: 2 },
+    ],
+    [
+      { startDay: -90, endDay: -60, progress: [100, 100, 100] },
+      { startDay: -25, endDay: 20, progress: [70, 55, 80] },
+    ],
+  );
+  addCoursework(
+    'c7',
+    c7,
+    c7Students,
+    [
+      { dueDay: -70, missing: 1 },
+      { dueDay: -20, missing: 1 },
+      { dueDay: 10, missing: 7 },
+    ],
+    [
+      { startDay: -50, endDay: -25, progress: [100, 100, 100] },
+      { startDay: 5, endDay: 45, progress: [0, 0, 0] },
+    ],
+  );
+
+  // ── 감사 로그 · 운영 설정 (20번) ────────────────────────────────────
+  const auditEntries: { actor: number; action: AuditAction; summary: string; at: Date }[] = [
+    { actor: 1, action: 'APPLICATION', summary: 'FE 17기 신청 검토 시작', at: at(0, 0, 30) },
+    { actor: 2, action: 'ATTENDANCE', summary: '출결 1건 수정 (FE 16기)', at: at(-1, 19, 5) },
+    {
+      actor: 1,
+      action: 'TEAM_PROJECT',
+      summary: 'FE 16기 2차 프로젝트 팀 수정',
+      at: at(-1, 16, 20),
+    },
+    { actor: 0, action: 'CMS', summary: '뉴스 1건 게시', at: at(-1, 11, 10) },
+    { actor: 1, action: 'APPLICATION', summary: 'FE 17기 신청 합격 처리', at: at(-2, 15) },
+    { actor: 2, action: 'INQUIRY', summary: '문의 답변 1건 보내기', at: at(-2, 13, 40) },
+    { actor: 1, action: 'REPORT', summary: 'FE 16기 월별 출결 현황 PDF 내보내기', at: at(-3, 17) },
+    { actor: 0, action: 'COHORT', summary: 'AI 3기 기수 생성', at: at(-3, 10, 15) },
+  ];
+  const auditLogs = auditEntries.map(({ actor, action, summary, at: createdAt }, i) => ({
+    _id: seedId(`audit:${i}`),
+    actorId: adminUsers[actor]!._id,
+    actorName: adminUsers[actor]!.name,
+    actorRole: adminUsers[actor]!.role,
+    action,
+    summary,
+    createdAt,
   }));
+  const operationSettings = [
+    { _id: seedId('operation-settings'), key: 'default', ...DEFAULT_OPERATION_SETTINGS },
+  ];
 
   return {
     adminUsers,
@@ -656,13 +1073,26 @@ export const buildSeed = (
       cms_posts: cmsPosts,
       board_posts: boardPosts,
       board_comments: boardComments,
+      board_reports: boardReports,
       inquiries,
       report_exports: reportExports,
+      assignments,
+      assignment_submissions: assignmentSubmissions,
+      team_projects: teamProjects,
+      audit_logs: auditLogs,
+      operation_settings: operationSettings,
     },
   };
 };
 
+/** 누적 확률 경계: 출석, 지각, 조퇴, 결석(나머지는 공결) */
+type StatusLimits = readonly [number, number, number, number];
+const DEFAULT_LIMITS: StatusLimits = [0.85, 0.93, 0.96, 0.98];
+// 수업일이 많은 기수에 8% 지각을 쓰면 전원이 누적 지각 4회를 넘어 모두 위험 신호가 된다
+const LONG_COURSE_LIMITS: StatusLimits = [0.95, 0.97, 0.98, 0.995];
+
 type AttendanceInput = {
+  statusLimits?: StatusLimits;
   random: SeedRandom;
   at: (dayOffset: number, hour?: number, minute?: number) => Date;
   students: SeedDoc[];
@@ -679,6 +1109,7 @@ const buildAttendances = ({
   schedules,
   cohortId,
   adminId,
+  statusLimits: [present, late, earlyLeave, absent] = DEFAULT_LIMITS,
 }: AttendanceInput): SeedDoc[] => {
   const recentFrom = at(-3).getTime();
   const docs: SeedDoc[] = [];
@@ -693,13 +1124,13 @@ const buildAttendances = ({
       }
       const roll = random.next();
       let finalStatus: AttendanceFinalStatus =
-        roll < 0.85
+        roll < present
           ? 'PRESENT'
-          : roll < 0.93
+          : roll < late
             ? 'LATE'
-            : roll < 0.96
+            : roll < earlyLeave
               ? 'EARLY_LEAVE'
-              : roll < 0.98
+              : roll < absent
                 ? 'ABSENT'
                 : 'EXCUSED';
       if (finalStatus === 'PRESENT' && startAt.getTime() >= recentFrom && random.next() < 0.15) {

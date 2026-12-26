@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./demo-guard": "./src/lib/demo-guard.ts"
+    "./demo-guard": "./src/lib/demo-guard.ts",
+    "./session-cookie": "./src/lib/has-member-session-cookie.ts",
+    "./client": "./src/lib/client.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -25,6 +27,7 @@
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "next": "^16.5.0",
@@ -34,6 +37,7 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "next": "^16.5.0"
+    "next": "^16.5.0",
+    "react": "^19.0.0"
   }
 }

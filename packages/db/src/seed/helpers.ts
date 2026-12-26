@@ -42,6 +42,10 @@ export const kstAt = (resetAt: Date, dayOffset: number, hour = 0, minute = 0): D
     kstMidnight(resetAt).getTime() + dayOffset * DAY_MS + hour * HOUR_MS + minute * MINUTE_MS,
   );
 
+/** resetAt 기준 dayOffset일 뒤의 KST 요일 (0=일 ~ 6=토) */
+export const kstWeekday = (resetAt: Date, dayOffset: number): number =>
+  new Date(kstAt(resetAt, dayOffset).getTime() + KST_OFFSET_MS).getUTCDay();
+
 export const addMinutes = (date: Date, minutes: number): Date =>
   new Date(date.getTime() + minutes * MINUTE_MS);
 

@@ -1,8 +1,9 @@
 import { IMAGE_TOO_LARGE_MESSAGE } from '@repo/db/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { commitUpload } from './commit-upload';
+import { checkUpload, commitUpload } from './commit-upload';
 import { deleteObjects } from './delete-objects';
+import { getObjectInfo } from './get-object-info';
 
 const send = vi.fn();
 
@@ -23,6 +24,23 @@ const pngBytes = (width: number, height: number) => {
   view.setUint32(16, width);
   view.setUint32(20, height);
   return bytes;
+};
+
+/** EXIF 회전값이 든 최소 JPG: APP1(Exif) + SOF0 */
+const jpgBytes = (width: number, height: number, orientation: number) => {
+  const word = (value: number) => [value >> 8, value & 0xff];
+  const tiff = [
+    ...[0x4d, 0x4d, 0x00, 0x2a, 0, 0, 0, 8],
+    ...[0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, ...word(orientation), 0, 0],
+    ...[0, 0, 0, 0],
+  ];
+  const exif = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff];
+  const sof = [8, ...word(height), ...word(width), 3, 1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1];
+  return new Uint8Array([
+    ...[0xff, 0xd8, 0xff, 0xe1, ...word(exif.length + 2), ...exif],
+    ...[0xff, 0xc0, ...word(sof.length + 2), ...sof],
+    ...[0xff, 0xd9],
+  ]);
 };
 
 type Command = { constructor: { name: string }; input: Record<string, unknown> };
@@ -113,6 +131,11 @@ describe('commitUpload', () => {
     await expect(commitUpload(TEMP_KEY, 'INSTRUCTOR')).resolves.toBe(
       'cms/instructors/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.png',
     );
+
+    mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1920, 1080));
+    await expect(commitUpload(TEMP_KEY, 'COURSE_THUMBNAIL')).resolves.toBe(
+      'cms/courses/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.png',
+    );
   });
 
   it('세로형 관리자 이미지: 1080×1920 통과, 1081×1921 거부', async () => {
@@ -149,6 +172,30 @@ describe('commitUpload', () => {
   });
 });
 
+describe('checkUpload', () => {
+  it('확인만 하고 옮기지 않으며, 형식과 가로·세로를 돌려준다', async () => {
+    mockObject({ ContentLength: 33, ContentType: 'image/png' }, pngBytes(1920, 1080));
+    await expect(checkUpload(TEMP_KEY, 'INSTRUCTOR')).resolves.toEqual({
+      contentType: 'image/png',
+      dimensions: { width: 1920, height: 1080 },
+    });
+    expect(commandNames()).toEqual(['HeadObjectCommand', 'GetObjectCommand']);
+  });
+
+  it('EXIF로 90도 돌아간 JPG는 보이는 방향의 가로·세로를 돌려준다', async () => {
+    mockObject({ ContentLength: 60, ContentType: 'image/jpeg' }, jpgBytes(1080, 810, 6));
+    expect((await checkUpload(TEMP_KEY, 'INSTRUCTOR')).dimensions).toEqual({
+      width: 810,
+      height: 1080,
+    });
+    mockObject({ ContentLength: 60, ContentType: 'image/jpeg' }, jpgBytes(1080, 810, 1));
+    expect((await checkUpload(TEMP_KEY, 'INSTRUCTOR')).dimensions).toEqual({
+      width: 1080,
+      height: 810,
+    });
+  });
+});
+
 describe('deleteObjects', () => {
   it('실패는 throw하지 않고 결과로 돌려준다. 버킷은 경로로, seed/는 지우지 않는다', async () => {
     send.mockImplementation(async (command: Command) => {
@@ -160,15 +207,37 @@ describe('deleteObjects', () => {
     const result = await deleteObjects([
       'board/a.png',
       'applications/cv.pdf',
+      'assignments/report.pdf',
       'board/fail.png',
       'seed/demo.png',
       'board/a.png',
     ]);
     expect(result).toEqual({
-      deleted: ['board/a.png', 'applications/cv.pdf'],
+      deleted: ['board/a.png', 'applications/cv.pdf', 'assignments/report.pdf'],
       failed: ['board/fail.png'],
     });
     const buckets = send.mock.calls.map(([command]) => (command as Command).input.Bucket);
-    expect(buckets).toEqual(['bims-dev-public', 'bims-dev-private', 'bims-dev-public']);
+    expect(buckets).toEqual([
+      'bims-dev-public',
+      'bims-dev-private',
+      'bims-dev-private',
+      'bims-dev-public',
+    ]);
+  });
+});
+
+describe('getObjectInfo', () => {
+  it('applications/ 키는 비공개 버킷에서 크기·형식을 읽는다', async () => {
+    send.mockReset();
+    send.mockResolvedValue({ ContentLength: 2048, ContentType: 'application/pdf' });
+
+    expect(await getObjectInfo('applications/a.pdf')).toEqual({
+      size: 2048,
+      mime: 'application/pdf',
+    });
+    expect((send.mock.calls[0]![0] as Command).input).toEqual({
+      Bucket: 'bims-dev-private',
+      Key: 'applications/a.pdf',
+    });
   });
 });

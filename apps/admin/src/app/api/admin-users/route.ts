@@ -4,19 +4,15 @@ import { z } from 'zod';
 
 import { auth, requireAdmin } from '@/lib/auth';
 import { adminUserSchema, createAdminUserRequestSchema } from '@/lib/schema/admin-users';
-import { mapBetterAuthError, toAdminUser } from '@/lib/server/admin-users';
+import { listAdminUsers, mapBetterAuthError, toAdminUser } from '@/lib/server/admin-users';
+import { recordAudit } from '@/lib/server/audit';
 
 // GET /api/admin-users (02번): 관리자 목록. 생성순, 페이지 없음. super_admin만.
 export const GET = createRouteHandler({
   response: dataResponse(z.array(adminUserSchema)),
   handler: async ({ request }) => {
-    await requireAdmin(request.headers, ['super_admin']);
-    const { users } = await auth.api.listUsers({
-      headers: request.headers,
-      // shortcut: Better Auth 기본 상한이 100명이라 1000으로 올림. 관리자가 1000명을 넘으면 페이지를 만든다
-      query: { sortBy: 'createdAt', sortDirection: 'asc', limit: 1000 },
-    });
-    return { data: users.map(toAdminUser) };
+    await requireAdmin(request.headers, 'super_admin');
+    return { data: await listAdminUsers(request.headers) };
   },
 });
 
@@ -26,11 +22,16 @@ export const POST = createRouteHandler({
   response: dataResponse(adminUserSchema),
   status: 201,
   handler: async ({ request, body }) => {
-    await requireAdmin(request.headers, ['super_admin']);
+    const admin = await requireAdmin(request.headers, 'super_admin');
     try {
       const { user } = await auth.api.createUser({
         headers: request.headers,
         body: { email: body.email, name: body.name, role: body.role, password: body.tempPassword },
+      });
+      await recordAudit(admin, {
+        action: 'ADMIN_USER',
+        targetId: user.id,
+        summary: `관리자 계정 1개 생성 (${user.name})`,
       });
       return { data: toAdminUser(user) };
     } catch (error) {

@@ -1,4 +1,5 @@
-import { idParam, okSchema, pageQuerySchema } from '@repo/db/schemas';
+import { idParam, okSchema } from '@repo/db/schemas';
+import { sanitizePostHtml } from '@repo/ui/html';
 import { http, HttpResponse } from 'msw';
 
 import { POSTS_PER_PAGE } from '@/lib/constants';
@@ -9,11 +10,11 @@ import {
   postDetailSchema,
   postIdResponseSchema,
   postListItemSchema,
+  postListQuerySchema,
   postPageSchema,
   updatePostRequestSchema,
   type BoardAuthor,
 } from '@/lib/schema/board';
-import { sanitizePostHtml } from '@/lib/utils/html';
 import { getTotalPages, paginate } from '@/lib/utils/pagination';
 import {
   boardDb,
@@ -47,7 +48,7 @@ const toAuthor = (authorId: string | null): BoardAuthor => {
   if (authorId === null) return WITHDRAWN_AUTHOR;
   if (authorId === MOCK_ME_ID) {
     const me = mockSession.me ?? mockMes.ACTIVE_ME;
-    return { nickname: me.nickname, badges: me.badges, withdrawn: false };
+    return { nickname: me.nickname, badges: me.badges, withdrawn: false, image: me.image };
   }
   return mockAuthors[authorId] ?? WITHDRAWN_AUTHOR;
 };
@@ -66,6 +67,14 @@ const findVisibleComment = (commentId: string) =>
   boardDb.comments.find(
     (comment) => comment.id === commentId && isVisible(comment) && findVisiblePost(comment.postId),
   );
+
+/** 00번 검색어 규칙: 제목 또는 작성자 닉네임 부분 일치(대소문자 무시). 탈퇴 작성자는 닉네임이 없어 제목으로만 찾힌다 */
+const matchesQuery = (post: MockPostRecord, q: string | undefined) => {
+  if (!q) return true;
+  const keyword = q.toLowerCase();
+  const nickname = toAuthor(post.authorId).nickname ?? '';
+  return post.title.toLowerCase().includes(keyword) || nickname.toLowerCase().includes(keyword);
+};
 
 const toPostListItem = (post: MockPostRecord) =>
   postListItemSchema.parse({
@@ -124,15 +133,17 @@ const deleteImages = (keys: string[]) => {
 
 export const boardHandlers = [
   http.get('/api/board/posts', ({ request }) => {
-    const query = pageQuerySchema.safeParse({
-      page: new URL(request.url).searchParams.get('page') ?? undefined,
+    const params = new URL(request.url).searchParams;
+    const query = postListQuerySchema.safeParse({
+      page: params.get('page') ?? undefined,
+      q: params.get('q') ?? undefined,
     });
     if (!query.success) return validationError(query.error);
 
+    const { page, q } = query.data;
     const posts = boardDb.posts
-      .filter(isVisible)
+      .filter((post) => isVisible(post) && matchesQuery(post, q))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    const { page } = query.data;
     return HttpResponse.json(
       postPageSchema.parse({
         data: paginate(posts, page).map(toPostListItem),

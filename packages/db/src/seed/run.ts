@@ -1,13 +1,12 @@
-import { NICKNAME_COLLATION } from '../constants';
 import { connectDB, getMongoClient, getMongoDb } from '../lib/connect';
-import * as models from '../models';
-import { replaceMemberUsers, resetAdminUsers } from './auth-users';
-import { buildSeed, type SeedData } from './build-seed';
-import { SEED_MEMBER_PASSWORD, seedAdminPassword } from './data/accounts';
+import { EmailDailyCount } from '../models';
+import { buildSeed } from './build-seed';
+import { fillDatabase } from './fill-database';
 
 // pnpm seed: development DB를 17번 명세의 시드 상태로 채운다.
-// 실행: 루트에서 `pnpm seed` (apps/admin/.env.local의 MONGODB_URI 사용)
-// 데모 계정 아이디·비밀번호는 data/accounts.ts 상수다(팀 공용, 누가 실행해도 바뀌지 않음).
+// 실행: 루트에서 `pnpm seed` (apps/admin/.env.local 사용)
+// 데모 계정 아이디와 회원 비밀번호는 data/accounts.ts 상수, 관리자 비밀번호는 환경 변수
+// SEED_SUPER_ADMIN_PASSWORD·SEED_ADMIN_PASSWORD다(없거나 규칙에 맞지 않으면 아무것도 지우지 않고 멈춘다).
 
 const write = (line: string) => process.stdout.write(`${line}\n`);
 
@@ -28,63 +27,23 @@ const assertDevDatabase = () => {
   }
 };
 
-const MODEL_BY_COLLECTION: Record<keyof SeedData['collections'], { syncIndexes: () => unknown }> = {
-  courses: models.Course,
-  cohorts: models.Cohort,
-  schedules: models.Schedule,
-  applications: models.Application,
-  students: models.Student,
-  invite_codes: models.InviteCode,
-  cohort_qr: models.CohortQr,
-  attendances: models.Attendance,
-  banners: models.Banner,
-  cms_posts: models.CmsPost,
-  board_posts: models.BoardPost,
-  board_comments: models.BoardComment,
-  inquiries: models.Inquiry,
-  report_exports: models.ReportExport,
-};
-
 const main = async () => {
   assertDevDatabase();
 
   const now = new Date();
-  const seed = buildSeed(now);
   await connectDB();
   const db = getMongoDb();
-
   write(`[seed] ${db.databaseName} 시드 시작 (resetAt ${now.toISOString()})`);
 
-  for (const [name, docs] of Object.entries(seed.collections)) {
-    const collection = name as keyof SeedData['collections'];
-    await db.collection(collection).deleteMany({});
-    if (docs.length > 0) {
-      await db
-        .collection(collection)
-        .insertMany(docs.map((doc) => ({ createdAt: now, ...doc, updatedAt: now })));
-    }
-    await MODEL_BY_COLLECTION[collection].syncIndexes();
-    write(`  ${collection.padEnd(16)} ${docs.length}`);
-  }
-
-  await db.collection('admin_login_failures').deleteMany({});
-  await models.AdminLoginFailure.syncIndexes();
-  await db.collection('public_form_rate_limits').deleteMany({});
-  await models.PublicFormRateLimit.syncIndexes();
+  const counts = await fillDatabase(buildSeed(now), now);
+  // 데모 초기화는 비우지 않는다(17번 "대상 컬렉션"). 개발 DB에서만 비운다
   await db.collection('email_daily_counts').deleteMany({});
-  await models.EmailDailyCount.syncIndexes();
-  await db.collection('rateLimit').deleteMany({});
-  // Better Auth 컬렉션이라 syncIndexes가 닿지 않는다(01번 "인덱스 요약")
-  await db
-    .collection('user')
-    .createIndex({ name: 1 }, { unique: true, collation: NICKNAME_COLLATION });
+  await EmailDailyCount.syncIndexes();
 
-  const memberCount = await replaceMemberUsers(db, seed.memberUsers, SEED_MEMBER_PASSWORD, now);
-  write(`  ${'user (회원)'.padEnd(16)} ${memberCount}`);
-  const admins = await resetAdminUsers(db, seed.adminUsers, (u) => seedAdminPassword(u.email), now);
-  write(`  ${'admin_user'.padEnd(16)} ${admins.kept} (데모 외 관리자 ${admins.removed}개 삭제)`);
-
-  write('[seed] 완료');
+  for (const [name, count] of Object.entries(counts)) {
+    write(`  ${name.padEnd(22)} ${count}`);
+  }
+  write(`[seed] 완료 (${((Date.now() - now.getTime()) / 1000).toFixed(1)}초)`);
 };
 
 main()

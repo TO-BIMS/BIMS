@@ -19,7 +19,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 2. `docs/specs/00-conventions.md`: 응답 형식, 에러 코드, 스키마 표기법, 공개 POST 보호, 시간, 공용 상수
 3. `docs/specs/01-data-model.md`: 쓸 컬렉션과 필드
 4. 기능 명세 전체. 특히 "API 스키마" 절과 "완료 기준"
-5. web 화면이 이미 있는 기능이면 `apps/web/src/mocks/handlers/<관심사>.ts`(MSW 핸들러). 실서버는 이 핸들러와 같은 응답을 내야 한다
+5. 화면이 MSW로 먼저 만들어진 기능이면 `apps/<앱>/src/mocks/handlers/<관심사>.ts`(MSW 핸들러). 실서버는 이 핸들러와 같은 응답을 내야 한다(둘 다 명세 기준)
 
 ### 1.2 이슈별로 읽을 명세
 
@@ -33,14 +33,16 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | 인증·관리자 계정 | 02 | 16(동의), 17(데모 계정 보호) |
 | 과정·기수·일정 | 04 | 09(인터뷰 카드), 08(일정과 출결 관계) |
 | 수강신청·선발 | 05 | 12(포트폴리오), 13(메일), 06(초대 코드 생성), 16 |
-| 초대 코드·계정 연동 | 06 | 07(수강생 상태), 16 |
+| 초대 코드·수강 확정 | 06 | 07(수강생 상태), 16 |
 | 수강생 관리 | 07 | 06(코드 상태), 13 |
 | 출결·QR | 08 | 04(일정), 07(DROP) |
 | CMS | 09 | 12 |
-| 커뮤니티·마이페이지·회원 관리 | 10 | 12, 02(탈퇴·데모), web MSW 핸들러 |
+| 커뮤니티·마이페이지·회원 관리 | 10 | 12, 02(탈퇴·데모), MSW 핸들러(있으면) |
 | 문의 | 11 | 13 |
-| 보고서 | 14 | 08(`computeFinalStatus`) |
-| 대시보드 | 15 | 08, 14(`calcAttendanceRate`), 04(진행 중 기수) |
+| 보고서 | 14 | 08(`computeFinalStatus`), 20(위험 신호 기준) |
+| 기수 상세(모니터링·과제·팀 프로젝트) | 19 | 04, 08, 12, 14(`calcAttendanceRate`), 20(위험 신호 기준) |
+| 감사 로그·운영 설정 | 20 | 02(권한), 쓰기 API가 있는 모든 명세 |
+| 대시보드 | 15 | 08, 14(`calcAttendanceRate`), 04(주요 일정), 19(모니터링 계산), 20 |
 | 데모 초기화 | 17 | 01, dev-guide 16장 |
 
 명세 안에서 특히 볼 절: **"API" 표**(경로·권한), **"API 스키마"**(요청·응답·에러 코드), **처리 순서가 번호로 적힌 절**(예: 05번 "승인", 06번 "POST 처리", 10번 "회원 탈퇴"), **"완료 기준"**(테스트 목록).
@@ -84,7 +86,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | --- | --- |
 | 명세에 없는 요청·응답 필드, 에러 코드, 상수, 타입이 필요 | 화면에 필요한데 응답 스키마에 없는 값 |
 | 데이터 모델 변경 | 새 컬렉션, 새 필드, 인덱스 변경 |
-| 권한 변경 | manager가 할 수 있는 일을 바꾸는 경우 |
+| 권한 변경 | 권한 목록·기본값이나 API에 필요한 권한(명세 21번)을 바꾸는 경우 |
 | 새 라이브러리·외부 서비스 | DB 테스트 도구, 큐, 캐시 서비스 |
 | 명세끼리 충돌 | 00번과 기능 명세의 값이 다름 |
 
@@ -102,16 +104,16 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `apps/<앱>/src/lib/server/<관심사>/<함수>.ts` | **그 앱만 쓰는 서버 로직**(조회·저장·계산). 파일 첫 줄 `import 'server-only'` | 금지 |
 | `packages/db` (`@repo/db`) | `connectDB()`, Mongoose 모델, 시드, **여러 앱이 쓰는 DB 로직**(`src/services/<관심사>/`) | 금지 |
 | `@repo/db/schemas` | 요청·응답 Zod 스키마(여러 앱 공용), 공통 래퍼·입력 규칙 | 가능 |
-| `@repo/db/constants` | enum, 공용 상수, 순수 계산 함수(`getNextDemoResetAt` 등) | 가능 |
+| `@repo/db/constants` | 값 목록 상수(`as const`, TypeScript `enum` 금지), 공용 상수, 순수 계산 함수(`getNextDemoResetAt` 등) | 가능 |
 | `packages/api` (`@repo/api`) | `ApiError`·`apiErrors`, 응답 헬퍼(`respondData`·`respondPage`·`respondError`·`buildPageMeta`), `createRouteHandler` | 금지 |
 | `packages/auth` (`@repo/auth`) | Better Auth 회원 설정, `requireMember`·`requireActiveMember` | 금지 |
 | `packages/utils` (`@repo/utils`) | 의존성 없는 순수 함수(`getClientIp` 등) | 가능 |
 | `packages/storage` (`@repo/storage`) | R2 발급·이동·삭제, `toStorageHtml`·`toDisplayHtml`. 앱은 `src/lib/storage`에서 다시 export해 `@/lib/storage`로 쓴다 | 금지 |
-| `packages/email` (`@repo/email`) | 메일 발송(Resend)·템플릿(React Email)·`notify` 4종(13번). 앱은 `src/lib/email`에서 다시 export해 `@/lib/email`로 쓴다 | 금지 |
+| `packages/email` (`@repo/email`) | 메일 발송(Resend)·템플릿(React Email)·`notify` 5종(13번). 앱은 `src/lib/email`에서 다시 export해 `@/lib/email`로 쓴다 | 금지 |
 | `apps/web/src/lib/public-form` | 공개 POST 보호(`publicFormGuard`) | 금지 |
 | `apps/<앱>/src/lib/schema/<관심사>/` | 그 앱만 쓰는 요청·응답 스키마 | 가능 |
 
-- **여러 앱이 쓰는 서버 로직의 판단**: DB를 읽거나 쓰면 `packages/db/src/services/<관심사>/`, 순수 계산이면 `@repo/utils` 또는 `@repo/db/constants`. 예: `getMemberBadges`(web 게시판·`/api/me`, admin 회원 관리)는 `packages/db/src/services/members/`. `calcAttendanceRate`는 지금 admin(14·15번)만 쓰므로 `apps/admin/src/lib/server/attendance/`에 두고, 다른 앱이 쓰게 되면 옮긴다.
+- **여러 앱이 쓰는 서버 로직의 판단**: DB를 읽거나 쓰면 `packages/db/src/services/<관심사>/`, 순수 계산이면 `@repo/utils` 또는 `@repo/db/constants`. 예: `getMemberBadges`(web 게시판·`/api/me`, admin 회원 관리)와 회원 조회 헬퍼 `memberUsers()`·`findMemberUsers(ids)`·`toObjectId(id)`·타입 `MemberUserDoc`은 `packages/db/src/services/members/`(web이 `mongoose`·`mongodb`를 직접 의존하지 않게, #74). 차단 판정 `isBannedMember(user, now)`는 순수 함수라 `@repo/db/constants`(`member-ban.ts`)에 두고 `@repo/auth`가 다시 export한다(#74). `calcAttendanceRate`는 지금 admin(14·15번)만 쓰므로 `apps/admin/src/lib/server/attendance/`에 두고, 다른 앱이 쓰게 되면 옮긴다.
 - Route Handler 파일에 DB 조회 로직을 길게 쓰지 않는다. 같은 조회를 두 엔드포인트가 쓰면 서버 로직 파일로 뺀다.
 - `src/app/api/` 아래에는 `route.ts`만 둔다. 헬퍼 파일을 두면 Next.js 라우트와 섞인다.
 
@@ -121,7 +123,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 
 | 앱 | 인증 | 대표 엔드포인트 |
 | --- | --- | --- |
-| web | 회원(Better Auth `web`) 또는 공개 | 과정·기수 조회, 수강신청, 문의, 게시판, `/api/me`, 초대 연동, 회원 업로드 |
+| web | 회원(Better Auth `web`) 또는 공개 | 과정·기수 조회, 수강신청, 문의, 게시판, `/api/me`, 수강 확정, 회원 업로드 |
 | admin | 관리자(Better Auth `admin`) | 관리 화면 전부, 보고서, 대시보드 |
 | qr | 회원 | `/api/qr/me`, `/api/qr/scan` |
 
@@ -165,12 +167,15 @@ export const GET = createRouteHandler({
 ### 3.2 핸들러 안의 순서
 
 1. 연결: `await connectDB()`(서버 로직 함수 안에서 불러도 된다. 여러 번 불러도 연결은 하나)
-2. 권한: `requireMember(request.headers)`, `requireActiveMember(...)`, `requireAdmin(request.headers, ['super_admin', 'admin'])`. **Route Handler마다** 확인한다. `proxy.ts`는 1차 관문일 뿐이다
+2. 권한: `requireMember(request.headers)`, `requireActiveMember(...)`, `requireAdmin(request.headers, 'STUDENTS_VIEW')`(권한 값은 명세 21번). **Route Handler마다** 확인한다. `proxy.ts`는 1차 관문일 뿐이다
 3. 대상 조회: 없거나 숨김·삭제면 `apiErrors.notFound('<명세 문구>')`
 4. 상태 검사: 명세의 409·410 조건 → `new ApiError(409, 'ALREADY_DECIDED', '이미 처리된 신청입니다.')`
 5. 저장: 여러 컬렉션을 함께 바꾸면 트랜잭션(4.3)
 6. 부수 작업: 메일 발송, R2 이동·삭제(실패가 본 작업을 되돌리지 않는 것은 저장 뒤에)
 7. 응답: 응답 스키마 모양의 객체를 돌려준다
+
+- **한 요청 안에서 여러 번 읽는 값은 React `cache`로 감싼다** (2026-12-26, #439): layout·page·서버 함수가 각각 부르는 조회(예: `getAdminSession`, `getRolePermissions`, `getOperationSettings`, `findCohort`)가 대상이다. 서버 컴포넌트를 그리는 동안에만 값을 함께 쓰므로 다음 요청은 새로 읽는다. 인자가 배열·객체면 같은 참조일 때만 줄어든다. 여러 요청이 함께 쓰는 캐시는 만들지 않는다.
+- **파일을 옮기기 전에 DB에 먼저 연결한다** (2026-12-26, #439): `connectDB()`를 이미지 이동(`temp/` → 정식 경로)보다 먼저 부른다. DB에 연결하지 못했을 때 이미지만 남지 않게 한다.
 
 ### 3.3 에러
 
@@ -215,7 +220,8 @@ export const GET = createRouteHandler({
 | 작업 | 함께 바뀌는 것 |
 | --- | --- |
 | 신청 승인(05번) | applications 상태, students 생성, invite_codes 생성 |
-| 계정 연동(06번) | invite_codes 사용 처리, students 연동 필드 |
+| 수강 확정(06번) | invite_codes 사용 처리, students 생성, applications 상태 |
+| 합격 취소(05번) | applications 상태, invite_codes 무효 |
 | 하차(07번) | students 상태·drop, invite_codes 무효화 |
 | 회원 탈퇴(10번) | user 상태, 글·댓글 `authorWithdrawn` |
 
@@ -223,7 +229,7 @@ export const GET = createRouteHandler({
 
 ### 4.4 시간이 지나면 바뀌는 값
 
-예약 작업(cron)이 없다(00번). 모집 상태, 밴 만료, 출결 미확인(`computeFinalStatus`), 초대 코드 만료는 저장된 상태값을 믿지 말고 **조회할 때 서버 시각으로 계산**한다. 날짜 필드(`IsoDate`)의 저장·변환은 00번 "시간"의 `kstDateToUtc`·`utcToKstDate`만 쓴다.
+예약 작업(cron)은 데모 초기화(17번) 하나뿐이다(00번). 모집 상태, 차단 만료, 출결 미확인(`computeFinalStatus`), 초대 코드 만료는 저장된 상태값을 믿지 말고 **조회할 때 서버 시각으로 계산**한다. 날짜 필드(`IsoDate`)의 저장·변환은 00번 "시간"의 `kstDateToUtc`·`utcToKstDate`만 쓴다.
 
 ### 4.5 N+1 피하기
 
@@ -246,14 +252,15 @@ export const GET = createRouteHandler({
 | --- | --- | --- |
 | 시간 | 판단은 서버 시각으로만. 클라이언트가 보낸 시각을 받지 않는다(QR 스캔 요청은 strict). DB는 UTC `Date`, 날짜·요일·"오늘" 계산은 `Asia/Seoul` | 00번 "시간" |
 | 권한 | Route Handler마다 확인. 화면 숨김을 믿지 않는다 | `AGENTS.md` 절대 규칙 |
-| 인증 | `auth.api.getSession({ headers })`. 토큰을 헤더·localStorage에 두지 않는다. admin은 회원 쿠키를 읽지 않는다 | 02·03번 |
+| 인증 | `@/lib/auth`의 `getMemberSession(headers)`(admin은 `getAdminSession`)과 `require*` 헬퍼. `auth.api.getSession`을 직접 부르지 않는다(2026-12-23 PM 결정). 토큰을 헤더·localStorage에 두지 않는다. admin은 회원 쿠키를 읽지 않는다 | 02·03번 |
 | 개인정보 | 응답 스키마에 없는 필드는 내보내지 않는다. 수강생 전화번호·성별은 수강생용 API로 조회·수정할 수 없다. 로그·Sentry·GA4에 이름·이메일·전화번호를 넣지 않는다 | 00·07·16번 |
 | 데모 | `isDemo` 계정은 비밀번호·이메일 변경, 탈퇴, 역할 변경, 비활성화 금지 → 403 `DEMO_ACCOUNT_LOCKED` | 02·17번 |
 | HTML | 사용자·관리자 HTML은 서버에서 sanitize 후 저장. 저장은 `toStorageHtml`(이미지 URL → 키), 응답은 `toDisplayHtml` | 10·12번 |
 | 파일 | DB에는 정식 경로 키만(`board/<uuid>.webp`). `temp/` 키와 전체 URL은 저장 금지. 저장할 때 `temp/` → 정식 경로로 이동, 빠진 이미지는 R2에서 삭제 | 12번 |
 | 메일 | `lib/email/notify.ts`만 쓴다. 하루 80통 상한, 결과는 `EmailResult`로 응답 | 13번 |
+| 상수 | TypeScript `enum` 금지. 값 목록은 `as const` 배열(또는 객체) 상수와 `z.enum(상수)`, Mongoose `enum: 상수` (2026-12-16 PM 결정) | `AGENTS.md` 코드 스타일 |
 | 로그 | `console.log` 금지(CI 실패). 예외는 개발 모드 초대 링크 로그 한 곳 | `AGENTS.md` |
-| 뱃지 | `getMemberBadges` 하나로만 계산. 인증 수강생만, 밴 중·탈퇴·비연동은 `[]`, DROP 기수 제외 | 10번 |
+| 뱃지 | `getMemberBadges` 하나로만 계산. 수강생만, 차단 중·탈퇴·수강생 아님은 `[]`, DROP 기수 제외 | 10번 |
 | 출석률 | `calcAttendanceRate` 하나로만 계산. 수업일수 0이면 `null` | 14번 |
 
 ---
@@ -272,10 +279,10 @@ export const GET = createRouteHandler({
 
 ## 7. FE와 맞추기 (MSW)
 
-- web 화면은 MSW 핸들러(`apps/web/src/mocks/handlers/`)로 먼저 만들어져 있을 수 있다. 실서버는 **같은 경로, 같은 응답 모양, 같은 에러 코드·문구**를 낸다. 다르면 명세 기준으로 어느 쪽이 틀렸는지 PR에 적는다
+- BE가 늦어진 기능의 화면은 MSW 핸들러(`apps/<앱>/src/mocks/handlers/`, web·admin·qr)로 먼저 만들어져 있을 수 있다(00번 "FE 구현 기준"). BE가 먼저 끝난 기능은 FE가 이 BE 코드에 맞춰 만들므로, Route Handler와 스키마는 명세와 정확히 같아야 한다. 실서버는 **같은 경로, 같은 응답 모양, 같은 에러 코드·문구**를 낸다. 다르면 명세 기준으로 어느 쪽이 틀렸는지 PR에 적는다
 - MSW 가짜 데이터의 규칙(뱃지, 댓글 수, `isMine`)과 서버 결과가 같은지 PR에서 확인한다
-- MSW는 브라우저 요청만 가로챈다. 서버 컴포넌트에서 데이터를 미리 읽는 방식(prefetch)은 실서버 연결 뒤 FE 담당과 정해 다시 붙인다
-- 실서버가 dev에 머지된 뒤 해당 MSW 핸들러를 지울지, 개발용으로 남길지는 FE 담당과 정한다
+- MSW는 브라우저 요청만 가로챈다. 실서버가 dev에 있으면 FE는 page·layout에서 `src/lib/server` 함수를 직접 불러 prefetch한다(`AGENTS.md` "서버 prefetch와 HydrationBoundary", 2026-12-16 PM 결정). 그래서 조회용 서버 함수는 Route Handler 밖에서도 부를 수 있게 요청 객체가 아닌 값(id, page, userId)을 인자로 받는다
+- 실서버가 dev에 머지돼도 MSW 핸들러는 지우지 않는다. 개발 모드에서 MSW를 켤 때만 응답한다(2026-12-14 PM 결정)
 
 ### 7.1 더미 요청 크로스체크 (MUST, 2026-12-13)
 
@@ -293,14 +300,14 @@ BE 기능을 다 만들면 PR을 올리기 전에 **실제 서버에 더미 요�
 | --- | --- |
 | 성공 | 1개 이상(목록은 빈 목록과 2쪽 이상도) |
 | 명세 "API 스키마" 에러 표의 각 코드 | 코드마다 1개 |
-| 권한 | 비로그인, 권한 없는 역할(예: manager), 허용된 역할 각 1개 |
+| 권한 | 비로그인, 권한이 꺼진 역할, 권한이 켜진 역할 각 1개 |
 | 입력 경계 | 필수 필드 누락 1개, 최대 길이+1 1개 |
 
 **무엇을 확인하나**:
 1. **명세**: HTTP 상태, `error.code`, `error.message`가 명세 표와 글자까지 같다
 2. **스키마**: 응답 본문이 `@repo/db/schemas`·`lib/schema`의 응답 스키마(`dataResponse(...)`, `pageResponse(...)`, `errorResponseSchema`)로 `parse`된다. 스키마에 없는 필드(특히 전화번호·이메일 등 개인정보)가 없다
 3. **FE 요청 함수**: 그 엔드포인트를 부르는 FE 함수(`apps/<앱>/src/api/<관심사>/`)가 있으면 경로·메서드·요청 본문·쿼리 이름이 서버와 같다. 아직 없으면 "FE 함수 없음"으로 적는다
-4. **MSW**: web MSW 핸들러가 있으면 같은 요청에 대해 응답 모양(필드 이름·타입·null 여부·에러 코드)이 같다. 값은 달라도 된다
+4. **MSW**: 그 엔드포인트의 MSW 핸들러가 있으면 같은 요청에 대해 응답 모양(필드 이름·타입·null 여부·에러 코드)이 같다. 값은 달라도 된다
 
 더미 요청은 `curl`, 짧은 스크립트, Vitest 중 편한 방법으로 보낸다. 같은 요청을 다시 돌릴 수 있게 스크립트로 남기는 것을 권한다(새 라이브러리 없이 `fetch`로).
 
@@ -311,7 +318,7 @@ BE 기능을 다 만들면 PR을 올리기 전에 **실제 서버에 더미 요�
 | 엔드포인트 | 요청 | 기대(명세) | 실제 | 스키마 | FE 함수 | MSW |
 | --- | --- | --- | --- | --- | --- | --- |
 | GET /api/board/posts | page=1, 비로그인 | 200 Page<PostListItem> | 200 | 통과 | getPosts 일치 | 일치 |
-| POST /api/board/posts | 밴 회원 | 403 BANNED | 403 BANNED | 통과 | createPost 일치 | 일치 |
+| POST /api/board/posts | 차단 회원 | 403 BANNED | 403 BANNED | 통과 | createPost 일치 | 일치 |
 ```
 
 **어긋나면**:
@@ -382,16 +389,18 @@ BE 기능을 다 만들면 PR을 올리기 전에 **실제 서버에 더미 요�
 | 2 | 파일 업로드 | 12 | 1 |
 | 3 | 이메일 알림 | 13 | 1 |
 | 4 | 인증·관리자 계정 | 02·16 | 1 |
-| 5 | 과정·기수·일정 | 04 | 1, 2 |
+| 5 | 과정·기수·일정 | 04 | 1, 2, 16 |
 | 6 | 수강신청·선발 | 05 | 1, 2, 3, 5 |
-| 7 | 초대 코드·계정 연동 | 06 | 1, 4, 6 |
+| 7 | 초대 코드·수강 확정 | 06 | 1, 4, 6 |
 | 8 | 수강생 관리 | 07 | 1, 3, 6 |
 | 9 | 출결·QR | 08 | 1, 5, 7 |
 | 10 | CMS | 09 | 1, 2 |
 | 11 | 커뮤니티·마이페이지·회원 관리 | 10 | 1, 2, 4 |
 | 12 | 문의 | 11 | 1, 3 |
-| 13 | 보고서 | 14 | 1, 9 |
-| 14 | 대시보드 | 15 | 1, 5, 9, 13 |
-| 15 | 데모 초기화 | 17 | 기능 이슈 대부분 이후 |
+| 13 | 보고서 | 14 | 1, 9, 16 |
+| 14 | 기수 상세 | 19 | 1, 2, 5, 9, 13, 16 |
+| 15 | 대시보드 | 15 | 1, 5, 6, 9, 12, 14, 16 |
+| 16 | 감사 로그·운영 설정 | 20 | 1, 4. **5번(과정·기수·일정)보다 먼저** 한다(다른 쓰기 API가 `recordAudit`를 쓰고, 보고서가 운영 설정을 읽는다) |
+| 17 | 데모 초기화 | 17 | 기능 이슈 대부분 이후 |
 
 이슈 번호는 GitHub의 BE 이슈 목록을 확인한다.

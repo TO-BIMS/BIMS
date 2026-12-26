@@ -10,6 +10,18 @@ import tseslint from 'typescript-eslint';
 
 const unusedVarsOptions = { argsIgnorePattern: '^_' };
 
+// 아이콘은 @repo/ui의 Icon만 쓴다(AGENTS.md "아이콘", 2026-12-18 PM 결정)
+export const iconRestrictions = ['svg', 'path'].map((tag) => ({
+  selector: `JSXOpeningElement[name.name='${tag}']`,
+  message: `<${tag}>를 직접 쓰지 말고 packages/ui/src/assets/icons에 SVG를 넣어 @repo/ui의 <Icon type="..." />를 쓰세요.`,
+}));
+
+// 입력은 @repo/ui의 공용 필드만 쓴다(FE 가이드 3.3.1, 2026-12-19 PM 결정)
+export const fieldRestrictions = ['input', 'select', 'textarea'].map((tag) => ({
+  selector: `JSXOpeningElement[name.name='${tag}']`,
+  message: `<${tag}>를 직접 쓰지 말고 @repo/ui의 공용 필드(TextField, SelectField 등)를 쓰세요.`,
+}));
+
 export const base = [
   // 검사 제외 대상
   {
@@ -89,6 +101,14 @@ export const base = [
     },
   },
 
+  // 아이콘·입력 요소 직접 사용 금지. 예외는 packages/ui의 eslint.config.mjs에서 푼다
+  {
+    files: ['**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', ...iconRestrictions, ...fieldRestrictions],
+    },
+  },
+
   // Node 환경에서 실행되는 설정·서버 파일
   {
     files: [
@@ -99,6 +119,7 @@ export const base = [
       '**/src/proxy.ts',
       '**/src/mocks/server.ts',
       '**/e2e/**/*.ts',
+      '**/scripts/**/*.{js,mjs}',
     ],
     languageOptions: {
       globals: {

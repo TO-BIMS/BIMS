@@ -73,13 +73,14 @@ export const UPLOAD_RULES: Readonly<Record<UploadPurpose, UploadRule>> = {
   CMS_BODY: { ...ADMIN_IMAGE, destPrefix: 'cms/' },
   CMS_THUMBNAIL: { ...ADMIN_IMAGE, destPrefix: 'cms/' },
   INSTRUCTOR: { ...ADMIN_IMAGE, destPrefix: 'cms/instructors/' },
+  COURSE_THUMBNAIL: { ...ADMIN_IMAGE, destPrefix: 'cms/courses/' },
 };
 
 /** 발급 API별로 받을 수 있는 purpose (12번 "발급 API") */
 export const UPLOAD_ENDPOINT_PURPOSES = {
   application: ['PORTFOLIO'],
   member: ['BOARD', 'PROFILE'],
-  admin: ['BANNER', 'INSTRUCTOR', 'CMS_BODY', 'CMS_THUMBNAIL'],
+  admin: ['BANNER', 'INSTRUCTOR', 'CMS_BODY', 'CMS_THUMBNAIL', 'COURSE_THUMBNAIL'],
 } as const satisfies Record<string, readonly UploadPurpose[]>;
 
 export type UploadEndpoint = keyof typeof UPLOAD_ENDPOINT_PURPOSES;

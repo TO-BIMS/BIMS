@@ -19,6 +19,13 @@ describe('00번 공통 입력 규칙', () => {
     expect(emailInput.safeParse(`a${at254}`).success).toBe(false);
   });
 
+  it('emailInput: 실패 문구 (00번 2026-12-14)', () => {
+    const message = (value: string) => emailInput.safeParse(value).error?.issues[0]?.message;
+    expect(message('  ')).toBe('이메일을 입력해 주세요.');
+    expect(message('not-email')).toBe('올바른 이메일 주소를 입력해 주세요.');
+    expect(message(`${'a'.repeat(250)}@b.com`)).toBe('올바른 이메일 주소를 입력해 주세요.');
+  });
+
   it('personNameInput: trim 후 2~20자', () => {
     expect(personNameInput.parse('  홍길동 ')).toBe('홍길동');
     expect(personNameInput.safeParse('가나').success).toBe(true);
@@ -26,6 +33,13 @@ describe('00번 공통 입력 규칙', () => {
     expect(personNameInput.safeParse(' 가 ').success).toBe(false);
     expect(personNameInput.safeParse('가'.repeat(20)).success).toBe(true);
     expect(personNameInput.safeParse('가'.repeat(21)).success).toBe(false);
+  });
+
+  it('personNameInput: 실패 문구 (00번 2026-12-14)', () => {
+    const message = (value: string) => personNameInput.safeParse(value).error?.issues[0]?.message;
+    expect(message('  ')).toBe('이름을 입력해 주세요.');
+    expect(message('가')).toBe('이름은 2~20자로 입력해 주세요.');
+    expect(message('가'.repeat(21))).toBe('이름은 2~20자로 입력해 주세요.');
   });
 
   it('phoneInput: 하이픈 있음·없음 모두 받고 숫자만 낸다', () => {
@@ -48,10 +62,18 @@ describe('00번 공통 입력 규칙', () => {
     expect(agree.safeParse('true').success).toBe(false);
   });
 
+  it('agree: 빠지거나 false면 "필수 약관에 동의해 주세요."', () => {
+    expect(agree.safeParse(false).error?.issues[0]?.message).toBe('필수 약관에 동의해 주세요.');
+    expect(agree.safeParse(undefined).error?.issues[0]?.message).toBe('필수 약관에 동의해 주세요.');
+  });
+
   it('optionalQueryText: 빈 문자열은 없는 것으로 본다', () => {
     expect(optionalQueryText.parse('')).toBeUndefined();
     expect(optionalQueryText.parse('   ')).toBeUndefined();
     expect(optionalQueryText.parse(undefined)).toBeUndefined();
     expect(optionalQueryText.parse(' 홍 ')).toBe('홍');
+    // trim 뒤 50자까지, 51자는 실패
+    expect(optionalQueryText.safeParse(` ${'가'.repeat(50)} `).success).toBe(true);
+    expect(optionalQueryText.safeParse('가'.repeat(51)).success).toBe(false);
   });
 });

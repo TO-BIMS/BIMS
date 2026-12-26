@@ -45,6 +45,25 @@ describe('읽기', () => {
     expect(ids).not.toContain(MOCK_POST_IDS.deleted);
   });
 
+  it('q는 제목 또는 작성자 닉네임으로 찾는다(대소문자 무시, 특수문자는 글자 그대로, 숨김 제외)', async () => {
+    const titles = async (q: string) =>
+      (await json(await api(`/board/posts?q=${encodeURIComponent(q)}`))).data.map(
+        (item: { title: string }) => item.title,
+      );
+    expect(await titles('구경꾼')).toEqual([
+      '면접 준비 팁 있을까요?',
+      'Git 브랜치 전략 질문드립니다',
+    ]);
+    expect(await titles('typescript')).toEqual(['TypeScript 제네릭이 어려워요']);
+    expect(await titles('.')).toEqual(['Next.js App Router 질문']);
+    // 탈퇴 작성자의 글은 제목으로만 찾힌다
+    expect(await titles('탈퇴')).toEqual(['탈퇴한 사용자가 남긴 글']);
+    const none = await json(await api('/board/posts?q=없는검색어'));
+    expect(none.data).toEqual([]);
+    expect(none.page.total).toBe(0);
+    expect((await api(`/board/posts?q=${'가'.repeat(51)}`)).status).toBe(400);
+  });
+
   it('잘못된 page는 400', async () => {
     expect((await api('/board/posts?page=0')).status).toBe(400);
   });
@@ -78,16 +97,19 @@ describe('읽기', () => {
     const withdrawn = comments.data.find(
       (comment: { author: { withdrawn: boolean } }) => comment.author.withdrawn,
     );
-    expect(withdrawn.author).toEqual({ nickname: null, badges: [], withdrawn: true });
+    expect(withdrawn.author).toEqual({ nickname: null, badges: [], withdrawn: true, image: null });
     expect(withdrawn.isMine).toBe(false);
 
     expect(mockAuthors[MOCK_AUTHOR_IDS.banned]?.badges).toEqual([]);
     expect(mockAuthors[MOCK_AUTHOR_IDS.noBadge]?.badges).toEqual([]);
 
+    const image = 'https://files.example.com/profile/a.webp';
+    mockSession.me = { ...mockMes.ACTIVE_ME, image };
     const mine = await json(await api(`/board/posts/${MOCK_POST_IDS.mine}`));
     postDetailSchema.parse(mine.data);
     expect(mine.data.isMine).toBe(true);
-    expect(mine.data.author.badges).toEqual(['FE 16기']);
+    expect(mine.data.author.badges).toEqual(['FE 16']);
+    expect(mine.data.author.image).toBe(image);
   });
 
   it('밴 중이면 내 글의 뱃지도 사라지고, 비로그인은 isMine false', async () => {
