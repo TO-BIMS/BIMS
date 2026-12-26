@@ -1,5 +1,6 @@
 export { Badge, type BadgeProps } from './components/badge';
 export { Button, buttonVariants, type ButtonProps } from './components/button';
+export { ClickGuard } from './components/click-guard';
 export { CheckboxField, type CheckboxFieldProps } from './components/checkbox-field';
 export {
   CheckboxGroupField,

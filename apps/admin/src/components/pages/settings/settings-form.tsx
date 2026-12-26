@@ -81,12 +81,7 @@ export const SettingsForm = ({ settings }: { settings: OperationSettings }) => {
           className="mt-24"
         />
         <div className="mt-24 flex justify-end">
-          <Button
-            type="submit"
-            disabled={!isDirty || isSubmitting || save.isPending}
-            // 누르는 순간 입력칸 검증으로 오류 문구가 생기거나 사라지면 버튼이 밀려 클릭이 무시된다
-            onMouseDown={(event) => event.preventDefault()}
-          >
+          <Button type="submit" disabled={!isDirty || isSubmitting || save.isPending}>
             {save.isPending ? '저장 중…' : '저장'}
           </Button>
         </div>
