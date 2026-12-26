@@ -107,6 +107,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 ### 3.3 폼
 
 - **모든 폼은 React Hook Form으로 관리하고, 검증은 Zod 스키마(`zodResolver`)로 하며 입력칸을 벗어날 때(`onBlur`) 실행한다 (MUST, 2026-12-18 PM 결정)**. `useForm`에 `mode: 'onBlur'`를 준다. 제출할 때는 RHF가 모든 칸을 다시 검사한다. `register`를 쓰지 않는 입력(`Controller`·`useController`, 예: 본문 에디터)은 그 입력의 blur에서 `field.onBlur()`를 불러야 검증이 실행된다.
+- **버튼이 밀려 첫 클릭이 무시되는 문제를 폼마다 따로 막지 않는다(2026-12-27 PM 결정, #477).** 칸을 벗어나며 오류 문구가 생기거나 사라지면 아래 버튼이 밀린다. `@repo/ui`의 `ClickGuard`가 초점을 누를 때가 아니라 클릭할 때 옮겨 막고, web·admin의 `Providers`에 이미 들어 있다. 새 화면에서 할 일은 없다.
 - 폼 스키마는 **요청 스키마에서 시작한다**: `createPostRequestSchema.extend(...)`, `.pick(...)`처럼 만들고, 같은 규칙(길이·형식)을 다시 쓰지 않는다.
 - 폼에만 있는 필드(비밀번호 확인 `passwordConfirm`, 이메일 확인 `emailConfirm`)는 폼 스키마에만 두고 서버로 보내지 않는다(02·05번).
 - 서버가 400 `VALIDATION_ERROR` + `fields`를 돌려주면 `fields`의 키를 그대로 `setError(field, { message })`로 폼에 붙인다.
