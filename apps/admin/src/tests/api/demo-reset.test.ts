@@ -14,7 +14,9 @@ vi.mock('@repo/db', () => ({
   getMongoDb: vi.fn(),
   JobLock: { createIndexes: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn() },
 }));
-vi.mock('@repo/db/seed', () => ({
+vi.mock('@repo/db/seed', async (importOriginal) => ({
+  // 환경 변수 확인은 진짜 함수를 쓴다
+  ...(await importOriginal<typeof import('@repo/db/seed')>()),
   buildSeed: vi.fn(() => ({})),
   seedFiles: vi.fn(() => []),
   deleteAllMembers: vi.fn(),
@@ -46,6 +48,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   vi.stubEnv('CRON_SECRET', SECRET);
   vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('SEED_SUPER_ADMIN_PASSWORD', 'Fake-super-1');
+  vi.stubEnv('SEED_ADMIN_PASSWORD', 'Fake-admin-1');
   vi.mocked(deleteVisitorFiles).mockResolvedValue(0);
 });
 afterEach(() => {
@@ -111,6 +115,22 @@ describe('GET /api/cron/demo-reset: 실행', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(JobLock.deleteOne).toHaveBeenCalledWith({ name: 'demo-reset', expiresAt });
   });
+
+  it.each(['SEED_SUPER_ADMIN_PASSWORD', 'SEED_ADMIN_PASSWORD'])(
+    '%s가 없거나 규칙에 맞지 않으면 500, Sentry에 남기고 아무것도 바꾸지 않는다',
+    async (name) => {
+      for (const value of [undefined, 'fake-weak']) {
+        vi.stubEnv(name, value);
+        expect(await call(`Bearer ${SECRET}`)).toMatchObject({
+          status: 500,
+          body: { error: { code: 'INTERNAL' } },
+        });
+      }
+      expectNothingChanged();
+      expect(uploadSeedFiles).not.toHaveBeenCalled();
+      expect(Sentry.captureException).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('DB 채우기가 한 번 실패하면 회원 삭제부터 다시 해서 성공한다', async () => {
     vi.mocked(fillDatabase).mockRejectedValueOnce({ code: 11000 });

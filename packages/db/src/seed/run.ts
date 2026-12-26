@@ -4,8 +4,9 @@ import { buildSeed } from './build-seed';
 import { fillDatabase } from './fill-database';
 
 // pnpm seed: development DB를 17번 명세의 시드 상태로 채운다.
-// 실행: 루트에서 `pnpm seed` (apps/admin/.env.local의 MONGODB_URI 사용)
-// 데모 계정 아이디·비밀번호는 data/accounts.ts 상수다(팀 공용, 누가 실행해도 바뀌지 않음).
+// 실행: 루트에서 `pnpm seed` (apps/admin/.env.local 사용)
+// 데모 계정 아이디와 회원 비밀번호는 data/accounts.ts 상수, 관리자 비밀번호는 환경 변수
+// SEED_SUPER_ADMIN_PASSWORD·SEED_ADMIN_PASSWORD다(없거나 규칙에 맞지 않으면 아무것도 지우지 않고 멈춘다).
 
 const write = (line: string) => process.stdout.write(`${line}\n`);
 
