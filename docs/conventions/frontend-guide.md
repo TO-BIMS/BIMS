@@ -221,7 +221,7 @@ const form = useForm<InquiryFormValues>({
 - web 목록의 잘못된 쪽 번호(`?page=999`, `?page=abc`)는 목록을 미리 받는 `page.tsx`에서 `isInvalidPage`로 확인하고 `redirect(getListHref(...))`로 1쪽에 보낸다. 검색어는 유지하고, 목록 조회에 실패했을 때는 옮기지 않는다(2026-12-26, #439).
 - 빈 목록·로딩·오류 상태는 화면설계서의 상태 목록을 모두 그린다.
 - 여러 화면에 반복되는 요소는 `@repo/ui`에 있는 것을 쓰고 앱에 새로 만들지 않는다(2026-12-20 PM 결정, #222).
-  - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 목록 표의 상태는 너비가 고정된 `table`(72×28)을 쓴다(2026-12-24 PM 결정). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다.
+  - `Badge`: 상태·과정 배지. 크기 28(`md`)은 테두리가 있고 24(`sm`)는 없다(`outline`만 예외). 목록 표의 상태는 너비가 고정된 `table`(72×28)을 쓴다(2026-12-24 PM 결정). 상태 이름을 어떤 `tone`으로 보일지는 앱이 정한다. 기수 뱃지는 "FE 16"처럼 영문과 숫자만 쓰고 서버가 준 `cohortBadge`·`badges`를 그대로 보여 준다. `cohortName`을 넣지 않는다(10번 "기수 뱃지", 2026-12-26 PM 결정).
   - `FilterTabs`: 주소로 이동하는 알약 탭. `count`는 빨간 원 안 흰 숫자이고 0이면 숨긴다. Next 앱은 `linkComponent`에 `Link`를 넘긴다.
   - `Notice`: 화면 안 안내 상자. `EmptyState`: 빈 목록 카드(목록이 비면 `document`, 검색 결과가 없으면 `search`).
   - `useModal` + `ModalTemplate`: 확인·입력 창(2026-12-21 PM 결정, #282). `useModal`은 열기·닫기만 맡고, 크기와 모양은 내용인 `ModalTemplate`이 정한다. 기본 너비는 480이고 `className="w-624"`처럼 바꾼다. `title`에 뱃지를 함께 넣을 수 있다. 닫으면 내용이 사라져 다시 열 때 입력값이 비어 있다. 아래 "작성하던 내용 보존" 대상만 다르다.
@@ -229,7 +229,7 @@ const form = useForm<InquiryFormValues>({
     ```tsx
     const { open, modal } = useModal((close) => (
       <ModalTemplate
-        title={<>일정 등록 <Badge tone="fe">FE 16기</Badge></>}
+        title={<>일정 등록 <Badge tone="fe">FE 16</Badge></>}
         className="w-624"
         actions={<Button onClick={close}>닫기</Button>}
       />
