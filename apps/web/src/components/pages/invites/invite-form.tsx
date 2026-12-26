@@ -94,10 +94,10 @@ export const InviteForm = ({ code, cohortName, nickname, onLinked }: InviteFormP
     >
       <div>
         <h1 className="font-ibm-plex text-24 leading-[34px] font-bold text-text-primary md:text-28 md:leading-[40px]">
-          계정 연동
+          수강 확정
         </h1>
         <p className="mt-6 text-15 leading-[22px] break-keep text-text-body">
-          <b>{nickname}</b> 계정에 T/O Camp {cohortName}를 연동합니다
+          <b>{nickname}</b> 계정으로 T/O Camp {cohortName} 수강을 확정합니다
         </p>
       </div>
       {topError && (
@@ -136,11 +136,11 @@ export const InviteForm = ({ code, cohortName, nickname, onLinked }: InviteFormP
       </div>
       <Notice
         tone="warning"
-        title="연동 후에는 전화번호와 성별을 화면에서 보거나 바꿀 수 없어요."
+        title="수강 확정 후에는 전화번호와 성별을 화면에서 보거나 바꿀 수 없어요."
         description="바꿔야 하면 관리자에게 요청해 주세요."
       />
       <Button type="submit" size="xl" disabled={!agreeLink || linkInvite.isPending || isRefreshing}>
-        {linkInvite.isPending ? '연동 중…' : '계정 연동'}
+        {linkInvite.isPending ? '확정 중…' : '수강 확정하기'}
       </Button>
     </form>
   );

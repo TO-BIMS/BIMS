@@ -32,7 +32,7 @@ export const LoginForm = ({ returnTo }: { returnTo: string }) => {
     returnTo === '/' ? '/signup' : `/signup?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
-    <AuthCard title="로그인" description="커뮤니티에 글을 쓰고 기수를 연동하려면 로그인해 주세요.">
+    <AuthCard title="로그인" description="커뮤니티에 글을 쓰고 수강을 확정하려면 로그인해 주세요.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-20">
         {errorMessage && !isRateLimited && <Notice tone="error" title={errorMessage} />}
         <TextField

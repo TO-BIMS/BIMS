@@ -5,24 +5,31 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import {
   acceptApplication,
+  cancelAcceptance,
   deletePortfolio,
   getApplication,
   getPortfolioUrl,
   rejectApplication,
+  resendInvite,
   reviewApplication,
 } from '@/api/applications';
+import { ApiError } from '@/api/core';
 import type { AdminApplicationDetail } from '@/lib/schema/applications';
 
 import { ApplicationDetail } from './application-detail';
 
 vi.mock('@/api/applications', () => ({
   acceptApplication: vi.fn(),
+  cancelAcceptance: vi.fn(),
   deletePortfolio: vi.fn(),
   rejectApplication: vi.fn(),
   getApplication: vi.fn(),
   getPortfolioUrl: vi.fn(),
+  resendInvite: vi.fn(),
   reviewApplication: vi.fn(),
 }));
+const access = vi.hoisted(() => ({ permissions: ['STUDENTS_VIEW'] }));
+vi.mock('@/hooks/admin-users', () => ({ useAdminMe: () => ({ data: access }) }));
 
 const admin = { id: '64b0000000000000000000b1', name: '김운영' };
 const submitted: AdminApplicationDetail = {
@@ -361,5 +368,184 @@ describe('포트폴리오 삭제 다시 시도 (ADM-08)', () => {
     await render(reviewing);
     expect(findButton('다시 시도')).toBeUndefined();
     expect(container.textContent).not.toContain(FAILED_MESSAGE);
+  });
+});
+
+describe('확정 대기 관리 (ADM-08)', () => {
+  const LAST_EMAIL_FAILED = '마지막 초대 메일이 전송되지 않았습니다. 초대 메일을 재발송해 주세요.';
+  const waiting: AdminApplicationDetail = {
+    ...rejected,
+    status: 'ACCEPTED',
+    portfolio: { ...rejected.portfolio!, state: 'DELETED' },
+    invite: { state: 'VALID', expiresAt: '2027-01-09T01:00:00.000Z', emailFailed: false },
+  };
+  const confirmed: AdminApplicationDetail = {
+    ...waiting,
+    status: 'CONFIRMED',
+    invite: null,
+    confirmedAt: '2026-12-13T00:12:00.000Z',
+    studentId: '64b0000000000000000000d1',
+  };
+  const dialog = () => document.querySelector('dialog');
+  /** 모달 안의 버튼. 화면에도 같은 이름의 버튼이 있다 */
+  const clickInDialog = (text: string) =>
+    act(async () =>
+      [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === text)!.click(),
+    );
+  const typeMemo = (value: string) =>
+    act(async () => {
+      const memo = dialog()!.querySelector('textarea')!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        memo,
+        value,
+      );
+      memo.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  const status = () => container.querySelector('[role="status"]')?.textContent;
+
+  it('확정 대기에만 버튼 두 개와 초대 링크 만료일이 있다', async () => {
+    await render(waiting);
+    expect(findButton('초대 메일 재발송')?.disabled).toBe(false);
+    expect(findButton('합격 취소')?.disabled).toBe(false);
+    expect(container.textContent).toContain('2027.01.09까지');
+    expect(container.textContent).not.toContain(LAST_EMAIL_FAILED);
+  });
+
+  it('만료된 초대와 가지 않은 메일을 알리고, 만료돼도 두 버튼을 쓸 수 있다', async () => {
+    await render({
+      ...waiting,
+      invite: { ...waiting.invite!, state: 'EXPIRED', emailFailed: true },
+    });
+    expect(container.textContent).toContain('초대 링크가 만료되었습니다.');
+    expect(container.textContent).toContain(LAST_EMAIL_FAILED);
+    expect(findButton('초대 메일 재발송')?.disabled).toBe(false);
+    expect(findButton('합격 취소')?.disabled).toBe(false);
+  });
+
+  it.each([
+    ['SENT', undefined],
+    ['FAILED', '초대 메일 전송에 실패했습니다. 다시 시도해 주세요.'],
+    [
+      'SKIPPED_DAILY_LIMIT',
+      '오늘 발송 한도를 넘어 초대 메일을 보내지 못했습니다. 내일 초대 메일을 재발송해 주세요.',
+    ],
+    ['SKIPPED_NO_KEY', '이 환경에서는 메일을 보내지 않습니다.'],
+  ] as const)(
+    '재발송 결과 %s: 경고가 떠 있는 동안 지난 메일 안내를 숨긴다',
+    async (email, message) => {
+      const failed = { ...waiting, invite: { ...waiting.invite!, emailFailed: true } };
+      await render(failed);
+      vi.mocked(resendInvite).mockImplementation(async () => {
+        if (email === 'SENT') vi.mocked(getApplication).mockResolvedValue(waiting);
+        return { inviteExpiresAt: '2027-01-25T01:00:00.000Z', email };
+      });
+      await click('초대 메일 재발송');
+      expect(dialog()?.textContent).toContain('seoyeon@example.com로 새 초대 링크가 발송됩니다.');
+      await clickInDialog('재발송');
+
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+      expect(resendInvite).toHaveBeenCalledExactlyOnceWith(waiting.id);
+      expect(status()).toBe(message);
+      expect(container.textContent).not.toContain(LAST_EMAIL_FAILED);
+      // 다시 보낼 수 있다
+      expect(findButton('초대 메일 재발송')?.disabled).toBe(false);
+    },
+  );
+
+  it('60초 안에 다시 보내면 확인창에 서버 문구를 보여 준다', async () => {
+    const message = '방금 초대 메일을 보냈습니다. 잠시 후 다시 시도해 주세요.';
+    await render(waiting);
+    vi.mocked(resendInvite).mockRejectedValue(new ApiError(429, { code: 'RATE_LIMITED', message }));
+    await click('초대 메일 재발송');
+    await clickInDialog('재발송');
+    await vi.waitFor(() =>
+      expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(message),
+    );
+  });
+
+  it('합격 취소: 구분과 메모를 보내고, 처리한 내용을 보여 준다', async () => {
+    await render(waiting);
+    vi.mocked(cancelAcceptance).mockImplementation(async () => {
+      vi.mocked(getApplication).mockResolvedValue({
+        ...waiting,
+        status: 'CANCELED',
+        invite: null,
+        cancel: {
+          type: 'NO_RESPONSE',
+          memo: '세 번 연락함',
+          canceledBy: admin,
+          canceledAt: '2026-12-14T01:05:00.000Z',
+        },
+      });
+      return { email: 'FAILED' };
+    });
+    await click('합격 취소');
+    expect(dialog()?.textContent).toContain(
+      'seoyeon@example.com로 합격 취소 안내가 발송됩니다. 취소하면 되돌릴 수 없고, 같은 이메일로 이 기수에 다시 신청할 수 없습니다.',
+    );
+    await act(async () =>
+      dialog()!.querySelector<HTMLInputElement>('input[value="NO_RESPONSE"]')!.click(),
+    );
+    await typeMemo('  세 번 연락함 ');
+    await clickInDialog('합격 취소');
+
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(cancelAcceptance).toHaveBeenCalledExactlyOnceWith(waiting.id, {
+      type: 'NO_RESPONSE',
+      memo: '세 번 연락함',
+    });
+    expect(status()).toBe('처리는 완료됐지만 메일 발송에 실패했습니다.');
+    for (const text of ['연락 없음', '세 번 연락함', '2026.12.14 10:05 · 김운영']) {
+      expect(container.textContent).toContain(text);
+    }
+    expect(findButton('합격 취소')).toBeUndefined();
+  });
+
+  it('합격 취소 모달을 닫았다 열면 작성하던 메모가 남아 있다', async () => {
+    await render(waiting);
+    await click('합격 취소');
+    await typeMemo('작성 중');
+    await clickInDialog('닫기');
+    expect(dialog()).toBeNull();
+
+    await click('합격 취소');
+    expect(dialog()!.textContent).toContain('작성하던 내용을 불러왔어요.');
+    expect(dialog()!.querySelector('textarea')!.value).toBe('작성 중');
+    expect(cancelAcceptance).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['초대 메일 재발송', '재발송', resendInvite],
+    ['합격 취소', '합격 취소', cancelAcceptance],
+  ] as const)(
+    '%s: 그사이 수강을 확정했으면 모달을 닫고 토스트로 알리고 상세를 새로 받는다',
+    async (open, confirm, request) => {
+      const message = '확정 대기 중인 신청이 아닙니다.';
+      await render(waiting);
+      vi.mocked(request).mockImplementation(async () => {
+        vi.mocked(getApplication).mockResolvedValue(confirmed);
+        throw new ApiError(409, { code: 'NOT_PENDING', message });
+      });
+      await click(open);
+      await clickInDialog(confirm);
+
+      await vi.waitFor(() =>
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe(message),
+      );
+      expect(dialog()).toBeNull();
+      expect(container.textContent).toContain('2026.12.13 09:12');
+      expect(findButton('초대 메일 재발송')).toBeUndefined();
+    },
+  );
+
+  it('수강 확정이면 STUDENTS_VIEW 권한이 있을 때만 수강생 상세로 갈 수 있다', async () => {
+    await render(confirmed);
+    const link = () => container.querySelector('a[href="/students/64b0000000000000000000d1"]');
+    expect(link()?.textContent).toBe('수강생 상세로 이동');
+
+    access.permissions = [];
+    await render(confirmed);
+    expect(link()).toBeNull();
+    access.permissions = ['STUDENTS_VIEW'];
   });
 });

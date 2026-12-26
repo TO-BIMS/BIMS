@@ -21,7 +21,7 @@ export const Error: Story = {};
 export const Warning: Story = {
   args: {
     tone: 'warning',
-    title: '연동 후에는 전화번호와 성별을 화면에서 보거나 바꿀 수 없어요.',
+    title: '수강 확정 후에는 전화번호와 성별을 화면에서 보거나 바꿀 수 없어요.',
     description: undefined,
   },
 };

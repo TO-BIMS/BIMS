@@ -64,12 +64,12 @@ describe('/invite/[code]', () => {
     await expect(open()).rejects.toThrow('DB 오류');
   });
 
-  it('이미 내 계정에 연동된 코드는 USED여도 완료 화면과 같은 버튼을 보여 준다', async () => {
+  it('이미 내가 수강을 확정한 코드는 USED여도 완료 화면과 같은 버튼을 보여 준다', async () => {
     vi.mocked(getInviteInfo).mockResolvedValue({ ...invite, state: 'USED', linkedToMe: true });
     const { title, links, hasForm } = await open();
 
     expect(getInviteInfo).toHaveBeenCalledWith(CODE, 'user-1');
-    expect(title).toBe('이미 연결되었습니다.');
+    expect(title).toBe('이미 수강을 확정했습니다.');
     expect(links).toEqual(['/mypage', 'https://qr.example.com']);
     expect(hasForm).toBe(false);
   });
@@ -111,6 +111,6 @@ describe('/invite/[code]', () => {
     const { text, hasForm } = await open();
 
     expect(hasForm).toBe(true);
-    expect(text).toContain('베카 계정에 T/O Camp FE 16기를 연동합니다');
+    expect(text).toContain('베카 계정으로 T/O Camp FE 16기 수강을 확정합니다');
   });
 });

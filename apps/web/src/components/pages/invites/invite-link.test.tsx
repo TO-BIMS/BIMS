@@ -80,7 +80,7 @@ const fillAndSubmit = async (phone = '010-1234-5678') => {
 const failWith = (status: number, code: string, message: string, fields?: Record<string, string>) =>
   vi.mocked(linkInvite).mockRejectedValue(new ApiError(status, { code, message, fields }));
 
-describe('계정 연동 폼', () => {
+describe('수강 확정 폼', () => {
   it('동의 요약·버전·전문 링크를 약관 데이터로 보여 준다', async () => {
     await render();
     const consent = getConsentDocument('LINK');
@@ -141,18 +141,18 @@ describe('계정 연동 폼', () => {
     });
 
     await vi.waitFor(() => expect(submitButton().disabled).toBe(true));
-    expect(submitButton().textContent).toBe('연동 중…');
+    expect(submitButton().textContent).toBe('확정 중…');
     expect(linkInvite).toHaveBeenCalledTimes(1);
 
     await act(async () => fail());
-    await vi.waitFor(() => expect(submitButton().textContent).toBe('계정 연동'));
+    await vi.waitFor(() => expect(submitButton().textContent).toBe('수강 확정하기'));
   });
 
   it('성공하면 완료 화면으로 바꾸고 제목에 포커스를 옮기며 내 정보를 무효화한다', async () => {
     await render('https://qr.example.com');
     await fillAndSubmit();
 
-    await vi.waitFor(() => expect(title()).toBe('연동이 완료되었어요'));
+    await vi.waitFor(() => expect(title()).toBe('수강이 확정되었어요'));
     expect(document.activeElement).toBe(container.querySelector('h1'));
     expect(container.textContent).toContain('FE 16기');
     expect(container.querySelector('a[href="/mypage"]')).not.toBeNull();
@@ -167,7 +167,7 @@ describe('계정 연동 폼', () => {
     await render(qrBaseUrl);
     await fillAndSubmit();
 
-    await vi.waitFor(() => expect(title()).toBe('연동이 완료되었어요'));
+    await vi.waitFor(() => expect(title()).toBe('수강이 확정되었어요'));
     expect(container.textContent).not.toContain('QR 출결 열기');
   });
 
@@ -182,7 +182,7 @@ describe('계정 연동 폼', () => {
   });
 
   it.each([
-    [409, 'COHORT_ALREADY_LINKED', '이미 이 기수에 연동된 계정입니다.'],
+    [409, 'COHORT_ALREADY_LINKED', '이미 이 기수의 수강생으로 등록된 계정입니다.'],
     [403, 'BANNED', '이용이 제한된 계정입니다.'],
     [500, 'INTERNAL', '잠시 후 다시 시도해 주세요.'],
   ])('%s %s는 맨 위에 서버 문구를 보여 주고 입력값을 남긴다', async (status, code, message) => {

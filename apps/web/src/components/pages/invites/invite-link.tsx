@@ -7,7 +7,7 @@ import { InviteForm } from './invite-form';
 
 type InviteLinkProps = { code: string; cohortName: string; nickname: string; qrBaseUrl?: string };
 
-/** 입력 폼을 보여 주다가 연동에 성공하면 이동 없이 완료 화면으로 바꾼다 */
+/** 입력 폼을 보여 주다가 수강 확정에 성공하면 이동 없이 완료 화면으로 바꾼다 */
 export const InviteLink = ({ code, cohortName, nickname, qrBaseUrl }: InviteLinkProps) => {
   const [isLinked, setIsLinked] = useState(false);
 

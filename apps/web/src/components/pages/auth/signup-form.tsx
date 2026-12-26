@@ -69,7 +69,7 @@ export const SignupForm = ({ returnTo }: { returnTo: string }) => {
   return (
     <AuthCard
       title="회원가입"
-      description="가입하면 커뮤니티에 글을 쓰고, 합격 후 기수를 연동할 수 있어요."
+      description="가입하면 커뮤니티에 글을 쓰고, 합격 후 수강을 확정할 수 있어요."
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-20">
         <TextField

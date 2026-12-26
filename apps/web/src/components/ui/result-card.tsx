@@ -9,7 +9,7 @@ type ResultCardProps = {
   children: ReactNode;
 };
 
-/** 완료·오류 결과 카드 (계정 연동, 회원 탈퇴) */
+/** 완료·오류 결과 카드 (수강 확정, 회원 탈퇴) */
 export const ResultCard = ({ tone, title, titleRef, description, children }: ResultCardProps) => (
   <div className="mx-auto max-w-642 rounded-[20px] border-1 border-border-default bg-bg-surface p-24 text-center md:p-48">
     <span

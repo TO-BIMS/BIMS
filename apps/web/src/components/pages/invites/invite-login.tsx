@@ -12,10 +12,10 @@ export const InviteLogin = ({ code, cohortName }: InviteLoginProps) => {
   return (
     <div className="mx-auto max-w-610 rounded-[20px] border-1 border-border-default bg-bg-surface p-24 md:px-44 md:py-48">
       <h1 className="text-center font-ibm-plex text-24 leading-[34px] font-bold text-text-primary md:text-28 md:leading-[40px]">
-        계정 연동
+        수강 확정
       </h1>
       <p className="mt-6 mb-22 text-center text-15 leading-[22px] break-keep text-text-secondary">
-        로그인하거나 회원가입한 뒤 이 기수를 계정에 연동해요.
+        로그인하거나 회원가입한 뒤 수강을 확정해 주세요.
       </p>
       <InviteCohortBox cohortName={cohortName} />
       <div className="mt-22 flex flex-col gap-10">
