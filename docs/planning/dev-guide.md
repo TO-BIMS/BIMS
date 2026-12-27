@@ -1301,7 +1301,7 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 
 | 이벤트 | 언제 | 앱 | 명세 |
 | --- | --- | --- | --- |
-| `apply_click` | T/O에서 신청 화면으로 가는 버튼 클릭 | about | 18 |
+| `apply_click` | T/O 튜토리얼에서 사용자 홈페이지 데모 링크 클릭 | about | 18 |
 | `enroll_click` | 기수 상세의 수강신청 버튼 클릭 | web | 05 |
 | `enroll_submit` | 수강신청 접수 완료(서버 응답 성공 후) | web | 05 |
 | `sign_up` | 회원가입 완료(서버 응답 성공 후) | web | 02 |
