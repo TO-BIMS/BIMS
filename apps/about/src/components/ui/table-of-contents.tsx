@@ -31,7 +31,8 @@ export const TableOfContents = ({ groups }: { groups: TocGroup[] }) => {
 
     const update = () => {
       // 200 = 목차로 이동했을 때 제목이 멈추는 위치(최대 176)보다 아래. 세로가 짧은 화면에서 쓴다
-      const line = Math.max(window.innerHeight * 0.3, 200);
+      // 360 = 세로가 긴 화면에서 짧은 섹션을 눌렀을 때 바로 다음 제목까지 넘어가지 않는 위치
+      const line = Math.min(Math.max(window.innerHeight * 0.3, 200), 360);
       const { scrollHeight } = document.documentElement;
       // 짧은 마지막 섹션은 30%까지 올라오지 못하므로 페이지 끝에서는 마지막 항목으로 본다
       const isPageEnd =

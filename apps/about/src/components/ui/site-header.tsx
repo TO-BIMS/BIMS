@@ -50,6 +50,8 @@ export const SiteHeader = () => {
     <header
       className={cn(
         'sticky top-0 z-20 border-b-1 border-border-default bg-bg-brand',
+        // 홈은 맨 위 구역이 흰색이다
+        pathname === '/' && 'bg-bg-surface',
         isMenuOpen && 'max-md:bg-bg-surface',
       )}
     >
