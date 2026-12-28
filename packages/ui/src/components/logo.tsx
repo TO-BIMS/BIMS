@@ -2,6 +2,8 @@ import bimsWhiteLogo from '../assets/images/to-bims-logo-white.svg';
 import bimsLogo from '../assets/images/to-bims-logo.svg';
 import campLogo from '../assets/images/to-camp-logo.svg';
 import markImage from '../assets/images/to-mark.svg';
+import teamOneWhiteLogo from '../assets/images/to-team-one-logo-white.svg';
+import teamOneLogo from '../assets/images/to-team-one-logo.svg';
 
 /** T/O 마크 주소. img로 그릴 수 없는 곳(출결 QR 가운데, QR-01)에서 쓴다 */
 export const LOGO_MARK_SRC = typeof markImage === 'string' ? markImage : markImage.src;
@@ -10,10 +12,12 @@ const LOGOS = {
   camp: { image: campLogo, name: 'T/O Camp' },
   bims: { image: bimsLogo, name: 'T/O BIMS' },
   'bims-white': { image: bimsWhiteLogo, name: 'T/O BIMS' },
+  'team-one': { image: teamOneLogo, name: 'T/O TEAM ONE' },
+  'team-one-white': { image: teamOneWhiteLogo, name: 'T/O TEAM ONE' },
 };
 
 export type LogoProps = {
-  /** camp: web·qr, bims: admin, bims-white: admin의 어두운 배경 */
+  /** camp: web·qr, bims: admin, bims-white: admin의 어두운 배경, team-one: about 헤더, team-one-white: about 푸터 */
   brand?: keyof typeof LOGOS;
 };
 
