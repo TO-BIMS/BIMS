@@ -1,4 +1,4 @@
-import { CAMP_OG_IMAGE_SRC } from '@repo/ui';
+import { CAMP_OG_IMAGE } from '@repo/ui';
 import { createMetadata } from '@repo/utils';
 import type { Metadata } from 'next';
 
@@ -22,7 +22,7 @@ export const createPageMetadata = ({
     siteName: 'T/O Camp',
     title,
     description: description || DEFAULT_DESCRIPTION,
-    imageUrl: imageUrl ?? CAMP_OG_IMAGE_SRC,
+    image: imageUrl ?? CAMP_OG_IMAGE,
     // Staging(dev.bims.kr)과 Preview가 검색에 나오지 않게 운영에서만 노출한다
     isIndexable: isIndexable && process.env.VERCEL_ENV === 'production',
   });
