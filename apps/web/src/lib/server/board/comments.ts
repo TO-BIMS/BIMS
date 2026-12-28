@@ -7,6 +7,7 @@ import type { BoardComment as BoardCommentResponse } from '@/lib/schema/board';
 
 import { isAuthor, loadBoardAuthors } from './board-authors';
 import { postNotFound } from './board-errors';
+import { checkWriteLimit } from './check-write-limit';
 import { findVisiblePost, VISIBLE } from './posts';
 
 type CommentRecord = BoardCommentDoc & { _id: BoardCommentDoc['postId'] };
@@ -36,6 +37,7 @@ export const listComments = async (postId: string, viewerId?: string) => {
 
 export const createComment = async (postId: string, authorId: string, content: string) => {
   await findVisiblePost(postId);
+  await checkWriteLimit('BOARD_COMMENT', authorId);
   const created = await BoardComment.create({ postId, authorId, content });
   const comment = created.toObject() as CommentRecord;
   return toResponse(comment, await loadBoardAuthors([comment]), authorId);

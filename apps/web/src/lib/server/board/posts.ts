@@ -15,6 +15,7 @@ import { removeObjects, toDisplayHtml } from '@/lib/storage';
 
 import { isAuthor, loadBoardAuthors } from './board-authors';
 import { postNotFound } from './board-errors';
+import { checkWriteLimit } from './check-write-limit';
 import { savePostImages } from './save-post-images';
 
 // lean 결과의 _id (web은 mongoose를 직접 의존하지 않아 모델 필드 타입에서 가져온다)
@@ -88,6 +89,7 @@ export const getPostDetail = async (id: string, viewerId?: string): Promise<Post
 export const createPost = async (authorId: string, body: CreatePostRequest) => {
   // 연결에 실패하면 옮긴 이미지만 남으므로 DB를 먼저 연결한다
   await connectDB();
+  await checkWriteLimit('BOARD_POST', authorId);
   const images = await savePostImages(body.contentHtml, body.imageKeys);
   const post = await BoardPost.create({ authorId, title: body.title, ...images });
   return { id: String(post._id) };

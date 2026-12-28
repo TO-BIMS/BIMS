@@ -24,6 +24,12 @@ export const COMMENT_CONTENT_MAX = 500;
 export const BOARD_REPORT_REASON_MAX = 300;
 export const POSTS_PER_PAGE = 10;
 
+// SPEC: 10 PM 결정(2026-12-28) 글·댓글 작성은 회원당 10분에 글 5개, 댓글 10개까지
+export const BOARD_WRITE_RATE_LIMITS = {
+  BOARD_POST: { name: '글', windowMs: 600_000, max: 5 },
+  BOARD_COMMENT: { name: '댓글', windowMs: 600_000, max: 10 },
+} as const;
+
 // SPEC: 10 본문이 가득 찼을 때 이미지를 넣으려 하면 보이는 문구 (PM 결정 2026-12-18)
 export const BOARD_IMAGE_TEXT_FULL_MESSAGE = `본문이 ${POST_CONTENT_TEXT_MAX.toLocaleString('ko-KR')}자를 넘어 이미지를 넣을 수 없습니다.`;
 export const BOARD_IMAGE_COUNT_MESSAGE = `이미지는 ${BOARD_IMAGE_MAX}장까지 첨부할 수 있습니다`;
