@@ -1,8 +1,7 @@
 'use client';
 
 import type { CmsPostType } from '@repo/db/constants';
-import { buttonVariants, CmsPostArticle } from '@repo/ui';
-import Link from 'next/link';
+import { CmsPostArticle } from '@repo/ui';
 
 import { BackLink, ErrorState } from '@/components/ui';
 import { useCmsPost } from '@/hooks/cms';
@@ -37,13 +36,6 @@ export const CmsPostDetail = ({ type, postId }: CmsPostDetailProps) => {
         thumbnailUrl={post.thumbnailUrl}
         contentHtml={post.contentHtml}
       />
-
-      <Link
-        href={path}
-        className={buttonVariants({ variant: 'outline', className: 'mt-16 md:mt-24' })}
-      >
-        목록으로
-      </Link>
     </div>
   );
 };
