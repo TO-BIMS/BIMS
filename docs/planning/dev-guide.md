@@ -528,7 +528,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 
 <div class="callout info" markdown="1">
 
-**왜 web에만 Staging이 있나요?** · 수강신청은 서비스의 핵심 흐름이라 실제 배포 환경에서 한 번 더 확인할 가치가 가장 커요. 나머지 앱은 Preview로 충분하고, 관리 부담을 줄이려고 Staging을 두지 않았어요.
+**왜 web에만 Staging이 있나요?** · 홈페이지는 고객사의 회원이 쓰는 서비스예요. 실무라고 가정하고, 바로 운영에 올리지 않고 Staging에서 QA/QC를 거친 뒤 반영해요. 관리자 시스템은 개발을 모두 마친 뒤 고객사에 납품하는 제품이라 Preview로 충분해요(2026-12-28 PM 결정). qr과 about도 관리 부담을 줄이려고 Staging을 두지 않았어요.
 
 </div>
 
@@ -1301,7 +1301,7 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 
 | 이벤트 | 언제 | 앱 | 명세 |
 | --- | --- | --- | --- |
-| `apply_click` | T/O에서 신청 화면으로 가는 버튼 클릭 | about | 18 |
+| `apply_click` | T/O 튜토리얼에서 사용자 홈페이지 데모 링크 클릭 | about | 18 |
 | `enroll_click` | 기수 상세의 수강신청 버튼 클릭 | web | 05 |
 | `enroll_submit` | 수강신청 접수 완료(서버 응답 성공 후) | web | 05 |
 | `sign_up` | 회원가입 완료(서버 응답 성공 후) | web | 02 |
@@ -1477,6 +1477,7 @@ NEXT_PUBLIC_SENTRY_DSN_<APP>, SENTRY_AUTH_TOKEN   # production에만 등록
 # GitHub Environments - 설정값: variable
 APP_BASE_URL, QR_BASE_URL, AUTH_COOKIE_DOMAIN, AUTH_COOKIE_PREFIX
 ABOUT_BASE_URL                      # 홍보 사이트 공유 이미지 주소. production에만 등록
+# ADMIN_BASE_URL(about의 관리자 시스템 링크)은 따로 등록하지 않음: 배포 워크플로가 vars.BETTER_AUTH_URL_ADMIN 값을 이 이름으로 넣는다
 BETTER_AUTH_URL_WEB, BETTER_AUTH_URL_QR, BETTER_AUTH_URL_ADMIN
 R2_BUCKET_PUBLIC, R2_BUCKET_PRIVATE, R2_PUBLIC_URL
 # NEXT_PUBLIC_R2_PUBLIC_URL(web·admin)은 따로 등록하지 않음: 배포 워크플로가 vars.R2_PUBLIC_URL 값을 이 이름으로 넣는다
@@ -1494,7 +1495,7 @@ EMAIL_FROM, NEXT_PUBLIC_GTM_ID, SENTRY_ORG, SENTRY_PROJECT_<APP>   # production�
 | `AUTH_COOKIE_PREFIX` | web | web-staging |
 
 - 앱마다 다른 값은 이름 뒤에 `_<APP>`(`WEB`, `ADMIN`, `QR`, `ABOUT`)을 붙여 등록하고, 배포 워크플로가 앱별로 골라 앱 공통 이름(`BETTER_AUTH_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_PROJECT`)으로 넣어요. 앱 코드와 `.env.example`은 공통 이름만 써요.
-- **Preview**는 주소·쿠키 값(`BETTER_AUTH_URL`, `APP_BASE_URL`, `QR_BASE_URL`, `ABOUT_BASE_URL`, `AUTH_COOKIE_*`)을 넣지 않아요. Vercel이 만든 랜덤 URL을 그대로 쓰고(Better Auth가 요청 주소로 추론), 쿠키는 host-only예요. development Environment의 주소·쿠키 variable은 Staging만 써요.
+- **Preview**는 주소·쿠키 값(`BETTER_AUTH_URL`, `APP_BASE_URL`, `ADMIN_BASE_URL`, `QR_BASE_URL`, `ABOUT_BASE_URL`, `AUTH_COOKIE_*`)을 넣지 않아요. Vercel이 만든 랜덤 URL을 그대로 쓰고(Better Auth가 요청 주소로 추론), 쿠키는 host-only예요. development Environment의 주소·쿠키 variable은 Staging만 써요.
 
 - 앱 Secrets는 GitHub Environments에 등록하고 배포 job에서 주입해요(빌드는 환경 변수로, 런타임은 `vercel deploy --prebuilt --env`). Vercel 프로젝트 환경 변수에는 등록하지 않아요. 예외는 `CRON_SECRET` 하나예요(admin 프로젝트의 Production, Vercel Cron이 요청에 붙이는 값, 17번).
 - production Environment는 main 브랜치만 배포 허용 + PM 승인

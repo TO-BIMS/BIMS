@@ -2,6 +2,7 @@ import { SITE_ICONS } from '@repo/ui';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { SiteFooter, SiteHeader } from '@/components/ui';
 import { Gtm } from '@/lib/analytics/gtm';
 import { createPageMetadata } from '@/lib/metadata';
 
@@ -19,7 +20,11 @@ const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
   <html lang="ko">
     <Gtm />
     <body className="min-w-380">
-      <main>{children}</main>
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <main className="flex-1 text-pretty">{children}</main>
+        <SiteFooter />
+      </div>
     </body>
   </html>
 );

@@ -4,7 +4,8 @@ type MetadataInput = {
   title?: string;
   /** 없으면 공유 정보(openGraph)도 넣지 않는다 */
   description?: string;
-  imageUrl?: string;
+  /** 크기를 모르는 이미지(뉴스 썸네일 등)는 주소만 넣는다 */
+  image?: string | { url: string; width: number; height: number; alt: string };
   isIndexable: boolean;
 };
 
@@ -16,7 +17,7 @@ export const createMetadata = ({
   siteName,
   title,
   description,
-  imageUrl,
+  image,
   isIndexable,
 }: MetadataInput) => {
   const fullTitle = title ? `${title} | ${siteName}` : siteName;
@@ -28,11 +29,13 @@ export const createMetadata = ({
     description,
     openGraph: {
       type: 'website' as const,
+      // Next.js가 metadataBase와 지금 경로로 전체 주소를 만든다
+      url: './',
       locale: 'ko_KR',
       siteName,
       title: fullTitle,
       description,
-      ...(imageUrl && { images: [imageUrl] }),
+      ...(image && { images: [image] }),
     },
     robots,
   };

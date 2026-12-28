@@ -18,6 +18,7 @@ describe('PageContainer', () => {
   });
 
   it('width로 md 이상 최대 너비를 바꾼다', () => {
+    expect(render({ width: 1600 }).inner).toContain('md:max-w-1600');
     expect(render({ width: 896 }).inner).toContain('md:max-w-896');
     expect(render({ width: 760 }).inner).toContain('md:max-w-760');
     expect(render({ width: 760 }).inner).not.toContain('md:max-w-1200');
