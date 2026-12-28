@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 export type PageHeroProps = {
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   /** 위아래 여백이 다른 화면에서 쓴다 */
   bgClassName?: string;
   children: ReactNode;
@@ -20,9 +20,11 @@ export const PageHero = ({ title, description, bgClassName, children }: PageHero
       <h1 className="font-ibm-plex text-36 leading-[48px] font-bold text-text-primary md:text-80 md:leading-[100px]">
         {title}
       </h1>
-      <p className="text-16 leading-[26px] text-text-secondary md:text-20 md:leading-[32px]">
-        {description}
-      </p>
+      {description && (
+        <p className="text-16 leading-[26px] text-text-secondary md:text-20 md:leading-[32px]">
+          {description}
+        </p>
+      )}
     </div>
     {children}
   </PageContainer>

@@ -6,6 +6,7 @@ import { TableOfContents } from './table-of-contents';
 export type ContentGroup = {
   id: string;
   title: string;
+  description?: string;
   items: {
     id: string;
     title: string;
@@ -50,6 +51,11 @@ export const SectionedContent = ({ groups }: { groups: ContentGroup[] }) => (
         >
           {group.title}
         </h2>
+        {group.description && (
+          <p className="mt-8 text-16 leading-[26px] text-text-secondary md:text-20 md:leading-[32px]">
+            {group.description}
+          </p>
+        )}
         {group.items.map((item, itemIndex) => (
           <section
             key={item.id}
