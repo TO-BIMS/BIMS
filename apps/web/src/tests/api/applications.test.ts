@@ -54,7 +54,6 @@ const valid = {
   email: 'Hong@Example.com',
   emailCode: '123456',
   agreeApplication: true,
-  realEmailConfirmed: true,
 };
 const submit = (body: unknown) =>
   POST(

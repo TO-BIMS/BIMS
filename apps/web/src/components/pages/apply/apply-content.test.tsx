@@ -107,7 +107,7 @@ const fillForm = (file?: File) =>
   act(async () => {
     fill('name', '홍길동');
     fill('email', 'a@example.com');
-    fill('emailConfirm', 'a@example.com');
+    fill('emailCode', '123456');
     if (file) {
       Object.defineProperty(field('portfolio'), 'files', { value: [file], configurable: true });
       field('portfolio').dispatchEvent(new Event('change', { bubbles: true }));
@@ -133,15 +133,11 @@ describe('ApplyContent', () => {
     },
   );
 
-  it('체크박스 두 개를 모두 켜야 제출 버튼이 켜진다', async () => {
+  it('동의를 켜야 제출 버튼이 켜진다', async () => {
     await render();
-    const boxes = container.querySelectorAll<HTMLInputElement>('[type="checkbox"]');
     expect(submitButton().disabled).toBe(true);
 
-    await act(async () => boxes[0]!.click());
-    expect(submitButton().disabled).toBe(true);
-
-    await act(async () => boxes[1]!.click());
+    await act(async () => field('agreeApplication').click());
     expect(submitButton().disabled).toBe(false);
   });
 
@@ -205,14 +201,14 @@ describe('수강신청 제출', () => {
     const [uploadUrl, uploaded] = vi.mocked(uploadToPresignedUrl).mock.calls[0]!;
     expect(uploadUrl).toBe('https://r2.example.com/put');
     expect(uploaded).toMatchObject({ type: DOCX_MIME, size: docxFile().size });
-    // 저장 요청에 emailConfirm·File·빈 자소서가 없다
+    // 저장 요청에 File·빈 자소서가 없다
     expect(JSON.parse(JSON.stringify(vi.mocked(createApplication).mock.calls[0]![0]))).toEqual({
       cohortId: ID,
       name: '홍길동',
       email: 'a@example.com',
+      emailCode: '123456',
       portfolioKey: 'temp/a.docx',
       agreeApplication: true,
-      realEmailConfirmed: true,
       website: '',
     });
     expect(vi.mocked(uploadToPresignedUrl).mock.invocationCallOrder[0]).toBeLessThan(

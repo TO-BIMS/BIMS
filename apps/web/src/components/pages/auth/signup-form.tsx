@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
+import { EmailCodeField } from '@/components/ui';
 import { SIGN_UP_CONSENTS } from '@/content/legal';
 import { useSignUp } from '@/hooks/auth';
 import { MEMBER_PASSWORD_HINT } from '@/lib/constants';
@@ -23,12 +24,17 @@ const FIELD_ERROR_CODES: Record<string, FieldPath<SignUpFormInput>> = {
 /** returnTo는 page가 허용 목록으로 검사한 값이다(03번) */
 export const SignupForm = ({ returnTo }: { returnTo: string }) => {
   const signUp = useSignUp();
-  const { control, handleSubmit, setError } = useForm<SignUpFormInput, unknown, SignUpFormValues>({
+  const { clearErrors, control, getValues, handleSubmit, setError, trigger } = useForm<
+    SignUpFormInput,
+    unknown,
+    SignUpFormValues
+  >({
     resolver: zodResolver(signUpFormSchema),
     mode: 'onBlur',
     // 16번: 동의는 미리 체크하지 않는다
     defaultValues: {
       email: '',
+      emailCode: '',
       password: '',
       passwordConfirm: '',
       name: '',
@@ -49,6 +55,13 @@ export const SignupForm = ({ returnTo }: { returnTo: string }) => {
     }
     const field = FIELD_ERROR_CODES[error.code];
     if (field) setError(field, { message: getAuthErrorMessage(error) });
+  };
+
+  const getEmailCodeRequest = async () => {
+    // 먼저 보인 인증번호 오류는 새로 받으면 맞지 않으므로 지운다
+    clearErrors('emailCode');
+    const isEmailValid = await trigger('email', { shouldFocus: true });
+    return isEmailValid ? { purpose: 'SIGN_UP' as const, email: getValues('email') } : null;
   };
 
   const onSubmit = ({ passwordConfirm: _passwordConfirm, ...request }: SignUpFormValues) =>
@@ -81,6 +94,7 @@ export const SignupForm = ({ returnTo }: { returnTo: string }) => {
           placeholder="example@example.com"
           autoComplete="email"
         />
+        <EmailCodeField control={control} name="emailCode" getRequest={getEmailCodeRequest} />
         <TextField
           control={control}
           name="password"

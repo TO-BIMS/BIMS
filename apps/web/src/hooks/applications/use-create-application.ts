@@ -40,10 +40,10 @@ export const useCreateApplication = (cohortId: string) =>
         cohortId,
         name: values.name,
         email: values.email,
+        emailCode: values.emailCode,
         portfolioKey,
         essay: values.essay,
         agreeApplication: values.agreeApplication,
-        realEmailConfirmed: values.realEmailConfirmed,
         website: values.website,
       });
     },

@@ -7,7 +7,7 @@ import { useEffect, useRef, useTransition } from 'react';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
-import { ConsentSummary } from '@/components/ui';
+import { ConsentSummary, EmailCodeField } from '@/components/ui';
 import { getConsentDocument } from '@/content/legal';
 import { useLinkInvite } from '@/hooks/invites';
 import {
@@ -40,6 +40,7 @@ type InviteFormProps = {
   cohortName: string;
   cohortBadge: string;
   nickname: string;
+  needsEmailCode: boolean;
   onLinked: () => void;
 };
 
@@ -49,6 +50,7 @@ export const InviteForm = ({
   cohortName,
   cohortBadge,
   nickname,
+  needsEmailCode,
   onLinked,
 }: InviteFormProps) => {
   const router = useRouter();
@@ -56,12 +58,12 @@ export const InviteForm = ({
   const topNoticeRef = useRef<HTMLDivElement>(null);
   // 버튼이 막히기 전에 연달아 눌러도 한 번만 보낸다
   const isSubmittedRef = useRef(false);
-  const { control, handleSubmit, setError } = useForm<
+  const { clearErrors, control, handleSubmit, setError } = useForm<
     LinkInviteFormInput,
     unknown,
     LinkInviteFormValues
   >({
-    resolver: zodResolver(linkInviteFormSchema),
+    resolver: zodResolver(linkInviteFormSchema(needsEmailCode)),
     mode: 'onBlur',
     // 16번: 동의는 미리 체크하지 않는다
     defaultValues: { phone: '', agreeLink: false },
@@ -78,10 +80,22 @@ export const InviteForm = ({
     if (topError) topNoticeRef.current?.scrollIntoView({ block: 'center' });
   }, [topError]);
 
+  const refreshIfStale = (error: Error) => {
+    if (error instanceof ApiError && STALE_ERROR_CODES.includes(error.code)) {
+      startRefresh(() => router.refresh());
+    }
+  };
+
+  const getEmailCodeRequest = async () => {
+    // 먼저 보인 인증번호 오류는 새로 받으면 맞지 않으므로 지운다
+    clearErrors('emailCode');
+    return { purpose: 'LINK' as const, inviteCode: code };
+  };
+
   const showServerError = (submitError: Error) => {
     isSubmittedRef.current = false;
     if (!(submitError instanceof ApiError)) return;
-    if (STALE_ERROR_CODES.includes(submitError.code)) startRefresh(() => router.refresh());
+    refreshIfStale(submitError);
     for (const [field, message] of Object.entries(submitError.fields ?? {})) {
       setError(field as FieldPath<LinkInviteFormInput>, { message }, { shouldFocus: true });
     }
@@ -113,6 +127,15 @@ export const InviteForm = ({
         </div>
       )}
       <InviteCohortBox cohortName={cohortName} cohortBadge={cohortBadge} />
+      {needsEmailCode && (
+        <EmailCodeField
+          control={control}
+          name="emailCode"
+          getRequest={getEmailCodeRequest}
+          onSendError={refreshIfStale}
+          description="수강신청 때 쓴 이메일로 인증번호를 보냅니다."
+        />
+      )}
       <TextField
         control={control}
         name="phone"

@@ -3,6 +3,7 @@ export { CohortInfo } from './cohort-info';
 export { ConsentSummary } from './consent-summary';
 export { DatePeriod } from './date-period';
 export { DemoResetBanner } from './demo-reset-banner';
+export { EmailCodeField } from './email-code-field';
 export { FaqItem } from './faq-item';
 export { ErrorState } from './error-state';
 export { PageHeading } from './page-heading';

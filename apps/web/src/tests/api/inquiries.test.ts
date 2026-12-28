@@ -26,7 +26,6 @@ const valid = {
   courseId: null,
   content: '지원금 문의드립니다.',
   agreeInquiry: true,
-  realEmailConfirmed: true,
 };
 const submit = (body: unknown) =>
   POST(
@@ -61,7 +60,7 @@ describe('POST /api/inquiries', () => {
 
   it.each([
     ['agreeInquiry', { agreeInquiry: false }],
-    ['realEmailConfirmed', { realEmailConfirmed: undefined }],
+    ['emailCode', { emailCode: undefined }],
   ])('%s가 없으면 400', async (field, change) => {
     const response = await submit({ ...valid, ...change });
 

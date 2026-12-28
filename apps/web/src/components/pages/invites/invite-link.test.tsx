@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { ApiError } from '@/api/core';
+import { sendEmailCode } from '@/api/email-verifications';
 import { linkInvite } from '@/api/invites';
 import { getConsentDocument } from '@/content/legal';
 import { meKeys } from '@/lib/query/query-key';
@@ -11,6 +12,7 @@ import { InviteLink } from './invite-link';
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+vi.mock('@/api/email-verifications', () => ({ sendEmailCode: vi.fn() }));
 vi.mock('@/api/invites', () => ({ linkInvite: vi.fn() }));
 
 const CODE = 'test_code-1';
@@ -38,7 +40,7 @@ afterEach(() => {
   container.remove();
 });
 
-const render = (qrBaseUrl?: string) =>
+const render = (qrBaseUrl?: string, needsEmailCode = false) =>
   act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
@@ -47,6 +49,7 @@ const render = (qrBaseUrl?: string) =>
           cohortName="FE 16기"
           cohortBadge="FE 16"
           nickname="베카"
+          needsEmailCode={needsEmailCode}
           qrBaseUrl={qrBaseUrl}
         />
       </QueryClientProvider>,
@@ -85,6 +88,50 @@ const fillAndSubmit = async (phone = '010-1234-5678') => {
 };
 const failWith = (status: number, code: string, message: string, fields?: Record<string, string>) =>
   vi.mocked(linkInvite).mockRejectedValue(new ApiError(status, { code, message, fields }));
+
+describe('인증번호', () => {
+  const sendButton = () =>
+    [...container.querySelectorAll('button')].find((el) => el.textContent === '인증번호 받기')!;
+
+  it('필요하지 않은 회원에게는 칸을 보여 주지 않는다', async () => {
+    await render();
+    expect(field('emailCode')).toBeNull();
+  });
+
+  it('초대 코드로 번호를 받고, 비우면 막고, 입력하면 함께 보낸다', async () => {
+    vi.mocked(sendEmailCode).mockResolvedValue({ ok: true });
+    await render(undefined, true);
+    expect(container.textContent).toContain('수강신청 때 쓴 이메일로 인증번호를 보냅니다.');
+    await act(async () => sendButton().click());
+    await vi.waitFor(() =>
+      expect(vi.mocked(sendEmailCode).mock.calls[0]![0]).toEqual({
+        purpose: 'LINK',
+        inviteCode: CODE,
+      }),
+    );
+
+    await fillAndSubmit();
+    await vi.waitFor(() =>
+      expect(errorOf('emailCode')).toContain('인증번호 6자리를 입력해 주세요.'),
+    );
+    expect(linkInvite).not.toHaveBeenCalled();
+
+    await act(async () => fill('emailCode', '123456'));
+    await submit();
+    await vi.waitFor(() =>
+      expect(vi.mocked(linkInvite).mock.calls[0]![1]).toMatchObject({ emailCode: '123456' }),
+    );
+  });
+
+  it('번호를 받을 때 초대 상태가 바뀌었으면 페이지를 다시 읽는다', async () => {
+    vi.mocked(sendEmailCode).mockRejectedValue(
+      new ApiError(410, { code: 'INVITE_REVOKED', message: '상태가 바뀌었습니다.' }),
+    );
+    await render(undefined, true);
+    await act(async () => sendButton().click());
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+});
 
 describe('수강 확정 폼', () => {
   it('동의 요약·버전·전문 링크를 약관 데이터로 보여 준다', async () => {

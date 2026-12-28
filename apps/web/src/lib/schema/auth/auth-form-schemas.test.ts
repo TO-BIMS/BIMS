@@ -2,6 +2,7 @@ import { loginFormSchema, signUpFormSchema } from './auth-form-schemas';
 
 const signUp = {
   email: 'member@example.com',
+  emailCode: '123456',
   password: 'abcd1234',
   passwordConfirm: 'abcd1234',
   name: '홍길동',
