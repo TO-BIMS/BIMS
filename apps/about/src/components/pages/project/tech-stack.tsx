@@ -30,7 +30,7 @@ const STACKS = [
   {
     name: '이메일',
     tools: 'Resend + React Email',
-    text: '신청 완료 · 합격 · 불합격 · 합격 취소 · 문의 답변 메일',
+    text: '인증번호 · 신청 완료 · 합격 · 불합격 · 합격 취소 · 문의 답변 메일',
   },
   { name: '운영', tools: 'GA4 + GTM, Sentry', text: '방문 분석, 에러 수집' },
   {
