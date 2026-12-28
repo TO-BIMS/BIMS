@@ -1,4 +1,4 @@
-import { PageContainer } from '@repo/ui';
+import { cn, PageContainer } from '@repo/ui';
 import type { Metadata } from 'next';
 
 import { MemberSection } from '@/components/pages/team';
@@ -42,15 +42,15 @@ const TeamPage = () => (
         ))}
       </div>
     </PageHero>
-    <PageContainer
-      width={1600}
-      bgClassName="bg-bg-surface px-20 pt-60 pb-80 md:py-140"
-      className="flex flex-col gap-60 md:gap-140"
-    >
-      {TEAM_MEMBERS.map((member) => (
-        <MemberSection key={member.name} member={member} />
-      ))}
-    </PageContainer>
+    {TEAM_MEMBERS.map((member, index) => (
+      <PageContainer
+        key={member.name}
+        width={1600}
+        bgClassName={cn('bg-bg-surface px-20 py-60 md:py-120', index % 2 === 1 && 'bg-bg-brand')}
+      >
+        <MemberSection member={member} />
+      </PageContainer>
+    ))}
   </>
 );
 

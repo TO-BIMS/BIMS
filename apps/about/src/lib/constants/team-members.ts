@@ -1,13 +1,12 @@
-// 자기소개와 회고는 팀원이 글을 줄 때까지 lorem ipsum으로 둔다 (ABT-04, 2026-12-27 PM 결정)
-const LOREM_IPSUM =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
-
-/** 팀원 3명 (이름, 역할, 맡은 일 원문은 about-texts.md 1절) */
+/** 팀원 3명 (이름, 역할, 맡은 일 원문은 about-texts.md 1절. 자기소개, 회고, 사진은 팀원이 준비한 것) */
 export const TEAM_MEMBERS = [
   {
     name: '이소망',
     role: 'PM · 기획 · 풀스택',
-    introduction: LOREM_IPSUM,
+    photo: '/assets/team/lee-somang.webp',
+    githubUrl: 'https://github.com/HopeFullee',
+    introduction:
+      '안녕하세요, 프론트엔드 개발자 이소망입니다. 기술적인 구현을 넘어, 만들어가는 과정 속의 가치와 즐거움을 끊임없이 탐구합니다. 행복한 고민으로 시작해, 즐거움으로 구현하고, 화면을 그려가는 모든 순간을 사랑합니다.',
     tasks: [
       { title: '기획', items: ['콘텐츠 기획서', '개발 가이드', '화면설계서 브리프', '기능 명세'] },
       { title: 'MCP 기반 Figma 디자인', items: ['시안 디자인 최적화', '소개 사이트 디자인'] },
@@ -15,22 +14,34 @@ export const TEAM_MEMBERS = [
       { title: '프론트엔드', items: ['공통 컴포넌트', '팀원 담당 외 모든 화면'] },
       { title: '인프라', items: ['저장소', '배포', 'CI/CD', '분석 도구'] },
     ],
-    retrospective: LOREM_IPSUM,
+    retrospective: [
+      '저는 동료들과 즐겁게 일하는 것이 급여보다 더 중요한 1순위 복지라고 생각해 왔습니다. 그래서 처음으로 PM을 맡았을 때도 어떻게 하면 다 같이 웃으면서 일할 수 있을지 고민이 많았습니다. 팀원의 이야기를 먼저 듣고 소통 과정에서 감정 상하는 일이 없도록 노력했지만, 돌이켜보면 스스로 1인분을 하기에도 바빠서 팀원들에게 많이 소홀했던 것 같아 아쉬움이 남습니다. 그래도 팀원들의 배려가 있어 첫 PM으로서 뜻깊은 경험을 할 수 있었습니다.',
+      '개발하는 방식은 예전과 많이 달라졌습니다. 화면을 직접 그리고 깎아가던 일을 이제는 AI가 대부분 대신하다 보니 아쉬운 마음이 듭니다. 그래도 AI의 도움으로 백엔드와 Figma 시안, 기획까지 해 보면서 색다른 즐거움을 경험했습니다.',
+      '사실 이번 프로젝트는 프론트엔드 개발자를 향한 제 라스트 댄스였고, 미련이 남지 않도록 최선을 다했습니다. 부족한 PM과 마지막 여정을 함께해 준 팀원들에게 감사한 마음만 남깁니다.',
+    ],
   },
   {
     name: '김효경',
     role: '디자인 · 프론트엔드',
-    introduction: LOREM_IPSUM,
+    photo: '/assets/team/kim-hyokyung.webp',
+    githubUrl: 'https://github.com/becca202420',
+    introduction:
+      '안녕하십니까. 이번 오르미 부트캠프 프로젝트에서 디자인과 프론트엔드를 맡은 김효경입니다. 현재 컴퓨터공학과 4학년으로, 휴학을 하고 부트캠프에 들어와 이 프로젝트에 참여하게 되었습니다.',
     tasks: [
       { title: '디자인', items: ['Figma 디자인', '디자인 시스템(Figma Variables)'] },
       { title: '관리자 화면', items: ['대시보드', '캘린더', '출결 현황', '미확인 출결'] },
     ],
-    retrospective: LOREM_IPSUM,
+    retrospective: [
+      '이렇게 많은 서비스 화면을 디자인한 것도, PM과 협업한 것도, 한 달 동안 거의 매일 팀원들과 만나며 프로젝트를 완성해 간 것도 모두 처음이었습니다. 처음인 점이 많다 보니 작업 속도가 느렸고, 한 번에 끝낼 수 있는 일을 여러 번 고쳐야 했던 점은 아쉬움으로 남습니다. 그렇지만 그만큼 실무와 비슷한 경험을 하며 많은 것을 배울 수 있었습니다. 다음에 이런 기회가 주어진다면, 이번 경험을 바탕으로 더 능숙하게 해내고 싶습니다.',
+    ],
   },
   {
     name: '안경찬',
     role: '프론트엔드',
-    introduction: LOREM_IPSUM,
+    photo: '/assets/team/ahn-kyungchan.webp',
+    githubUrl: 'https://github.com/gksd222-dev',
+    introduction:
+      '사용자의 작은 불편도 놓치지 않고, 문제의 원인을 분석하며 프로젝트의 완성도를 높여가는 프론트엔드 개발자입니다.',
     tasks: [
       { title: '홈페이지 화면', items: ['커뮤니티', '후기', '뉴스', '문의'] },
       {
@@ -38,6 +49,8 @@ export const TEAM_MEMBERS = [
         items: ['배너 · 뉴스 · 인터뷰', '게시판 관리', '회원 관리', '문의 관리'],
       },
     ],
-    retrospective: LOREM_IPSUM,
+    retrospective: [
+      '개별적인 페이지 구현으로 생긴 중복 코드를 멘토링을 통해 인지하여, 개발 막바지에 리팩토링했습니다. 또한 협업에 예상보다 많은 논의와 시간이 필요해, 사전에 전체 흐름을 파악하고 체계적으로 계획하는 것의 중요성을 느꼈습니다.',
+    ],
   },
 ];
