@@ -48,7 +48,7 @@
 | **5부 백엔드 규칙** | 11. DB와 환경 | 개발·운영 DB, 회원과 수강생 데이터 |
 | | 12. 로그인 | web ↔ qr 공유, admin 분리 |
 | | 13. 파일 업로드와 삭제 | R2, 회원 업로드와 신청 첨부, 삭제 시점 |
-| | 14. 이메일 발송 | 메일 5종, 환경별 동작, 개발 중 링크 확인 |
+| | 14. 이메일 발송 | 메일 6종, 환경별 동작, 개발 중 링크 확인 |
 | | 15. QR 출결 | 모의 구현 흐름 |
 | | 16. 데모 운영 | 24시간 초기화 (1차, 후반 적용) |
 | **6부 운영** | 17. 분석 · 에러 · 개인정보 | GA4, Sentry, 약관·동의 |
@@ -601,7 +601,7 @@ Storybook 빌드는 공통 컴포넌트나 스토리가 바뀌지 않았으면 �
 | `packages/api` | Route Handler 공통 처리: 응답 헬퍼, `ApiError`, `createRouteHandler`, 공개 폼 보호 (`@repo/api`, 서버 전용) |
 | `packages/utils` | 여러 앱이 쓰는 순수 유틸 함수 (`@repo/utils`, 예: `getClientIp`) |
 | `packages/storage` | R2 업로드·저장·삭제 헬퍼 (`@repo/storage`, 서버 전용. 앱은 `src/lib/storage`에서 다시 export) |
-| `packages/email` | 메일 발송(Resend)·템플릿(React Email)·notify 5종 (`@repo/email`, 서버 전용. 앱은 `src/lib/email`에서 다시 export) |
+| `packages/email` | 메일 발송(Resend)·템플릿(React Email)·notify 6종 (`@repo/email`, 서버 전용. 앱은 `src/lib/email`에서 다시 export) |
 | `packages/eslint-config` | 공통 ESLint 설정 |
 | `packages/typescript-config` | 공통 tsconfig |
 
@@ -1063,7 +1063,7 @@ packages/tailwind-config/
 
 **핵심 규칙**
 
-- 메일 5종(신청 완료, 합격 + 초대 링크, 불합격, 합격 취소, 문의 답변)은 **1차 기능**이에요. 개발 완료 시점에 실제 이메일로 시연해요.
+- 메일 6종(신청 완료, 합격 + 초대 링크, 불합격, 합격 취소, 문의 답변, 이메일 인증번호)은 **1차 기능**이에요. 개발 완료 시점에 실제 이메일로 시연해요.
 - **Production에서만 실제로 발송**하고, Preview·Staging에서는 보내지 않아요.
 - **로컬 개발에서는 초대 링크를 서버 로그로도 확인**할 수 있어요. 매번 메일함을 열지 않고 신청 사이클을 테스트하기 위해서예요.
 - **Production에는 console 출력이 없어요.** 로그는 개발 모드에서만 실행돼요.
@@ -1124,9 +1124,9 @@ packages/tailwind-config/
 
 **How**
 
-- 5종 메일을 알림 함수 하나씩으로 만들어요(`notify.applicationReceived`, `notify.accepted`, `notify.rejected`, `notify.acceptanceCanceled`, `notify.inquiryReply`).
+- 6종 메일을 알림 함수 하나씩으로 만들어요(`notify.applicationReceived`, `notify.accepted`, `notify.rejected`, `notify.acceptanceCanceled`, `notify.inquiryReply`, `notify.emailCode`).
 - 발송 키(`RESEND_API_KEY`)는 **production Environment와, 메일을 실제로 받아 볼 사람의 `.env.local`에만** 넣어요. Resend 무료 한도(하루 100통)는 팀 계정 전체가 같이 쓰거든요. Preview·Staging에는 넣지 않아서 자연스럽게 발송이 막혀요. 키가 없으면 발송을 건너뛰고 오류를 내지 않아요. 초대 링크는 `pnpm dev` 터미널 로그로 확인하면 돼요.
-- 메일 코드는 `packages/email`(`@repo/email`)에 한 벌 있고, web·admin은 `@/lib/email`로 가져다 써요. 보내는 주소는 `T/O Camp <no-reply@mail.bims.kr>`(`EMAIL_FROM`)예요. 로컬에서 키를 넣는다면 `EMAIL_FROM`도 같은 `.env.local`에 꼭 같이 넣어요. 비어 있으면 Resend가 거절해서 모두 실패(`FAILED`)로 나오고, 실패도 하루 80통에 세져요.
+- 메일 코드는 `packages/email`(`@repo/email`)에 한 벌 있고, web·admin은 `@/lib/email`로 가져다 써요. 보내는 주소는 `T/O Camp <no-reply@mail.bims.kr>`(`EMAIL_FROM`)예요. 로컬에서 키를 넣는다면 `EMAIL_FROM`도 같은 `.env.local`에 꼭 같이 넣어요. 비어 있으면 Resend가 거절해서 모두 실패(`FAILED`)로 나오고, 실패도 하루 90통에 세져요.
 - 초대 링크의 기준 주소는 `APP_BASE_URL`로 관리해요. Preview 주소가 메일에 들어가지 않게요.
 - 로컬에서 실제 발송을 테스트할 때는 **내가 받을 수 있는 주소**로 해요. 시드 데이터의 이메일은 가짜 도메인이라 가지 않아요.
 
@@ -1155,7 +1155,7 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 - 같은 이메일 + 같은 기수 중복 신청 차단, 이메일·접속 환경별 신청 횟수 제한
 - 일일 발송 상한을 설정값으로 두기 (Resend 무료 한도 100통보다 낮게)
 - 메일 본문에 "본인이 신청하지 않았다면 무시해 주세요"와 "데모 서비스" 표기
-- 신청 폼에 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내, 신청·문의 폼에 "실제 이메일 사용 확인" 체크박스(17장)
+- 신청 폼에 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내, 신청·문의·회원가입·수강 확정에서 이메일 인증번호 확인(17장)
 
 ## 15. QR 출결
 
@@ -1336,7 +1336,7 @@ API 키는 권한을 Sending access, `mail.bims.kr`로 제한해서 써요.
 | 문의 폼 | 개인정보 수집·이용 (**필수**) | |
 
 - 동의하면 동의한 약관 버전과 시각을 회원 정보·신청 정보·수강생 정보에 같이 저장해요.
-- **실제 이메일 사용 확인**: 메일을 받는 이메일을 입력하는 제출 화면(수강신청, 문의)에만 약관 동의와 별도로 "실제로 사용하는 이메일 주소를 입력했습니다" 필수 체크박스를 둬요. `asd@asd.com` 같은 아무 주소 입력을 줄이려는 장치예요. 서버에서도 `realEmailConfirmed: true`를 확인하고, 동의 기록(Consent)으로는 저장하지 않아요. 회원가입 이메일은 로그인용이라 이 체크박스가 없어요.
+- **이메일 인증번호**: 수강신청, 문의, 회원가입, 수강 확정에서 메일로 받은 6자리 번호를 서버가 확인해요. `asd@asd.com` 같은 아무 주소 입력을 막는 장치예요. 메일 키가 없는 로컬·Preview·Staging에서는 번호가 `000000`이에요. 규칙은 명세 13번에 있어요(2026-12-28 PM 결정).
 - 약관 문구는 콘텐츠 기획서 9장의 "약관·동의 문구 작성 규칙"으로 만들었고, 원문은 `docs/planning/legal-texts.md`(v1.0, 2026-12-15 시행)예요.
 - 이용약관(`/terms`)과 개인정보처리방침(`/privacy`) 페이지를 두고, 모든 페이지 footer에 링크해요. qr과 about는 web의 페이지로 연결해요.
 - 약관·동의 문장의 원문은 `docs/planning/legal-texts.md`예요. 폼의 "자세히 보기"는 `/terms`나 `/legal/<문서>`를 새 탭으로 열어서 작성 중인 입력이 사라지지 않아요.

@@ -6,7 +6,7 @@
 
 - 1차: 회원가입·로그인·로그아웃(web), web↔qr 로그인 공유, 관리자 로그인(admin), 데모 관리자 계정 시드, 데모 계정 보호, 하위 관리자 생성, 관리자 로그인 보호, 회원 탈퇴(10번 명세)
 - 2차: 비밀번호 찾기(재설정)
-- 제외: 이메일 인증, 소셜 로그인, 관리자 2단계 인증
+- 제외: 소셜 로그인, 관리자 2단계 인증
 
 ## Better Auth 인스턴스 2개
 
@@ -20,7 +20,7 @@
 - Better Auth 핸들러: web `src/app/api/auth/[...all]/route.ts`, admin 동일 경로. qr은 핸들러를 두지 않고 `packages/auth`의 세션 헬퍼(00번)로 세션만 읽는다(확정).
 - 두 인스턴스 모두 cookieCache를 쓰지 않는다(1차). 차단·탈퇴·역할 변경이 다음 요청부터 바로 반영돼야 하기 때문. 회원 세션 조회(`getMemberSession`)를 감싼 React `cache`는 요청이 끝나면 사라지므로 이 규칙에 어긋나지 않는다(2026-12-23 PM 결정, #377).
 - 관리자 인스턴스는 컬렉션 이름을 `admin_user`, `admin_session`, `admin_account`, `admin_verification`으로 분리한다(Better Auth `user.modelName` 등). rateLimit 컬렉션도 `admin_rate_limit`로 분리.
-- 이메일 인증(`requireEmailVerification`)은 끈다. 소셜 로그인 없음. 로그인 화면은 web에 있다.
+- 회원가입할 때 이메일로 받은 인증번호를 확인한다(13번 "이메일 인증번호"). 인증하고 가입한 회원은 `emailVerified: true`다. 로그인 조건으로는 쓰지 않으므로 Better Auth의 `requireEmailVerification`은 끈 채로 둔다. 전에 가입한 회원과 시드 계정은 `false`여도 로그인된다(2026-12-28 PM 결정). 소셜 로그인 없음. 로그인 화면은 web에 있다.
 
 ### 구현 메모 (Better Auth 1.7.x)
 
@@ -129,6 +129,7 @@ MUST, 두 단계:
 // authClient.signUp.email(...) → POST /api/auth/sign-up/email
 type SignUpRequest = {
   email: string             // emailInput
+  emailCode: string         // 인증번호 6자리 (13번, 2026-12-28)
   password: string          // memberPasswordSchema
   name: string              // 닉네임, nicknameSchema
   agreeTerms: true
@@ -236,6 +237,7 @@ type SetAdminPasswordRequest = {
 - [ ] super_admin을 포함해 누가 `/api/auth/admin/*`(예: `/admin/create-user`·`/admin/remove-user`·`/admin/set-role`)를 직접 부르면 403 `FORBIDDEN`. 같은 작업을 `/api/admin-users`로 하면 성공하고, 데모 계정 대상은 403 `DEMO_ACCOUNT_LOCKED`(#175).
 - [ ] 위 "데모 계정 보호" 표의 모든 경로(본인·대상·우리 API)를 더미 요청 크로스체크(backend-guide 7.1) 표에 넣고, 데모 계정 403·일반 계정 200을 확인한다. 자동 테스트는 판정 함수 단위 테스트로 하고, 경로 통합은 이 크로스체크로 확인한다(2026-12-13).
 - [ ] 회원가입에 필수 동의 3개가 없으면 400.
+- [ ] 인증번호가 없거나 틀리면 가입할 수 없고, 맞으면 `emailVerified: true`로 저장된다.
 - [ ] 비밀번호 `abcdefg1`(8자)은 통과, `abcdefgh`·`12345678`·`abc1`은 400.
 - [ ] 이미 있는 닉네임으로 가입·변경하면 409. 대소문자만 다른 닉네임(`Abc` 있을 때 `abc`)도 409.
 - [ ] 관리자 로그인: 틀린 비밀번호 3번이면 차단되고, 형식 오류·비활성 계정 응답은 횟수에 들어가지 않는다. 차단 문구의 N은 올림이다.

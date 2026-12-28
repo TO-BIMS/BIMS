@@ -139,9 +139,9 @@
 | GET | `/api/board/posts?page=&q=` | 없음 | 숨김·삭제 제외, 페이지당 10개. 항목마다 `commentCount`. `q`는 **제목·작성자 닉네임** 부분 일치 검색(00번 검색어 규칙, 2026-12-14) |
 | GET | `/api/board/posts/[id]` | 없음 | 글 상세 + `commentCount`. 숨김·삭제면 404 |
 | GET | `/api/board/posts/[id]/comments` | 없음 | 댓글 목록(숨김·삭제 제외, 작성순, 페이지 없음). 글이 숨김·삭제면 404 |
-| POST | `/api/board/posts` | 활성 회원 | `{ title, contentHtml, imageKeys[] }` sanitize. 본문 이미지는 12번 `toStorageHtml`로 키로 바꿔 저장 |
+| POST | `/api/board/posts` | 활성 회원 | `{ title, contentHtml, imageKeys[] }` sanitize. 본문 이미지는 12번 `toStorageHtml`로 키로 바꿔 저장. 회원당 10분 5개 (2026-12-28 PM 결정) |
 | PATCH/DELETE | `/api/board/posts/[id]` | 작성자(활성) | 수정 시 빠진 이미지 R2 삭제, 삭제는 soft + 이미지 삭제 |
-| POST | `/api/board/posts/[id]/comments` | 활성 회원 | |
+| POST | `/api/board/posts/[id]/comments` | 활성 회원 | 회원당 10분 10개 (2026-12-28 PM 결정) |
 | PATCH/DELETE | `/api/board/comments/[id]` | 작성자(활성) | |
 | POST | `/api/board/posts/[id]/reports` · `/api/board/comments/[id]/reports` | 활성 회원 | 글·댓글 신고 (2026-12-16 PM 결정) |
 | GET | `/api/me` | 회원 | `{ email, nickname, image, badges[], status, ban? }` — **phone, gender 없음** |
@@ -219,10 +219,10 @@ type BoardComment = {
 | `GET /api/board/posts` | `PostListQuery` | `Page<PostListItem>` (limit 10, 최신순. 스키마 이름 `postPageSchema`) | 400 |
 | `GET /api/board/posts/[id]` | | `PostDetail` | 404 |
 | `GET /api/board/posts/[id]/comments` | | `BoardComment[]` | 404 |
-| `POST /api/board/posts` | `CreatePostRequest` | 201 `{ id: Id }` | 400, 401, 403 |
+| `POST /api/board/posts` | `CreatePostRequest` | 201 `{ id: Id }` | 400, 401, 403, 429 "글은 10분에 5개까지 쓸 수 있습니다. N분 후 다시 시도해 주세요." |
 | `PATCH /api/board/posts/[id]` | `UpdatePostRequest` | `{ id: Id }` | 400, 401, 403, 404 |
 | `DELETE /api/board/posts/[id]` | | `Ok` | 401, 403, 404 |
-| `POST /api/board/posts/[id]/comments` | `CommentRequest` | 201 `BoardComment` | 400, 401, 403, 404 |
+| `POST /api/board/posts/[id]/comments` | `CommentRequest` | 201 `BoardComment` | 400, 401, 403, 404, 429 "댓글은 10분에 10개까지 쓸 수 있습니다. N분 후 다시 시도해 주세요." |
 | `PATCH /api/board/comments/[id]` | `CommentRequest` | `BoardComment` | 400, 401, 403, 404 |
 | `DELETE /api/board/comments/[id]` | | `Ok` | 401, 403, 404 |
 | `POST /api/board/posts/[id]/reports` · `POST /api/board/comments/[id]/reports` | `BoardReportRequest` | 201 `Ok` | 400, 401, 403, 404, 409 |
@@ -390,6 +390,7 @@ type BanRequest = {
 
 ## 완료 기준
 
+- [ ] 한 회원이 10분 안에 6번째 글이나 11번째 댓글을 쓰면 429이고, 화면에 서버 문구가 보인다. 다른 회원은 막히지 않는다. 수정과 삭제는 세지 않는다.
 - [ ] 비로그인은 읽기만, 쓰기 API는 401.
 - [ ] 비로그인 사용자에게는 댓글 입력창 대신 "로그인 후 댓글을 작성할 수 있습니다" + 로그인 버튼.
 - [ ] 글 목록은 페이지당 10개, 글이 없으면 "아직 작성된 글이 없습니다."
