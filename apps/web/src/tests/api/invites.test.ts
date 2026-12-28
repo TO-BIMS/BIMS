@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
-import { Application, Cohort, InviteCode, Student } from '@repo/db';
+import { Application, checkEmailCode, Cohort, InviteCode, Student } from '@repo/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/invites/[code]/link/route';
@@ -13,6 +13,8 @@ const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
 const STUDENT_ID = 'cccccccccccccccccccccccc';
 const APPLICATION_ID = 'ffffffffffffffffffffffff';
 const COHORT_ID = 'dddddddddddddddddddddddd';
+/** 인증한 가입 이메일이 신청 이메일과 같은 회원 */
+const member = { id: ME, email: 'hong@example.com', emailVerified: true };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const transaction = vi.fn(async (run: (session: unknown) => Promise<void>) => run('session'));
 
@@ -25,6 +27,7 @@ vi.mock('@repo/db', () => ({
   Application: { findById: vi.fn(), updateOne: vi.fn() },
   Student: { findById: vi.fn(), exists: vi.fn(), create: vi.fn(), updateOne: vi.fn() },
   Cohort: { findById: vi.fn() },
+  checkEmailCode: vi.fn(),
 }));
 
 const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
@@ -82,7 +85,7 @@ const link = (body: unknown = { phone: '010-1234-5678', gender: 'FEMALE', agreeL
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getMemberSession).mockResolvedValue(null);
-  vi.mocked(requireActiveMember).mockResolvedValue({ user: { id: ME } } as never);
+  vi.mocked(requireActiveMember).mockResolvedValue({ user: member } as never);
   vi.mocked(Cohort.findById).mockReturnValue(lean({ name: 'FE 16기' }) as never);
   vi.mocked(Student.exists).mockResolvedValue(null);
   vi.mocked(InviteCode.updateOne).mockResolvedValue({ modifiedCount: 1 } as never);
@@ -102,6 +105,7 @@ describe('GET /api/invites/[code]', () => {
       cohortBadge: 'FE 16',
       expiresAt: expect.any(String),
       linkedToMe: false,
+      needsEmailCode: true,
     });
     expect(InviteCode.updateOne).not.toHaveBeenCalled();
   });
@@ -134,6 +138,17 @@ describe('GET /api/invites/[code]', () => {
 
     mockInvite(invite({ usedAt: new Date(), usedBy: ME }), student({ userId: null }));
     expect((await get()).data).toMatchObject({ state: 'USED', linkedToMe: false });
+  });
+
+  it.each([
+    ['인증한 가입 이메일이 신청 이메일과 같으면', {}, false],
+    ['이메일이 다르면', { email: 'other@example.com' }, true],
+    ['이메일이 같아도 인증하지 않았으면', { emailVerified: false }, true],
+  ])('%s needsEmailCode %o → %s. 신청 이메일은 응답에 없다', async (_, change, expected) => {
+    vi.mocked(getMemberSession).mockResolvedValue({ user: { ...member, ...change } } as never);
+    const { data } = await get();
+    expect(data?.needsEmailCode).toBe(expected);
+    expect(JSON.stringify(data)).not.toContain(pending.email);
   });
 
   it('기수가 없으면 500', async () => {
@@ -187,6 +202,31 @@ describe('POST /api/invites/[code]/link', () => {
       { session: 'session' },
     );
     expect(Student.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['다른 사람(이메일이 다름)', { email: 'other@example.com' }],
+    ['이메일은 같지만 인증하지 않은 회원', { emailVerified: false }],
+  ])('%s은 인증번호 없이는 400이고 수강생이 생기지 않는다', async (_, change) => {
+    vi.mocked(requireActiveMember).mockResolvedValue({ user: { ...member, ...change } } as never);
+    vi.mocked(checkEmailCode).mockResolvedValueOnce('인증번호 6자리를 입력해 주세요.');
+    const response = await link();
+    expect(response.status).toBe(400);
+    expect((await read(response)).error).toMatchObject({
+      fields: { emailCode: '인증번호 6자리를 입력해 주세요.' },
+    });
+    expect(transaction).not.toHaveBeenCalled();
+
+    // 신청 이메일로 받은 번호가 맞으면 확정된다
+    vi.mocked(checkEmailCode).mockResolvedValueOnce(null);
+    const body = { phone: '010-1234-5678', gender: 'FEMALE', agreeLink: true };
+    expect((await link({ ...body, emailCode: '123456' })).status).toBe(200);
+    expect(checkEmailCode).toHaveBeenLastCalledWith('LINK', pending.email, '123456');
+  });
+
+  it('인증한 가입 이메일이 신청 이메일과 같으면 번호 없이 확정한다', async () => {
+    expect((await link()).status).toBe(200);
+    expect(checkEmailCode).not.toHaveBeenCalled();
   });
 
   it('합격 취소가 먼저 저장되면 410이고 트랜잭션을 되돌려 수강생이 남지 않는다', async () => {

@@ -1,3 +1,4 @@
+import { checkEmailCode } from '@repo/db';
 import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +8,8 @@ const findOne = vi.fn();
 const updateOne = vi.fn();
 
 vi.mock('@repo/db', () => ({
+  checkEmailCode: vi.fn(async () => null),
+  connectDB: vi.fn(),
   getMongoDb: () => ({ collection: () => ({ findOne, updateOne }) }),
 }));
 
@@ -17,6 +20,7 @@ const validBody = {
   agreeTerms: true,
   agreePrivacy: true,
   agreeAge14: true,
+  emailCode: '123456',
 };
 
 const catchError = async (body: unknown) => {
@@ -31,6 +35,7 @@ const catchError = async (body: unknown) => {
 describe('checkSignUpRequest', () => {
   beforeEach(() => {
     findOne.mockReset().mockResolvedValue(null);
+    vi.mocked(checkEmailCode).mockClear();
   });
 
   it('통과하면 소문자 이메일·공백 뺀 닉네임을 돌려준다', async () => {
@@ -66,6 +71,19 @@ describe('checkSignUpRequest', () => {
     });
     expect(findOne.mock.calls[0]?.[0]).toEqual({ name: 'abc' });
     expect(findOne.mock.calls[0]?.[1]).toMatchObject({ collation: { locale: 'en', strength: 2 } });
+    // 번호는 한 번만 쓸 수 있으므로 다른 검사를 통과하기 전에는 확인하지 않는다
+    expect(checkEmailCode).not.toHaveBeenCalled();
+  });
+
+  it('인증번호가 틀리면 400 VALIDATION_ERROR + fields.emailCode', async () => {
+    vi.mocked(checkEmailCode).mockResolvedValueOnce('인증번호가 올바르지 않습니다.');
+    const error = await catchError(validBody);
+    expect(error.statusCode).toBe(400);
+    expect(error.body).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      fields: { emailCode: '인증번호가 올바르지 않습니다.' },
+    });
+    expect(checkEmailCode).toHaveBeenCalledWith('SIGN_UP', 'new@example.com', '123456');
   });
 });
 

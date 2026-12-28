@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { agree, emailInput } from '../core';
+import { agree, emailCodeInput, emailInput } from '../core';
 import { memberPasswordSchema } from './member-password-schema';
 import { nicknameSchema } from './nickname-schema';
 
@@ -10,6 +10,8 @@ import { nicknameSchema } from './nickname-schema';
  */
 export const signUpRequestSchema = z.object({
   email: emailInput,
+  /** 화면 PR에서 필수로 바꾼다. 그 전에도 없으면 서버가 400을 낸다 (13번) */
+  emailCode: emailCodeInput.optional(),
   password: memberPasswordSchema,
   /** 닉네임 */
   name: nicknameSchema,

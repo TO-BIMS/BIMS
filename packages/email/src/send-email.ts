@@ -5,10 +5,15 @@ import * as Sentry from '@sentry/nextjs';
 import type { ReactElement } from 'react';
 import { Resend } from 'resend';
 
-import { countEmailToday } from './count-email-today';
+import { countEmailToday, reserveEmailCodeToday } from './count-email-today';
 
 type EmailKind =
-  'applicationReceived' | 'accepted' | 'rejected' | 'acceptanceCanceled' | 'inquiryReply';
+  | 'applicationReceived'
+  | 'accepted'
+  | 'rejected'
+  | 'acceptanceCanceled'
+  | 'inquiryReply'
+  | 'emailCode';
 
 type SendEmailInput = { kind: EmailKind; to: string; subject: string; body: ReactElement };
 
@@ -38,7 +43,11 @@ export const sendEmail = async ({
 
   try {
     // 실패한 발송도 1통으로 센다
-    if ((await countEmailToday()) > EMAIL_DAILY_LIMIT) return 'SKIPPED_DAILY_LIMIT';
+    const canSend =
+      kind === 'emailCode'
+        ? await reserveEmailCodeToday()
+        : (await countEmailToday()) <= EMAIL_DAILY_LIMIT;
+    if (!canSend) return 'SKIPPED_DAILY_LIMIT';
 
     const html = await render(body);
     const { error } = await new Resend(apiKey).emails.send({

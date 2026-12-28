@@ -1,5 +1,12 @@
 import { ESSAY_MAX_LENGTH } from '@repo/db/constants';
-import { agree, emailInput, idSchema, personNameInput, storageKeySchema } from '@repo/db/schemas';
+import {
+  agree,
+  emailCodeInput,
+  emailInput,
+  idSchema,
+  personNameInput,
+  storageKeySchema,
+} from '@repo/db/schemas';
 import { z } from 'zod';
 
 /**
@@ -11,6 +18,8 @@ export const createApplicationRequestSchema = z.object({
   cohortId: idSchema,
   name: personNameInput,
   email: emailInput,
+  /** 화면 PR에서 필수로 바꾼다. 그 전에도 없으면 서버가 400을 낸다 (13번) */
+  emailCode: emailCodeInput.optional(),
   /** 비공개 버킷 'temp/...' (12번 PORTFOLIO 업로드) */
   portfolioKey: storageKeySchema.optional(),
   /** trim 1~1000자 */

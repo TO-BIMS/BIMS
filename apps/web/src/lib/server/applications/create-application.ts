@@ -7,6 +7,7 @@ import { getRecruitState } from '@repo/utils';
 
 import { notify } from '@/lib/email';
 import type { CreateApplicationRequest } from '@/lib/schema/applications';
+import { assertEmailCode } from '@/lib/server/email-verifications';
 import { commitUpload, deleteObject, getObjectInfo } from '@/lib/storage';
 
 import { findApplyCohort, type ApplyCohort } from './apply-form';
@@ -49,6 +50,7 @@ export const createApplication = async (input: CreateApplicationRequest) => {
   if (await Application.exists({ cohortId: cohort._id, email: input.email })) {
     throw alreadyApplied();
   }
+  await assertEmailCode('APPLICATION', input.email, input.emailCode);
 
   const portfolio = input.portfolioKey
     ? await savePortfolio(input.portfolioKey, input.name)

@@ -61,6 +61,8 @@ export const fillDatabase = async (seed: SeedData, now: Date) => {
   await models.AdminLoginFailure.syncIndexes();
   await db.collection('public_form_rate_limits').deleteMany({});
   await models.PublicFormRateLimit.syncIndexes();
+  await db.collection('email_verifications').deleteMany({});
+  await models.EmailVerification.syncIndexes();
   await db.collection('rateLimit').deleteMany({});
   // Better Auth 컬렉션이라 syncIndexes가 닿지 않는다(01번 "인덱스 요약")
   await db

@@ -73,6 +73,8 @@ export const auth = betterAuth({
     user: {
       create: {
         // 회원 user는 회원가입으로만 만들어진다(시드는 DB에 직접 쓴다).
+        // SPEC: 02 PM 결정(2026-12-28) checkSignUpRequest가 인증번호를 확인했으므로 인증된 이메일이다
+        before: async (user) => ({ data: { ...user, emailVerified: true } }),
         after: async (user) => {
           await saveSignUpConsents(user.id);
         },

@@ -4,6 +4,7 @@ import { sendEmail } from './send-email';
 import { acceptanceCanceledEmail } from './templates/acceptance-canceled-email';
 import { acceptedEmail } from './templates/accepted-email';
 import { applicationReceivedEmail, type CohortRef } from './templates/application-received-email';
+import { emailCodeEmail } from './templates/email-code-email';
 import { inquiryReplyEmail } from './templates/inquiry-reply-email';
 import { rejectedEmail } from './templates/rejected-email';
 import { toKstDate } from './to-kst-date';
@@ -18,7 +19,7 @@ type InquiryReplyInput = {
   answer: string;
 };
 
-// 13번 메일 5종. 결과는 EmailResult(SENT가 아니면 호출한 API가 관리자 화면에 경고)
+// 13번 메일 6종. 결과는 EmailResult(SENT가 아니면 호출한 API가 관리자 화면에 경고)
 export const notify = {
   applicationReceived: ({ to, ...input }: ApplicantInput) =>
     sendEmail({ kind: 'applicationReceived', to, ...applicationReceivedEmail(input) }),
@@ -41,4 +42,7 @@ export const notify = {
 
   inquiryReply: ({ to, ...input }: InquiryReplyInput) =>
     sendEmail({ kind: 'inquiryReply', to, ...inquiryReplyEmail(input) }),
+
+  emailCode: ({ to, code }: { to: string; code: string }) =>
+    sendEmail({ kind: 'emailCode', to, ...emailCodeEmail(code) }),
 };

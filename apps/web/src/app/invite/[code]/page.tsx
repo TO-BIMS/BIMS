@@ -16,7 +16,7 @@ const InvitePage = async ({ params }: PageProps<'/invite/[code]'>) => {
   const { code } = await params;
   const session = await getMemberSession(await headers());
   // 06번 MUST: 조회만 한다. 페이지를 여는 것으로는 코드를 쓰지 않는다
-  const invite = await getInviteInfo(code, session?.user.id).catch(nullOnApiError);
+  const invite = await getInviteInfo(code, session?.user).catch(nullOnApiError);
   const qrBaseUrl = process.env.QR_BASE_URL;
 
   const renderContent = () => {
