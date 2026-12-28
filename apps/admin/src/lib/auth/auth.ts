@@ -85,6 +85,18 @@ export const auth = betterAuth({
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path === '/sign-in/email') {
         await recordLoginResult(ctx.headers ?? new Headers(), ctx.context.returned);
+        // SPEC: 02 PM 결정(2026-12-28) 새로 로그인하면 그 계정의 이전 세션을 모두 끊는다.
+        // 데모 계정은 여러 방문자가 함께 쓰므로 예외. 로그인에 실패하면 newSession이 없다
+        const login = ctx.context.newSession;
+        if (login && !(login.user as { isDemo?: boolean }).isDemo) {
+          await ctx.context.adapter.deleteMany({
+            model: 'session',
+            where: [
+              { field: 'userId', value: login.user.id },
+              { field: 'token', operator: 'ne', value: login.session.token },
+            ],
+          });
+        }
       }
     }),
   },

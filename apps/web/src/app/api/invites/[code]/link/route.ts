@@ -13,6 +13,6 @@ export const POST = createRouteHandler({
   response: dataResponse(linkInviteResponseSchema),
   handler: async ({ request, params, body }) => {
     const session = await requireActiveMember(request.headers);
-    return { data: await linkInvite(params.code, session.user.id, body) };
+    return { data: await linkInvite(params.code, session.user, body) };
   },
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { agree, emailInput } from '../core';
+import { agree, emailCodeInput, emailInput } from '../core';
 import { memberPasswordSchema } from './member-password-schema';
 import { nicknameSchema } from './nickname-schema';
 
@@ -10,6 +10,8 @@ import { nicknameSchema } from './nickname-schema';
  */
 export const signUpRequestSchema = z.object({
   email: emailInput,
+  /** 메일로 받은 인증번호 (13번) */
+  emailCode: emailCodeInput,
   password: memberPasswordSchema,
   /** 닉네임 */
   name: nicknameSchema,

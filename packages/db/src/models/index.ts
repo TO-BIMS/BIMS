@@ -14,6 +14,7 @@ export { Cohort, type CohortDoc } from './cohorts';
 export { consentSchema } from './consent';
 export { Course, type CourseDoc } from './courses';
 export { EmailDailyCount, type EmailDailyCountDoc } from './email-daily-counts';
+export { EmailVerification, type EmailVerificationDoc } from './email-verifications';
 export { Inquiry, type InquiryDoc } from './inquiries';
 export { InviteCode, type InviteCodeDoc } from './invite-codes';
 export { JobLock, type JobLockDoc } from './job-locks';

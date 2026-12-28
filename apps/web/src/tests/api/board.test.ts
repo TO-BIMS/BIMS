@@ -5,6 +5,7 @@ import {
   BoardPost,
   buildBoardPostSearch,
   connectDB,
+  countRateLimit,
   findMemberUsers,
   getMemberBadges,
 } from '@repo/db';
@@ -41,6 +42,7 @@ vi.mock('@/lib/storage', () => ({
 }));
 vi.mock('@repo/db', () => ({
   connectDB: vi.fn(),
+  countRateLimit: vi.fn(),
   findMemberUsers: vi.fn(),
   getMemberBadges: vi.fn(),
   buildBoardPostSearch: vi.fn(async () => ({})),
@@ -122,6 +124,7 @@ const loginAs = (id: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(findMemberUsers).mockResolvedValue(users as never);
+  vi.mocked(countRateLimit).mockResolvedValue({ count: 1, windowStart: new Date() } as never);
   vi.mocked(getMemberBadges).mockResolvedValue(new Map([[ME, ['FE 16']]]));
   vi.mocked(getMemberSession).mockResolvedValue(null);
   vi.mocked(BoardComment.aggregate).mockResolvedValue([]);
@@ -257,6 +260,55 @@ describe('쓰기 API 권한', () => {
     loginAs(OTHER);
     expect((await errorOf(await patchPost(req('PATCH', validPost), ctx()))).code).toBe('FORBIDDEN');
     expect((await errorOf(await deletePost(req('DELETE'), ctx()))).code).toBe('FORBIDDEN');
+  });
+});
+
+describe('글·댓글 작성 횟수 제한 (회원당 10분)', () => {
+  const writePost = () =>
+    createPost(req('POST', { title: '제목', contentHtml: '<p>본문</p>', imageKeys: [] }), ctx());
+  const writeComment = () => postComment(req('POST', { content: '댓글' }), ctx());
+
+  // 진짜 카운터처럼 key마다 따로 센다
+  beforeEach(() => {
+    const counts = new Map<string, number>();
+    const windowStart = new Date();
+    vi.mocked(countRateLimit).mockImplementation(async (key) => {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      return { count: counts.get(key), windowStart } as never;
+    });
+    vi.mocked(BoardPost.create).mockResolvedValue({ _id: POST_ID } as never);
+    vi.mocked(BoardComment.create).mockResolvedValue({ toObject: () => commentDoc() } as never);
+  });
+
+  it.each([
+    ['글', 5, writePost, BoardPost.create, `BOARD_POST:${ME}`],
+    ['댓글', 10, writeComment, BoardComment.create, `BOARD_COMMENT:${ME}`],
+  ])('%s은 %i개까지 저장되고 그다음은 429', async (name, max, write, create, key) => {
+    for (let count = 1; count <= max; count += 1) {
+      expect((await write()).status).toBe(201);
+    }
+    const blocked = await write();
+    expect(blocked.status).toBe(429);
+    expect(await errorOf(blocked)).toMatchObject({
+      code: 'RATE_LIMITED',
+      message: `${name}은 10분에 ${max}개까지 쓸 수 있습니다. 10분 후 다시 시도해 주세요.`,
+    });
+    expect(create).toHaveBeenCalledTimes(max);
+    expect(countRateLimit).toHaveBeenLastCalledWith(key, 600_000, expect.any(Date));
+
+    // 다른 회원은 막히지 않는다
+    loginAs(OTHER);
+    expect((await write()).status).toBe(201);
+  });
+
+  it('수정은 세지 않는다', async () => {
+    vi.mocked(BoardComment.findOne).mockReturnValue(query(commentDoc()));
+    vi.mocked(BoardComment.findOneAndUpdate).mockReturnValue(query(commentDoc()));
+    const post = { title: '제목', contentHtml: '<p>본문</p>', imageKeys: [] };
+    expect((await patchPost(req('PATCH', post), ctx())).status).toBe(200);
+    const comment = await patchComment(req('PATCH', { content: '수정' }), ctx(COMMENT_ID));
+    expect(comment.status).toBe(200);
+    expect(countRateLimit).not.toHaveBeenCalled();
   });
 });
 

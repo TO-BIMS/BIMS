@@ -40,35 +40,35 @@ export const TOUR_WEB_HOME: Tour = {
 };
 
 export const TOUR_APPLY: Tour = {
-  shots: [{ screen: 'web-apply', crop: [0, 90, 1200, 1490] }],
+  shots: [{ screen: 'web-apply', crop: [0, 90, 1200, 1434] }],
   points: [
     {
       title: '지원 과정 · 기수',
       text: '지원하는 기수의 일정과 정원을 확인합니다.',
       left: 2.6,
-      top: 18.2,
+      top: 18.9,
       mobileShot: { screen: 'web-apply-mobile', crop: [16, 284, 358, 214] },
     },
     {
-      title: '이메일 확인',
-      text: '합격 안내를 받을 주소라 한 번 더 입력합니다.',
+      title: '이메일 인증번호',
+      text: '합격 안내를 받을 주소라 메일로 받은 번호로 확인합니다.',
       left: 2.6,
-      top: 41.9,
-      mobileShot: { screen: 'web-apply-mobile', crop: [16, 500, 358, 214] },
+      top: 43.5,
+      mobileShot: { screen: 'web-apply-mobile', crop: [16, 504, 358, 214] },
     },
     {
       title: '포트폴리오 · 자소서',
       text: '기수 설정에 따라 받지 않거나, 선택 또는 필수로 받습니다.',
       left: 2.6,
-      top: 49.1,
-      mobileShot: { screen: 'web-apply-mobile', crop: [16, 712, 358, 214] },
+      top: 51,
+      mobileShot: { screen: 'web-apply-mobile', crop: [16, 716, 358, 214] },
     },
     {
       title: '동의와 제출',
-      text: '필수 항목과 2가지 체크를 마치면 제출할 수 있습니다.',
+      text: '필수 항목을 입력하고 동의에 체크하면 제출할 수 있습니다.',
       left: 4.3,
-      top: 84,
-      mobileShot: { screen: 'web-apply-mobile', crop: [16, 1391, 358, 214] },
+      top: 87.3,
+      mobileShot: { screen: 'web-apply-mobile', crop: [16, 1320, 358, 214] },
     },
   ],
 };

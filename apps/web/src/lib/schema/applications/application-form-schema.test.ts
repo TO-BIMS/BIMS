@@ -6,11 +6,10 @@ const pdf = new File(['x'], 'cv.pdf', { type: 'application/pdf' });
 const values = {
   name: '홍길동',
   email: 'a@example.com',
-  emailConfirm: 'a@example.com',
+  emailCode: '123456',
   portfolio: null as File | null,
   essay: '',
   agreeApplication: true,
-  realEmailConfirmed: true,
   website: '',
 };
 const off = { portfolio: 'OFF', essay: 'OFF' } as const;
@@ -46,14 +45,9 @@ describe('수강신청 폼 스키마', () => {
     );
   });
 
-  it('이메일은 공백과 대소문자를 맞춘 뒤 비교한다', () => {
-    expect(parse(off, { email: ' A@Example.com ' }).success).toBe(true);
-    // 다른 칸에 오류가 있어도 불일치를 보여 준다
-    expect(messageOf(parse(off, { name: '', emailConfirm: 'b@example.com' }), 'emailConfirm')).toBe(
-      '이메일이 일치하지 않습니다.',
-    );
-    expect(messageOf(parse(off, { emailConfirm: '' }), 'emailConfirm')).toBe(
-      '이메일을 입력해 주세요.',
+  it.each(['', '12345', '12345a'])('인증번호가 6자리 숫자가 아니면(%j) 막는다', (emailCode) => {
+    expect(messageOf(parse(off, { emailCode }), 'emailCode')).toBe(
+      '인증번호 6자리를 입력해 주세요.',
     );
   });
 

@@ -18,7 +18,7 @@ import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
-import { ConsentSummary, TrackBox } from '@/components/ui';
+import { ConsentSummary, EmailCodeField, TrackBox } from '@/components/ui';
 import { getConsentDocument } from '@/content/legal';
 import { useCreateApplication } from '@/hooks/applications';
 import { useRetryAfter } from '@/hooks/form';
@@ -28,6 +28,7 @@ import {
   type ApplicationFormValues,
   type ApplyForm as ApplyFormData,
 } from '@/lib/schema/applications';
+import { getPortfolioError } from '@/lib/utils/applications';
 
 const consent = getConsentDocument('APPLICATION');
 
@@ -35,9 +36,9 @@ const consent = getConsentDocument('APPLICATION');
 const FORM_FIELDS = new Map<string, keyof ApplicationFormInput>([
   ['name', 'name'],
   ['email', 'email'],
+  ['emailCode', 'emailCode'],
   ['essay', 'essay'],
   ['agreeApplication', 'agreeApplication'],
-  ['realEmailConfirmed', 'realEmailConfirmed'],
   ['portfolioKey', 'portfolio'],
   ['fileName', 'portfolio'],
   ['mime', 'portfolio'],
@@ -49,7 +50,7 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
   const topNoticeRef = useRef<HTMLDivElement>(null);
   // 버튼이 막히기 전에 연달아 눌러도 한 번만 보낸다
   const isSubmittedRef = useRef(false);
-  const { control, handleSubmit, setError } = useForm<
+  const { clearErrors, control, getValues, handleSubmit, setError, trigger } = useForm<
     ApplicationFormInput,
     unknown,
     ApplicationFormValues
@@ -60,19 +61,15 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
     defaultValues: {
       name: '',
       email: '',
-      emailConfirm: '',
+      emailCode: '',
       portfolio: null,
       essay: '',
       agreeApplication: false,
-      realEmailConfirmed: false,
       website: '',
     },
   });
 
-  const [agreeApplication, realEmailConfirmed] = useWatch({
-    control,
-    name: ['agreeApplication', 'realEmailConfirmed'],
-  });
+  const agreeApplication = useWatch({ control, name: 'agreeApplication' });
 
   const createApplication = useCreateApplication(cohort.id);
   const { remainingSec, startRetryAfter } = useRetryAfter();
@@ -101,6 +98,13 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
       const field = FORM_FIELDS.get(name);
       if (field) setError(field, { message }, { shouldFocus: true });
     }
+  };
+
+  const getEmailCodeRequest = async () => {
+    // 먼저 보인 인증번호 오류는 새로 받으면 맞지 않으므로 지운다
+    clearErrors('emailCode');
+    const isEmailValid = await trigger('email', { shouldFocus: true });
+    return isEmailValid ? { purpose: 'APPLICATION' as const, email: getValues('email') } : null;
   };
 
   const onSubmit = async (values: ApplicationFormValues) => {
@@ -154,29 +158,23 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
         placeholder="example@example.com"
         description="입력한 이메일로 신청 완료 메일이 실제 발송됩니다"
       />
-      <TextField
-        control={control}
-        name="emailConfirm"
-        label="이메일 확인"
-        required
-        type="email"
-        placeholder="이메일을 한 번 더 입력하세요"
-      />
+      <EmailCodeField control={control} name="emailCode" getRequest={getEmailCodeRequest} />
       {options.portfolio !== 'OFF' && (
         <FileField
           control={control}
           name="portfolio"
-          label="포트폴리오"
+          label={options.portfolio === 'OPTIONAL' ? '포트폴리오 (선택)' : '포트폴리오'}
           required={options.portfolio === 'REQUIRED'}
           accept=".pdf,.docx"
           description="pdf, docx · 1개 · 최대 10MB"
+          checkFile={getPortfolioError}
         />
       )}
       {options.essay !== 'OFF' && (
         <TextareaField
           control={control}
           name="essay"
-          label="자소서 · 지원 이유와 바라는 목표"
+          label={`자소서 · 지원 이유와 바라는 목표${options.essay === 'OPTIONAL' ? ' (선택)' : ''}`}
           required={options.essay === 'REQUIRED'}
           rows={5}
           maxLength={ESSAY_MAX_LENGTH}
@@ -192,13 +190,6 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
             label="개인정보 수집·이용에 동의합니다"
             required
           />
-          <CheckboxField
-            control={control}
-            name="realEmailConfirmed"
-            label="실제로 사용하는 이메일 주소를 입력했습니다."
-            required
-            description="데모 체험을 위한 신청 완료·합격 안내 메일이 이 주소로 실제 발송됩니다."
-          />
         </div>
       </div>
       <HoneypotField control={control} name="website" />
@@ -206,7 +197,7 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
         <Button
           type="submit"
           className="w-full"
-          disabled={!agreeApplication || !realEmailConfirmed || isBusy || remainingSec > 0}
+          disabled={!agreeApplication || isBusy || remainingSec > 0}
         >
           {isBusy ? '접수 중…' : '제출하기'}
         </Button>
@@ -225,7 +216,7 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
           )}
         </div>
         <p className="mt-12 text-center text-13 leading-[18px] text-text-secondary">
-          필수 항목을 입력하고 두 가지에 모두 체크하면 제출할 수 있습니다.
+          필수 항목을 입력하고 동의에 체크하면 제출할 수 있습니다.
         </p>
       </div>
     </form>

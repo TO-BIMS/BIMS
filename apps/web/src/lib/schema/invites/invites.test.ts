@@ -10,6 +10,7 @@ describe('06번 web', () => {
         cohortBadge: 'FE 16',
         expiresAt: '2027-01-08T00:00:00.000Z',
         linkedToMe: false,
+        needsEmailCode: true,
       }).success,
     ).toBe(true);
   });

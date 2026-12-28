@@ -52,6 +52,7 @@ const fillAndSubmit = async () => {
   await act(async () => {
     fill('name', '홍길동');
     fill('email', 'a@example.com');
+    fill('emailCode', '123456');
     fill('type', 'CURRICULUM');
     fill('content', '문의합니다');
     container.querySelectorAll<HTMLInputElement>('[type="checkbox"]').forEach((box) => box.click());
@@ -110,7 +111,8 @@ describe('InquiryForm', () => {
 
     await vi.waitFor(() => {
       const email = container.querySelector('[name="email"]')!;
-      const errorId = email.getAttribute('aria-describedby')!;
+      // 오류 문구가 안내 문구보다 먼저 온다
+      const errorId = email.getAttribute('aria-describedby')!.split(' ')[0]!;
       expect(document.getElementById(errorId)?.textContent).toBe(message);
     });
     expect(container.textContent).not.toContain('입력값을 확인해 주세요.');
@@ -122,7 +124,7 @@ describe('InquiryForm', () => {
       act(async () => {
         await vi.advanceTimersByTimeAsync(seconds * 1000);
       });
-    const notice = () => container.querySelector('[role="status"]')?.textContent;
+    const notice = () => container.querySelector('form > [role="status"]')?.textContent;
     vi.mocked(createInquiry).mockRejectedValue(
       new ApiError(429, {
         code: 'RATE_LIMITED',

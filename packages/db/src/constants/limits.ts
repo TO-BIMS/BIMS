@@ -21,7 +21,9 @@ export const BANNER_MAX = 8;
 export const ADMIN_LOGIN_MAX_FAILS = 3;
 export const ADMIN_LOGIN_BLOCK_MIN = 15;
 /** 일일 이메일 발송 상한, KST 하루 기준 (Resend 무료 100통보다 낮게, 13번) */
-export const EMAIL_DAILY_LIMIT = 80;
+export const EMAIL_DAILY_LIMIT = 90;
+/** 인증번호는 오늘 보낸 메일이 이 수 미만일 때만 보낸다. 합격 메일 같은 다른 메일의 몫을 남긴다 (13번) */
+export const EMAIL_CODE_DAILY_LIMIT = 70;
 /** 수강신청·문의 이름 길이 */
 export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 20;

@@ -39,4 +39,38 @@ describe('FileField', () => {
     });
     expect(getValue()).toBe(first);
   });
+
+  it('checkFile이 거절하면 원래 파일을 두고 오류를 보여 주며, 맞는 파일을 고르면 지운다', async () => {
+    const checkFile = async (file: File) => (file.name.endsWith('.pdf') ? null : '형식 오류');
+    const { container, getValue } = renderField((control) => (
+      <FileField
+        control={control}
+        name="value"
+        label="포트폴리오"
+        accept=".pdf"
+        checkFile={checkFile}
+      />
+    ));
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const choose = async (file: File) => {
+      chooseFile(input, file);
+      await act(async () => {});
+    };
+    const first = new File(['a'], 'first.pdf');
+    const second = new File(['b'], 'second.pdf');
+
+    await choose(first);
+    await choose(new File(['x'], 'photo.png'));
+    expect(getValue()).toBe(first);
+    expect(container.textContent).toContain('형식 오류');
+
+    await choose(second);
+    expect(getValue()).toBe(second);
+    expect(container.textContent).not.toContain('형식 오류');
+
+    await choose(new File(['x'], 'photo.png'));
+    click(container.querySelector<HTMLButtonElement>('[aria-label="선택한 파일 삭제"]')!);
+    expect(getValue()).toBeNull();
+    expect(container.textContent).not.toContain('형식 오류');
+  });
 });

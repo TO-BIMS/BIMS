@@ -36,11 +36,12 @@ POST 처리 (MUST, 트랜잭션):
 3. 상태 판정: `usedAt` 있음 → 지금 이 코드로 연결돼 있는 본인이면 409 "이미 수강을 확정했습니다.", 아니면 409 "이미 사용된 코드입니다". `revokedAt` → 410. `expiresAt < now` → 410.
 4. 신청이 `ACCEPTED`(확정 대기)도 `CONFIRMED`(계정을 다시 연결하는 수강생)도 아니면 410. `CONFIRMED`인데 수강생이 `DROPPED`면 410.
 5. 같은 회원이 이미 같은 기수의 다른 수강생과 연결돼 있으면 409.
-6. 수강생을 저장한다 (2026-12-26 PM 결정).
+6. 인증번호가 필요한 회원이면 확인한다. 틀리면 400 `fields.emailCode`(2026-12-28 PM 결정).
+7. 수강생을 저장한다 (2026-12-26 PM 결정).
    - `ACCEPTED`: `students`를 **새로 만든다**. `name`·`email`·`cohortId`·`applicationId`는 신청 값, `status: ENROLLED`, `phone`, `gender`, `userId`, `linkedAt`, `linkConsent`. 신청은 `status: CONFIRMED`, `confirmedAt`, `studentId`. 신청을 고칠 때 `status: ACCEPTED`를 조건으로 걸어 합격 취소와 겹치면 저장하지 않고 410이다.
    - `CONFIRMED`(다시 연결): 있는 수강생의 `phone`, `gender`, `userId`, `linkedAt`, `linkConsent`만 바꾼다. 수강생을 새로 만들지 않는다.
-7. `invite_codes`에 `usedAt`, `usedBy` 저장.
-8. 응답 `{ data: { cohortName } }` (전화번호·성별을 돌려주지 않음).
+8. `invite_codes`에 `usedAt`, `usedBy` 저장.
+9. 응답 `{ data: { cohortName } }` (전화번호·성별을 돌려주지 않음).
 
 ## 관리자 API (07번에도 표기)
 
@@ -53,7 +54,9 @@ POST 처리 (MUST, 트랜잭션):
 ## 규칙
 
 - MUST: 링크 GET만으로는 아무것도 바뀌지 않는다.
-- MUST: 가입 이메일과 신청 이메일이 달라도 허용한다(코드를 가진 사람이 본인).
+- MUST: 가입 이메일과 신청 이메일이 달라도 허용한다. 대신 **신청 이메일로 보낸 인증번호**를 확인해 본인인지 가린다. 초대 링크만 얻은 사람은 수강을 확정할 수 없다(2026-12-28 PM 결정, 13번 "이메일 인증번호").
+- 인증한 가입 이메일(`emailVerified: true`)이 신청 이메일과 같으면 인증번호를 다시 받지 않는다. 서버가 POST에서도 같은 조건을 확인한다(2026-12-28 PM 결정).
+- MUST: 신청 이메일을 응답이나 화면에 넣지 않는다. 화면에는 "수강신청 때 쓴 이메일로 인증번호를 보냅니다."만 보여 준다.
 - MUST: 한 회원이 여러 기수의 수강생이 될 수 있다.
 - MUST: 전화번호·성별은 이 POST 외의 회원 API로 읽거나 바꿀 수 없다.
 
@@ -72,12 +75,14 @@ type InviteInfo = {
   cohortName: string
   cohortBadge: string       // 기수 뱃지 'FE 16' (10번 "기수 뱃지" 표기, 2026-12-26)
   expiresAt: IsoDateTime
+  needsEmailCode: boolean   // 인증번호가 필요하면 true. 비로그인은 true (2026-12-28)
   linkedToMe: boolean       // 로그인 회원이 이 코드로 지금 연결돼 있는 본인이면 true. 연결이 해제됐거나 비로그인이면 false
 }
 
 type LinkInviteRequest = {
   phone: string             // phoneInput (숫자만 저장)
   gender: 'MALE' | 'FEMALE'
+  emailCode?: string        // needsEmailCode가 true면 필수 (2026-12-28)
   agreeLink: true
 }
 type LinkInviteResponse = { cohortName: string }
@@ -101,6 +106,8 @@ type LinkInviteResponse = { cohortName: string }
 - [ ] 수강을 확정하면 그때 수강생 1명이 생기고 신청이 "수강 확정"으로 바뀐다. 확정 전에는 수강생 문서가 없다.
 - [ ] 계정 연결을 해제한 수강생이 새 링크로 다시 연결하면 수강생이 새로 생기지 않고 출결 기록이 그대로 있다.
 - [ ] 합격이 취소된 신청의 초대 링크는 410이다.
+- [ ] 다른 사람이 초대 링크를 열어도 인증번호 없이는 400이고 수강생이 생기지 않는다.
+- [ ] 다른 이메일로 가입한 합격자도 신청 이메일로 받은 인증번호로 수강을 확정할 수 있다.
 - [ ] 확정 후 같은 코드로 다른 계정이 시도하면 409 "이미 사용된 코드입니다".
 - [ ] 연결을 해제한 뒤 같은 링크로 들어오면 상태는 `USED`, `linkedToMe`는 `false`이고 "이미 사용된 코드입니다"가 보인다.
 - [ ] 만료(30일 경과) 코드는 410.

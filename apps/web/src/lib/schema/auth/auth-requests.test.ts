@@ -4,6 +4,7 @@ import { signInRequestSchema } from './sign-in-request-schema';
 
 const signUp = {
   email: ' Member@Example.com ',
+  emailCode: '123456',
   password: 'abcd1234',
   name: '홍길동',
   agreeTerms: true,
@@ -22,6 +23,12 @@ describe('02번 회원 요청', () => {
     expect(
       signUpRequestSchema.parse({ ...signUp, passwordConfirm: 'abcd1234' }),
     ).not.toHaveProperty('passwordConfirm');
+  });
+
+  it('SignUpRequest: 인증번호는 숫자 6자리가 필수', () => {
+    const { emailCode: _emailCode, ...noCode } = signUp;
+    expect(signUpRequestSchema.safeParse(noCode).success).toBe(false);
+    expect(signUpRequestSchema.safeParse({ ...signUp, emailCode: '12345' }).success).toBe(false);
   });
 
   it('SignUpRequest: 비밀번호·닉네임 규칙을 그대로 쓴다', () => {

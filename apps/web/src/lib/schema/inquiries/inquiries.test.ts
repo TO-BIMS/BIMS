@@ -7,7 +7,7 @@ const request = {
   courseId: null,
   content: '문의합니다',
   agreeInquiry: true,
-  realEmailConfirmed: true,
+  emailCode: '123456',
 };
 
 describe('11번 CreateInquiryRequest', () => {

@@ -7,6 +7,7 @@ import { ApiError } from '@/api/core';
 import { requestApplicationUpload, uploadToPresignedUrl } from '@/api/uploads';
 import { trackEvent } from '@/lib/analytics';
 import type { ApplyForm } from '@/lib/schema/applications';
+import { createFile } from '@/tests/create-file';
 
 import { ApplyContent } from './apply-content';
 
@@ -106,19 +107,21 @@ const fillForm = (file?: File) =>
   act(async () => {
     fill('name', '홍길동');
     fill('email', 'a@example.com');
-    fill('emailConfirm', 'a@example.com');
+    fill('emailCode', '123456');
     if (file) {
       Object.defineProperty(field('portfolio'), 'files', { value: [file], configurable: true });
       field('portfolio').dispatchEvent(new Event('change', { bubbles: true }));
     }
     container.querySelectorAll<HTMLInputElement>('[type="checkbox"]').forEach((box) => box.click());
   });
+const pdfFile = () => createFile('%PDF-1.7', 'cv.pdf');
+const docxFile = () => createFile('PK\x03\x04 word/document.xml', 'cv.docx');
 const submit = () => act(async () => submitButton().click());
 
 describe('ApplyContent', () => {
   it.each([
-    ['REQUIRED', 'OPTIONAL', '포트폴리오(필수)', '자소서 · 지원 이유와 바라는 목표'],
-    ['OPTIONAL', 'OFF', '포트폴리오', undefined],
+    ['REQUIRED', 'OPTIONAL', '포트폴리오(필수)', '자소서 · 지원 이유와 바라는 목표 (선택)'],
+    ['OPTIONAL', 'OFF', '포트폴리오 (선택)', undefined],
     ['OFF', 'REQUIRED', undefined, '자소서 · 지원 이유와 바라는 목표(필수)'],
   ] as const)(
     '모집 옵션대로 칸을 보여 준다: 포트폴리오 %s, 자소서 %s',
@@ -130,15 +133,11 @@ describe('ApplyContent', () => {
     },
   );
 
-  it('체크박스 두 개를 모두 켜야 제출 버튼이 켜진다', async () => {
+  it('동의를 켜야 제출 버튼이 켜진다', async () => {
     await render();
-    const boxes = container.querySelectorAll<HTMLInputElement>('[type="checkbox"]');
     expect(submitButton().disabled).toBe(true);
 
-    await act(async () => boxes[0]!.click());
-    expect(submitButton().disabled).toBe(true);
-
-    await act(async () => boxes[1]!.click());
+    await act(async () => field('agreeApplication').click());
     expect(submitButton().disabled).toBe(false);
   });
 
@@ -155,10 +154,41 @@ describe('ApplyContent', () => {
   );
 });
 
+describe('포트폴리오 파일 검사', () => {
+  const pick = (file: File) =>
+    act(async () => {
+      Object.defineProperty(field('portfolio'), 'files', { value: [file], configurable: true });
+      field('portfolio').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  const drop = (file: File) =>
+    act(async () => {
+      const event = new Event('drop', { bubbles: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
+      container.querySelector('input[type="file"] + div')!.dispatchEvent(event);
+    });
+
+  it.each([
+    ['고르기', pick],
+    ['끌어다 놓기', drop],
+  ])('%s: 맞지 않는 파일은 바로 거절하고, 맞는 파일은 첨부한다', async (_name, attach) => {
+    await render();
+
+    await attach(new File(['x'], 'photo.png'));
+    await vi.waitFor(() =>
+      expect(errorOf('portfolio')).toContain('pdf, docx 파일만 올릴 수 있습니다'),
+    );
+    expect(container.textContent).not.toContain('photo.png');
+
+    await attach(pdfFile());
+    await vi.waitFor(() => expect(container.textContent).toContain('cv.pdf'));
+    expect(container.textContent).not.toContain('pdf, docx 파일만 올릴 수 있습니다');
+  });
+});
+
 describe('수강신청 제출', () => {
   it('File.type이 빈 docx도 같은 MIME으로 발급·업로드한 뒤 신청을 저장한다', async () => {
     await render();
-    await fillForm(new File(['x'], 'cv.docx'));
+    await fillForm(docxFile());
     await submit();
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith(`/apply/${ID}/done`));
 
@@ -166,19 +196,19 @@ describe('수강신청 제출', () => {
       purpose: 'PORTFOLIO',
       fileName: 'cv.docx',
       mime: DOCX_MIME,
-      size: 1,
+      size: docxFile().size,
     });
     const [uploadUrl, uploaded] = vi.mocked(uploadToPresignedUrl).mock.calls[0]!;
     expect(uploadUrl).toBe('https://r2.example.com/put');
-    expect(uploaded).toMatchObject({ type: DOCX_MIME, size: 1 });
-    // 저장 요청에 emailConfirm·File·빈 자소서가 없다
+    expect(uploaded).toMatchObject({ type: DOCX_MIME, size: docxFile().size });
+    // 저장 요청에 File·빈 자소서가 없다
     expect(JSON.parse(JSON.stringify(vi.mocked(createApplication).mock.calls[0]![0]))).toEqual({
       cohortId: ID,
       name: '홍길동',
       email: 'a@example.com',
+      emailCode: '123456',
       portfolioKey: 'temp/a.docx',
       agreeApplication: true,
-      realEmailConfirmed: true,
       website: '',
     });
     expect(vi.mocked(uploadToPresignedUrl).mock.invocationCallOrder[0]).toBeLessThan(
@@ -219,7 +249,7 @@ describe('수강신청 제출', () => {
       }),
     );
     await render();
-    await fillForm(new File(['x'], 'cv.pdf'));
+    await fillForm(pdfFile());
     await submit();
     await vi.waitFor(() => expect(uploadToPresignedUrl).toHaveBeenCalled());
     expect(submitButton().textContent).toBe('접수 중…');
@@ -244,7 +274,7 @@ describe('수강신청 제출', () => {
       }),
     );
     await render();
-    await fillForm(new File(['x'], 'cv.pdf'));
+    await fillForm(pdfFile());
     await submit();
 
     await vi.waitFor(() => expect(errorOf('portfolio')).toBe(message));
@@ -285,7 +315,7 @@ describe('수강신청 제출', () => {
 
   it.each([
     ['신청 저장', undefined],
-    ['업로드 주소 발급', new File(['x'], 'cv.pdf')],
+    ['업로드 주소 발급', pdfFile()],
   ])('%s의 요청 제한은 버튼 바로 아래에 보여 주고 끝나면 다시 연다', async (_name, file) => {
     vi.useFakeTimers();
     const rateLimited = new ApiError(429, {

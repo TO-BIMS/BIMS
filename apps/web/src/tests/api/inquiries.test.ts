@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { apiErrors } from '@repo/api';
-import { Course, Inquiry } from '@repo/db';
+import { checkEmailCode, Course, Inquiry } from '@repo/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/inquiries/route';
@@ -14,17 +14,18 @@ vi.mock('@repo/db', () => ({
   connectDB: vi.fn(),
   Course: { exists: vi.fn() },
   Inquiry: { create: vi.fn() },
+  checkEmailCode: vi.fn(),
 }));
 
 const COURSE_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const valid = {
   name: '홍길동',
   email: 'hong@example.com',
+  emailCode: '123456',
   type: 'COST',
   courseId: null,
   content: '지원금 문의드립니다.',
   agreeInquiry: true,
-  realEmailConfirmed: true,
 };
 const submit = (body: unknown) =>
   POST(
@@ -40,6 +41,7 @@ const read = async (response: Response) =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(checkPublicFormRateLimit).mockResolvedValue(undefined);
+  vi.mocked(checkEmailCode).mockResolvedValue(null);
 });
 
 describe('POST /api/inquiries', () => {
@@ -58,7 +60,7 @@ describe('POST /api/inquiries', () => {
 
   it.each([
     ['agreeInquiry', { agreeInquiry: false }],
-    ['realEmailConfirmed', { realEmailConfirmed: undefined }],
+    ['emailCode', { emailCode: undefined }],
   ])('%s가 없으면 400', async (field, change) => {
     const response = await submit({ ...valid, ...change });
 
@@ -72,9 +74,21 @@ describe('POST /api/inquiries', () => {
     const missing = await submit({ ...valid, courseId: COURSE_ID });
     expect(missing.status).toBe(400);
     expect((await read(missing)).error?.fields?.courseId).toBe('존재하지 않는 과정입니다.');
+    expect(checkEmailCode).not.toHaveBeenCalled();
 
     vi.mocked(Course.exists).mockResolvedValueOnce({ _id: COURSE_ID } as never);
     expect((await submit({ ...valid, courseId: COURSE_ID })).status).toBe(201);
+  });
+
+  it('인증번호가 틀리면 400 fields.emailCode, 저장하지 않는다', async () => {
+    vi.mocked(checkEmailCode).mockResolvedValue('인증번호를 다시 받아 주세요.');
+    const response = await submit(valid);
+    expect(response.status).toBe(400);
+    expect((await read(response)).error?.fields).toEqual({
+      emailCode: '인증번호를 다시 받아 주세요.',
+    });
+    expect(checkEmailCode).toHaveBeenCalledWith('INQUIRY', 'hong@example.com', '123456');
+    expect(Inquiry.create).not.toHaveBeenCalled();
   });
 
   it('honeypot이 채워지면 다른 필드가 틀려도 성공처럼 응답하고 저장하지 않는다', async () => {
