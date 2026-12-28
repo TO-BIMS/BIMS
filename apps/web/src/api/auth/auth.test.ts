@@ -27,6 +27,7 @@ describe('auth 요청 함수', () => {
     });
     const error = await signUp({
       email: 'a@example.com',
+      emailCode: '123456',
       password: 'abcd1234',
       name: '홍길동',
       agreeTerms: true,

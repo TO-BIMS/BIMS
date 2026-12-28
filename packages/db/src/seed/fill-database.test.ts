@@ -61,6 +61,7 @@ vi.mock('../models', () => {
     Cohort: model,
     CohortQr: model,
     Course: model,
+    EmailVerification: model,
     Inquiry: model,
     InviteCode: model,
     OperationSettings: model,

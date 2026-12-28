@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { ApiError } from '@repo/api';
-import { Application, Cohort, Course } from '@repo/db';
+import { Application, checkEmailCode, Cohort, Course } from '@repo/db';
 import { dataResponse } from '@repo/db/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,6 +31,7 @@ vi.mock('@repo/db', () => ({
   Application: { exists: vi.fn(), create: vi.fn() },
   Cohort: { findById: vi.fn(), updateOne: vi.fn() },
   Course: { findOne: vi.fn() },
+  checkEmailCode: vi.fn(),
 }));
 
 const lean = (value: unknown) => ({ lean: vi.fn().mockResolvedValue(value) });
@@ -51,8 +52,8 @@ const valid = {
   cohortId: COHORT_ID,
   name: '홍길동',
   email: 'Hong@Example.com',
+  emailCode: '123456',
   agreeApplication: true,
-  realEmailConfirmed: true,
 };
 const submit = (body: unknown) =>
   POST(
@@ -83,6 +84,7 @@ beforeEach(() => {
     }) as never,
   );
   vi.mocked(Application.exists).mockResolvedValue(null);
+  vi.mocked(checkEmailCode).mockResolvedValue(null);
 });
 
 describe('GET /api/apply/[cohortId]', () => {
@@ -195,6 +197,20 @@ describe('POST /api/applications', () => {
       cohortId: COHORT_ID,
       email: 'hong@example.com',
     });
+    // 다른 검사에서 막히면 번호를 쓰지 않는다
+    expect(checkEmailCode).not.toHaveBeenCalled();
+  });
+
+  it('인증번호가 틀리면 400 fields.emailCode, 파일을 옮기거나 저장하지 않는다', async () => {
+    vi.mocked(checkEmailCode).mockResolvedValue('인증번호가 올바르지 않습니다.');
+    const response = await submit({ ...valid, portfolioKey: 'temp/abc.pdf' });
+    expect(response.status).toBe(400);
+    expect((await read(response)).error?.fields).toEqual({
+      emailCode: '인증번호가 올바르지 않습니다.',
+    });
+    expect(checkEmailCode).toHaveBeenCalledWith('APPLICATION', 'hong@example.com', '123456');
+    expect(commitUpload).not.toHaveBeenCalled();
+    expect(Application.create).not.toHaveBeenCalled();
   });
 
   it('포트폴리오는 서버가 이름·크기·형식을 정하고, 저장이 실패하면 옮긴 파일을 지운다', async () => {

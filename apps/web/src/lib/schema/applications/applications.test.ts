@@ -7,7 +7,7 @@ const request = {
   name: ' 홍길동 ',
   email: 'A@Example.com',
   agreeApplication: true,
-  realEmailConfirmed: true,
+  emailCode: '123456',
 };
 
 describe('05번 web', () => {
@@ -51,7 +51,7 @@ describe('05번 web', () => {
     expect(message({ email: 'not-email' })).toBe('올바른 이메일 주소를 입력해 주세요.');
   });
 
-  it('CreateApplicationRequest: 자기소개서 1~1000자, 동의·이메일 확인은 true만', () => {
+  it('CreateApplicationRequest: 자기소개서 1~1000자, 동의는 true만, 인증번호 필수', () => {
     expect(
       createApplicationRequestSchema.safeParse({ ...request, essay: 'a'.repeat(1000) }).success,
     ).toBe(true);
@@ -65,7 +65,7 @@ describe('05번 web', () => {
       createApplicationRequestSchema.safeParse({ ...request, agreeApplication: false }).success,
     ).toBe(false);
     expect(
-      createApplicationRequestSchema.safeParse({ ...request, realEmailConfirmed: false }).success,
+      createApplicationRequestSchema.safeParse({ ...request, emailCode: undefined }).success,
     ).toBe(false);
   });
 

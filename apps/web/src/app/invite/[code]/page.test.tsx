@@ -22,6 +22,7 @@ const invite: InviteInfo = {
   cohortBadge: 'FE 16',
   expiresAt: '2027-01-08T00:00:00.000Z',
   linkedToMe: false,
+  needsEmailCode: true,
 };
 
 const open = async () => {
@@ -69,7 +70,7 @@ describe('/invite/[code]', () => {
     vi.mocked(getInviteInfo).mockResolvedValue({ ...invite, state: 'USED', linkedToMe: true });
     const { title, links, hasForm } = await open();
 
-    expect(getInviteInfo).toHaveBeenCalledWith(CODE, 'user-1');
+    expect(getInviteInfo).toHaveBeenCalledWith(CODE, expect.objectContaining({ id: 'user-1' }));
     expect(title).toBe('이미 수강을 확정했습니다.');
     expect(links).toEqual(['/mypage', 'https://qr.example.com']);
     expect(hasForm).toBe(false);

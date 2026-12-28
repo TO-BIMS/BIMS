@@ -5,6 +5,7 @@ import { connectDB, Course, Inquiry } from '@repo/db';
 import { LEGAL_VERSIONS } from '@repo/db/constants';
 
 import type { CreateInquiryRequest } from '@/lib/schema/inquiries';
+import { assertEmailCode } from '@/lib/server/email-verifications';
 
 /** 문의 접수 (11번). 접수는 statusHistory에 넣지 않는다(접수 시각은 createdAt) */
 export const createInquiry = async (input: CreateInquiryRequest) => {
@@ -13,6 +14,7 @@ export const createInquiry = async (input: CreateInquiryRequest) => {
   if (input.courseId && !(await Course.exists({ _id: input.courseId }))) {
     throw apiErrors.validation({ courseId: '존재하지 않는 과정입니다.' });
   }
+  await assertEmailCode('INQUIRY', input.email, input.emailCode);
   await Inquiry.create({
     name: input.name,
     email: input.email,

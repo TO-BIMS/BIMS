@@ -16,7 +16,7 @@ import { getRemainingMinutes } from '@repo/utils';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 
 import { ApiError } from '@/api/core';
-import { ConsentSummary } from '@/components/ui';
+import { ConsentSummary, EmailCodeField } from '@/components/ui';
 import { getConsentDocument } from '@/content/legal';
 import { useCourses } from '@/hooks/courses';
 import { useRetryAfter } from '@/hooks/form';
@@ -44,10 +44,10 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
     defaultValues: {
       name: '',
       email: '',
+      emailCode: '',
       courseId: null,
       content: '',
       agreeInquiry: false,
-      realEmailConfirmed: false,
       website: '',
     },
   });
@@ -58,10 +58,7 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
 
   const { remainingSec, startRetryAfter } = useRetryAfter();
 
-  const [agreeInquiry, realEmailConfirmed] = useWatch({
-    control: form.control,
-    name: ['agreeInquiry', 'realEmailConfirmed'],
-  });
+  const agreeInquiry = useWatch({ control: form.control, name: 'agreeInquiry' });
 
   const showServerError = (error: Error) => {
     if (!(error instanceof ApiError)) return;
@@ -69,6 +66,13 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
     for (const [field, message] of Object.entries(error.fields ?? {})) {
       form.setError(field as FieldPath<InquiryFormInput>, { message });
     }
+  };
+
+  const getEmailCodeRequest = async () => {
+    // 먼저 보인 인증번호 오류는 새로 받으면 맞지 않으므로 지운다
+    form.clearErrors('emailCode');
+    const isEmailValid = await form.trigger('email', { shouldFocus: true });
+    return isEmailValid ? { purpose: 'INQUIRY' as const, email: form.getValues('email') } : null;
   };
 
   const onSubmit = (values: InquiryFormValues) =>
@@ -98,7 +102,10 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
         required
         type="email"
         placeholder="example@example.com"
+        description="문의 답변 메일이 이 주소로 실제 발송됩니다."
       />
+
+      <EmailCodeField control={form.control} name="emailCode" getRequest={getEmailCodeRequest} />
 
       <div className="grid gap-20 md:grid-cols-2">
         <SelectField
@@ -137,23 +144,11 @@ export const InquiryForm = ({ onSuccess }: { onSuccess: () => void }) => {
             label="개인정보 수집·이용에 동의합니다"
             required
           />
-          <CheckboxField
-            control={form.control}
-            name="realEmailConfirmed"
-            label="실제로 사용하는 이메일 주소를 입력했습니다."
-            required
-            description="문의 답변 메일이 이 주소로 실제 발송됩니다."
-          />
         </div>
       </div>
       <HoneypotField control={form.control} name="website" />
       {error && !error.fields && !isRateLimited && <Notice tone="error" title={error.message} />}
-      <Button
-        type="submit"
-        disabled={
-          !agreeInquiry || !realEmailConfirmed || createInquiry.isPending || remainingSec > 0
-        }
-      >
+      <Button type="submit" disabled={!agreeInquiry || createInquiry.isPending || remainingSec > 0}>
         {createInquiry.isPending ? '접수 중…' : '문의 접수하기'}
       </Button>
       <div role="status">

@@ -3,11 +3,8 @@ import { z } from 'zod';
 
 import { createInquiryRequestSchema } from './create-inquiry-request-schema';
 
-const agreeCheckbox = z.boolean().pipe(agree);
-
 export const inquiryFormSchema = createInquiryRequestSchema.extend({
-  agreeInquiry: agreeCheckbox,
-  realEmailConfirmed: agreeCheckbox,
+  agreeInquiry: z.boolean().pipe(agree),
 });
 
 export type InquiryFormInput = z.input<typeof inquiryFormSchema>; // 검사 전

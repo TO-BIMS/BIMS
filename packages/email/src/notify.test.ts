@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { countEmailToday } from './count-email-today';
+import { countEmailToday, reserveEmailCodeToday } from './count-email-today';
 import { notify } from './notify';
 import { toKstDate } from './to-kst-date';
 
@@ -12,7 +12,10 @@ vi.mock('resend', () => ({
   },
 }));
 vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }));
-vi.mock('./count-email-today', () => ({ countEmailToday: vi.fn() }));
+vi.mock('./count-email-today', () => ({
+  countEmailToday: vi.fn(),
+  reserveEmailCodeToday: vi.fn(),
+}));
 
 const cohort = { courseCode: 'FE', number: 16 };
 const accepted = {
@@ -28,6 +31,7 @@ beforeEach(() => {
   vi.stubEnv('RESEND_API_KEY', 're_test');
   vi.stubEnv('EMAIL_FROM', 'T/O Camp <no-reply@mail.bims.kr>');
   vi.mocked(countEmailToday).mockResolvedValue(1);
+  vi.mocked(reserveEmailCodeToday).mockResolvedValue(true);
   send.mockResolvedValue({ data: { id: 'email_1' }, error: null });
 });
 
@@ -65,8 +69,8 @@ describe('notify (13번)', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('오늘 80통째까지는 보내고 81통째부터 SKIPPED_DAILY_LIMIT', async () => {
-    vi.mocked(countEmailToday).mockResolvedValueOnce(80).mockResolvedValueOnce(81);
+  it('오늘 90통째까지는 보내고 91통째부터 SKIPPED_DAILY_LIMIT', async () => {
+    vi.mocked(countEmailToday).mockResolvedValueOnce(90).mockResolvedValueOnce(91);
 
     await expect(
       notify.applicationReceived({ to: 'a@example.com', name: 'A', cohort }),
@@ -115,7 +119,7 @@ describe('notify (13번)', () => {
     expect(info).not.toHaveBeenCalled();
   });
 
-  it('5종 모두 제목·본문·바닥글은 한국어이고, 영어는 공통 안내문에만 있다', async () => {
+  it('6종 모두 제목·본문·바닥글은 한국어이고, 영어는 공통 안내문에만 있다', async () => {
     const applicant = { to: 'a@example.com', name: '홍길동', cohort };
     await notify.applicationReceived(applicant);
     await notify.accepted(accepted);
@@ -128,6 +132,7 @@ describe('notify (13번)', () => {
       inquiryContent: '지원금이 있나요?',
       answer: '네, 있습니다.',
     });
+    await notify.emailCode({ to: 'a@example.com', code: '123456' });
 
     const mails = send.mock.calls.map(([mail]) => mail);
     expect(mails.map((mail) => mail.subject)).toEqual([
@@ -136,6 +141,7 @@ describe('notify (13번)', () => {
       '[T/O Camp] FE 16기 지원 결과 안내',
       '[T/O Camp] FE 16기 합격 취소 안내',
       '[T/O Camp] 문의하신 내용에 답변드립니다',
+      '[T/O Camp] 이메일 인증번호 안내',
     ]);
     const englishNotice =
       'This message was sent from a team project of EST Camp Frontend Cohort 16. If you received this email by mistake because of an incorrectly entered address, we sincerely apologize.';
@@ -176,6 +182,16 @@ describe('notify (13번)', () => {
       '수강 확정이 이루어지지 않아 FE 16기 합격이 취소되었음을 안내드립니다.',
     );
     expect(mail.html).not.toContain('/invite/');
+  });
+
+  it('인증번호 메일: 번호와 안내. 실패해도 Sentry에 번호를 보내지 않는다', async () => {
+    send.mockResolvedValue({ data: null, error: { name: 'validation_error', message: 'bad' } });
+    await expect(notify.emailCode({ to: 'a@example.com', code: '123456' })).resolves.toBe('FAILED');
+    const { text } = send.mock.calls[0]![0];
+    expect(text).toContain('T/O Camp 홈페이지에서 아래 인증번호를 입력해 주세요.');
+    expect(text).toContain('123456');
+    expect(text).toContain('인증번호는 10분 동안 쓸 수 있습니다.');
+    expect(JSON.stringify(vi.mocked(Sentry.captureMessage).mock.calls)).not.toContain('123456');
   });
 
   it('문의 답변: 유형을 한국어로 바꿔 넣는다', async () => {

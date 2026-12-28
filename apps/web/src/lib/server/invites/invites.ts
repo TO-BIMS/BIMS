@@ -15,8 +15,11 @@ import {
 import { LEGAL_VERSIONS } from '@repo/db/constants';
 import type { InviteState } from '@repo/db/schemas';
 
+import type { MemberSession } from '@/lib/auth';
 import type { InviteInfo, LinkInviteRequest } from '@/lib/schema/invites';
+import { assertEmailCode } from '@/lib/server/email-verifications';
 
+type Member = Pick<MemberSession['user'], 'id' | 'email' | 'emailVerified'>;
 type ObjectId = InviteCodeDoc['applicationId'];
 type InviteRecord = InviteCodeDoc & { _id: ObjectId };
 type ApplicationRecord = Pick<
@@ -65,6 +68,10 @@ const stateOf = ({ invite, application, student }: Invitation, now: Date): Invit
 const isLinkedTo = ({ invite, student }: Invitation, userId?: string) =>
   Boolean(userId && String(invite.usedBy) === userId && String(student?.userId) === userId);
 
+// SPEC: 06 PM 결정(2026-12-28) 인증한 가입 이메일이 신청 이메일과 같으면 다시 받지 않는다
+const needsEmailCode = ({ application }: Invitation, user?: Member) =>
+  !(user?.emailVerified && user.email === application.email);
+
 const findCohortName = async (cohortId: ApplicationRecord['cohortId']) => {
   const cohort = await Cohort.findById(cohortId, { name: 1 }).lean();
   if (!cohort) throw new Error(`Cohort not found: ${cohortId}`);
@@ -72,7 +79,7 @@ const findCohortName = async (cohortId: ApplicationRecord['cohortId']) => {
 };
 
 /** 링크 GET은 아무것도 바꾸지 않는다 (06번 MUST) */
-export const getInviteInfo = async (code: string, userId?: string): Promise<InviteInfo> => {
+export const getInviteInfo = async (code: string, user?: Member): Promise<InviteInfo> => {
   const invitation = await findInvitation(code);
   const { cohortId } = invitation.application;
   const [cohortName, cohortBadges] = await Promise.all([
@@ -84,7 +91,8 @@ export const getInviteInfo = async (code: string, userId?: string): Promise<Invi
     cohortName,
     cohortBadge: cohortBadges.get(String(cohortId))!,
     expiresAt: invitation.invite.expiresAt.toISOString(),
-    linkedToMe: isLinkedTo(invitation, userId),
+    linkedToMe: isLinkedTo(invitation, user?.id),
+    needsEmailCode: needsEmailCode(invitation, user),
   };
 };
 
@@ -121,11 +129,20 @@ const findLinkable = async (code: string, userId: string, now: Date) => {
   return invitation;
 };
 
+/** 인증번호를 보낼 신청 이메일. 쓸 수 없는 초대면 수강 확정과 같은 오류. 응답에 넣지 않는다 (06번 MUST) */
+export const findInviteEmail = async (code: string, userId: string) =>
+  (await findLinkable(code, userId, new Date())).application.email;
+
 /** 수강 확정, 또는 연결을 해제했던 수강생의 계정 다시 연결 (06번 POST). 전화번호·성별은 저장만 하고 돌려주지 않는다 */
 // SPEC: 06 PM 결정(2026-12-26) 수강생은 승인이 아니라 여기서 생긴다
-export const linkInvite = async (code: string, userId: string, body: LinkInviteRequest) => {
+export const linkInvite = async (code: string, user: Member, body: LinkInviteRequest) => {
   const now = new Date();
-  const { invite, application, student } = await findLinkable(code, userId, now);
+  const userId = user.id;
+  const invitation = await findLinkable(code, userId, now);
+  const { invite, application, student } = invitation;
+  if (needsEmailCode(invitation, user)) {
+    await assertEmailCode('LINK', application.email, body.emailCode);
+  }
   const link = {
     phone: body.phone,
     gender: body.gender,

@@ -10,6 +10,7 @@ type InviteLinkProps = {
   cohortName: string;
   cohortBadge: string;
   nickname: string;
+  needsEmailCode: boolean;
   qrBaseUrl?: string;
 };
 
@@ -19,6 +20,7 @@ export const InviteLink = ({
   cohortName,
   cohortBadge,
   nickname,
+  needsEmailCode,
   qrBaseUrl,
 }: InviteLinkProps) => {
   const [isLinked, setIsLinked] = useState(false);
@@ -31,6 +33,7 @@ export const InviteLink = ({
       cohortName={cohortName}
       cohortBadge={cohortBadge}
       nickname={nickname}
+      needsEmailCode={needsEmailCode}
       onLinked={() => setIsLinked(true)}
     />
   );

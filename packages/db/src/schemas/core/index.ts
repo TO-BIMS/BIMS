@@ -2,6 +2,7 @@ export { adminPageQuerySchema, type AdminPageQuery } from './admin-page-query-sc
 export { adminRefSchema, type AdminRef } from './admin-ref-schema';
 export { agree } from './agree';
 export { dataResponse } from './data-response';
+export { emailCodeInput } from './email-code-input';
 export { emailInput } from './email-input';
 export { emailResultSchema, type EmailResult } from './email-result-schema';
 export { errorResponseSchema, type ErrorResponse } from './error-response-schema';
