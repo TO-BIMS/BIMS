@@ -12,11 +12,11 @@
 | 필드 | 노출 | 검증 |
 | --- | --- | --- |
 | `name` | 항상 | 필수, 2~20자(앞뒤 공백 제거) |
-| `email`, `emailConfirm` | 항상 | 필수, 이메일 형식, 두 값 일치. 실패 문구: 빈 값·형식은 `emailInput`(00번), 두 값 불일치 "이메일이 일치하지 않습니다."(`emailConfirm` 아래, 화면 폼 스키마)(2026-12-14) |
+| `email` | 항상 | 필수, 이메일 형식. 실패 문구는 `emailInput`(00번). 아래에 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내. 이메일을 두 번 입력하는 칸은 두지 않는다(2026-12-28 PM 결정) |
+| `emailCode` | 항상 | 필수. 메일로 받은 인증번호 6자리(13번 "이메일 인증번호", 2026-12-28 PM 결정) |
 | `portfolioKey` | `options.portfolio != OFF` | REQUIRED면 필수. 12번 명세의 신청용 업로드로 받은 비공개 버킷 `temp/` 키. 필수인데 비었을 때 문구 "포트폴리오 파일을 첨부해 주세요."(2026-12-14) |
 | `essay` | `options.essay != OFF` | REQUIRED면 필수, ≤ 1000자. 질문 문구: "지원 이유와 바라는 목표". 화면에 글자 수 "0/1000". 실패 문구: 빈 값 "자기소개서를 입력해 주세요.", 길이 "자기소개서는 1,000자 이내로 입력해 주세요."(2026-12-14) |
 | `agreeApplication` | 항상 | 필수 체크(`APPLICATION` 동의). 없으면 제출 불가 |
-| `realEmailConfirmed` | 항상 | 필수 체크(약관과 별도, 16번). 이메일 필드 아래 "입력한 이메일로 신청 완료 메일이 실제 발송됩니다" 안내 |
 | 숨김 필드 | 항상 | honeypot (00번) |
 
 - 로그인 불필요. 로그인 상태여도 같은 폼, 같은 처리(회원 정보 자동 채움 없음).
@@ -49,10 +49,11 @@
 2. Zod 검증. 기수 존재, `getRecruitState(cohort, now) === 'OPEN'` 아니면 409.
 3. 모집 옵션에 맞게 portfolio/essay 필수·금지 검사(OFF인데 값이 오면 400).
 4. `(cohortId, email)` 중복이면 409 "이미 이 기수에 지원하셨습니다."
-5. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/`로 옮긴다(공용 `commitUpload`, 키는 `applications/<임의 id>.<ext>`, 2026-12-17). 확장자·MIME·크기 재검사. 저장이 실패하면 옮긴 파일을 지운다. `portfolio.size`·`mime`은 옮긴 뒤 `getObjectInfo(key)`(12번)로 읽는다. 요청 값은 믿지 않는다.
-6. 저장(`status: SUBMITTED`, `consent`). 기수에 `optionsLockedAt`이 없으면 설정.
-7. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번). 메일이 실패해도(한도 초과·발송 실패) 신청은 저장된 그대로 201이고 지원자에게 오류를 보이지 않는다(되돌리면 같은 이메일 재신청이 409라 다시 신청할 수 없다, 2026-12-17).
-8. 201 `{ data: { ok: true } }`. 응답에 개인정보를 되돌려 주지 않는다.
+5. 인증번호 확인(13번). 틀리면 400 `fields.emailCode`(2026-12-28 PM 결정).
+6. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/`로 옮긴다(공용 `commitUpload`, 키는 `applications/<임의 id>.<ext>`, 2026-12-17). 확장자·MIME·크기 재검사. 저장이 실패하면 옮긴 파일을 지운다. `portfolio.size`·`mime`은 옮긴 뒤 `getObjectInfo(key)`(12번)로 읽는다. 요청 값은 믿지 않는다.
+7. 저장(`status: SUBMITTED`, `consent`). 기수에 `optionsLockedAt`이 없으면 설정.
+8. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번). 메일이 실패해도(한도 초과·발송 실패) 신청은 저장된 그대로 201이고 지원자에게 오류를 보이지 않는다(되돌리면 같은 이메일 재신청이 409라 다시 신청할 수 없다, 2026-12-17).
+9. 201 `{ data: { ok: true } }`. 응답에 개인정보를 되돌려 주지 않는다.
 
 ### admin
 
@@ -155,10 +156,9 @@ type CreateApplicationRequest = {
   portfolioKey?: StorageKey // 비공개 버킷 'temp/...' (12번 PORTFOLIO 업로드). OFF면 보내면 400 "이 기수는 포트폴리오를 받지 않습니다." (2026-12-17)
   essay?: string            // trim 1~1000자. OFF면 보내면 400 "이 기수는 자기소개서를 받지 않습니다." (2026-12-17)
   agreeApplication: true
-  realEmailConfirmed: true
+  emailCode: string         // 인증번호 6자리 (13번)
   website?: string          // honeypot
 }
-// emailConfirm은 화면 폼 스키마(applicationFormSchema)에만 있다.
 ```
 
 | 엔드포인트 | 요청 | 응답 | 에러 |

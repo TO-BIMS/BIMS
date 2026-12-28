@@ -109,7 +109,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
 - **모든 폼은 React Hook Form으로 관리하고, 검증은 Zod 스키마(`zodResolver`)로 하며 입력칸을 벗어날 때(`onBlur`) 실행한다 (MUST, 2026-12-18 PM 결정)**. `useForm`에 `mode: 'onBlur'`를 준다. 제출할 때는 RHF가 모든 칸을 다시 검사한다. `register`를 쓰지 않는 입력(`Controller`·`useController`, 예: 본문 에디터)은 그 입력의 blur에서 `field.onBlur()`를 불러야 검증이 실행된다.
 - **버튼이 밀려 첫 클릭이 무시되는 문제를 폼마다 따로 막지 않는다(2026-12-27 PM 결정, #477).** 칸을 벗어나며 오류 문구가 생기거나 사라지면 아래 버튼이 밀린다. `@repo/ui`의 `ClickGuard`가 초점을 누를 때가 아니라 클릭할 때 옮겨 막고, web·admin의 `Providers`에 이미 들어 있다. 새 화면에서 할 일은 없다.
 - 폼 스키마는 **요청 스키마에서 시작한다**: `createPostRequestSchema.extend(...)`, `.pick(...)`처럼 만들고, 같은 규칙(길이·형식)을 다시 쓰지 않는다.
-- 폼에만 있는 필드(비밀번호 확인 `passwordConfirm`, 이메일 확인 `emailConfirm`)는 폼 스키마에만 두고 서버로 보내지 않는다(02·05번).
+- 폼에만 있는 필드(비밀번호 확인 `passwordConfirm`)는 폼 스키마에만 두고 서버로 보내지 않는다(02번).
 - 서버가 400 `VALIDATION_ERROR` + `fields`를 돌려주면 `fields`의 키를 그대로 `setError(field, { message })`로 폼에 붙인다.
 - **수정 폼의 값은 서버 데이터를 따라 바뀌어야 한다 (MUST, 2026-12-26 PM 결정, #433)**: `defaultValues`는 폼이 처음 열릴 때 한 번만 쓰인다. 캐시의 예전 데이터로 폼이 먼저 열리면 뒤에 받은 새 데이터가 들어오지 않아, 옛 값으로 저장될 수 있다.
   - 조회 훅의 데이터로 채우는 화면의 수정 폼은 `defaultValues` 대신 `values`와 `resetOptions: { keepDirtyValues: true }`를 쓴다. 새 데이터가 오면 폼도 바뀌고, 사용자가 고치던 칸은 그대로 남는다. 예: `cms-post-editor.tsx`, `banner-form.tsx`.
@@ -143,7 +143,7 @@ export const usePosts = (page: number) => useQuery(postListQueryOptions(page));
   - 모양은 **[디자이너(김효경)의 Figma 시안](https://www.figma.com/design/GykaP1K8FepgC2wif6eM6N/Bootcamp-Final-Project---T-O?node-id=0-1)**을 기준으로 한다. PM(HopeFullee) 담당 이슈의 화면은 [PM Draft](https://www.figma.com/design/gpEHnFBnyxeBhapj5HPdxy/Bootcamp-Final-Project---T-O--Copy-?node-id=0-1)를 본다. 두 파일 모두 읽기만 하고 고치지 않는다(2026-12-21 PM 결정, AGENTS.md "새 화면은 시안, 만든 뒤에는 코드가 기준"). 색은 5장 "색" 규칙을 따른다.
   - 모양: `<T extends FieldValues>`를 받고 props는 `control: Control<T>`, `name: FieldPath<T>`, `label`, 선택 `description`과 그 입력에 필요한 HTML 속성(`type`, `placeholder`, `maxLength`, `autoComplete`)만 둔다. 안에서는 `useController`로 값과 `fieldState.error`를 읽어 에러 문구를 입력 아래에 보여 준다.
   - 접근성: `label`과 입력을 `htmlFor`·`id`로 잇고, 에러가 있으면 `aria-invalid`와 `aria-describedby`(에러 문구 id)를 단다.
-  - 공용 필드 안에서 폼마다 다른 규칙(이메일 확인 비교, 글자 수 한도 같은 검증)을 처리하지 않는다. 검증은 폼 스키마(Zod)가 하고, 필드는 받은 에러를 보여 주기만 한다.
+  - 공용 필드 안에서 폼마다 다른 규칙(비밀번호 확인 비교, 글자 수 한도 같은 검증)을 처리하지 않는다. 검증은 폼 스키마(Zod)가 하고, 필드는 받은 에러를 보여 주기만 한다.
 - 이 공용 필드의 제네릭은 AGENTS.md "코드 단순성"의 "새 타입 기교 금지"에서 허용한 예외다. 이 밖에는 `@repo/ui`의 `useDraftForm`(3.7)만 허용한다(2026-12-26 PM 결정). 다른 곳에 같은 방식의 제네릭을 만들지 않는다.
 
 ```tsx

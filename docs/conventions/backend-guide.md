@@ -109,7 +109,7 @@ BIMS의 서버 코드(Route Handler, 서버 로직, DB)를 만드는 사람과 A
 | `packages/auth` (`@repo/auth`) | Better Auth 회원 설정, `requireMember`·`requireActiveMember` | 금지 |
 | `packages/utils` (`@repo/utils`) | 의존성 없는 순수 함수(`getClientIp` 등) | 가능 |
 | `packages/storage` (`@repo/storage`) | R2 발급·이동·삭제, `toStorageHtml`·`toDisplayHtml`. 앱은 `src/lib/storage`에서 다시 export해 `@/lib/storage`로 쓴다 | 금지 |
-| `packages/email` (`@repo/email`) | 메일 발송(Resend)·템플릿(React Email)·`notify` 5종(13번). 앱은 `src/lib/email`에서 다시 export해 `@/lib/email`로 쓴다 | 금지 |
+| `packages/email` (`@repo/email`) | 메일 발송(Resend)·템플릿(React Email)·`notify` 6종(13번). 앱은 `src/lib/email`에서 다시 export해 `@/lib/email`로 쓴다 | 금지 |
 | `apps/web/src/lib/public-form` | 공개 POST 보호(`publicFormGuard`) | 금지 |
 | `apps/<앱>/src/lib/schema/<관심사>/` | 그 앱만 쓰는 요청·응답 스키마 | 가능 |
 
@@ -257,7 +257,7 @@ export const GET = createRouteHandler({
 | 데모 | `isDemo` 계정은 비밀번호·이메일 변경, 탈퇴, 역할 변경, 비활성화 금지 → 403 `DEMO_ACCOUNT_LOCKED` | 02·17번 |
 | HTML | 사용자·관리자 HTML은 서버에서 sanitize 후 저장. 저장은 `toStorageHtml`(이미지 URL → 키), 응답은 `toDisplayHtml` | 10·12번 |
 | 파일 | DB에는 정식 경로 키만(`board/<uuid>.webp`). `temp/` 키와 전체 URL은 저장 금지. 저장할 때 `temp/` → 정식 경로로 이동, 빠진 이미지는 R2에서 삭제 | 12번 |
-| 메일 | `lib/email/notify.ts`만 쓴다. 하루 80통 상한, 결과는 `EmailResult`로 응답 | 13번 |
+| 메일 | `lib/email/notify.ts`만 쓴다. 하루 90통 상한, 결과는 `EmailResult`로 응답 | 13번 |
 | 상수 | TypeScript `enum` 금지. 값 목록은 `as const` 배열(또는 객체) 상수와 `z.enum(상수)`, Mongoose `enum: 상수` (2026-12-16 PM 결정) | `AGENTS.md` 코드 스타일 |
 | 로그 | `console.log` 금지(CI 실패). 예외는 개발 모드 초대 링크 로그 한 곳 | `AGENTS.md` |
 | 뱃지 | `getMemberBadges` 하나로만 계산. 수강생만, 차단 중·탈퇴·수강생 아님은 `[]`, DROP 기수 제외 | 10번 |

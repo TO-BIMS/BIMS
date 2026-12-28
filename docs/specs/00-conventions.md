@@ -173,7 +173,8 @@ requireAdmin(headers, access?)    // 관리자 세션 + 권한 확인(21번). ac
 | `STUDENT_INFO_FIELDS` | `['name','email','phone','gender']` | 수강생 `infoHistory.field` 값 (01·07번) | `@repo/db/constants` |
 | `BANNER_ALT_MAX_LENGTH` | 100 | 배너 대체 텍스트 (09번) | `@repo/db/constants` |
 | `BANNER_SUBTITLE_MAX_LENGTH`·`BANNER_TITLE_MAX_LENGTH`·`BANNER_DESCRIPTION_MAX_LENGTH` | 50·60·150 | 배너 소제목·제목·설명 (09번, 2026-12-16) | `@repo/db/constants` |
-| `EMAIL_DAILY_LIMIT` | 80 | 일일 발송 상한 (Resend 무료 100통보다 낮게) | `@repo/db/constants` |
+| `EMAIL_DAILY_LIMIT` | 90 | 일일 발송 상한 (Resend 무료 100통보다 낮게, 2026-12-28 PM 결정, 이전 80) | `@repo/db/constants` |
+| `EMAIL_CODE_DAILY_LIMIT` | 70 | 인증번호는 오늘 보낸 메일이 이 수 미만일 때만 발송 (13번, 2026-12-28 PM 결정) | `@repo/db/constants` |
 | `ATTENDANCE_REFETCH_MS` | 5000 | 관리자 출결 화면 자동 갱신 간격 (QR 자체는 시간 제한 없음) | `@repo/db/constants` |
 | `ADMIN_LOGIN_MAX_FAILS`·`ADMIN_LOGIN_BLOCK_MIN` | 3·15 | 관리자 로그인 실패 차단 | `@repo/db/constants` |
 | `MEMBER_SESSION_DAYS` | 7 | 회원 세션 | `packages/auth` (인증 인스턴스 설정) |
@@ -184,6 +185,7 @@ requireAdmin(headers, access?)    // 관리자 세션 + 권한 확인(21번). ac
 | `NEWS_NEW_BADGE_DAYS` | 30 | 뉴스 "NEW" 뱃지: `publishedAt`부터 이 일수가 지나기 전 (09번, 2026-12-22 PM 결정) | `@repo/db/constants` |
 | `PUBLIC_FORM_RATE_LIMIT` | `{ windowMs: 600000, max: 5 }` | 공개 폼 IP당 10분 5회 | web `src/lib/constants/` |
 | `QR_SCAN_RATE_LIMIT` | `{ windowMs: 60000, max: 10 }` | QR 스캔 회원당 1분 10회(키 `QR_SCAN:<userId>`, 2026-12-14) | qr `src/lib/constants/` |
+| 글·댓글 작성 제한 | 10분 5개·10분 10개 | 회원당(키 `BOARD_POST:<userId>`, `BOARD_COMMENT:<userId>`, 10번, 2026-12-28 PM 결정) | web `src/lib/constants/` |
 | `BOARD_IMAGE_MAX` | 5 | 게시판 글당 이미지 장수 (10번) | web `src/lib/constants/board.ts` |
 | `POST_TITLE_MAX` | 100 | 게시판 글 제목 길이 (10번) | web `src/lib/constants/board.ts` |
 | `POST_CONTENT_TEXT_MAX` | 2000 | 게시판 글 본문 길이. HTML 태그를 뺀 글자 수, `getHtmlTextLength`로 셈 (10번) (2026-12-18 PM 결정, 1만 자에서 줄임) | web `src/lib/constants/board.ts` |
@@ -223,6 +225,7 @@ BE 구현 중 판단이 갈릴 수 있는 것들을 미리 정한다.
 - IP 기준 횟수 제한: **IP당 10분에 5회**(`PUBLIC_FORM_RATE_LIMIT = { windowMs: 600000, max: 5 }`). 초과 시 429 `RATE_LIMITED` "잠시 후 다시 시도해 주세요." + 본문 `error.retryAfterSec`와 같은 초 값의 HTTP `Retry-After` 헤더
 - **폼(엔드포인트)마다 따로 센다**: 키는 `<폼 이름>:<IP>`, 폼 이름은 `APPLICATION`(신청)·`APPLICATION_UPLOAD`(신청용 업로드 발급)·`INQUIRY`(문의). 기록은 `public_form_rate_limits`(01번)
 - 같은 컬렉션을 QR 스캔 횟수 제한에도 쓴다: 키 `QR_SCAN:<userId>`, `QR_SCAN_RATE_LIMIT = { windowMs: 60000, max: 10 }`(회원당 1분 10회, 08번). 초과 응답은 위와 같은 429 `RATE_LIMITED`(2026-12-14 PM 결정). web·qr이 같이 쓰므로 계산 유틸은 `@repo/utils`(rate-limit), DB 카운터는 `packages/db/src/services/rate-limit/`에 둔다(2026-12-17, #72). `publicFormGuard`는 web에 그대로 있다
+- 글·댓글 작성 제한(10번)과 인증번호 발송 제한(13번)도 같은 컬렉션과 카운터를 쓴다(2026-12-28 PM 결정)
 - 처리 순서: ① 횟수 제한 → ② honeypot → ③ 요청 검증. honeypot 요청도 횟수에 포함하고, 다른 필드가 틀려도 honeypot이 채워졌으면 성공처럼 응답한다. 공백만 있으면 빈 값, 문자열이 아닌 값이면 봇으로 본다. 공통 처리는 `apps/web/src/lib/public-form`의 `publicFormGuard`(공개 POST는 web에만 있다)
 - **신청용 업로드 발급(`POST /api/uploads/application`)은 횟수 제한만 적용한다.** 파일을 고르면 자동으로 나가는 요청이라 honeypot 자리가 없고, 봇 차단은 신청 제출(`APPLICATION`)의 honeypot이 맡는다
 - 봇 방지: 숨김 필드(honeypot) `website`가 채워지면 성공처럼 응답하고 저장하지 않음. 요청 스키마에는 `website?: string`으로 둔다(값 검사로 400을 내지 않는다)

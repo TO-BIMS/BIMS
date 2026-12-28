@@ -13,12 +13,12 @@
 | 필드 | 검증 |
 | --- | --- |
 | `name` | 필수, 2~20자(앞뒤 공백 제거) |
-| `email` | 필수, 형식 (답변받을 이메일). 실패 문구는 `emailInput`(00번) |
+| `email` | 필수, 형식 (답변받을 이메일). 실패 문구는 `emailInput`(00번). 아래에 "문의 답변 메일이 이 주소로 실제 발송됩니다." 안내 |
+| `emailCode` | 필수. 메일로 받은 인증번호 6자리(13번 "이메일 인증번호", 2026-12-28 PM 결정) |
 | `type` | 필수: `APPLY`(수강 신청) / `CURRICULUM`(커리큘럼) / `COST`(비용·지원금) / `ETC`(기타). 선택하지 않았을 때 문구 "문의 유형을 선택해 주세요."(2026-12-14) |
 | `courseId` | 선택 (관련 과정) |
 | `content` | 필수, 1~2,000자 (글자 수 표시) (2026-12-21 PM 결정, 이전 1,000자) |
 | `agreeInquiry` | 필수 (`INQUIRY` 동의) |
-| `realEmailConfirmed` | 필수 체크(약관과 별도, 16번) |
 | honeypot | 00번 |
 
 안내 문구: 공개 질문은 커뮤니티, 비공개 1:1 문의는 이 폼.
@@ -53,7 +53,7 @@ type CreateInquiryRequest = {
   courseId: Id | null       // 04번 CourseCard.id. 없는 과정이면 400 (fields.courseId "존재하지 않는 과정입니다."). 비공개 과정은 있으므로 통과 (2026-12-17)
   content: string           // trim 1~2000자 (INQUIRY_CONTENT_MAX_LENGTH). 실패 문구: 빈 값 "문의 내용을 입력해 주세요.", 길이 "문의 내용은 2,000자 이내로 입력해 주세요."(2026-12-21). 화면에 글자 수 "0/2000"
   agreeInquiry: true
-  realEmailConfirmed: true
+  emailCode: string         // 인증번호 6자리 (13번)
   website?: string          // honeypot
 }
 
