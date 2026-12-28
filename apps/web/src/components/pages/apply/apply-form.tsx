@@ -28,6 +28,7 @@ import {
   type ApplicationFormValues,
   type ApplyForm as ApplyFormData,
 } from '@/lib/schema/applications';
+import { getPortfolioError } from '@/lib/utils/applications';
 
 const consent = getConsentDocument('APPLICATION');
 
@@ -166,17 +167,18 @@ export const ApplyForm = ({ course, cohort, options }: ApplyFormData) => {
         <FileField
           control={control}
           name="portfolio"
-          label="포트폴리오"
+          label={options.portfolio === 'OPTIONAL' ? '포트폴리오 (선택)' : '포트폴리오'}
           required={options.portfolio === 'REQUIRED'}
           accept=".pdf,.docx"
           description="pdf, docx · 1개 · 최대 10MB"
+          checkFile={getPortfolioError}
         />
       )}
       {options.essay !== 'OFF' && (
         <TextareaField
           control={control}
           name="essay"
-          label="자소서 · 지원 이유와 바라는 목표"
+          label={`자소서 · 지원 이유와 바라는 목표${options.essay === 'OPTIONAL' ? ' (선택)' : ''}`}
           required={options.essay === 'REQUIRED'}
           rows={5}
           maxLength={ESSAY_MAX_LENGTH}

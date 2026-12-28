@@ -1,5 +1,11 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
-import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
+import {
+  useController,
+  type Control,
+  type FieldError as FieldErrorValue,
+  type FieldPath,
+  type FieldValues,
+} from 'react-hook-form';
 
 import { cn } from '../lib/cn';
 import { buttonVariants } from './button';
@@ -15,13 +21,15 @@ export type FileFieldProps<T extends FieldValues> = {
   accept: string;
   /** 끌어다 놓기 영역 안의 형식·개수·크기 안내(예: "pdf, docx · 1개 · 최대 10MB") */
   description?: string;
+  /** 첨부하기 전에 하는 검사. 오류 문구를 돌려주면 첨부하지 않고 바로 보여 준다 */
+  checkFile?: (file: File) => Promise<string | null>;
   required?: boolean;
   disabled?: boolean;
 };
 
 /**
  * 파일 하나를 끌어다 놓거나 고르는 공용 필드(WEB-03 포트폴리오). 값은 File, 비우면 null.
- * 업로드는 제출할 때 폼·훅이 한다(FE 가이드 3.6). 형식·크기 검증은 폼 스키마가 한다
+ * 업로드는 제출할 때 폼·훅이 한다(FE 가이드 3.6). 형식·크기 검증은 폼 스키마와 checkFile이 한다
  */
 export const FileField = <T extends FieldValues>({
   control,
@@ -29,14 +37,18 @@ export const FileField = <T extends FieldValues>({
   label,
   accept,
   description,
+  checkFile,
   required,
   disabled,
 }: FileFieldProps<T>) => {
   const { field, fieldState } = useController({ control, name, disabled });
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [rejected, setRejected] = useState<{ message: string; fieldError?: FieldErrorValue }>();
   const id = useId();
-  const error = fieldState.error?.message;
+  // 거절한 뒤에 새로 생긴 폼 오류(제출, 업로드 실패)가 있으면 그 오류를 보여 준다
+  const isRejectedLatest = rejected && rejected.fieldError === fieldState.error;
+  const error = isRejectedLatest ? rejected.message : fieldState.error?.message;
   const value: unknown = field.value;
   const file = value instanceof File ? value : null;
   const describedBy = [error && `${id}-error`, !file && description && `${id}-description`]
@@ -44,9 +56,21 @@ export const FileField = <T extends FieldValues>({
     .join(' ');
 
   const clear = () => {
+    setRejected(undefined);
     field.onChange(null);
+  };
+
+  const selectFile = async (selected?: File) => {
     // 같은 파일을 다시 골라도 change가 나게 비운다
     if (inputRef.current) inputRef.current.value = '';
+    if (!selected) return;
+    const message = checkFile && (await checkFile(selected));
+    if (message) {
+      setRejected({ message, fieldError: fieldState.error });
+      return;
+    }
+    setRejected(undefined);
+    field.onChange(selected);
   };
 
   const handleDragOver = (event: DragEvent) => {
@@ -59,8 +83,7 @@ export const FileField = <T extends FieldValues>({
     setDragging(false);
     if (field.disabled) return;
     // 여러 개를 놓아도 첫 파일만 받는다(1개)
-    const dropped = event.dataTransfer.files[0];
-    if (dropped) field.onChange(dropped);
+    void selectFile(event.dataTransfer.files[0]);
   };
 
   return (
@@ -73,7 +96,7 @@ export const FileField = <T extends FieldValues>({
         accept={accept}
         name={field.name}
         disabled={field.disabled}
-        onChange={(event) => field.onChange(event.target.files?.[0] ?? null)}
+        onChange={(event) => void selectFile(event.target.files?.[0])}
         onBlur={field.onBlur}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
