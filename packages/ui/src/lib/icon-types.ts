@@ -24,6 +24,7 @@ export const ICON_TYPES = [
   'external-link',
   'file-download',
   'file-text',
+  'github',
   'highlighter',
   'image-placeholder-simple',
   'image-placeholder',
