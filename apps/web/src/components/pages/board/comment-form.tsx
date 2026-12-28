@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { useCreateComment } from '@/hooks/board';
 import { COMMENT_CONTENT_MAX } from '@/lib/constants';
 import { commentFormSchema, type CommentFormValues } from '@/lib/schema/board';
+import { getSubmitErrorMessage } from '@/lib/utils/board';
 
 export const CommentForm = ({ postId }: { postId: string }) => {
   const createComment = useCreateComment(postId);
@@ -31,7 +32,13 @@ export const CommentForm = ({ postId }: { postId: string }) => {
       />
       {/* 등록 실패는 입력 오류가 아니라서 필드 밖에 둔다 */}
       <div className="flex items-center justify-between gap-8">
-        <FieldError message={createComment.isError ? '댓글을 등록하지 못했습니다.' : undefined} />
+        <FieldError
+          message={
+            createComment.isError
+              ? getSubmitErrorMessage(createComment.error, '댓글을 등록하지 못했습니다.')
+              : undefined
+          }
+        />
         {/* 오류 문구가 없어도 버튼은 오른쪽에 둔다 */}
         <div className="ml-auto flex shrink-0 items-center gap-12">
           <Button type="submit" disabled={createComment.isPending}>

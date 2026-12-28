@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { ApiError } from '@/api/core';
 import type { BoardComment } from '@/lib/schema/board';
 
 import { CommentSection } from './comment-section';
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   author: {} as Partial<BoardComment['author']>,
   isMine: true,
   isUserPending: false,
+  createError: null as Error | null,
 }));
 
 const myComment: BoardComment = {
@@ -36,7 +38,12 @@ vi.mock('@/hooks/board', () => ({
     isError: false,
     refetch: vi.fn(),
   }),
-  useCreateComment: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateComment: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+    isError: mocks.createError !== null,
+    error: mocks.createError,
+  }),
   useEditComment: () => ({ mutate: vi.fn(), isPending: false }),
   useReportComment: () => ({ mutateAsync: vi.fn() }),
   useDeleteComment: () => ({
@@ -70,6 +77,7 @@ beforeEach(() => {
   mocks.author = {};
   mocks.isMine = true;
   mocks.isUserPending = false;
+  mocks.createError = null;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -105,6 +113,22 @@ describe('CommentSection 작성자 프로필', () => {
     const area = container.querySelector('ul')!;
     expect(area.querySelector('img')?.getAttribute('src')).toBe(mocks.author.image);
     expect(area.querySelector('span[aria-hidden]')?.textContent ?? null).toBe(letter);
+  });
+});
+
+describe('CommentSection 댓글 등록 실패', () => {
+  const limited = '댓글은 10분에 10개까지 쓸 수 있습니다. 3분 후 다시 시도해 주세요.';
+  it.each([
+    [
+      '횟수 제한이면 서버 문구',
+      new ApiError(429, { code: 'RATE_LIMITED', message: limited }),
+      limited,
+    ],
+    ['그 밖의 실패면 기본 문구', new Error('network'), '댓글을 등록하지 못했습니다.'],
+  ])('%s를 보여 준다', (_name, error, message) => {
+    mocks.createError = error;
+    act(() => root.render(<CommentSection postId="64b0000000000000000000a1" />));
+    expect(container.querySelector('form')!.textContent).toContain(message);
   });
 });
 
