@@ -13,7 +13,7 @@ const SERVICES = [
   { title: 'MongoDB Atlas', text: 'web · admin · qr이 같은 DB를 사용' },
   { title: 'Cloudflare R2', text: '이미지 · 포트폴리오 파일' },
   { title: 'Better Auth', text: 'web과 qr은 로그인 공유, admin은 분리' },
-  { title: 'Resend', text: '메일 5종 발송' },
+  { title: 'Resend', text: '메일 6종 발송' },
 ];
 
 const LABEL_CLASS = 'font-bold text-text-primary';
