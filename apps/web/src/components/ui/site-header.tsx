@@ -50,7 +50,7 @@ export const SiteHeader = () => {
   }, [isMenuOpen]);
 
   return (
-    <header className="relative border-b-1 border-border-divider bg-bg-surface px-16 md:px-20">
+    <header className="relative border-b-1 border-border-default bg-bg-surface px-16 md:px-20">
       <div className="mx-auto flex h-60 w-full max-w-1200 items-center justify-between gap-16 md:h-72">
         <Link href="/" className="shrink-0">
           <Logo />
@@ -91,7 +91,7 @@ export const SiteHeader = () => {
       >
         <div className="overflow-hidden">
           {/* 113 = 고정된 데모 배너 52 + 헤더 61. 화면보다 길면 메뉴 안에서 스크롤한다 */}
-          <ul className="max-h-[calc(100dvh-113px)] overflow-y-auto border-y-1 border-border-divider bg-bg-surface px-2 py-8">
+          <ul className="max-h-[calc(100dvh-113px)] overflow-y-auto border-y-1 border-border-default bg-bg-surface px-2 py-8">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} onClick={closeMenu} className={cn(LINK_CLASS, 'py-13')}>

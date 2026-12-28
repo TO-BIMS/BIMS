@@ -19,9 +19,10 @@ const outerStyles = cva('', {
 const innerStyles = cva('', {
   variants: {
     variant: { common: 'mx-auto w-full max-w-568', admin: 'mx-auto w-full max-w-1200' },
-    width: { 1200: '', 896: '', 760: '' },
+    width: { 1600: '', 1200: '', 896: '', 760: '' },
   },
   compoundVariants: [
+    { variant: 'common', width: 1600, class: 'md:max-w-1600' },
     { variant: 'common', width: 1200, class: 'md:max-w-1200' },
     { variant: 'common', width: 896, class: 'md:max-w-896' },
     { variant: 'common', width: 760, class: 'md:max-w-760' },

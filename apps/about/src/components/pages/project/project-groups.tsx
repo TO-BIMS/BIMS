@@ -1,0 +1,220 @@
+import type { ContentGroup } from '@/components/ui';
+
+import { AiDevelopment } from './ai-development';
+import { Architecture } from './architecture';
+import { BranchStrategy } from './branch-strategy';
+import { CardList } from './card-list';
+import { KeyDecisions } from './key-decisions';
+import { NameMeanings } from './name-meanings';
+import { PlanningProcess } from './planning-process';
+import { ProblemCases } from './problem-cases';
+import { Schedule } from './schedule';
+import { Subdomains } from './subdomains';
+import { TechStack } from './tech-stack';
+import { TwoInOne } from './two-in-one';
+
+const AUDIENCES = [
+  {
+    title: '부트캠프 운영진',
+    text: '실제로 쓸 수 있는 운영 도구와 사용자 경험을 제안합니다.',
+  },
+  {
+    title: '부트캠프 수강생',
+    text: '신청부터 후기 확인, 수강 중 소통까지 막힘없는 경험을 만듭니다.',
+  },
+  {
+    title: '우리 팀',
+    text: '실제 납품 가능성을 열어 두고 운영 현실에 맞춰 만들며 실무와 비슷한 경험을 쌓았습니다.',
+  },
+];
+
+const ADOPTION_STEPS = [
+  { title: '1. 템플릿 제공', text: '정형화된 레이아웃과 기능을 제공합니다.' },
+  {
+    title: '2. 맞춤 디자인 · 기능',
+    text: '고객사와 협업해 스타일과 필요한 CMS 기능을 더합니다.',
+  },
+  {
+    title: '3. 고객사 이름 · 로고',
+    text: 'T/O Camp 자리에 고객사의 이름과 로고가 들어갑니다.',
+  },
+];
+
+const DESIGN_SYSTEM = [
+  {
+    title: 'Figma와 코드를 같은 값으로',
+    text: 'Figma Variables에서 정한 색과 모서리 값을 JSON으로 내보내고, 스크립트로 Tailwind 설정으로 바꿨습니다.',
+  },
+  {
+    title: '공통 컴포넌트',
+    text: '버튼, 입력칸, 모달을 공용 패키지로 만들고 Storybook에 정리해 3개의 앱이 함께 씁니다.',
+  },
+];
+
+const OPERATION_DESIGNS = [
+  {
+    title: '동시에 처리해도 한 번만',
+    text: "관리자 2명이 같은 신청을 동시에 승인해도 한 번만 처리됩니다. 늦은 쪽에는 '이미 처리된 신청입니다.'라고 알려 줍니다.",
+  },
+  {
+    title: '출결은 서버가 판정',
+    text: '출석과 지각은 휴대폰 시간이 아니라 서버 시간으로 판정합니다.',
+  },
+  {
+    title: '권한과 기록',
+    text: '권한은 화면뿐 아니라 서버에서도 확인하고, 관리자의 변경 작업은 감사 로그에 남깁니다.',
+  },
+];
+
+const PONYTAIL = [
+  {
+    title: '왜 골랐나요',
+    text: 'AI는 요청하지 않은 옵션이나 나중에 쓸 코드까지 미리 만들 때가 많습니다. 팀원이 읽고 고치기 쉬운 코드를 위해, 필요한 만큼만 만들게 하는 Claude Code 플러그인 Ponytail을 골랐습니다.',
+  },
+  {
+    title: '어떻게 적용했나요',
+    text: '저장소 설정에 넣어 팀원 모두가 같은 규칙으로 개발했습니다. PR을 열기 전에 지울 코드가 있는지 확인하고, 그 결과를 PR에 적었습니다.',
+  },
+  {
+    title: '어떤 효과가 있었나요',
+    text: 'PR 190개 이상에 확인 결과를 남겼습니다. 두 앱에 따로 있던 파일 삭제 코드를 하나로 합치고, 확인창 3곳에 반복된 취소 버튼을 하나로 줄였습니다.',
+  },
+];
+
+const NEXT_PLANS = [
+  {
+    title: '관리자 로그인',
+    text: '지금은 연속으로 실패하면 잠시 막습니다. 실제 서비스에서는 2단계 인증을 검토해야 합니다.',
+  },
+  { title: '출결 연동', text: '정부 기관 출결 앱과의 연동은 구현하지 않았습니다.' },
+  {
+    title: '다음 계획',
+    text: '수강생 과제 제출, 관리자 시스템 모바일 지원, 비밀번호 찾기',
+  },
+];
+
+/** 프로젝트 본문의 묶음 5개, 항목 17개 (ABT-03). 목차도 이 순서로 만든다 */
+export const PROJECT_GROUPS: ContentGroup[] = [
+  {
+    id: 'intro',
+    title: '프로젝트 소개',
+    items: [
+      {
+        id: 'why',
+        title: '왜 만들었나요',
+        description:
+          '수강신청을 직접 해 본 경험에서 출발해, 프로젝트가 끝난 뒤에도 실제 운영 환경에서 쓰일 가능성이 있는 B2B 서비스를 목표로 했습니다.',
+        content: <CardList columns={3} tone="soft" items={AUDIENCES} />,
+      },
+      {
+        id: 'two-in-one',
+        title: '홈페이지와 운영을 하나로',
+        label: '투인원 시스템',
+        description:
+          '기수를 한 번 등록하면 지원자가 보는 모집 페이지와 운영진이 쓰는 수업 관리가 함께 만들어집니다. 둘은 같은 기수로 1:1로 이어져 정보가 어긋나지 않습니다. 관리자는 어디가 최신인지 고민하지 않아도 됩니다.',
+        content: <TwoInOne />,
+      },
+      {
+        id: 'adoption',
+        title: '도입 방식',
+        content: (
+          <div className="flex flex-col gap-24 md:gap-44">
+            <CardList columns={3} tone="soft" items={ADOPTION_STEPS} />
+            <p className="text-14 leading-[24px] text-text-secondary md:text-16 md:leading-[28px]">
+              데모 홈페이지는 어디까지나 데모입니다. 실제 배포는 고객사와 협업한 맞춤 디자인으로
+              제작합니다.
+            </p>
+          </div>
+        ),
+      },
+      { id: 'name', title: 'T/O라는 이름', content: <NameMeanings /> },
+    ],
+  },
+  {
+    id: 'plan',
+    title: '기획과 일정',
+    items: [
+      {
+        id: 'planning-process',
+        title: '기획 과정',
+        description: '개발 컨벤션 → 콘텐츠 기획서 → 화면설계서 순서로 만들었습니다.',
+        content: <PlanningProcess />,
+      },
+      {
+        id: 'schedule',
+        title: '개발 일정',
+        description: '2026-12-08 ~ 2026-12-30',
+        content: <Schedule />,
+      },
+    ],
+  },
+  {
+    id: 'design',
+    title: '설계와 기술',
+    items: [
+      { id: 'tech-stack', title: '기술 스택', content: <TechStack /> },
+      {
+        id: 'architecture',
+        title: '아키텍처',
+        description: '앱 구성과 데이터 흐름',
+        content: <Architecture />,
+      },
+      {
+        id: 'subdomains',
+        title: '서브도메인 구성',
+        description:
+          '도메인 하나(bims.kr)를 서브도메인으로 나눠 서비스, 개발 환경, 이미지, 메일을 분리했습니다.',
+        content: <Subdomains />,
+      },
+      {
+        id: 'design-system',
+        title: '디자인 시스템',
+        content: <CardList columns={2} tone="soft" items={DESIGN_SYSTEM} />,
+      },
+      {
+        id: 'operation',
+        title: '운영을 고려한 설계',
+        content: <CardList columns={3} tone="soft" items={OPERATION_DESIGNS} />,
+      },
+    ],
+  },
+  {
+    id: 'development',
+    title: '개발 방법',
+    items: [
+      {
+        id: 'ai',
+        title: 'AI와 함께 개발한 방법',
+        description:
+          '팀원 모두 Claude Code를 개발 도구로 썼습니다. AI가 기획한 의도대로 만들도록 규칙과 문서를 먼저 갖췄습니다.',
+        content: <AiDevelopment />,
+      },
+      {
+        id: 'ponytail',
+        title: '오버엔지니어링을 줄인 방법',
+        label: 'Ponytail',
+        content: <CardList columns={3} items={PONYTAIL} />,
+      },
+      {
+        id: 'ci-cd',
+        title: '브랜치 전략과 CI/CD',
+        description:
+          '기능 브랜치에서 만들고, dev에 모아 확인한 뒤, main으로 운영에 반영합니다. 검사와 배포는 자동으로 돌아갑니다.',
+        content: <BranchStrategy />,
+      },
+    ],
+  },
+  {
+    id: 'decisions',
+    title: '의사결정과 문제 해결',
+    items: [
+      { id: 'key-decisions', title: '주요 의사결정', content: <KeyDecisions /> },
+      { id: 'problem-cases', title: '문제 해결 사례', content: <ProblemCases /> },
+      {
+        id: 'next-plans',
+        title: '한계와 다음 계획',
+        content: <CardList columns={3} tone="soft" items={NEXT_PLANS} />,
+      },
+    ],
+  },
+];

@@ -10,7 +10,7 @@ type QrHeaderProps = {
 
 /** QR-01 헤더: 로고, "QR 출결", 닉네임(→ 홈페이지 마이페이지) 또는 로그인 */
 export const QrHeader = ({ nickname, webBaseUrl, loginUrl }: QrHeaderProps) => (
-  <header className="border-b-1 border-border-divider bg-bg-surface px-16 md:px-20">
+  <header className="border-b-1 border-border-default bg-bg-surface px-16 md:px-20">
     <div className="mx-auto flex h-60 w-full max-w-1200 items-center justify-between gap-16 md:h-72">
       <div className="flex shrink-0 items-center gap-10 md:gap-20">
         <Link href="/">

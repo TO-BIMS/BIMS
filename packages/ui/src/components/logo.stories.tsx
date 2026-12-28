@@ -23,3 +23,10 @@ export const BimsWhite: Story = {
     </div>
   ),
 };
+
+export const TeamOne: Story = { args: { brand: 'team-one' } };
+
+export const TeamOneWhite: Story = {
+  args: { brand: 'team-one-white' },
+  decorators: BimsWhite.decorators,
+};
