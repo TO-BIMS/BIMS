@@ -56,4 +56,8 @@ describe('html utils', () => {
     const cmsImage = '<img src="https://cdn-dev.bims.kr/cms/a.webp">';
     expect(DOMPurify.sanitize(cmsImage)).toBe(cmsImage);
   });
+
+  it('짝이 맞지 않는 글자가 있어도 오류 없이 정리한다', () => {
+    expect(sanitizePostHtml('<p>\uDC00\uDC00</p>')).toBe('<p>\uFFFD\uFFFD</p>');
+  });
 });

@@ -1,6 +1,7 @@
 {
   "extends": "@repo/typescript-config/nextjs.json",
   "compilerOptions": {
+    "lib": ["DOM", "DOM.Iterable", "ES2022", "ES2024.String"],
     "types": ["node", "vitest/globals"],
     "paths": {
       "@/*": ["./src/*"]

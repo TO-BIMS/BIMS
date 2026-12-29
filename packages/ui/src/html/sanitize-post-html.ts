@@ -43,7 +43,8 @@ export const sanitizePostHtml = (html: string) => {
   // DOMPurify 훅은 전역이라, 켜 두면 admin의 뉴스 sanitize가 cms/ 이미지를 지운다
   DOMPurify.addHook('afterSanitizeAttributes', cleanAttributes);
   try {
-    return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+    // 짝이 맞지 않는 서로게이트가 있으면 parse5 오류로 본문이 통째로 비워진다 (GHSA-wp8c-jm64-5g84)
+    return DOMPurify.sanitize(html.toWellFormed(), { ALLOWED_TAGS, ALLOWED_ATTR });
   } finally {
     DOMPurify.removeHook('afterSanitizeAttributes', cleanAttributes);
   }
