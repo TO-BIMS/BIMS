@@ -7,6 +7,7 @@ export * from './metadata';
 export * from './query';
 export * from './rate-limit';
 export * from './request';
+export * from './security-headers';
 export * from './validation';
 export * from './text';
 export * from './time';

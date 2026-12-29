@@ -1,3 +1,4 @@
+import { getSecurityHeaders } from '@repo/utils';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
@@ -10,19 +11,7 @@ const nextConfig: NextConfig = {
     agentUpgrade: false,
   },
   poweredByHeader: false,
-  headers: async () => [
-    {
-      source: '/:path*',
-      headers: [
-        { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'X-Frame-Options', value: 'DENY' },
-        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
-        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        // QR 스캔에 카메라를 쓰므로 qr만 self로 연다
-        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
-      ],
-    },
-  ],
+  headers: async () => getSecurityHeaders({ camera: true }),
 };
 
 // 소스맵 업로드는 SENTRY_AUTH_TOKEN이 있는 Production 배포 job에서만 한다.
