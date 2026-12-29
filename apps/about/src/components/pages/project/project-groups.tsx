@@ -114,12 +114,41 @@ const ABUSE_PREVENTION = [
     text: '신청과 문의는 각각 10분에 5번, 커뮤니티 글은 10분에 5개, 댓글은 10개까지 받습니다. 넘으면 몇 분 뒤에 다시 할 수 있는지 알려 줍니다.',
   },
   {
-    title: '봇과 악성 코드 거르기',
-    text: '신청과 문의에는 사람에게 보이지 않는 칸을 두어 자동 입력 봇을 거릅니다. 글에 섞인 스크립트는 저장할 때와 보여 줄 때 모두 지웁니다.',
+    title: '봇 거르기',
+    text: '신청과 문의에는 사람에게 보이지 않는 칸을 두어 자동 입력 봇을 거릅니다.',
+  },
+];
+
+const BROWSER_PROTECTION = [
+  {
+    label: 'HttpOnly · Secure · SameSite=Lax',
+    title: '로그인 쿠키 지키기',
+    text: '화면에 심은 스크립트(XSS)가 로그인 쿠키를 읽지 못하고, 쿠키는 HTTPS로만 보냅니다. 다른 사이트가 몰래 보낸 요청에는 쿠키를 빼되, 초대 링크로 들어온 회원의 로그인은 유지합니다.',
   },
   {
+    label: 'sanitizeHTML',
+    title: '본문의 스크립트 지우기',
+    text: '커뮤니티 글과 뉴스, 인터뷰의 본문은 저장할 때와 보여 줄 때 두 번 스크립트를 지웁니다. 누군가 글에 스크립트를 심어도 다른 사람의 화면에서 실행되지 않게 합니다.',
+  },
+  {
+    label: 'X-Frame-Options · CSP frame-ancestors',
     title: '화면 끼워 넣기 막기',
-    text: '다른 사이트가 우리 화면을 몰래 끼워 넣어 클릭을 유도하지 못하게 4개 사이트 모두에서 막습니다.',
+    text: '다른 사이트가 우리 화면을 몰래 끼워 넣어 클릭을 유도하는 클릭재킹을 막습니다. 스크립트까지 제한하는 CSP는 방문 분석과 에러 수집 도구에 맞춘 설정이 더 필요해, 이번에는 넣지 않았습니다.',
+  },
+  {
+    label: 'Permissions-Policy',
+    title: '카메라는 QR 출결에서만',
+    text: '쓰지 않는 카메라, 마이크, 위치 권한은 모두 끕니다. QR을 스캔하는 출결 페이지에서만 카메라를 열었습니다.',
+  },
+  {
+    label: 'Cache-Control: no-store',
+    title: '개인정보는 저장하지 않기',
+    text: '회원과 수강생의 정보가 담긴 응답은 브라우저에 저장하지 않습니다. 마이페이지는 열 때마다 서버에서 최신 정보를 가져옵니다.',
+  },
+  {
+    label: 'HSTS · Referrer-Policy · nosniff',
+    title: '주소와 파일 형식 지키기',
+    text: 'HTTP로 들어와도 HTTPS로 연결합니다. 초대 링크의 전체 주소를 다른 사이트에 알리지 않고, 브라우저가 파일 형식을 추측해 실행하지 못하게 합니다.',
   },
 ];
 
@@ -150,7 +179,7 @@ const NEXT_PLANS = [
   },
 ];
 
-/** 프로젝트 본문의 묶음 6개, 항목 21개 (ABT-03). 목차도 이 순서로 만든다 */
+/** 프로젝트 본문의 묶음 6개, 항목 22개 (ABT-03). 목차도 이 순서로 만든다 */
 export const PROJECT_GROUPS: ContentGroup[] = [
   {
     id: 'intro',
@@ -259,7 +288,12 @@ export const PROJECT_GROUPS: ContentGroup[] = [
       {
         id: 'abuse-prevention',
         title: '악용 막기',
-        content: <CardList columns={3} items={ABUSE_PREVENTION} />,
+        content: <CardList columns={2} items={ABUSE_PREVENTION} />,
+      },
+      {
+        id: 'browser-protection',
+        title: '브라우저 공격 막기',
+        content: <CardList columns={3} items={BROWSER_PROTECTION} />,
       },
     ],
   },

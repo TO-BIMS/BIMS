@@ -1,11 +1,11 @@
 import 'server-only';
 
 import { ApiError, apiErrors } from '@repo/api';
+import { sanitizeCmsHtml } from '@repo/ui/html';
 import { getHtmlTextLength } from '@repo/utils';
 
 import type { CmsPostRequest } from '@/lib/schema/cms';
 import { commitUpload, toStorageHtml } from '@/lib/storage';
-import { sanitizeCmsHtml } from '@/lib/utils/html';
 
 const IMG_TAG = /<img\b[^>]*>/gi;
 const SRC_ATTR = /\bsrc="([^"]*)"/i;
