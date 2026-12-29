@@ -1,4 +1,4 @@
-import { IMAGE_TOO_LARGE_MESSAGE } from '@repo/db/constants';
+import { IMAGE_TOO_LARGE_MESSAGE, PORTFOLIO_MIME } from '@repo/db/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { checkUpload, commitUpload } from './commit-upload';
@@ -13,6 +13,7 @@ vi.mock('../client/get-r2-client', () => ({
 }));
 
 const TEMP_KEY = 'temp/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.png';
+const [PDF_MIME, DOCX_MIME] = PORTFOLIO_MIME;
 
 /** 가로·세로만 맞는 최소 PNG 헤더 (image-size가 IHDR만 읽는다) */
 const pngBytes = (width: number, height: number) => {
@@ -110,13 +111,36 @@ describe('commitUpload', () => {
     });
   });
 
-  it('포트폴리오는 비공개 버킷 안에서 applications/로 옮긴다', async () => {
-    const pdfKey = 'temp/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.pdf';
-    mockObject({ ContentLength: 10, ContentType: 'application/pdf' });
-    await expect(commitUpload(pdfKey, 'PORTFOLIO')).resolves.toBe(
-      'applications/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.pdf',
+  it.each([
+    ['pdf', PDF_MIME, '%PDF-1.7'],
+    ['docx', DOCX_MIME, 'PK\x03\x04 [Content_Types].xml word/document.xml'],
+  ])('포트폴리오(%s)는 비공개 버킷 안에서 applications/로 옮긴다', async (ext, mime, content) => {
+    mockObject({ ContentLength: 10, ContentType: mime }, new TextEncoder().encode(content));
+    await expect(commitUpload(TEMP_KEY.replace('png', ext), 'PORTFOLIO')).resolves.toBe(
+      `applications/0f8e2b1c-1a2b-4c3d-8e9f-0123456789ab.${ext}`,
     );
-    expect((send.mock.calls[1]?.[0] as Command).input.Bucket).toBe('bims-dev-private');
+    expect(commandNames()).toEqual([
+      'HeadObjectCommand',
+      'GetObjectCommand',
+      'CopyObjectCommand',
+      'DeleteObjectCommand',
+    ]);
+    for (const [command] of send.mock.calls) {
+      expect((command as Command).input.Bucket).toBe('bims-dev-private');
+    }
+  });
+
+  it.each([
+    ['형식만 pdf인 png', PDF_MIME, pngBytes(10, 10)],
+    ['word/가 없는 zip', DOCX_MIME, new TextEncoder().encode('PK\x03\x04 a.txt')],
+    ['본문 없음', PDF_MIME, undefined],
+  ])('포트폴리오 내용이 형식과 다르면 400이고 옮기지 않는다: %s', async (_name, mime, body) => {
+    mockObject({ ContentLength: 10, ContentType: mime }, body);
+    await expect(commitUpload(TEMP_KEY, 'PORTFOLIO')).rejects.toMatchObject({
+      status: 400,
+      code: 'INVALID_UPLOAD',
+    });
+    expect(commandNames()).toEqual(['HeadObjectCommand', 'GetObjectCommand']);
   });
 
   it('관리자 이미지가 FHD를 넘으면 400 IMAGE_TOO_LARGE, 이하면 cms/로', async () => {

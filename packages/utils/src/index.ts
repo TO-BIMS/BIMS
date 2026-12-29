@@ -1,5 +1,6 @@
 export * from './courses';
 export * from './date';
+export * from './file';
 export * from './html';
 export * from './image';
 export * from './metadata';
