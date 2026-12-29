@@ -43,6 +43,21 @@ describe('04번 기수 요청', () => {
     ).toBe(false);
   });
 
+  it('모집 마감일은 개강일 전날(KST)까지만 받는다. 등록과 수정이 같다', () => {
+    const lastDay = { ...body, recruitEndAt: '2027-03-01T14:59:59.000Z' };
+    const sameDay = { ...body, recruitEndAt: '2027-03-01T15:00:00.000Z' };
+    expect(cohortRequestSchema.safeParse({ courseId: ID, ...lastDay }).success).toBe(true);
+    expect(updateCohortRequestSchema.safeParse(lastDay).success).toBe(true);
+    for (const result of [
+      cohortRequestSchema.safeParse({ courseId: ID, ...sameDay }),
+      updateCohortRequestSchema.safeParse(sameDay),
+    ]) {
+      expect(result.error?.issues).toMatchObject([
+        { path: ['recruitEndAt'], message: '모집 마감일은 개강일보다 빨라야 합니다.' },
+      ]);
+    }
+  });
+
   it('CohortRequest: 담당자는 여러 명, 중복은 400', () => {
     const parse = (classManagerIds: string[]) =>
       cohortRequestSchema.safeParse({ courseId: ID, ...body, classManagerIds }).success;

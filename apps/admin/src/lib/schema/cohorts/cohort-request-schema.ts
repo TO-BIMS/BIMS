@@ -6,6 +6,7 @@ import {
   recruitOptionSchema,
   storageKeySchema,
 } from '@repo/db/schemas';
+import { utcToKstDate } from '@repo/utils';
 import { z } from 'zod';
 
 import { cohortStatusSchema } from './cohort-status-schema';
@@ -49,13 +50,21 @@ type CohortPeriod = {
   endDate: string;
 };
 
-/** recruitEndAt > recruitStartAt, endDate >= startDate */
+/** recruitEndAt > recruitStartAt, 모집 마감일(KST) < startDate, endDate >= startDate */
 export const checkCohortPeriod = (value: CohortPeriod, ctx: z.RefinementCtx) => {
   if (Date.parse(value.recruitEndAt) <= Date.parse(value.recruitStartAt)) {
     ctx.addIssue({
       code: 'custom',
       path: ['recruitEndAt'],
       message: '모집 종료는 모집 시작보다 늦어야 합니다.',
+    });
+  }
+  // SPEC: 04 PM 결정(2026-12-29) 개강일과 같은 날도 막는다
+  if (utcToKstDate(new Date(value.recruitEndAt)) >= value.startDate) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['recruitEndAt'],
+      message: '모집 마감일은 개강일보다 빨라야 합니다.',
     });
   }
   if (value.endDate < value.startDate) {
