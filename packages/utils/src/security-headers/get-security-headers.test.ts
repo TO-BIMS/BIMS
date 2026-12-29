@@ -12,4 +12,13 @@ describe('getSecurityHeaders (03번)', () => {
       'camera=(self), microphone=(), geolocation=()',
     );
   });
+
+  it('API 응답만 저장하지 않게 한다', () => {
+    const rules = getSecurityHeaders().filter(({ headers }) =>
+      headers.some(({ key }) => key === 'Cache-Control'),
+    );
+    expect(rules).toEqual([
+      { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+    ]);
+  });
 });
