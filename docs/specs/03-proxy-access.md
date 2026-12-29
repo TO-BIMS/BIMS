@@ -21,7 +21,9 @@
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | 초대 링크 같은 전체 주소를 다른 사이트에 보내지 않는다 |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | 쓰지 않는 기능을 막는다. **qr만 `camera=(self)`**(QR 스캔) |
 
-- 스크립트까지 제한하는 CSP(`script-src`)는 넣지 않는다. GTM과 Next.js 인라인 스크립트에 맞춘 설정이 따로 필요하다.
+- 모든 API 응답(`/api/*`)에 `Cache-Control: no-store`를 넣는다. 개인정보가 담긴 응답이 브라우저에 저장되지 않게 하고, 요청할 때마다 서버의 최신 값을 받게 하기 위해서다. 라우트마다 넣지 않고 공용 코드 한 곳에서 넣는다.
+- 스크립트까지 제한하는 CSP(`script-src`)는 넣지 않는다. GA4 · GTM, Sentry, Next.js 인라인 스크립트에 맞춘 설정이 따로 필요하다. 본문에 섞인 스크립트는 sanitize로 지운다(09번, 10번).
+- 로그인 쿠키는 Better Auth가 `HttpOnly`, `Secure`(운영), `SameSite=Lax`로 만든다. `Lax`를 쓰는 이유는 다른 사이트가 보낸 요청에는 쿠키를 빼면서, 메일의 초대 링크로 들어온 회원의 로그인은 유지하기 위해서다(00번 "요청 출처 검사"). 그래서 GET API는 데이터를 바꾸지 않는다. 예외는 `CRON_SECRET`으로 막은 데모 초기화뿐이다(17번).
 
 ## returnTo 허용 목록 (오픈 리다이렉트 방지)
 
