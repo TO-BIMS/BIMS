@@ -14,4 +14,6 @@ export const getSecurityHeaders = ({ camera = false } = {}) => [
       },
     ],
   },
+  // 개인정보가 담긴 응답이 브라우저에 남지 않게 한다
+  { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
 ];
