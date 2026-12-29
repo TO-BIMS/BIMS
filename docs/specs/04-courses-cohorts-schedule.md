@@ -292,7 +292,7 @@ type CohortRequest = {
   name: string              // trim 1~30자
   capacity: number          // 1~999 정수
   recruitStartAt: IsoDateTime   // 관리자 입력(KST → UTC). 화면(ADM-05)은 날짜만 받고 시작일 00:00:00 KST로 보낸다 (2026-12-20 PM 결정)
-  recruitEndAt: IsoDateTime     // > recruitStartAt. 화면은 날짜만 받고 마감일 23:59:59 KST로 보낸다 (마감일 당일 밤까지 신청, 2026-12-20 PM 결정)
+  recruitEndAt: IsoDateTime     // > recruitStartAt. 화면은 날짜만 받고 마감일 23:59:59 KST로 보낸다 (마감일 당일 밤까지 신청, 2026-12-20 PM 결정). KST 날짜가 startDate보다 빨라야 한다(개강일 전날까지). 아니면 400 fields.recruitEndAt "모집 마감일은 개강일보다 빨라야 합니다." (2026-12-29 PM 결정)
   startDate: IsoDate
   endDate: IsoDate          // >= startDate
   status: CohortStatus
@@ -379,6 +379,7 @@ type ScheduleScopeQuery = { scope?: 'one' | 'following' }  // 기본 one
 ## 완료 기준
 
 - [ ] 모집 기간 밖이면 상세 페이지 신청 버튼 비활성, 신청 API도 409.
+- [ ] 기수를 등록하거나 수정할 때 모집 마감일이 개강일 전날이면 저장되고, 개강일 당일이거나 그 뒤면 400이다. 화면도 저장하기 전에 모집 마감일 칸에 알려 준다(2026-12-29 PM 결정).
 - [ ] 기수를 저장하면 과정 템플릿에 기수 이름·기간·수업 시간·정원·강사진이 바인딩된 상세 페이지가 `/courses/fe/16` 같은 주소로 바로 보인다.
 - [ ] 기수가 있는 과정 삭제 → 409, 비공개 처리하면 사용자 화면에서 404.
 - [ ] 관리자가 입력한 slug(예: `frontend`)로 `/courses/frontend/1`이 열리고, 같은 slug 재사용은 409, 형식 위반과 enum 밖 `templateKey`는 400.
