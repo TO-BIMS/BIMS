@@ -23,10 +23,6 @@ const VIEWPOINTS = [
 
 const DECISIONS = [
   {
-    title: '관리자 페이지 접근 제한',
-    text: '허용 IP 목록이나 영구 차단 대신, 3회 연속 실패하면 15분간 막습니다.',
-  },
-  {
     title: '수강생이 입력한 개인정보의 신뢰성',
     text: '전화번호와 성별은 수강생이 수강 확정 때 한 번만 입력하고, 이후에는 바꿀 수 없습니다.',
   },
@@ -50,7 +46,7 @@ const DECISIONS = [
 
 const IMAGE_ALT = '커뮤니티 댓글 2개. 닉네임 옆에 FE 16 뱃지가 붙어 있습니다.';
 
-/** 주요 의사결정. 계정 연결은 크게, 나머지 6개는 카드로 보여 준다 */
+/** 주요 의사결정. 계정 연결은 크게, 나머지 5개는 카드로 보여 준다 */
 export const KeyDecisions = () => (
   <div className="flex flex-col gap-24 md:gap-44">
     <Card tone="soft" className="flex flex-col gap-20 py-28 md:gap-36 md:p-56">
