@@ -70,9 +70,10 @@ const clickButton = (parent: ParentNode, name: string) =>
     [...parent.querySelectorAll('button')].find(({ textContent }) => textContent === name)?.click(),
   );
 
-const typeText = (input: HTMLInputElement, text: string) =>
+const typeText = (input: HTMLInputElement | HTMLTextAreaElement, text: string) =>
   act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+    // React가 입력을 알아차리게 input·textarea 원래의 value setter로 넣는다
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')!.set!.call(input, text);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
@@ -203,26 +204,26 @@ describe('BannerForm (09번, ADM-13)', () => {
           </QueryClientProvider>,
         ),
       );
-    const input = (name: string) =>
-      container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+    const subtitle = () => container.querySelector<HTMLInputElement>('input[name="subtitle"]')!;
+    const title = () => container.querySelector<HTMLTextAreaElement>('textarea[name="title"]')!;
     await render(BANNER);
-    await typeText(input('subtitle'), '입력하던 소제목');
+    await typeText(subtitle(), '입력하던 소제목');
     await render({ ...BANNER, subtitle: '다른 소제목', title: '다른 관리자가 바꾼 제목' });
-    expect(input('title').value).toBe('다른 관리자가 바꾼 제목');
-    expect(input('subtitle').value).toBe('입력하던 소제목');
+    expect(title().value).toBe('다른 관리자가 바꾼 제목');
+    expect(subtitle().value).toBe('입력하던 소제목');
   });
 
   it('문구와 글자 색을 바꾸면 PC·모바일 미리보기에 바로 보인다', async () => {
     await renderForm(BANNER);
     const previews = () => [...container.querySelectorAll('div[aria-hidden="true"]')];
     expect(previews()).toHaveLength(2);
-    const input = container.querySelector<HTMLInputElement>('input[name="title"]')!;
-    await typeText(input, '새 제목');
+    const title = container.querySelector<HTMLTextAreaElement>('textarea[name="title"]')!;
+    await typeText(title, '새\n제목');
     await act(async () =>
       container.querySelector<HTMLInputElement>('input[value="DARK"]')?.click(),
     );
     for (const preview of previews()) {
-      expect(preview.textContent).toContain('새 제목');
+      expect(preview.textContent).toContain('새\n제목');
       expect(preview.querySelector('.text-text-inverse')).toBeNull();
     }
   });
