@@ -7,7 +7,15 @@ import {
   BANNER_SUBTITLE_MAX_LENGTH,
   BANNER_TITLE_MAX_LENGTH,
 } from '@repo/db/constants';
-import { Button, buttonVariants, Icon, Notice, SegmentedField, TextField } from '@repo/ui';
+import {
+  Button,
+  buttonVariants,
+  Icon,
+  Notice,
+  SegmentedField,
+  TextareaField,
+  TextField,
+} from '@repo/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -200,13 +208,13 @@ export const BannerForm = ({ banner }: { banner?: AdminBanner }) => {
           showCount
           placeholder="예: FE 17기 모집 중"
         />
-        <TextField
+        <TextareaField
           control={control}
           name="title"
           label="제목"
           required
           maxLength={BANNER_TITLE_MAX_LENGTH}
-          showCount
+          rows={2}
           placeholder="예: T/O Camp 17기에서 프론트엔드 개발자로 성장하세요!"
         />
         <TextField
