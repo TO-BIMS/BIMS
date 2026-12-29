@@ -49,7 +49,7 @@
   - DB에 저장하지 않고 조회할 때 계산한다(`board_comments`를 `postId`별로 집계, 숨김·삭제 제외). 목록은 한 페이지 10개 글의 `postId`로 한 번에 집계한다(글마다 따로 조회하지 않는다).
 - 이미지: 글당 최대 5장(`imageKeys.length <= 5`), 장당 5MB, jpg·png·webp·gif. 업로드 발급(12번 `POST /api/uploads/member`)과 글 저장(`POST·PATCH /api/board/posts`) 양쪽에서 검사한다. 본문 이미지 수는 `@repo/utils`의 `countHtmlImages`로 센다(web·admin 공용, 2026-12-13). 한도를 넘으면 400 `VALIDATION_ERROR`, 화면 문구 "이미지는 5장까지 첨부할 수 있습니다" / "5MB 이하 이미지만 올릴 수 있습니다".
 - 상수: `BOARD_IMAGE_MAX = 5`는 web만 쓰므로 `apps/web/src/lib/constants/`. 장당 용량·형식·오류 문구는 업로드 서버(`@repo/storage`)와 같이 쓰므로 `@repo/db/constants`의 `MEMBER_IMAGE_*`를 쓴다(00번 공용 상수, 2026-12-13). web의 `BOARD_IMAGE_*` 이름은 값을 이 상수에서 가져온다.
-- HTML 정리(sanitize): 서버 저장 때와 화면 표시 때 모두 한다. **`class` 속성은 `<span class="deleted-image">`(12번 삭제 이미지 안내)만 남기고 나머지는 모두 지운다**(2026-12-13 확정, `apps/web/src/lib/utils/html/sanitize-post-html.ts`).
+- HTML 정리(sanitize): 서버 저장 때와 화면 표시 때 모두 한다. 짝이 맞지 않는 글자는 sanitize 전에 바꾼다(09번, 2026-12-29 PM 결정). **`class` 속성은 `<span class="deleted-image">`(12번 삭제 이미지 안내)만 남기고 나머지는 모두 지운다**(2026-12-13 확정, `apps/web/src/lib/utils/html/sanitize-post-html.ts`).
 - 에디터: Tiptap. 게시판은 굵게·기울임·목록(번호·글머리)·링크·이미지 + **글꼴·글자 크기(10~72px)·글자 색·배경색·정렬**을 연다(2026-12-13 확정). 에디터 컴포넌트는 web·admin 공용이라 `packages/ui`에 두고, 기능 범위는 props로 정한다(CMS는 09번).
 - MUST: **에디터에서 적용한 서식은 모두 읽기 화면에 그대로 보여야 한다.** 서식은 태그(`strong`, `em`, `ul`, `ol`, `li`, `a`)와 인라인 `style`(글꼴·크기·색·배경색·정렬)로 저장된다. sanitize는 이 태그와 `style`을 남기되, `style` 값은 **에디터 선택지(`packages/ui`의 `rich-text-style-options`)에 있는 값만** 남긴다(이전 팔레트 색 예외 없음. `LEGACY_COLORS`는 2026-12-13 삭제)(`url()` 같은 위험한 값 차단). 서버 저장과 화면 표시가 같은 허용 목록을 쓴다.
 - 에디터에 서식을 새로 추가하면, sanitize 허용 태그·`style` 목록을 **같은 PR에서 함께** 고친다. 둘 중 하나만 바꾸면 작성 화면과 읽기 화면이 달라진다.
