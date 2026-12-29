@@ -34,7 +34,8 @@ export const CohortInfoSection = ({
   isEnded,
   isSuperAdmin,
 }: CohortInfoSectionProps) => {
-  const { control, getFieldState, trigger } = form;
+  const { control, formState, getFieldState, getValues, trigger } = form;
+  const savedStartDate = formState.defaultValues?.startDate;
   const number = useWatch({ control, name: 'number' });
   const [recruitStart, startDate, classStart] = useWatch({
     control,
@@ -47,6 +48,11 @@ export const CohortInfoSection = ({
       if (getFieldState(name).invalid) void trigger(name);
     }
   }, [recruitStart, startDate, classStart, getFieldState, trigger]);
+
+  // 모집 마감일을 먼저 넣고 개강일을 나중에 골라도 저장 전에 알려 준다. 화면을 열 때는 검사하지 않는다
+  useEffect(() => {
+    if (startDate !== savedStartDate && getValues('recruitEnd')) void trigger('recruitEnd');
+  }, [startDate, savedStartDate, getValues, trigger]);
 
   // SPEC: 04 PM 결정(2026-12-24) "종료"는 super_admin만 고를 수 있다
   const statusOptions = COHORT_STATUSES.filter((value) => value !== 'ENDED' || isSuperAdmin).map(

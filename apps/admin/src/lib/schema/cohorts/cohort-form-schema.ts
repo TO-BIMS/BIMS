@@ -66,6 +66,12 @@ export const cohortFormSchema = z
     message: '모집 마감일은 모집 시작일과 같거나 늦어야 합니다.',
     when: always,
   })
+  // SPEC: 04 PM 결정(2026-12-29) 마감일 23:59까지 신청을 받으므로 개강일과 같은 날도 막는다
+  .refine((value) => !value.recruitEnd || !value.startDate || value.recruitEnd < value.startDate, {
+    path: ['recruitEnd'],
+    message: '모집 마감일은 개강일보다 빨라야 합니다.',
+    when: always,
+  })
   .refine((value) => !value.endDate || value.endDate >= value.startDate, {
     path: ['endDate'],
     message: '수료일은 개강일과 같거나 늦어야 합니다.',
