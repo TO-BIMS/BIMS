@@ -49,7 +49,7 @@
 | web | `POST /api/uploads/member` | 활성 회원 | 이미지 jpg·png·webp·gif, 장당 5MB 이하 — 게시판(글당 5장, 10번)·프로필 |
 | admin | `POST /api/uploads/admin` | admin+ | 이미지 — 배너·강사 소개·과정 썸네일(jpg·png·webp, 긴 변 1920px·짧은 변 1080px 이하, 10MB 이하), 뉴스·인터뷰 본문 |
 
-- MUST: 확장자와 MIME을 함께 검사하고, 저장 단계에서 R2 객체의 실제 크기·Content-Type을 다시 확인.
+- MUST: 확장자와 MIME을 함께 검사하고, 저장 단계에서 R2 객체의 실제 크기·Content-Type을 다시 확인. `PORTFOLIO`는 파일 내용도 확인한다(2026-12-29 PM 결정): pdf는 앞 1,024바이트 안에 `%PDF-`, docx는 `PK\x03\x04`로 시작하고 `word/`가 있어야 한다. 화면(05번)과 서버가 `@repo/utils`의 같은 함수를 쓴다.
 - 포트폴리오와 과제 제출 파일 다운로드는 관리자 API가 짧은 만료의 GET presigned URL을 발급(05·19번). 버킷 목록은 공개하지 않는다.
 - 공개 이미지(게시판·CMS·프로필)는 공개 버킷의 커스텀 도메인(`R2_PUBLIC_URL`)으로 제공. `applications/`는 공개 주소가 없는 비공개 버킷에만 둔다.
 
@@ -108,7 +108,7 @@ type UploadResponse = {
 | 형식 | 400 `VALIDATION_ERROR` (`fields.mime`) | 아래 purpose별 문구 |
 | 크기 | 400 `VALIDATION_ERROR` (`fields.size`) | 아래 purpose별 문구 |
 | 저장 단계에서 키가 없거나 `temp/`가 아님 | 400 `INVALID_UPLOAD` | "파일 업로드가 만료되었습니다. 다시 올려 주세요." |
-| 저장 단계에서 R2 객체의 실제 크기·형식이 규칙 밖(우회 업로드) | 400 `INVALID_UPLOAD` | 위와 같음 |
+| 저장 단계에서 R2 객체의 실제 크기·형식·포트폴리오 내용이 규칙 밖(우회 업로드) | 400 `INVALID_UPLOAD` | 위와 같음 |
 
 | purpose | 형식 (`fields.mime`) | 크기 (`fields.size`) |
 | --- | --- | --- |

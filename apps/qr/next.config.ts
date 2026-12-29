@@ -1,3 +1,4 @@
+import { getSecurityHeaders } from '@repo/utils';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
@@ -9,6 +10,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: false,
   },
+  poweredByHeader: false,
+  headers: async () => getSecurityHeaders({ camera: true }),
 };
 
 // 소스맵 업로드는 SENTRY_AUTH_TOKEN이 있는 Production 배포 job에서만 한다.

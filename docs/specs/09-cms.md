@@ -72,7 +72,7 @@
   - 서버에 저장하지 않는다(새 API 없음). 지금 편집 중인 제목·본문·기수 뱃지·대표 이미지 주소를 브라우저 안에서 새 탭으로 넘긴다. 예: 같은 출처의 `sessionStorage`에 넣고 `window.open`(새 탭이 열릴 때 복사됨). 에디터 HTML은 게시 화면과 같은 sanitize를 거쳐 그린다.
   - 미리보기의 뱃지와 날짜(2026-12-22 PM 결정): 기수 뱃지는 지금 고른 기수의 `courseCode`와 `number`("FE 16", 04번 `GET /api/cohorts`), 날짜는 `publishedAt`이 있으면 그 날짜, 없으면 오늘, NEW는 상세 응답의 `isNew`(아직 저장하지 않은 새 뉴스는 붙이고 인터뷰는 붙이지 않는다).
   - 편집 화면은 그대로 남아 입력한 내용이 사라지지 않는다. 주소로 직접 들어와 보여 줄 내용이 없으면 "미리볼 내용이 없습니다. 편집 화면에서 미리보기를 눌러 주세요."
-- MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장. admin도 web과 같은 `isomorphic-dompurify`를 쓰고(그 안의 `jsdom`은 루트 pnpm overrides로 `26.1.0`에 고정한다. 31은 Vercel에서 불러와지지 않아 게시판이 500이었다. 올리지 않는다, 2026-12-17 PM 결정, #188), `style` 허용 값 검사 `filterPostStyle`은 두 앱이 같이 쓰도록 `@repo/ui`에 둔다(2026-12-16). 직접 올린 이미지(`temp/`·`cms/`·`seed/` 키)가 아닌 `<img>`는 지운다.
+- MUST: `contentHtml`은 서버에서 sanitize(허용 태그 목록 방식) 후 저장. admin도 web과 같은 `isomorphic-dompurify`를 쓰고(그 안의 `jsdom`은 루트 pnpm overrides로 `26.1.0`에 고정한다. 31은 Vercel에서 불러와지지 않아 게시판이 500이었다. 올리지 않는다, 2026-12-17 PM 결정, #188. 이 버전이 쓰는 `parse5` 7.3.0은 짝이 맞지 않는 글자에서 오류가 나므로, sanitize 전에 `toWellFormed()`로 바꾼다. 게시판도 같다, 2026-12-29 PM 결정), `style` 허용 값 검사 `filterPostStyle`은 두 앱이 같이 쓰도록 `@repo/ui`에 둔다(2026-12-16). 직접 올린 이미지(`temp/`·`cms/`·`seed/` 키)가 아닌 `<img>`는 지운다.
 - 본문 이미지와 `imageKeys`가 다르면 게시판(10번)과 같다: 둘 다에 있는 키만 저장하고 본문에만 있는 `<img>`는 지운다. **이 글이 이미 가진 키가 아닌 `cms/`·`seed/` 키는 400 `INVALID_UPLOAD`**(12번 문구). 썸네일 `thumbnailKey`와 배너 `imageKey`도 같다: 새 이미지(`temp/`)이거나 그 글·배너가 지금 쓰는 키여야 한다. 다른 글의 이미지를 가리키면 삭제할 때 그 파일까지 지워지기 때문이다(2026-12-16).
 - 게시물 수 제한 없음.
 - 본문 글자 수(태그 제외)와 본문 이미지 수는 게시판과 같은 `@repo/utils`의 `getHtmlTextLength`·`countHtmlImages`로 센다(2026-12-13).

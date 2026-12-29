@@ -61,21 +61,65 @@ const OPERATION_DESIGNS = [
     title: '출결은 서버가 판정',
     text: '출석과 지각은 휴대폰 시간이 아니라 서버 시간으로 판정합니다.',
   },
+];
+
+const ADMIN_PROTECTION = [
   {
-    title: '권한과 기록',
-    text: '권한은 화면뿐 아니라 서버에서도 확인하고, 관리자의 변경 작업은 감사 로그에 남깁니다.',
+    title: '연속으로 틀리면 15분 차단',
+    text: '같은 IP에서 비밀번호를 3회 연속 틀리면 관리자 로그인을 15분간 막습니다. 같은 사무실의 동료까지 막힐 수 있어, 영구 차단 대신 시간이 지나면 풀리게 했습니다. 실제 서비스에서는 2단계 인증도 검토해야 합니다.',
   },
   {
     title: '계정에 맞춘 로그인 정책',
     text: '관리자 계정은 보안을 위해 한 곳에서만 로그인됩니다. 회원은 PC에 QR을 띄우고 휴대폰으로 스캔해야 해서 여러 기기에서 로그인할 수 있습니다. 여러 사람이 함께 쓰는 데모 관리자 계정은 예외입니다.',
   },
   {
-    title: '메일로 본인 확인',
-    text: '신청, 문의, 회원가입에서 메일로 받은 6자리 인증번호를 확인합니다. 초대 링크를 다른 사람이 얻어도 신청한 메일로 받은 번호가 없으면 수강을 확정할 수 없습니다.',
+    title: '권한과 기록',
+    text: '권한은 화면뿐 아니라 서버에서도 확인하고, 관리자의 변경 작업은 감사 로그에 남깁니다.',
   },
+];
+
+const EMAIL_VERIFICATION = [
+  {
+    title: '처음에는 왜 넣지 않았나요',
+    text: '메일 무료 한도가 하루 100통이라, 인증번호까지 보내면 다른 기능을 시연할 메일이 부족해질 수 있었습니다.',
+  },
+  {
+    title: '왜 다시 넣었나요',
+    text: '마지막 멘토링에서 보안에 들이는 노력이 더 중요해졌다는 조언을 듣고 넣기로 했습니다. 그날 보낸 메일이 70통이 되면 인증번호 발송을 멈춰, 합격 메일이 나갈 몫을 남깁니다.',
+  },
+  {
+    title: '무엇을 막나요',
+    text: '초대 링크를 다른 사람이 얻어도 신청한 메일로 받은 번호가 없으면 수강을 확정할 수 없습니다. 인증번호는 10분 동안만 쓸 수 있고, 5번 틀리면 새로 받아야 합니다.',
+  },
+];
+
+const FILE_PROTECTION = [
+  {
+    title: '비공개 저장소에 보관',
+    text: '포트폴리오는 주소를 알아도 열 수 없는 비공개 저장소에 둡니다. 권한이 있는 관리자가 열 때만 5분 동안 쓸 수 있는 주소를 만듭니다.',
+  },
+  {
+    title: '결과가 나오면 자동 삭제',
+    text: '합격이나 불합격으로 처리하면 포트폴리오 파일을 자동으로 지웁니다.',
+  },
+  {
+    title: '파일 내용까지 두 번 검사',
+    text: '이름만 pdf로 바꾼 파일을 걸러 내기 위해 파일 내용을 확인합니다. 화면을 거치지 않고 보낸 파일도 막도록 서버에서 한 번 더 검사합니다.',
+  },
+];
+
+const ABUSE_PREVENTION = [
   {
     title: '반복 제출 막기',
     text: '신청과 문의는 각각 10분에 5번, 커뮤니티 글은 10분에 5개, 댓글은 10개까지 받습니다. 넘으면 몇 분 뒤에 다시 할 수 있는지 알려 줍니다.',
+  },
+  {
+    title: '봇과 악성 코드 거르기',
+    text: '신청과 문의에는 사람에게 보이지 않는 칸을 두어 자동 입력 봇을 거릅니다. 글에 섞인 스크립트는 저장할 때와 보여 줄 때 모두 지웁니다.',
+  },
+  {
+    title: '화면 끼워 넣기 막기',
+    text: '다른 사이트가 우리 화면을 몰래 끼워 넣어 클릭을 유도하지 못하게 4개 사이트 모두에서 막습니다.',
   },
 ];
 
@@ -106,7 +150,7 @@ const NEXT_PLANS = [
   },
 ];
 
-/** 프로젝트 본문의 묶음 5개, 항목 17개 (ABT-03). 목차도 이 순서로 만든다 */
+/** 프로젝트 본문의 묶음 6개, 항목 21개 (ABT-03). 목차도 이 순서로 만든다 */
 export const PROJECT_GROUPS: ContentGroup[] = [
   {
     id: 'intro',
@@ -187,7 +231,35 @@ export const PROJECT_GROUPS: ContentGroup[] = [
       {
         id: 'operation',
         title: '운영을 고려한 설계',
-        content: <CardList columns={3} tone="soft" items={OPERATION_DESIGNS} />,
+        content: <CardList columns={2} tone="soft" items={OPERATION_DESIGNS} />,
+      },
+    ],
+  },
+  {
+    id: 'security',
+    title: '보안',
+    items: [
+      {
+        id: 'admin-protection',
+        title: '관리자 계정 보호',
+        description: '수강생의 개인정보를 다루는 관리자 계정은 회원 계정보다 엄격하게 지킵니다.',
+        content: <CardList columns={3} items={ADMIN_PROTECTION} />,
+      },
+      {
+        id: 'email-verification',
+        title: '메일로 본인 확인',
+        description: '신청, 문의, 회원가입, 수강 확정에서 메일로 받은 6자리 인증번호를 확인합니다.',
+        content: <CardList columns={3} items={EMAIL_VERIFICATION} />,
+      },
+      {
+        id: 'file-protection',
+        title: '개인정보와 파일 보호',
+        content: <CardList columns={3} items={FILE_PROTECTION} />,
+      },
+      {
+        id: 'abuse-prevention',
+        title: '악용 막기',
+        content: <CardList columns={3} items={ABUSE_PREVENTION} />,
       },
     ],
   },

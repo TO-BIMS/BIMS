@@ -1,6 +1,7 @@
 {
   "extends": "@repo/typescript-config/react-library.json",
   "compilerOptions": {
+    "lib": ["DOM", "DOM.Iterable", "ES2022", "ES2024.String"],
     "types": ["vitest/globals"]
   },
   "include": ["src", "vitest.config.ts"]

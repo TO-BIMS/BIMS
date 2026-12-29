@@ -50,7 +50,7 @@
 3. 모집 옵션에 맞게 portfolio/essay 필수·금지 검사(OFF인데 값이 오면 400).
 4. `(cohortId, email)` 중복이면 409 "이미 이 기수에 지원하셨습니다."
 5. 인증번호 확인(13번). 틀리면 400 `fields.emailCode`(2026-12-28 PM 결정).
-6. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/`로 옮긴다(공용 `commitUpload`, 키는 `applications/<임의 id>.<ext>`, 2026-12-17). 확장자·MIME·크기 재검사. 저장이 실패하면 옮긴 파일을 지운다. `portfolio.size`·`mime`은 옮긴 뒤 `getObjectInfo(key)`(12번)로 읽는다. 요청 값은 믿지 않는다.
+6. 포트폴리오: 비공개 버킷 `temp/` 키가 존재하는지 확인 후 같은 버킷의 `applications/`로 옮긴다(공용 `commitUpload`, 키는 `applications/<임의 id>.<ext>`, 2026-12-17). 확장자·MIME·크기와 파일 내용 재검사(내용 검사는 12번, 2026-12-29 PM 결정). 저장이 실패하면 옮긴 파일을 지운다. `portfolio.size`·`mime`은 옮긴 뒤 `getObjectInfo(key)`(12번)로 읽는다. 요청 값은 믿지 않는다.
 7. 저장(`status: SUBMITTED`, `consent`). 기수에 `optionsLockedAt`이 없으면 설정.
 8. `notify.applicationReceived(application)` 호출 → 신청 완료 메일(13번). 메일이 실패해도(한도 초과·발송 실패) 신청은 저장된 그대로 201이고 지원자에게 오류를 보이지 않는다(되돌리면 같은 이메일 재신청이 409라 다시 신청할 수 없다, 2026-12-17).
 9. 201 `{ data: { ok: true } }`. 응답에 개인정보를 되돌려 주지 않는다.
