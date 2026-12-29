@@ -305,6 +305,15 @@ describe('기수 등록 (ADM-05)', () => {
     expect(alerts()).toEqual([]);
   });
 
+  it('개강일을 나중에 골라도 모집 마감일이 늦으면 알리고, 개강일을 늦추면 지운다', async () => {
+    await renderForm();
+    await fill('recruitEnd', '2027-03-02');
+    await fill('startDate', '2027-03-02');
+    expect(alerts()).toEqual(['모집 마감일은 개강일보다 빨라야 합니다.']);
+    await fill('startDate', '2027-03-03');
+    expect(alerts()).toEqual([]);
+  });
+
   it('기수 번호 중복은 번호 칸에, 그 밖의 오류는 버튼 위에 보여 준다', async () => {
     const taken = { code: 'COHORT_NUMBER_TAKEN', message: '이미 있는 기수 번호입니다.' };
     vi.mocked(createCohort).mockRejectedValueOnce(new ApiError(409, taken));
@@ -410,6 +419,17 @@ describe('기수 수정 (ADM-05)', () => {
     await click('저장');
     await click('저장', document.querySelector('dialog')!);
     expect(vi.mocked(updateCohort).mock.calls[0]![1].classTime.end).toBe('17:00');
+  });
+
+  it('개강일 뒤까지 모집하는 기수는 마감일을 고쳐야 저장된다', async () => {
+    await renderForm({ ...detail, recruitEndAt: '2027-03-09T14:59:59.000Z' });
+    expect(alerts()).toEqual([]);
+    await click('저장');
+    expect(alerts()).toEqual(['모집 마감일은 개강일보다 빨라야 합니다.']);
+    expect(updateCohort).not.toHaveBeenCalled();
+    await fill('recruitEnd', '2027-03-08');
+    await click('저장');
+    expect(updateCohort).toHaveBeenCalledTimes(1);
   });
 
   it('잠긴 모집 옵션은 바꿀 수 없고 저장된 값을 보낸다', async () => {
