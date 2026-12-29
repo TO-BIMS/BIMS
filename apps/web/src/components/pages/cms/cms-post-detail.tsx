@@ -2,6 +2,7 @@
 
 import type { CmsPostType } from '@repo/db/constants';
 import { CmsPostArticle } from '@repo/ui';
+import { sanitizeCmsHtml } from '@repo/ui/html';
 
 import { BackLink, ErrorState } from '@/components/ui';
 import { useCmsPost } from '@/hooks/cms';
@@ -26,7 +27,7 @@ export const CmsPostDetail = ({ type, postId }: CmsPostDetailProps) => {
     <div className="mx-auto w-full max-w-976">
       <BackLink href={path} />
 
-      {/* 서버가 sanitize한 표시용 HTML(09번 MUST)이라 그대로 넘긴다 */}
+      {/* 서버가 저장할 때 sanitize한 HTML이지만 그리기 전에 한 번 더 거른다 (09번) */}
       <CmsPostArticle
         type={type}
         title={post.title}
@@ -34,7 +35,7 @@ export const CmsPostDetail = ({ type, postId }: CmsPostDetailProps) => {
         isNew={post.isNew}
         publishedAt={post.publishedAt}
         thumbnailUrl={post.thumbnailUrl}
-        contentHtml={post.contentHtml}
+        contentHtml={sanitizeCmsHtml(post.contentHtml)}
       />
     </div>
   );

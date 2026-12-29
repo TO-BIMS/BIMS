@@ -1,10 +1,10 @@
 'use client';
 
 import { CmsPostArticle, type CmsPostArticleProps } from '@repo/ui';
+import { sanitizeCmsHtml } from '@repo/ui/html';
 import { useSyncExternalStore } from 'react';
 
 import { CMS_PREVIEW_STORAGE_KEY } from '@/lib/constants';
-import { sanitizeCmsHtml } from '@/lib/utils/html';
 
 // 보관함 내용은 탭이 열린 뒤 바뀌지 않아서 지켜볼 것이 없다
 const subscribe = () => () => {};
