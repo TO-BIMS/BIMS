@@ -7,7 +7,7 @@ import {
 import { ApiError } from '@repo/api';
 import { IMAGE_TOO_LARGE_MESSAGE } from '@repo/db/constants';
 import type { UploadPurpose } from '@repo/db/schemas';
-import { isWithinDimensions } from '@repo/utils';
+import { isPortfolioContent, isWithinDimensions } from '@repo/utils';
 import { imageSize } from 'image-size';
 
 import { getBucketName, getR2Client } from '../client/get-r2-client';
@@ -34,7 +34,7 @@ const readImageSize = (bytes: Uint8Array) => {
   }
 };
 
-/** temp 객체의 크기·형식·해상도를 확인만 한다. dimensions는 해상도 상한이 있는 purpose만 채운다 */
+/** temp 객체의 크기·형식·해상도·포트폴리오 내용을 확인만 한다. dimensions는 해상도 상한이 있는 purpose만 채운다 */
 export const checkUpload = async (key: string, purpose: UploadPurpose) => {
   if (!TEMP_KEY_PATTERN.test(key)) {
     throw invalidUpload();
@@ -60,10 +60,22 @@ export const checkUpload = async (key: string, purpose: UploadPurpose) => {
     throw invalidUpload();
   }
 
+  const readBytes = async () => {
+    const object = await client.send(new GetObjectCommand({ Bucket, Key: key }));
+    return object.Body?.transformToByteArray();
+  };
+
+  // SPEC: 12 PM 결정(2026-12-29) Content-Type은 올린 사람이 정한 값이라 포트폴리오는 내용도 확인한다
+  if (purpose === 'PORTFOLIO') {
+    const bytes = await readBytes();
+    if (!bytes || !isPortfolioContent(bytes, contentType)) {
+      throw invalidUpload();
+    }
+  }
+
   let dimensions: ReturnType<typeof readImageSize> = null;
   if (rule.maxDimensions) {
-    const object = await client.send(new GetObjectCommand({ Bucket, Key: key }));
-    const bytes = await object.Body?.transformToByteArray();
+    const bytes = await readBytes();
     dimensions = bytes ? readImageSize(bytes) : null;
     if (!dimensions) {
       throw invalidUpload();
