@@ -12,7 +12,7 @@
 
 ## 보안 헤더 (2026-12-29 PM 결정)
 
-4개 앱의 `next.config.ts`에서 모든 경로에 넣는다. `X-Powered-By`는 끈다(`poweredByHeader: false`).
+4개 앱의 `next.config.ts`에서 모든 경로에 넣는다. 값은 `@repo/utils`의 `getSecurityHeaders`에 모아 함께 쓰고, qr만 카메라를 연다(#566). `X-Powered-By`는 끈다(`poweredByHeader: false`).
 
 | 헤더 | 값 | 이유 |
 | --- | --- | --- |
