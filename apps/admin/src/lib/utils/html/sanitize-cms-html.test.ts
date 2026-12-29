@@ -14,4 +14,8 @@ describe('sanitizeCmsHtml (09번)', () => {
       '<h2 style="text-align: center">제목</h2><h3>소제목</h3><blockquote><p><span style="color: #b91c1c">인용</span></p></blockquote>';
     expect(sanitizeCmsHtml(html)).toBe(html);
   });
+
+  it('짝이 맞지 않는 글자가 있어도 오류 없이 정리한다', () => {
+    expect(sanitizeCmsHtml('<p>\uDC00\uDC00</p>')).toBe('<p>\uFFFD\uFFFD</p>');
+  });
 });

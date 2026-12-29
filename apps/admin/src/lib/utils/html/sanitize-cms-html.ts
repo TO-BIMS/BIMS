@@ -34,4 +34,5 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 
 /** 뉴스·인터뷰 본문 HTML sanitize. 직접 올린 이미지인지는 저장할 때 saveCmsImages가 확인한다 */
 export const sanitizeCmsHtml = (html: string) =>
-  DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+  // 짝이 맞지 않는 서로게이트가 있으면 parse5 오류로 본문이 통째로 비워진다 (GHSA-wp8c-jm64-5g84)
+  DOMPurify.sanitize(html.toWellFormed(), { ALLOWED_TAGS, ALLOWED_ATTR });
