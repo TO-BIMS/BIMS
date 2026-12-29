@@ -51,6 +51,14 @@ describe('CmsPostDetail', () => {
     expect(container.querySelector('article h2')).not.toBeNull();
   });
 
+  it('본문에 섞인 스크립트와 이벤트 속성은 그리지 않는다', async () => {
+    const post = mockCmsPosts.find((item) => item.type === 'NEWS' && item.status === 'PUBLISHED')!;
+    post.contentHtml = '<h2>소식</h2><script>alert(1)</script><img src="x" onerror="alert(1)">';
+    await renderDetail('NEWS', post.id);
+    await vi.waitFor(() => expect(container.querySelector('article h2')).not.toBeNull());
+    expect(container.querySelector('article script, article [onerror]')).toBeNull();
+  });
+
   it('30일 안의 뉴스는 NEW를 그리고, 지난 뉴스는 그리지 않는다', async () => {
     const news = mockCmsPosts.filter((item) => item.type === 'NEWS' && item.status === 'PUBLISHED');
     // 가짜 데이터는 최신순이고 5일 간격이라 첫 글은 오늘, 마지막 글은 30일이 지났다
