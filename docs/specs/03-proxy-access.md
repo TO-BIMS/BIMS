@@ -10,6 +10,19 @@
 - 회원 세션 쿠키 확인은 `hasMemberSessionCookie(headers)`(`@repo/auth/session-cookie`)를 web·qr이 함께 쓴다. `@repo/auth` 본체는 불러올 때 DB를 열므로 proxy에서 import하지 않는다(#203).
 - **이미 로그인한 사용자를 로그인·회원가입 화면에서 내보내는 일은 proxy가 아니라 그 page(서버 컴포넌트)가 한다**(2026-12-18 PM 결정). 실제 세션을 확인해 유효할 때만 보낸다. 쿠키만 보고 보내면 세션이 만료됐는데 쿠키가 남은 사용자가 다시 로그인할 수 없다.
 
+## 보안 헤더 (2026-12-29 PM 결정)
+
+4개 앱의 `next.config.ts`에서 모든 경로에 넣는다. `X-Powered-By`는 끈다(`poweredByHeader: false`).
+
+| 헤더 | 값 | 이유 |
+| --- | --- | --- |
+| `X-Content-Type-Options` | `nosniff` | 브라우저가 파일 형식을 추측해 실행하지 못하게 한다 |
+| `X-Frame-Options`, `Content-Security-Policy` | `DENY`, `frame-ancestors 'none'` | 다른 사이트가 우리 화면을 끼워 넣지 못하게 한다 |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | 초대 링크 같은 전체 주소를 다른 사이트에 보내지 않는다 |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | 쓰지 않는 기능을 막는다. **qr만 `camera=(self)`**(QR 스캔) |
+
+- 스크립트까지 제한하는 CSP(`script-src`)는 넣지 않는다. GTM과 Next.js 인라인 스크립트에 맞춘 설정이 따로 필요하다.
+
 ## returnTo 허용 목록 (오픈 리다이렉트 방지)
 
 - MUST: 로그인 후 이동 주소 `returnTo`는 허용 출처만 받는다: `APP_BASE_URL`(web), `QR_BASE_URL`(qr)의 출처(프로토콜+호스트), 그리고 같은 사이트의 상대 경로. 글자로 `//`만 막지 않고 **주소를 해석한 뒤 출처를 비교**한다(`/\evil.com`, `/<탭>/evil.com`처럼 브라우저가 다른 사이트로 읽는 값도 막기 위해서다. 2026-12-18 PM 결정, #133).
