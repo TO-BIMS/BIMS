@@ -4,6 +4,7 @@ import { AiDevelopment } from './ai-development';
 import { Architecture } from './architecture';
 import { BranchStrategy } from './branch-strategy';
 import { CardList } from './card-list';
+import { GithubCollaboration } from './github-collaboration';
 import { KeyDecisions } from './key-decisions';
 import { NameMeanings } from './name-meanings';
 import { PlanningProcess } from './planning-process';
@@ -206,6 +207,13 @@ export const PROJECT_GROUPS: ContentGroup[] = [
         title: '오버엔지니어링을 줄인 방법',
         label: 'Ponytail',
         content: <CardList columns={3} items={PONYTAIL} />,
+      },
+      {
+        id: 'github',
+        title: 'GitHub로 협업한 방법',
+        description:
+          '기능 단위 작업을 Issue로 등록하고, 타임라인에서 일정을 함께 봤습니다. PR을 병합하면 진행 상황도 함께 바뀝니다.',
+        content: <GithubCollaboration />,
       },
       {
         id: 'ci-cd',

@@ -3,7 +3,7 @@ import { Card } from '@/components/ui';
 const SHORTCUTS = [
   { href: '#plan', title: '기획과 일정', text: '기획 과정, 기획 문서, 개발 일정' },
   { href: '#design', title: '설계와 기술', text: '기술 스택, 아키텍처, 디자인 시스템' },
-  { href: '#development', title: '개발 방법', text: 'AI 활용, 코드 단순화, CI/CD' },
+  { href: '#development', title: '개발 방법', text: 'AI 활용, GitHub 협업, CI/CD' },
   { href: '#decisions', title: '의사결정과 문제 해결', text: '주요 의사결정, 문제 해결 사례' },
 ];
 
