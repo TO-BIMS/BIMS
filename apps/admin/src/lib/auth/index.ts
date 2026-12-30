@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { apiErrors } from '@repo/api';
+import { connectDB } from '@repo/db';
 import type { AdminRole } from '@repo/db/constants';
 import { headers as getHeaders } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -22,9 +23,11 @@ export { ADMIN_ROLES, type AdminRole } from './permissions';
 export type AdminContext = { session: AdminSession; role: AdminRole };
 
 /** 관리자 세션. 없으면 null. layout과 page가 함께 불러도 요청 하나에 한 번만 조회한다 */
-export const getAdminSession = cache(async (headers: Headers): Promise<AdminSession | null> =>
-  auth.api.getSession({ headers }),
-);
+export const getAdminSession = cache(async (headers: Headers): Promise<AdminSession | null> => {
+  // 첫 연결이 실패한 client는 connect()를 다시 불러야 회복한다. Better Auth는 부르지 않으므로 먼저 연결한다
+  await connectDB();
+  return auth.api.getSession({ headers });
+});
 
 /**
  * 관리자 세션이 없으면 401 UNAUTHENTICATED, 역할에 access 권한이 없으면 403 FORBIDDEN.
