@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
-import { getMongoClient, getMongoDb } from '@repo/db';
+import { connectDB, getMongoClient, getMongoDb } from '@repo/db';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { nextCookies, toNextJsHandler } from 'better-auth/next-js';
@@ -114,5 +114,12 @@ export const auth = betterAuth({
 
 export type AdminSession = typeof auth.$Infer.Session;
 
+// 첫 연결이 실패한 client는 connect()를 다시 불러야 회복한다. Better Auth는 부르지 않으므로 먼저 연결한다.
+// 요청 제한이 hooks보다 먼저 DB를 써서 hooks.before가 아니라 여기서 한다
+const handler = async (request: Request) => {
+  await connectDB();
+  return auth.handler(request);
+};
+
 /** `/api/auth/[...all]/route.ts`에서 쓰는 핸들러. admin 플러그인 경로는 막는다(02번, #175) */
-export const adminAuthHandler = blockAdminPluginPaths(toNextJsHandler(auth));
+export const adminAuthHandler = blockAdminPluginPaths(toNextJsHandler(handler));
