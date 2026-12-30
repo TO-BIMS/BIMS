@@ -1,5 +1,5 @@
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
-import { getMongoClient, getMongoDb } from '@repo/db';
+import { connectDB, getMongoClient, getMongoDb } from '@repo/db';
 import { MEMBER_PASSWORD_MIN } from '@repo/db/constants';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
@@ -101,5 +101,12 @@ export const auth = betterAuth({
 
 export type MemberSession = typeof auth.$Infer.Session;
 
+// 첫 연결이 실패한 client는 connect()를 다시 불러야 회복한다. Better Auth는 부르지 않으므로 먼저 연결한다.
+// 요청 제한이 hooks보다 먼저 DB를 써서 hooks.before가 아니라 여기서 한다
+const handler = async (request: Request) => {
+  await connectDB();
+  return auth.handler(request);
+};
+
 /** web `/api/auth/[...all]/route.ts`에서 쓰는 핸들러. 앱이 better-auth를 직접 의존하지 않게 여기서 만든다. */
-export const memberAuthHandler = toNextJsHandler(auth);
+export const memberAuthHandler = toNextJsHandler(handler);
