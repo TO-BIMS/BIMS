@@ -116,14 +116,15 @@ pnpm dev         # 전체 앱 개발 서버 실행
 
 ## 문서
 
-| 문서                       | 위치                                                                   |
-| -------------------------- | ---------------------------------------------------------------------- |
-| 콘텐츠 기획서              | [`docs/planning/content-plan.md`](docs/planning/content-plan.md)       |
-| 팀 개발 가이드             | [`docs/planning/dev-guide.md`](docs/planning/dev-guide.md)             |
-| 화면설계서 브리프          | [`docs/planning/wireframe-brief.md`](docs/planning/wireframe-brief.md) |
-| 기능 명세 (구현 기준)      | [`docs/specs/`](docs/specs)                                            |
-| 코드 스타일 · FE/BE 가이드 | [`docs/conventions/`](docs/conventions)                                |
-| 에이전트 작업 지침         | [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md)                     |
+| 문서                        | 위치                                                                   |
+| --------------------------- | ---------------------------------------------------------------------- |
+| 콘텐츠 기획서               | [`docs/planning/content-plan.md`](docs/planning/content-plan.md)       |
+| 팀 개발 가이드              | [`docs/planning/dev-guide.md`](docs/planning/dev-guide.md)             |
+| 화면설계서 브리프           | [`docs/planning/wireframe-brief.md`](docs/planning/wireframe-brief.md) |
+| 기능 명세 (구현 기준)       | [`docs/specs/`](docs/specs)                                            |
+| 코드 스타일 · FE/BE 가이드  | [`docs/conventions/`](docs/conventions)                                |
+| 이어서 작업하기 (현재 상태) | [`docs/planning/handover.md`](docs/planning/handover.md)               |
+| 에이전트 작업 지침          | [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md)                     |
 
 ## 팀 T/O
 
