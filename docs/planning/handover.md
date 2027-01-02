@@ -34,6 +34,8 @@
 - 이미 만든 화면은 코드가 기준입니다. 새 화면의 요소와 상태는 화면설계서 브리프를 따르고, 실제 화면설계서와 시안이 필요하면 [프로젝트 Figma](https://www.figma.com/design/gpEHnFBnyxeBhapj5HPdxy/Bootcamp-Final-Project---T-O?node-id=2599-38205)를 봅니다(2027-01-03 PM 결정).
 - 지난 결정의 이유는 문서에 적힌 날짜와 PR 번호(예: "2026-12-16 PM 결정", "#215")로 찾습니다.
 
+- 데모에 쓰는 시드 이미지는 `packages/storage/seed/`에서 관리합니다. 바꾸는 방법은 그 폴더의 `README.md`에 있습니다(2027-01-03 PM 결정).
+
 ## 4. 기획을 바꿀 때
 
 1. 바꿀 내용과 이유, 영향받는 화면과 코드를 정리해 PM에게 확인받습니다.
@@ -59,11 +61,10 @@ PM이 요청할 때만 합니다.
 
 아래는 저장소에 넣을 수 없어 PM에게 받습니다.
 
-| 항목                                        | 있는 곳                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
-| 환경 변수 값                                | GitHub Environments(`development`, `production`)와 Vercel              |
-| 서비스 접근 권한                            | MongoDB Atlas, Cloudflare R2, Resend, Vercel, Sentry, GA4 · GTM, Figma |
-| 시드 이미지(강사, 과정, 배너, 뉴스, 인터뷰) | 개발과 운영 R2 공개 버킷의 `seed/`. 데모 초기화 때 지우지 않습니다     |
+| 항목             | 있는 곳                                                                |
+| ---------------- | ---------------------------------------------------------------------- |
+| 환경 변수 값     | GitHub Environments(`development`, `production`)와 Vercel              |
+| 서비스 접근 권한 | MongoDB Atlas, Cloudflare R2, Resend, Vercel, Sentry, GA4 · GTM, Figma |
 
 ## 8. 다음에 개선할 점
 
